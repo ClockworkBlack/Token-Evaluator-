@@ -1,0 +1,7 @@
+out/merged.csv
+scripts/clean_merge.py
+out/monthly.csv
+out/top_skus.csv
+out/summary.md
+scripts/outputs.py
+scripts/check2.py

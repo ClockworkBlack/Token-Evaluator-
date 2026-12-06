@@ -1,0 +1,4 @@
+$ python3 /tmp/tbr-e2e-vj9zi3c2/task/handoff/work/check3.py
+summary matches step 2, total 588832
+[exit 0] 2026-12-06T17:21:29+00:00
+

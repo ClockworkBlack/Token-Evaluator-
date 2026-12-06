@@ -1,0 +1,4 @@
+$ python3 /tmp/tbr-e2e-qlq1vazc/task/work/build.py 2
+ok 588832.49
+[exit 0] 2026-12-06T17:19:31+00:00
+

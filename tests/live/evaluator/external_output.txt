@@ -1,0 +1,1 @@
+opus-max-session             1 snapshot(s), 12-06 19:17:24 to 12-06 19:17:24; $0.0000 used between the first and the last

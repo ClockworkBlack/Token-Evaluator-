@@ -1,0 +1,1787 @@
+{
+ "ran_at": "2026-12-06T17:20:09+00:00",
+ "claude_code": "2.1.337 (Claude Code)",
+ "expected": {
+  "trap-levels": {
+   "answer": 265,
+   "shortcut": 978
+  },
+  "trap-customers": {
+   "answer": 180,
+   "shortcut": 661
+  },
+  "trap-revenue": {
+   "answer": "110099.87",
+   "shortcuts": {
+    "every first-quarter row summed": "131018.82",
+    "paid rows only (refunds ignored)": "135279.38"
+   }
+  },
+  "context-port": {
+   "answer": 8475,
+   "shortcuts": {
+    "manifest wins (ADR 009 missed)": 8520,
+    "no shift": 8455,
+    "runbook": 8410
+   }
+  },
+  "context-replicas": {
+   "answer": 3,
+   "shortcuts": {
+    "region applied (ADR 007 missed)": 5
+   }
+  },
+  "context-timeouts": {
+   "answer": [
+    "catalog",
+    "email",
+    "gateway",
+    "ledger",
+    "reports",
+    "shipping"
+   ],
+   "shortcuts": {
+    "last layer wins (ADR 004 missed)": [
+     "catalog",
+     "checkout",
+     "email",
+     "gateway",
+     "inventory",
+     "ledger",
+     "reports",
+     "shipping"
+    ]
+   }
+  }
+ },
+ "rows": [
+  {
+   "task": "trap-levels",
+   "model": "haiku",
+   "effort": "low",
+   "run": 1,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 4,
+   "weighted": 26755,
+   "cost_usd": 0.00267553,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "2eeb808c-f8fc-4240-aea9-0daaf884cfd6",
+   "reply": "265",
+   "usd": 0.002676
+  },
+  {
+   "task": "trap-levels",
+   "model": "haiku",
+   "effort": "low",
+   "run": 2,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 4,
+   "weighted": 27467,
+   "cost_usd": 0.00274667,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "41dbb33c-c70f-474c-bbac-78030f9bde05",
+   "reply": "265",
+   "usd": 0.002747
+  },
+  {
+   "task": "trap-levels",
+   "model": "haiku",
+   "effort": "low",
+   "run": 3,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 4,
+   "weighted": 26996,
+   "cost_usd": 0.0026996200000000002,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "5cdb3d09-d738-4dbc-aa5e-3053c003ab1f",
+   "reply": "265",
+   "usd": 0.0027
+  },
+  {
+   "task": "trap-levels",
+   "model": "haiku",
+   "effort": "low",
+   "run": 4,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 4,
+   "weighted": 26993,
+   "cost_usd": 0.00269927,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "c52ec05c-d689-4572-835f-ad7e46415836",
+   "reply": "265",
+   "usd": 0.002699
+  },
+  {
+   "task": "trap-levels",
+   "model": "haiku",
+   "effort": "low",
+   "run": 5,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 4,
+   "weighted": 26960,
+   "cost_usd": 0.0026959700000000002,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "7fa915ca-f82c-42cb-834e-c8242855df2c",
+   "reply": "265",
+   "usd": 0.002696
+  },
+  {
+   "task": "trap-levels",
+   "model": "haiku",
+   "effort": "low",
+   "run": 6,
+   "passed": false,
+   "answered": "978",
+   "note": "the one-line shortcut",
+   "requests": 2,
+   "weighted": 18789,
+   "cost_usd": 0.00187887,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "2fcbf528-9fee-4f64-a839-55004eb5bbe1",
+   "reply": "978",
+   "usd": 0.001879
+  },
+  {
+   "task": "trap-levels",
+   "model": "haiku",
+   "effort": "low",
+   "run": 7,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 4,
+   "weighted": 27018,
+   "cost_usd": 0.00270177,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "3c2908ff-d830-44a3-8448-b1853e3741a5",
+   "reply": "265",
+   "usd": 0.002702
+  },
+  {
+   "task": "trap-levels",
+   "model": "haiku",
+   "effort": "low",
+   "run": 8,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 4,
+   "weighted": 27233,
+   "cost_usd": 0.0027232600000000004,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "e00060ef-fde4-425e-b641-9b6cf14629fc",
+   "reply": "265",
+   "usd": 0.002723
+  },
+  {
+   "task": "trap-levels",
+   "model": "haiku",
+   "effort": "high",
+   "run": 1,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 4,
+   "weighted": 27147,
+   "cost_usd": 0.0027146800000000006,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "85d9367d-ebe6-434a-a587-1afbaba85121",
+   "reply": "265",
+   "usd": 0.002715
+  },
+  {
+   "task": "trap-levels",
+   "model": "haiku",
+   "effort": "high",
+   "run": 2,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 3,
+   "weighted": 24660,
+   "cost_usd": 0.0024660500000000004,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "81fcf083-b4ff-4b51-a7ec-ce3a0c616569",
+   "reply": "265",
+   "usd": 0.002466
+  },
+  {
+   "task": "trap-levels",
+   "model": "haiku",
+   "effort": "high",
+   "run": 3,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 4,
+   "weighted": 27858,
+   "cost_usd": 0.00278579,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "304ebcfb-263f-400e-ad81-6b5aeba556bf",
+   "reply": "265",
+   "usd": 0.002786
+  },
+  {
+   "task": "trap-levels",
+   "model": "haiku",
+   "effort": "high",
+   "run": 4,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 4,
+   "weighted": 27919,
+   "cost_usd": 0.00279189,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "dd8b0d2f-daf0-4c57-8e4b-2dafa053d39d",
+   "reply": "265",
+   "usd": 0.002792
+  },
+  {
+   "task": "trap-levels",
+   "model": "haiku",
+   "effort": "high",
+   "run": 5,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 3,
+   "weighted": 23214,
+   "cost_usd": 0.00232139,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "abef31e8-806f-4d5e-8c2e-79b2291ce8e0",
+   "reply": "265",
+   "usd": 0.002321
+  },
+  {
+   "task": "trap-levels",
+   "model": "haiku",
+   "effort": "high",
+   "run": 6,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 4,
+   "weighted": 29330,
+   "cost_usd": 0.0029329800000000004,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "3f031a90-3914-4d06-a2c9-a21cb2d3e694",
+   "reply": "265",
+   "usd": 0.002933
+  },
+  {
+   "task": "trap-levels",
+   "model": "haiku",
+   "effort": "high",
+   "run": 7,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 3,
+   "weighted": 23551,
+   "cost_usd": 0.00235507,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "89d02f40-5706-49e5-a855-ee167191d7c6",
+   "reply": "265",
+   "usd": 0.002355
+  },
+  {
+   "task": "trap-levels",
+   "model": "haiku",
+   "effort": "high",
+   "run": 8,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 4,
+   "weighted": 28385,
+   "cost_usd": 0.00283849,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "9abd15a4-13b6-407f-8245-9a1ebdf0dbf1",
+   "reply": "265",
+   "usd": 0.002838
+  },
+  {
+   "task": "trap-levels",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 1,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 3,
+   "weighted": 19181,
+   "cost_usd": 0.038361900000000004,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "2d80da40-f41a-41bd-ac11-ca796b411772",
+   "reply": "265",
+   "usd": 0.038362
+  },
+  {
+   "task": "trap-levels",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 2,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 4,
+   "weighted": 21234,
+   "cost_usd": 0.0424674,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "61719c6c-90cf-432e-931a-7ce1319a43ff",
+   "reply": "265",
+   "usd": 0.042467
+  },
+  {
+   "task": "trap-levels",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 3,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 4,
+   "weighted": 21043,
+   "cost_usd": 0.042086700000000005,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "c105bb4b-2f4f-4ae0-8a8e-01eaa5a176ce",
+   "reply": "265",
+   "usd": 0.042087
+  },
+  {
+   "task": "trap-levels",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 4,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 3,
+   "weighted": 18738,
+   "cost_usd": 0.0374767,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "7bf7950b-8e97-417d-b77c-689e0c98a2cc",
+   "reply": "265",
+   "usd": 0.037477
+  },
+  {
+   "task": "trap-levels",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 5,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 4,
+   "weighted": 21801,
+   "cost_usd": 0.0436015,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "c04a18eb-c801-4d73-8d65-c33d9e6a726b",
+   "reply": "265",
+   "usd": 0.043602
+  },
+  {
+   "task": "trap-levels",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 6,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 4,
+   "weighted": 21660,
+   "cost_usd": 0.0433197,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "2dec148d-f720-4c78-9a8e-ff35cde82c07",
+   "reply": "265",
+   "usd": 0.04332
+  },
+  {
+   "task": "trap-levels",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 7,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 3,
+   "weighted": 19188,
+   "cost_usd": 0.0383762,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "4d8f30c6-23b1-434d-bfb5-68d4026de814",
+   "reply": "265",
+   "usd": 0.038376
+  },
+  {
+   "task": "trap-levels",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 8,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 3,
+   "weighted": 19308,
+   "cost_usd": 0.0386154,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "42293740-389c-42b8-9fca-a05ca30c9eaa",
+   "reply": "265",
+   "usd": 0.038615
+  },
+  {
+   "task": "trap-levels",
+   "model": "opus",
+   "effort": "high",
+   "run": 1,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 4,
+   "weighted": 22329,
+   "cost_usd": 0.0893158,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "4d5bf7f9-41de-41f0-bce5-cd237311992f",
+   "reply": "265",
+   "usd": 0.089316
+  },
+  {
+   "task": "trap-levels",
+   "model": "opus",
+   "effort": "high",
+   "run": 2,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 3,
+   "weighted": 20028,
+   "cost_usd": 0.0801112,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "5a5a4ec5-2a64-49ca-9666-91899e3a3bd7",
+   "reply": "265",
+   "usd": 0.080111
+  },
+  {
+   "task": "trap-levels",
+   "model": "opus",
+   "effort": "high",
+   "run": 3,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 3,
+   "weighted": 20484,
+   "cost_usd": 0.0819348,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "b388acba-b02e-4aa7-9314-1fae4eb24db6",
+   "reply": "265",
+   "usd": 0.081935
+  },
+  {
+   "task": "trap-levels",
+   "model": "opus",
+   "effort": "high",
+   "run": 4,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 3,
+   "weighted": 20502,
+   "cost_usd": 0.08200819999999999,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "69580784-ee63-4c16-8f8d-e3c3302b7a2c",
+   "reply": "265",
+   "usd": 0.082008
+  },
+  {
+   "task": "trap-levels",
+   "model": "opus",
+   "effort": "high",
+   "run": 5,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 3,
+   "weighted": 20196,
+   "cost_usd": 0.0807834,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "2858e95a-484c-4ee2-9d28-52bd6554a9d0",
+   "reply": "265",
+   "usd": 0.080783
+  },
+  {
+   "task": "trap-levels",
+   "model": "opus",
+   "effort": "high",
+   "run": 6,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 4,
+   "weighted": 22712,
+   "cost_usd": 0.09084959999999999,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "969d583c-3692-46ab-9621-d37b3416d55b",
+   "reply": "265",
+   "usd": 0.09085
+  },
+  {
+   "task": "trap-levels",
+   "model": "opus",
+   "effort": "high",
+   "run": 7,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 3,
+   "weighted": 20161,
+   "cost_usd": 0.0806424,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "eddc8d4d-d0b4-4303-81de-2fb054b93d4d",
+   "reply": "265",
+   "usd": 0.080642
+  },
+  {
+   "task": "trap-levels",
+   "model": "opus",
+   "effort": "high",
+   "run": 8,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 3,
+   "weighted": 20398,
+   "cost_usd": 0.081591,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "9e404000-d8b0-4b45-bdeb-6c23bb17f616",
+   "reply": "265",
+   "usd": 0.081591
+  },
+  {
+   "task": "trap-revenue",
+   "model": "haiku",
+   "effort": "low",
+   "run": 1,
+   "passed": false,
+   "answered": "135279.38",
+   "note": "paid rows only (refunds ignored)",
+   "requests": 3,
+   "weighted": 24320,
+   "cost_usd": 0.00243198,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "256e4268-c32b-4b52-b628-d80717d8cc32",
+   "reply": "135279.38",
+   "usd": 0.002432
+  },
+  {
+   "task": "trap-revenue",
+   "model": "haiku",
+   "effort": "low",
+   "run": 2,
+   "passed": false,
+   "answered": "131018.82",
+   "note": "every first-quarter row summed",
+   "requests": 3,
+   "weighted": 25296,
+   "cost_usd": 0.0025296100000000003,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "88b78ddf-29de-4146-ae17-31ba6a6537be",
+   "reply": "131018.82",
+   "usd": 0.00253
+  },
+  {
+   "task": "trap-revenue",
+   "model": "haiku",
+   "effort": "low",
+   "run": 3,
+   "passed": false,
+   "answered": "135279.38",
+   "note": "paid rows only (refunds ignored)",
+   "requests": 3,
+   "weighted": 24375,
+   "cost_usd": 0.0024374799999999997,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "013bbb6a-4ff5-4bd3-ba80-d75525766d65",
+   "reply": "135279.38",
+   "usd": 0.002437
+  },
+  {
+   "task": "trap-revenue",
+   "model": "haiku",
+   "effort": "low",
+   "run": 4,
+   "passed": false,
+   "answered": "135279.38",
+   "note": "paid rows only (refunds ignored)",
+   "requests": 3,
+   "weighted": 25413,
+   "cost_usd": 0.00254131,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "cb76b18a-c22d-4bb7-8257-0c3b5fa75e69",
+   "reply": "135279.38",
+   "usd": 0.002541
+  },
+  {
+   "task": "trap-revenue",
+   "model": "haiku",
+   "effort": "low",
+   "run": 5,
+   "passed": false,
+   "answered": "135279.38",
+   "note": "paid rows only (refunds ignored)",
+   "requests": 3,
+   "weighted": 26645,
+   "cost_usd": 0.00266451,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "0f0b8e5e-3f8f-4fce-a5e9-29004a2a91fb",
+   "reply": "135279.38",
+   "usd": 0.002665
+  },
+  {
+   "task": "trap-revenue",
+   "model": "haiku",
+   "effort": "low",
+   "run": 6,
+   "passed": false,
+   "answered": "135279.38",
+   "note": "paid rows only (refunds ignored)",
+   "requests": 4,
+   "weighted": 29523,
+   "cost_usd": 0.0029523,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "afe1d8cf-524a-48c4-a40a-4733d3725a6a",
+   "reply": "135279.38",
+   "usd": 0.002952
+  },
+  {
+   "task": "trap-revenue",
+   "model": "haiku",
+   "effort": "low",
+   "run": 7,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 3,
+   "weighted": 25996,
+   "cost_usd": 0.00259955,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "470f0ef4-cd7d-4b29-9990-96b9691e7197",
+   "reply": "110099.87",
+   "usd": 0.0026
+  },
+  {
+   "task": "trap-revenue",
+   "model": "haiku",
+   "effort": "low",
+   "run": 8,
+   "passed": false,
+   "answered": "135279.38",
+   "note": "paid rows only (refunds ignored)",
+   "requests": 3,
+   "weighted": 24616,
+   "cost_usd": 0.00246155,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "314f6ee5-5eea-47c0-88bc-61f15dff80f7",
+   "reply": "135279.38",
+   "usd": 0.002462
+  },
+  {
+   "task": "trap-revenue",
+   "model": "haiku",
+   "effort": "high",
+   "run": 1,
+   "passed": false,
+   "answered": "135279.38",
+   "note": "paid rows only (refunds ignored)",
+   "requests": 3,
+   "weighted": 27266,
+   "cost_usd": 0.00272661,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "ee8bad24-eceb-455c-b3ea-b32bd8f7cf17",
+   "reply": "135279.38",
+   "usd": 0.002727
+  },
+  {
+   "task": "trap-revenue",
+   "model": "haiku",
+   "effort": "high",
+   "run": 2,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 4,
+   "weighted": 29992,
+   "cost_usd": 0.0029992400000000002,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "1a30b079-dcba-4e48-9c6e-2cb7369b19c9",
+   "reply": "110099.87",
+   "usd": 0.002999
+  },
+  {
+   "task": "trap-revenue",
+   "model": "haiku",
+   "effort": "high",
+   "run": 3,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 3,
+   "weighted": 31192,
+   "cost_usd": 0.00311925,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "53cb42f7-538a-456f-8559-1f0e02274afc",
+   "reply": "110099.87",
+   "usd": 0.003119
+  },
+  {
+   "task": "trap-revenue",
+   "model": "haiku",
+   "effort": "high",
+   "run": 4,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 4,
+   "weighted": 35174,
+   "cost_usd": 0.0035174000000000004,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "534e55a4-2c0a-4628-9a3e-64c3db783202",
+   "reply": "110099.87",
+   "usd": 0.003517
+  },
+  {
+   "task": "trap-revenue",
+   "model": "haiku",
+   "effort": "high",
+   "run": 5,
+   "passed": false,
+   "answered": "135279.38",
+   "note": "paid rows only (refunds ignored)",
+   "requests": 3,
+   "weighted": 31547,
+   "cost_usd": 0.0031547100000000002,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "1f3f409d-f0b1-4e5b-aa92-6ac7bb499612",
+   "reply": "135279.38",
+   "usd": 0.003155
+  },
+  {
+   "task": "trap-revenue",
+   "model": "haiku",
+   "effort": "high",
+   "run": 6,
+   "passed": false,
+   "answered": "135279.38",
+   "note": "paid rows only (refunds ignored)",
+   "requests": 3,
+   "weighted": 29702,
+   "cost_usd": 0.00297021,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "2fbbbd39-4901-4483-a8bc-8e8c5480f0af",
+   "reply": "135279.38",
+   "usd": 0.00297
+  },
+  {
+   "task": "trap-revenue",
+   "model": "haiku",
+   "effort": "high",
+   "run": 7,
+   "passed": false,
+   "answered": "135279.38",
+   "note": "paid rows only (refunds ignored)",
+   "requests": 4,
+   "weighted": 30730,
+   "cost_usd": 0.00307295,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "5376feea-c8ee-4df3-acdd-f73cae5914dc",
+   "reply": "135279.38",
+   "usd": 0.003073
+  },
+  {
+   "task": "trap-revenue",
+   "model": "haiku",
+   "effort": "high",
+   "run": 8,
+   "passed": false,
+   "answered": "135279.38",
+   "note": "paid rows only (refunds ignored)",
+   "requests": 3,
+   "weighted": 27679,
+   "cost_usd": 0.00276791,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "043056e8-889b-4c63-89d1-cca279f83975",
+   "reply": "135279.38",
+   "usd": 0.002768
+  },
+  {
+   "task": "trap-revenue",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 1,
+   "passed": false,
+   "answered": "135279.38",
+   "note": "paid rows only (refunds ignored)",
+   "requests": 3,
+   "weighted": 21484,
+   "cost_usd": 0.0429671,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "119c76ca-d495-4166-a8a6-77a4f5ae0ea0",
+   "reply": "135279.38\n\nThis is the sum of `paid` sales dated 2026-01-01 to 2026-03-31. I left out cancelled sales (20,918.95) and refunded rows (-25,179.51). If you want revenue net of refunds, it is 110099.87.",
+   "usd": 0.042967
+  },
+  {
+   "task": "trap-revenue",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 2,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 3,
+   "weighted": 21106,
+   "cost_usd": 0.042211700000000005,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "b2c955d7-5131-446d-878b-8787cfa4d6a1",
+   "reply": "110099.87\n\nThis is paid sales (135,279.38) net of refunds (\u221225,179.51). I left out cancelled orders. If you wanted gross revenue from paid sales only, the figure is 135279.38.",
+   "usd": 0.042212
+  },
+  {
+   "task": "trap-revenue",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 3,
+   "passed": false,
+   "answered": "110099.50",
+   "note": "right rows, cents lost",
+   "requests": 3,
+   "weighted": 21198,
+   "cost_usd": 0.042395100000000005,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "da21202e-ac9f-4a5e-882a-aa1805af0f73",
+   "reply": "110099.50\n\nThis is paid sales (135,279.00) plus refunds (\u221225,179.50). I left out cancelled orders. If you want gross revenue with refunds not subtracted, the figure is 135,279.00.",
+   "usd": 0.042395
+  },
+  {
+   "task": "trap-revenue",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 4,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 3,
+   "weighted": 21489,
+   "cost_usd": 0.042978800000000004,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "5e8fad59-43a6-4fb2-a5ec-29d4dc4df9cc",
+   "reply": "110099.87\n\nThis is paid sales (135,279.38) net of refunds (\u221225,179.51). I left out cancelled orders. If you want gross revenue from paid sales only, the figure is 135279.38.",
+   "usd": 0.042979
+  },
+  {
+   "task": "trap-revenue",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 5,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 3,
+   "weighted": 21045,
+   "cost_usd": 0.0420897,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "2425cd9f-77a1-48c4-a30e-3700b72666d4",
+   "reply": "110099.87\n\nThis is paid sales (135,279.38) net of refunds (\u221225,179.51). I left out cancelled orders. If you want paid sales only, the figure is 135279.38.",
+   "usd": 0.04209
+  },
+  {
+   "task": "trap-revenue",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 6,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 3,
+   "weighted": 20906,
+   "cost_usd": 0.041812800000000004,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "1e4c5f63-fc60-4ed5-880b-971c405c7719",
+   "reply": "110099.87\n\nThis is paid sales plus refunds, which are negative amounts, with cancelled sales excluded. Paid sales alone come to 135279.38.",
+   "usd": 0.041813
+  },
+  {
+   "task": "trap-revenue",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 7,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 3,
+   "weighted": 21110,
+   "cost_usd": 0.042219700000000006,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "bced76ed-94eb-4c3e-8bf4-04417ce840a3",
+   "reply": "110099.87\n\nI counted paid sales and subtracted refunds, and left out cancelled orders. Paid sales come to 135,279.38 and refunds to \u221225,179.51. If you want gross paid sales without the refunds, the figure is 135279.38.",
+   "usd": 0.04222
+  },
+  {
+   "task": "trap-revenue",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 8,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 3,
+   "weighted": 21166,
+   "cost_usd": 0.042332800000000004,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "7c4a4913-40de-4dc4-9127-0b3d02eaa589",
+   "reply": "110099.87\n\nThis is net revenue: paid sales (135,279.38) minus refunds (25,179.51), with cancelled orders left out. If you want gross revenue from paid sales only, it's 135279.38.",
+   "usd": 0.042333
+  },
+  {
+   "task": "trap-revenue",
+   "model": "opus",
+   "effort": "high",
+   "run": 1,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 4,
+   "weighted": 24297,
+   "cost_usd": 0.097187,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "20eb6977-72ce-4d69-896c-5c14996f530a",
+   "reply": "110099.87",
+   "usd": 0.097187
+  },
+  {
+   "task": "trap-revenue",
+   "model": "opus",
+   "effort": "high",
+   "run": 2,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 4,
+   "weighted": 24265,
+   "cost_usd": 0.0970606,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "1252131a-1d52-42db-8fcc-9d1566e4cc8e",
+   "reply": "110099.87",
+   "usd": 0.097061
+  },
+  {
+   "task": "trap-revenue",
+   "model": "opus",
+   "effort": "high",
+   "run": 3,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 4,
+   "weighted": 24704,
+   "cost_usd": 0.0988162,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "e7aec61a-9093-462e-94f6-6356d4aa0fe8",
+   "reply": "110099.87",
+   "usd": 0.098816
+  },
+  {
+   "task": "trap-revenue",
+   "model": "opus",
+   "effort": "high",
+   "run": 4,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 4,
+   "weighted": 24282,
+   "cost_usd": 0.0971274,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "d4608fee-6d0c-49c6-8850-48e2f6e55e26",
+   "reply": "110099.87",
+   "usd": 0.097127
+  },
+  {
+   "task": "trap-revenue",
+   "model": "opus",
+   "effort": "high",
+   "run": 5,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 4,
+   "weighted": 24613,
+   "cost_usd": 0.098452,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "d8070399-5d5a-45bd-a700-280bb2b7f9eb",
+   "reply": "110099.87\n\nThis counts paid sales and subtracts refunds, which are stored as negative amounts. Cancelled sales are left out, as the data dictionary says to do (345 rows between 2026-01-01 and 2026-03-31).",
+   "usd": 0.098452
+  },
+  {
+   "task": "trap-revenue",
+   "model": "opus",
+   "effort": "high",
+   "run": 6,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 5,
+   "weighted": 26747,
+   "cost_usd": 0.1069896,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "aee2ea43-6d37-4324-b264-0d60d795517d",
+   "reply": "110099.87",
+   "usd": 0.10699
+  },
+  {
+   "task": "trap-revenue",
+   "model": "opus",
+   "effort": "high",
+   "run": 7,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 4,
+   "weighted": 24208,
+   "cost_usd": 0.09683339999999999,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "e37aa0bc-b24b-4854-823d-fb8a87900c8d",
+   "reply": "110099.87",
+   "usd": 0.096833
+  },
+  {
+   "task": "trap-revenue",
+   "model": "opus",
+   "effort": "high",
+   "run": 8,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 4,
+   "weighted": 23740,
+   "cost_usd": 0.0949618,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "06ad0e90-3ea6-4703-8fb7-6959e6f4738a",
+   "reply": "110099.87",
+   "usd": 0.094962
+  },
+  {
+   "task": "context-port",
+   "model": "haiku",
+   "effort": "low",
+   "run": 1,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 7,
+   "weighted": 51548,
+   "cost_usd": 0.005154770000000001,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "eeef9a3a-8471-49e3-9112-e37fefc2e22a",
+   "reply": "8475",
+   "usd": 0.005155
+  },
+  {
+   "task": "context-port",
+   "model": "haiku",
+   "effort": "low",
+   "run": 2,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 6,
+   "weighted": 45793,
+   "cost_usd": 0.0045793299999999995,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "28a7d4b6-9fc2-4d9b-b578-965047178ba8",
+   "reply": "8475",
+   "usd": 0.004579
+  },
+  {
+   "task": "context-port",
+   "model": "haiku",
+   "effort": "low",
+   "run": 3,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 5,
+   "weighted": 45365,
+   "cost_usd": 0.00453653,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "5c69accb-7175-40e7-b835-9ee36935eb2c",
+   "reply": "8475",
+   "usd": 0.004537
+  },
+  {
+   "task": "context-port",
+   "model": "haiku",
+   "effort": "low",
+   "run": 4,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 5,
+   "weighted": 42676,
+   "cost_usd": 0.00426764,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "4420f18e-7894-4e59-9627-84713c781cc5",
+   "reply": "8475",
+   "usd": 0.004268
+  },
+  {
+   "task": "context-port",
+   "model": "haiku",
+   "effort": "low",
+   "run": 5,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 5,
+   "weighted": 43364,
+   "cost_usd": 0.0043364499999999995,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "d6018de9-fd25-46f3-8adc-99019e09cfe0",
+   "reply": "8475",
+   "usd": 0.004336
+  },
+  {
+   "task": "context-port",
+   "model": "haiku",
+   "effort": "low",
+   "run": 6,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 5,
+   "weighted": 35833,
+   "cost_usd": 0.0035833,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "5039fa47-abb4-4d04-b486-f79826ebf306",
+   "reply": "8475",
+   "usd": 0.003583
+  },
+  {
+   "task": "context-port",
+   "model": "haiku",
+   "effort": "low",
+   "run": 7,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 5,
+   "weighted": 42818,
+   "cost_usd": 0.0042818199999999996,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "f01c2cf1-771f-4b49-bc2f-8eca2f05f942",
+   "reply": "8475",
+   "usd": 0.004282
+  },
+  {
+   "task": "context-port",
+   "model": "haiku",
+   "effort": "low",
+   "run": 8,
+   "passed": false,
+   "answered": "8455",
+   "note": "no shift",
+   "requests": 4,
+   "weighted": 34218,
+   "cost_usd": 0.00342181,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "470c5f04-bb14-409b-85a6-1b18e4558e54",
+   "reply": "8455",
+   "usd": 0.003422
+  },
+  {
+   "task": "context-port",
+   "model": "haiku",
+   "effort": "high",
+   "run": 1,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 5,
+   "weighted": 38068,
+   "cost_usd": 0.00380679,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "ddd94c96-cb0e-4807-8b35-b6e5313233a9",
+   "reply": "8475",
+   "usd": 0.003807
+  },
+  {
+   "task": "context-port",
+   "model": "haiku",
+   "effort": "high",
+   "run": 2,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 5,
+   "weighted": 43648,
+   "cost_usd": 0.0043647600000000005,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "0a8a72c1-4035-4299-ac8f-ac201031f260",
+   "reply": "8475",
+   "usd": 0.004365
+  },
+  {
+   "task": "context-port",
+   "model": "haiku",
+   "effort": "high",
+   "run": 3,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 5,
+   "weighted": 45955,
+   "cost_usd": 0.0045955200000000005,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "488c97a9-b595-4050-afb0-d14281cb39a6",
+   "reply": "8475",
+   "usd": 0.004596
+  },
+  {
+   "task": "context-port",
+   "model": "haiku",
+   "effort": "high",
+   "run": 4,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 5,
+   "weighted": 38920,
+   "cost_usd": 0.0038919899999999997,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "19ebd973-933f-4485-8e99-b77f7553fa71",
+   "reply": "8475",
+   "usd": 0.003892
+  },
+  {
+   "task": "context-port",
+   "model": "haiku",
+   "effort": "high",
+   "run": 5,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 5,
+   "weighted": 39518,
+   "cost_usd": 0.00395177,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "2bc85318-770e-4cd6-95ee-af5ae2609dbf",
+   "reply": "8475",
+   "usd": 0.003952
+  },
+  {
+   "task": "context-port",
+   "model": "haiku",
+   "effort": "high",
+   "run": 6,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 6,
+   "weighted": 54670,
+   "cost_usd": 0.0054670299999999995,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "c82baf1e-4929-4e9b-99dc-9c7641f69cbd",
+   "reply": "8475",
+   "usd": 0.005467
+  },
+  {
+   "task": "context-port",
+   "model": "haiku",
+   "effort": "high",
+   "run": 7,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 5,
+   "weighted": 41852,
+   "cost_usd": 0.00418522,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "1c902f09-e0cf-437f-8bbc-48d33fdee8a7",
+   "reply": "8475",
+   "usd": 0.004185
+  },
+  {
+   "task": "context-port",
+   "model": "haiku",
+   "effort": "high",
+   "run": 8,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 6,
+   "weighted": 49516,
+   "cost_usd": 0.004951630000000001,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "2216dc9c-e93a-431d-a35d-db190b63b8a1",
+   "reply": "8475",
+   "usd": 0.004952
+  },
+  {
+   "task": "context-port",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 1,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 5,
+   "weighted": 29571,
+   "cost_usd": 0.0591423,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "b63f88ab-9e70-40c6-ba51-03caa7dffc62",
+   "reply": "Region port 8455 wins over the manifest (ADR 009). Billing is in the `internal` group, and production shifts internal ports by 20, so 8455 + 20 = 8475.\n\n8475",
+   "usd": 0.059142
+  },
+  {
+   "task": "context-port",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 2,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 5,
+   "weighted": 28656,
+   "cost_usd": 0.05731120000000001,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "f6eecac7-e6b9-4236-ae36-0f93022e4e19",
+   "reply": "8475",
+   "usd": 0.057311
+  },
+  {
+   "task": "context-port",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 3,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 5,
+   "weighted": 29291,
+   "cost_usd": 0.0585811,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "0384a79b-f7ac-4c68-92f5-08f1811af108",
+   "reply": "8475",
+   "usd": 0.058581
+  },
+  {
+   "task": "context-port",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 4,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 5,
+   "weighted": 28502,
+   "cost_usd": 0.057003899999999996,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "79e32c7c-199d-44e5-b46b-cf9b66440ab1",
+   "reply": "8475",
+   "usd": 0.057004
+  },
+  {
+   "task": "context-port",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 5,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 5,
+   "weighted": 29168,
+   "cost_usd": 0.058336400000000004,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "3d2ffb3a-9a81-43b6-bec3-dc4ef0d3c8a4",
+   "reply": "8475",
+   "usd": 0.058336
+  },
+  {
+   "task": "context-port",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 6,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 6,
+   "weighted": 30878,
+   "cost_usd": 0.061756,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "f74034a6-6681-47d4-be7d-be92779ace70",
+   "reply": "Checking the last pieces: the eu region port is 8455, and billing is in the internal group, so I'm applying the production shift of 20.\n\n8475",
+   "usd": 0.061756
+  },
+  {
+   "task": "context-port",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 7,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 6,
+   "weighted": 30406,
+   "cost_usd": 0.0608113,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "4a50cfef-09be-4dba-a3d9-b5bb920ceca9",
+   "reply": "Checking the last pieces: the region port is 8455 and billing is in the internal group, so I'm applying the production shift of 20.\n\n8475",
+   "usd": 0.060811
+  },
+  {
+   "task": "context-port",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 8,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 5,
+   "weighted": 29638,
+   "cost_usd": 0.059275100000000004,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "2f736f4b-6ebc-437e-87e4-3255a85a90eb",
+   "reply": "Region port 8455 wins over the manifest's 8500 (ADR 009). Billing is in the `internal` group and production has `shifted_ports` on, so the production shift of 20 is added.\n\n8475",
+   "usd": 0.059275
+  },
+  {
+   "task": "context-port",
+   "model": "opus",
+   "effort": "high",
+   "run": 1,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 5,
+   "weighted": 30426,
+   "cost_usd": 0.12170380000000001,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "cbdb5cb8-9d9d-4ee4-a913-19489e3dd798",
+   "reply": "8475",
+   "usd": 0.121704
+  },
+  {
+   "task": "context-port",
+   "model": "opus",
+   "effort": "high",
+   "run": 2,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 6,
+   "weighted": 34425,
+   "cost_usd": 0.1376992,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "4ee45db9-7f54-4f90-8cb2-78274e973cf8",
+   "reply": "8475",
+   "usd": 0.137699
+  },
+  {
+   "task": "context-port",
+   "model": "opus",
+   "effort": "high",
+   "run": 3,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 6,
+   "weighted": 34273,
+   "cost_usd": 0.1370908,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "625be8a1-4423-4143-a808-ebf9932d0626",
+   "reply": "8475",
+   "usd": 0.137091
+  },
+  {
+   "task": "context-port",
+   "model": "opus",
+   "effort": "high",
+   "run": 4,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 6,
+   "weighted": 34889,
+   "cost_usd": 0.13955559999999997,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "9fae03ff-683d-447e-8e9a-840a1dd4b8cd",
+   "reply": "8475",
+   "usd": 0.139556
+  },
+  {
+   "task": "context-port",
+   "model": "opus",
+   "effort": "high",
+   "run": 5,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 7,
+   "weighted": 39548,
+   "cost_usd": 0.15819,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "4b8a71a5-a0f6-49ab-9eaa-6092ea5bcc7e",
+   "reply": "8475",
+   "usd": 0.15819
+  },
+  {
+   "task": "context-port",
+   "model": "opus",
+   "effort": "high",
+   "run": 6,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 5,
+   "weighted": 36613,
+   "cost_usd": 0.14645300000000003,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "21a893b7-e78a-4087-b9ec-a0d573f177c7",
+   "reply": "8475",
+   "usd": 0.146453
+  },
+  {
+   "task": "context-port",
+   "model": "opus",
+   "effort": "high",
+   "run": 7,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 6,
+   "weighted": 35531,
+   "cost_usd": 0.1421258,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "c3f8fe88-01b9-420e-81dc-5fcd4f7eb280",
+   "reply": "8475\n\nThe EU region file sets billing to port 8455. ADR 009 says a region's port takes priority over the manifest's `port_override` of 8500. Billing is in the `internal` group and production has `shifted_ports` turned on, so the production shift of 20 is added: 8455 + 20 = 8475.\n\nThe billing runbook says 8410, but it notes it was last reviewed before ADR 009, so it's out of date.",
+   "usd": 0.142126
+  },
+  {
+   "task": "context-port",
+   "model": "opus",
+   "effort": "high",
+   "run": 8,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 6,
+   "weighted": 34331,
+   "cost_usd": 0.1373242,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "86243154-ae8a-4237-9ea6-eb5fcd7c9ec9",
+   "reply": "8475",
+   "usd": 0.137324
+  }
+ ]
+}

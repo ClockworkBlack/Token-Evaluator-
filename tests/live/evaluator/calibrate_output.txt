@@ -1,0 +1,55 @@
+Calibration: agentic workload on sonnet at low, 8 workers, until each window moved by 1 full point(s) after its first tick. This spends real plan usage: up to about 2 points of the slowest window, and more of a faster one (stops at 90% used in any window, after 75 minutes or at $40.00 list price).
+  10 units, $0.6838 spent; readings seven_day 19%
+  20 units, $1.36 spent; readings seven_day 19%
+  30 units, $2.03 spent; readings seven_day 19%
+  40 units, $2.71 spent; readings seven_day 19%
+  50 units, $3.37 spent; readings seven_day 19%
+  60 units, $4.04 spent; readings seven_day 19%
+  70 units, $4.71 spent; readings seven_day 19%
+  80 units, $5.39 spent; readings seven_day 19%
+  90 units, $6.05 spent; readings seven_day 19%
+  100 units, $6.72 spent; readings seven_day 19%
+  110 units, $7.39 spent; readings seven_day 19%
+  120 units, $8.07 spent; readings seven_day 19%
+  130 units, $8.75 spent; readings seven_day 19%
+  140 units, $9.41 spent; readings seven_day 20%
+  150 units, $10.09 spent; readings seven_day 20%
+  160 units, $10.74 spent; readings seven_day 20%
+  170 units, $11.39 spent; readings seven_day 20%
+  180 units, $12.05 spent; readings seven_day 20%
+  190 units, $12.71 spent; readings seven_day 20%
+  200 units, $13.37 spent; readings seven_day 20%
+  210 units, $14.04 spent; readings seven_day 20%
+  220 units, $14.70 spent; readings seven_day 20%
+  230 units, $15.36 spent; readings seven_day 20%
+  240 units, $16.02 spent; readings seven_day 20%
+  250 units, $16.70 spent; readings seven_day 20%
+  260 units, $17.36 spent; readings seven_day 20%
+  270 units, $18.04 spent; readings seven_day 20%
+  280 units, $18.70 spent; readings seven_day 20%
+  290 units, $19.36 spent; readings seven_day 20%
+  300 units, $20.02 spent; readings seven_day 20%
+  310 units, $20.68 spent; readings seven_day 20%
+  320 units, $21.37 spent; readings seven_day 20%
+  330 units, $22.04 spent; readings seven_day 20%
+  340 units, $22.71 spent; readings seven_day 20%
+  350 units, $23.38 spent; readings seven_day 20%
+  360 units, $24.05 spent; readings seven_day 20%
+  370 units, $24.71 spent; readings seven_day 20%
+  380 units, $25.36 spent; readings seven_day 20%
+  390 units, $26.05 spent; readings seven_day 20%
+  400 units, $26.72 spent; readings seven_day 20%
+  410 units, $27.39 spent; readings seven_day 20%
+  420 units, $28.06 spent; readings seven_day 20%
+  430 units, $28.75 spent; readings seven_day 20%
+  440 units, $29.43 spent; readings seven_day 20%
+  450 units, $30.11 spent; readings seven_day 20%
+  460 units, $30.77 spent; readings seven_day 20%
+  470 units, $31.44 spent; readings seven_day 21%
+Stopped: done. 477 units, $31.92 at list price (Claude Code's own figure).
+window       points    minutes  list price per point   weighted per point       tokens per point       requests
+seven_day    20->21%       4.5  $23.85 to $23.98       11,527,334 to 11,592,391 33,487,586 to 33,677,217 1,118 to 1,125
+Ranges: requests certainly inside the stretch to requests possibly inside. Usage of the same account on other machines or in the Claude apps also moves the reading and is not in these figures, so true figures per point are at least these.
+  seven_day 20->21%: 334 calibration units finished inside it, $22.29 of the $23.85 measured there (93%; the rest is other usage on this machine).
+seven_day: one point = $23.85 to $23.98 of list-price usage, about 356 to 358 units of this workload; a full window (100 points) = $2385.01 to $2398.03.
+Saved to ~/.claude/token-budget-runner/history/calibrations.jsonl.

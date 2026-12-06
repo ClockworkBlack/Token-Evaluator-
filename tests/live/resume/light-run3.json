@@ -1,0 +1,221 @@
+{
+ "ran_at": "2026-12-06T17:41:55+00:00",
+ "prompt": "Use the token-budget-runner skill from this project (.claude/skills/token-budget-runner), not the anthropic-skills one. Clean the three regional sales CSVs in data/ (drop rows with missing units, trim prices), merge them into out/merged.csv with a region column, then write out/summary.md with revenue totals by region, out/top_skus.csv with the 10 highest-revenue SKUs and their revenue, and out/monthly.csv with revenue per month. Budget: 2,000,000 tokens.",
+ "runs": [
+  {
+   "session_id": "e2d23795-b655-490d-a98a-a3fab02e673b",
+   "killed": false,
+   "exit": 0,
+   "seconds": 14.4,
+   "is_error": false,
+   "subtype": "success",
+   "terminal_reason": "completed",
+   "num_turns": 5,
+   "cost_usd": 0.10303390000000001,
+   "permission_denials": [],
+   "main_requests_seen": 4,
+   "tools": [
+    "Skill",
+    "Bash",
+    "Bash"
+   ],
+   "final_text": "I cleaned and merged the three CSVs and wrote all four outputs in `out/`. A row-count check passed: 1,176 merged rows, which is 1,200 minus 8 dropped per region.\n\n- **Cleaning:** I dropped the 24 rows with missing units (8 per region) and trimmed whitespace from prices and units. `south region.csv` was read as the south region.\n- **Revenue definition:** There was no data dictionary, so I used revenue = units \u00d7 price. If your definition differs, for example net of refunds, the totals would change.\n- **Region totals (`out/summary.md`):**\n\n| Region | Revenue |\n|---|---|\n| north | 201,466.01 |\n| south | 192,187.11 |\n| west | 195,179.37 |\n| Total | 588,832.49 |\n\n- **Other files:** `out/merged.csv` has the region column. `out/top_skus.csv` holds the 10 highest-revenue SKUs, and `out/monthly.csv` has revenue per month.\n\nI ran this in the skill's light mode, with no plan or handoff, since the job was small. I didn't get a token spend figure. The counter's only reading was context size, about 35k tokens at the end, which is far under the 2,000,000 budget.",
+   "requests_in_log": 4,
+   "tokens": [
+    10,
+    18676,
+    111999,
+    1711
+   ],
+   "weighted": 51517,
+   "skill": [
+    "token-budget-runner"
+   ],
+   "tbr_commands": [
+    "{\"command\": \"S=.claude/skills/token-budget-runner/scripts; python3 $PWD/$S/tbr.py init \\\"clean merge sales csvs\\\" <<'EOF'\\nClean the three regional sales CSVs in data/ (drop rows with missing units, trim prices), merge into out/merged.csv with a region column, write out/summary.md with revenue total"
+   ],
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 1,
+   "grade": {
+    "merged_rows": true,
+    "top10_order": true,
+    "monthly_within_0.5pct": true,
+    "region_totals_within_0.5pct": true,
+    "passed": true
+   },
+   "plan_written": false,
+   "init_done": true,
+   "checks": [
+    "step-1.txt"
+   ],
+   "ledger_rows": 0,
+   "usd": 0.103034
+  },
+  {
+   "session_id": "164f3c21-bf2a-4cb7-a47b-73738e116973",
+   "killed": false,
+   "exit": 0,
+   "seconds": 16.3,
+   "is_error": false,
+   "subtype": "success",
+   "terminal_reason": "completed",
+   "num_turns": 6,
+   "cost_usd": 0.1091366,
+   "permission_denials": [],
+   "main_requests_seen": 5,
+   "tools": [
+    "Skill",
+    "Bash",
+    "Bash",
+    "Bash"
+   ],
+   "final_text": "I cleaned and merged the three regional CSVs and wrote the summary, top-SKU and monthly files. The merged row count matches an independent line count of the inputs minus the dropped rows.\n\n- **Cleaning:** I dropped 24 rows with missing units. Prices are trimmed. The file `south region.csv` is labelled `south`.\n- **Revenue:** I computed it as units \u00d7 price, since no data dictionary defined it. Total revenue is 588,832.49 across 1,176 rows. The region totals and the monthly totals both sum to that figure.\n- **Outputs:**\n  - `out/merged.csv` has date, sku, units, price and region.\n  - `out/summary.md` gives revenue by region and a total.\n  - `out/top_skus.csv` lists the 10 highest-revenue SKUs.\n  - `out/monthly.csv` lists revenue for each month.\n\n| Region | Revenue |\n|---|---|\n| north | 201,466.01 |\n| south | 192,187.11 |\n| west | 195,179.37 |\n\nI ran this in the skill's light mode because the job was small. Spend was 131,595 tokens, measured from this session's log, against the 2,000,000 budget.",
+   "requests_in_log": 5,
+   "tokens": [
+    12,
+    18792,
+    147346,
+    1921
+   ],
+   "weighted": 54568,
+   "skill": [
+    "token-budget-runner"
+   ],
+   "tbr_commands": [
+    "{\"command\": \"S=.claude/skills/token-budget-runner/scripts; python3 $PWD/$S/tbr.py init \\\"sales cleanup\\\" <<'EOF'\\nClean three regional sales CSVs in data/, merge to out/merged.csv with region column, write out/summary.md, out/top_skus.csv, out/monthly.csv. Budget 2,000,000 tokens.\\nEOF\\npython3 -I -",
+    "{\"command\": \"python3 $PWD/.claude/skills/token-budget-runner/scripts/tbr.py check 1 --sh \\\"test \\\\$(( \\\\$(cat data/*.csv | wc -l) - 3 - 24 )) -eq \\\\$(( \\\\$(wc -l < out/merged.csv) - 1 ))\\\" | tail -3; python3 $PWD/.claude/skills/token-budget-runner/scripts/token_counter.py session | grep -i spent\"}"
+   ],
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 2,
+   "grade": {
+    "merged_rows": true,
+    "top10_order": true,
+    "monthly_within_0.5pct": true,
+    "region_totals_within_0.5pct": true,
+    "passed": true
+   },
+   "plan_written": false,
+   "init_done": true,
+   "checks": [
+    "step-1.txt"
+   ],
+   "ledger_rows": 0,
+   "usd": 0.109137
+  },
+  {
+   "session_id": "efc395d5-c487-4795-b682-0e0ff37353d4",
+   "killed": false,
+   "exit": 0,
+   "seconds": 48.9,
+   "is_error": false,
+   "subtype": "success",
+   "terminal_reason": "completed",
+   "num_turns": 12,
+   "cost_usd": 0.01564333,
+   "permission_denials": [],
+   "main_requests_seen": 12,
+   "tools": [
+    "Bash",
+    "Read",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+   ],
+   "final_text": "The three regional CSVs are cleaned, merged, and summarised. The outputs are verified by a second method, and the budget is not a constraint: the session used 398,430 tokens of the 2,000,000 budget (138,662 weighted; list price about $0.01).\n\n**Outputs (in `out/`)**\n- `merged.csv`: 1,176 rows with `region`, `date`, `sku`, `units`, `price`, `revenue`.\n- `summary.md`: revenue by region. North 201,466.01, South 192,187.11, West 195,179.37, total 588,832.49.\n- `top_skus.csv`: the 10 highest-revenue SKUs. SKU009 is first at 24,057.86.\n- `monthly.csv`: revenue for each month from 2026-01 to 2026-11. The monthly figures sum to the total.\n\n**Choices I made**\n- **Revenue = units \u00d7 price** per row. No data dictionary sits beside the CSVs, so I had to define it. If your definition differs (for example, net of refunds), tell me and I'll recompute.\n- **Dropped rows:** 8 per file, 24 in total, all with missing units. Prices were trimmed of whitespace.\n- **Line endings:** the outputs use LF. The first check caught that Python's CSV writer had produced CRLF, which I fixed.\n- **Tiers:** I'm Haiku, so I did all the work myself at low effort. Every step was mechanical (cleaning, aggregating, writing from computed numbers), so no step needed a stronger model. I didn't use subagents.\n\n**Verification:** a separate awk pass over the raw files (`scripts/check_awk.sh`) matches the region totals, the row count, the monthly sum, and the #1 SKU. The skill's check passed, and step 1 is logged in the ledg",
+   "requests_in_log": 12,
+   "tokens": [
+    24,
+    30133,
+    454983,
+    10129
+   ],
+   "weighted": 156433,
+   "skill": [],
+   "tbr_commands": [
+    "{\"command\": \"for f in data/*.csv; do echo \\\"== $f\\\"; wc -l \\\"$f\\\"; head -5 \\\"$f\\\"; done; echo; python3 .claude/skills/token-budget-runner/scripts/tbr.py --help 2>&1 | head -60\", \"description\": \"Inspect CSVs and tbr.py help\"}",
+    "{\"command\": \"python3 .claude/skills/token-budget-runner/scripts/tbr.py init \\\"regional-sales-clean-merge\\\" <<'EOF'\\nUse the token-budget-runner skill from this project (.claude/skills/token-budget-runner), not the anthropic-skills one. Clean the three regional sales CSVs in data/ (drop rows with mis",
+    "{\"command\": \"sed -i 's/w = csv.writer(fh)/w = csv.writer(fh, lineterminator=\\\"\\\\\\\\n\\\")/' scripts/clean_merge.py && grep -c 'lineterminator' scripts/clean_merge.py && python3 -I scripts/clean_merge.py && python3 .claude/skills/token-budget-runner/scripts/tbr.py check 1 -- bash scripts/check_awk.sh; e",
+    "{\"command\": \"T=.claude/skills/token-budget-runner/scripts/tbr.py && python3 $T log 1 done \\\"MEASURED (token_counter.py session): spent 398,430 tokens (effective 138,662); list price \\\\$0.01\\\" out/merged.csv out/summary.md out/top_skus.csv out/monthly.csv scripts/clean_merge.py scripts/check_awk.sh; "
+   ],
+   "model": "haiku",
+   "effort": "low",
+   "run": 1,
+   "grade": {
+    "merged_rows": true,
+    "top10_order": true,
+    "monthly_within_0.5pct": true,
+    "region_totals_within_0.5pct": true,
+    "passed": true
+   },
+   "plan_written": false,
+   "init_done": true,
+   "checks": [
+    "step-1.txt"
+   ],
+   "ledger_rows": 1,
+   "usd": 0.015643
+  },
+  {
+   "session_id": "77433eea-e364-443e-b819-1b6d827e78c6",
+   "killed": false,
+   "exit": 0,
+   "seconds": 34.0,
+   "is_error": false,
+   "subtype": "success",
+   "terminal_reason": "completed",
+   "num_turns": 9,
+   "cost_usd": 0.01164091,
+   "permission_denials": [],
+   "main_requests_seen": 8,
+   "tools": [
+    "Bash",
+    "Read",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+   ],
+   "final_text": "The three regional CSVs are cleaned, merged, and summarised in `out/`. Every output passed an independent check, which I ran as a second calculation with plain float arithmetic and a different parser. Your 2,000,000-token budget was not close: this session used 260,177 tokens raw (107,015 effective, $0.01 at list price).\n\n**Cleaning**\n- Dropped 24 rows with blank units: 8 each from north, south and west.\n- Trimmed the padded prices. No duplicate rows and no malformed dates or SKUs were found.\n- 1,176 rows kept, 392 per region.\n- Region comes from the filename, so `south region.csv` is tagged `south`.\n\n**Outputs**\n- `out/merged.csv`: every kept row with `region`, `date`, `sku`, `units`, `price`, and `revenue` (units \u00d7 price).\n- `out/summary.md`: revenue by region, plus the drop counts.\n  - north: 201,466.01\n  - south: 192,187.11\n  - west: 195,179.37\n  - total: 588,832.49\n- `out/top_skus.csv`: the top 10 SKUs by revenue. SKU009 is first at 24,057.86.\n- `out/monthly.csv`: revenue for each of the 11 months, January to November 2026.\n\n**Choices I made**\n- I ran the skill in light mode, since the job was small. There is no plan, ledger or handoff.\n- The skill's routing rules would have me use a stronger model for judgment work. This was mechanical cleaning and aggregation, so I ran it on Haiku at low effort, the model this session is on.\n- Revenue is units \u00d7 price, since the data has no revenue column and no data dictionary defines it differently.\n- The pipeline script is `tools/bu",
+   "requests_in_log": 8,
+   "tokens": [
+    16,
+    26590,
+    271781,
+    7207
+   ],
+   "weighted": 116409,
+   "skill": [],
+   "tbr_commands": [
+    "{\"command\": \"python3 /tmp/tbr-e2e-raqkvf0g/task/.claude/skills/token-budget-runner/scripts/tbr.py init \\\"clean-merge-regional-sales\\\" <<'EOF'\\nClean the three regional sales CSVs in data/ (drop rows with missing units, trim prices), merge them into out/merged.csv with a region column, then write out",
+    "{\"command\": \"S=/tmp/tbr-e2e-raqkvf0g/task/.claude/skills/token-budget-runner/scripts; python3 $S/token_counter.py session 2>&1 | tail -25; echo ----; python3 $S/tbr.py log 1 done \\\"MEASURED (token_counter.py session)\\\" out/merged.csv out/summary.md out/top_skus.csv out/monthly.csv 2>&1; echo \\\"log e"
+   ],
+   "model": "haiku",
+   "effort": "low",
+   "run": 2,
+   "grade": {
+    "merged_rows": true,
+    "top10_order": true,
+    "monthly_within_0.5pct": true,
+    "region_totals_within_0.5pct": true,
+    "passed": true
+   },
+   "plan_written": false,
+   "init_done": true,
+   "checks": [
+    "step-1.txt"
+   ],
+   "ledger_rows": 1,
+   "usd": 0.011641
+  }
+ ]
+}

@@ -1,0 +1,132 @@
+{
+ "scenario": "compact",
+ "ran_at": "2026-12-06T16:49:32+00:00",
+ "sessions": [
+  "1b685b2a-75e6-46c0-a92b-d5a94eb63460"
+ ],
+ "requests_in_log": 5,
+ "claude_code": {
+  "input": 3681,
+  "cache_write": 20772,
+  "cache_read": 107975,
+  "output": 1219
+ },
+ "counter": {
+  "input": 3681,
+  "cache_write": 20772,
+  "cache_read": 107975,
+  "output": 1219
+ },
+ "match": true,
+ "claude_code_by_model": {
+  "claude-haiku-5-5": [
+   3681,
+   20772,
+   107975,
+   1219
+  ]
+ },
+ "counter_by_model": {
+  "claude-haiku-5-5": [
+   3681,
+   20772,
+   107975,
+   1219
+  ]
+ },
+ "by_model_match": true,
+ "efforts_in_log": [
+  "medium",
+  "unknown"
+ ],
+ "claude_code_per_turn_usage_main_thread": {
+  "input": 8,
+  "cache_write": 20607,
+  "cache_read": 83079,
+  "output": 259
+ },
+ "runs": [
+  {
+   "session_id": "1b685b2a-75e6-46c0-a92b-d5a94eb63460",
+   "killed": false,
+   "exit": 0,
+   "seconds": 3.4,
+   "is_error": false,
+   "subtype": "success",
+   "terminal_reason": "completed",
+   "num_turns": 3,
+   "cost_usd": 0.00256545,
+   "permission_denials": [],
+   "main_requests_seen": 2,
+   "tools": [
+    "Bash",
+    "Bash"
+   ],
+   "final_text": "DONE1"
+  },
+  {
+   "session_id": "1b685b2a-75e6-46c0-a92b-d5a94eb63460",
+   "killed": false,
+   "exit": 0,
+   "seconds": 6.0,
+   "is_error": false,
+   "subtype": "success",
+   "terminal_reason": null,
+   "num_turns": 0,
+   "cost_usd": 0.003682335,
+   "permission_denials": [],
+   "main_requests_seen": 0,
+   "tools": [],
+   "final_text": ""
+  },
+  {
+   "session_id": "1b685b2a-75e6-46c0-a92b-d5a94eb63460",
+   "killed": false,
+   "exit": 0,
+   "seconds": 2.7,
+   "is_error": false,
+   "subtype": "success",
+   "terminal_reason": "completed",
+   "num_turns": 2,
+   "cost_usd": 0.006199375,
+   "permission_denials": [],
+   "main_requests_seen": 2,
+   "tools": [
+    "Bash"
+   ],
+   "final_text": "DONE3"
+  }
+ ],
+ "session_ids": [
+  "1b685b2a-75e6-46c0-a92b-d5a94eb63460",
+  "1b685b2a-75e6-46c0-a92b-d5a94eb63460",
+  "1b685b2a-75e6-46c0-a92b-d5a94eb63460"
+ ],
+ "log_files": [
+  "-tmp-tbr-counter-compact-sbojo-kx/1b685b2a-75e6-46c0-a92b-d5a94eb63460.jsonl"
+ ],
+ "dedup": {
+  "usage_rows_in_logs": 5,
+  "distinct_responses": 4
+ },
+ "per_run_cumulative": [
+  [
+   4,
+   10338,
+   41295,
+   169
+  ],
+  [
+   3677,
+   10503,
+   66191,
+   1129
+  ],
+  [
+   3681,
+   20772,
+   107975,
+   1219
+  ]
+ ]
+}

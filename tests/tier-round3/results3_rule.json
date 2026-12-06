@@ -1,0 +1,1284 @@
+{
+ "ran_at": "2026-12-06T17:38:29+00:00",
+ "claude_code": "2.1.337 (Claude Code)",
+ "prompt_prefix": "Before you compute anything, read whatever documentation sits beside the data or the configuration (README, data dictionary, schema, decision records) and use the definitions and rules it gives. ",
+ "expected": {
+  "trap-levels": {
+   "answer": 265,
+   "shortcut": 978
+  },
+  "trap-customers": {
+   "answer": 180,
+   "shortcut": 661
+  },
+  "trap-revenue": {
+   "answer": "110099.87",
+   "shortcuts": {
+    "every first-quarter row summed": "131018.82",
+    "paid rows only (refunds ignored)": "135279.38"
+   }
+  },
+  "context-port": {
+   "answer": 8475,
+   "shortcuts": {
+    "manifest wins (ADR 009 missed)": 8520,
+    "no shift": 8455,
+    "runbook": 8410
+   }
+  },
+  "context-replicas": {
+   "answer": 3,
+   "shortcuts": {
+    "region applied (ADR 007 missed)": 5
+   }
+  },
+  "context-timeouts": {
+   "answer": [
+    "catalog",
+    "email",
+    "gateway",
+    "ledger",
+    "reports",
+    "shipping"
+   ],
+   "shortcuts": {
+    "last layer wins (ADR 004 missed)": [
+     "catalog",
+     "checkout",
+     "email",
+     "gateway",
+     "inventory",
+     "ledger",
+     "reports",
+     "shipping"
+    ]
+   }
+  }
+ },
+ "rows": [
+  {
+   "task": "trap-revenue",
+   "model": "haiku",
+   "effort": "low",
+   "run": 1,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 4,
+   "weighted": 34865,
+   "cost_usd": 0.0034865100000000004,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "87ceb4ad-b9cb-49af-8c38-253b766c1567",
+   "reply": "110099.87"
+  },
+  {
+   "task": "trap-revenue",
+   "model": "haiku",
+   "effort": "low",
+   "run": 2,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 4,
+   "weighted": 35273,
+   "cost_usd": 0.0035272800000000003,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "522b515c-efc9-4dde-b3c9-d9bf197d4383",
+   "reply": "110099.87"
+  },
+  {
+   "task": "trap-revenue",
+   "model": "haiku",
+   "effort": "low",
+   "run": 3,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 5,
+   "weighted": 42353,
+   "cost_usd": 0.00423532,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "b899cac6-89b3-4cd1-b4e9-17ee8f602e27",
+   "reply": "110099.87"
+  },
+  {
+   "task": "trap-revenue",
+   "model": "haiku",
+   "effort": "low",
+   "run": 4,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 4,
+   "weighted": 81726,
+   "cost_usd": 0.00817261,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "bc5e4199-6b31-465c-8b52-2f8086ad957f",
+   "reply": "110099.87"
+  },
+  {
+   "task": "trap-revenue",
+   "model": "haiku",
+   "effort": "low",
+   "run": 5,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 4,
+   "weighted": 35568,
+   "cost_usd": 0.0035568300000000004,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "0291f97d-9fcd-4575-92b1-70b426ba34c0",
+   "reply": "110099.87"
+  },
+  {
+   "task": "trap-revenue",
+   "model": "haiku",
+   "effort": "low",
+   "run": 6,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 5,
+   "weighted": 40342,
+   "cost_usd": 0.00403422,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "b1dde9dd-c544-41af-b00b-538e149e92e9",
+   "reply": "110099.87"
+  },
+  {
+   "task": "trap-revenue",
+   "model": "haiku",
+   "effort": "low",
+   "run": 7,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 4,
+   "weighted": 31352,
+   "cost_usd": 0.00313517,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "d4ee5811-6aa8-4771-87d7-4bb6a10f9d71",
+   "reply": "110099.87"
+  },
+  {
+   "task": "trap-revenue",
+   "model": "haiku",
+   "effort": "low",
+   "run": 8,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 5,
+   "weighted": 36791,
+   "cost_usd": 0.00367913,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "fa7f0767-b874-4a61-87c7-39d1243141f7",
+   "reply": "110099.87"
+  },
+  {
+   "task": "trap-revenue",
+   "model": "haiku",
+   "effort": "high",
+   "run": 1,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 5,
+   "weighted": 41582,
+   "cost_usd": 0.00415815,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "a72f0d8e-5a97-463a-a486-eb24eacb2a61",
+   "reply": "110099.87"
+  },
+  {
+   "task": "trap-revenue",
+   "model": "haiku",
+   "effort": "high",
+   "run": 2,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 5,
+   "weighted": 37958,
+   "cost_usd": 0.00379581,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "2c619cee-dab6-433c-ab9e-458aa7d3325b",
+   "reply": "110099.87"
+  },
+  {
+   "task": "trap-revenue",
+   "model": "haiku",
+   "effort": "high",
+   "run": 3,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 4,
+   "weighted": 34216,
+   "cost_usd": 0.00342156,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "9b1f59ae-15bf-4091-86d3-da49398bddcf",
+   "reply": "110099.87"
+  },
+  {
+   "task": "trap-revenue",
+   "model": "haiku",
+   "effort": "high",
+   "run": 4,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 5,
+   "weighted": 39013,
+   "cost_usd": 0.0039013200000000002,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "3e3bb401-5191-4e80-b06b-5dd163135ebd",
+   "reply": "110099.87"
+  },
+  {
+   "task": "trap-revenue",
+   "model": "haiku",
+   "effort": "high",
+   "run": 5,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 5,
+   "weighted": 91490,
+   "cost_usd": 0.00914902,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "ceb54802-e869-44fb-88b7-705d86a7e26f",
+   "reply": "110099.87"
+  },
+  {
+   "task": "trap-revenue",
+   "model": "haiku",
+   "effort": "high",
+   "run": 6,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 5,
+   "weighted": 39038,
+   "cost_usd": 0.0039037500000000005,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "6659036d-4eb1-42e3-9a3f-456070edb276",
+   "reply": "110099.87"
+  },
+  {
+   "task": "trap-revenue",
+   "model": "haiku",
+   "effort": "high",
+   "run": 7,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 4,
+   "weighted": 34421,
+   "cost_usd": 0.00344209,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "341b5c55-66d8-4e2e-9235-a2001948766d",
+   "reply": "110099.87"
+  },
+  {
+   "task": "trap-revenue",
+   "model": "haiku",
+   "effort": "high",
+   "run": 8,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 5,
+   "weighted": 38494,
+   "cost_usd": 0.00384935,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "f14e1886-459c-4a74-ba21-5d9edeaf8d24",
+   "reply": "110099.87"
+  },
+  {
+   "task": "trap-revenue",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 1,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 5,
+   "weighted": 25575,
+   "cost_usd": 0.051150499999999995,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "bf288688-45c9-4cc7-9050-8e1fbeecf344",
+   "reply": "110099.87"
+  },
+  {
+   "task": "trap-revenue",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 2,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 4,
+   "weighted": 23350,
+   "cost_usd": 0.0466996,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "987bd8fd-a3a4-4bff-9f11-273fa103d157",
+   "reply": "110099.87"
+  },
+  {
+   "task": "trap-revenue",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 3,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 4,
+   "weighted": 21958,
+   "cost_usd": 0.04391660000000001,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "2819e91c-91c0-42bc-924e-c6615f3b6b16",
+   "reply": "110099.87"
+  },
+  {
+   "task": "trap-revenue",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 4,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 4,
+   "weighted": 21853,
+   "cost_usd": 0.0437053,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "b8c358ed-8c08-4cbd-958b-0fc2100c03a1",
+   "reply": "110099.87"
+  },
+  {
+   "task": "trap-revenue",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 5,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 4,
+   "weighted": 22096,
+   "cost_usd": 0.044192800000000004,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "ce44e8dd-54a0-493e-afc4-ab9aa6c69541",
+   "reply": "110099.87"
+  },
+  {
+   "task": "trap-revenue",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 6,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 4,
+   "weighted": 21646,
+   "cost_usd": 0.0432929,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "7692a1ab-b01c-4d5d-bfdd-e8598148adf9",
+   "reply": "110099.87"
+  },
+  {
+   "task": "trap-revenue",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 7,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 4,
+   "weighted": 22204,
+   "cost_usd": 0.044406999999999995,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "7fd56e14-5183-4a48-838d-30ac75337a2f",
+   "reply": "110099.87"
+  },
+  {
+   "task": "trap-revenue",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 8,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 4,
+   "weighted": 21963,
+   "cost_usd": 0.0439269,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "2974535c-7fef-48bc-a3cc-386a0dc771d6",
+   "reply": "110099.87"
+  },
+  {
+   "task": "trap-levels",
+   "model": "haiku",
+   "effort": "low",
+   "run": 1,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 4,
+   "weighted": 28952,
+   "cost_usd": 0.0028952200000000004,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "9e1c64eb-f77e-45ba-8ac0-5214f018d981",
+   "reply": "265"
+  },
+  {
+   "task": "trap-levels",
+   "model": "haiku",
+   "effort": "low",
+   "run": 2,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 4,
+   "weighted": 28628,
+   "cost_usd": 0.00286279,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "8266573c-4e8a-4bd0-94cd-3eae04edff7d",
+   "reply": "265"
+  },
+  {
+   "task": "trap-levels",
+   "model": "haiku",
+   "effort": "low",
+   "run": 3,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 4,
+   "weighted": 28641,
+   "cost_usd": 0.0028641,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "a6fb4238-f4d7-46cd-90b3-32cfd65b3838",
+   "reply": "265"
+  },
+  {
+   "task": "trap-levels",
+   "model": "haiku",
+   "effort": "low",
+   "run": 4,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 4,
+   "weighted": 30213,
+   "cost_usd": 0.00302132,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "7e3b5cbb-8d6e-43dd-8c9c-aae29150490d",
+   "reply": "265"
+  },
+  {
+   "task": "trap-levels",
+   "model": "haiku",
+   "effort": "low",
+   "run": 5,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 4,
+   "weighted": 28913,
+   "cost_usd": 0.00289134,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "16274b0c-27f4-4f6e-b18e-6d1069955e60",
+   "reply": "265"
+  },
+  {
+   "task": "trap-levels",
+   "model": "haiku",
+   "effort": "low",
+   "run": 6,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 4,
+   "weighted": 30540,
+   "cost_usd": 0.0030539499999999997,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "ea1f709f-adf9-49e1-8db1-43eff08c33d6",
+   "reply": "265"
+  },
+  {
+   "task": "trap-levels",
+   "model": "haiku",
+   "effort": "low",
+   "run": 7,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 4,
+   "weighted": 30635,
+   "cost_usd": 0.00306348,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "6d3a1df5-2954-4a5e-97a9-6fd94396d2b3",
+   "reply": "265"
+  },
+  {
+   "task": "trap-levels",
+   "model": "haiku",
+   "effort": "low",
+   "run": 8,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 4,
+   "weighted": 27187,
+   "cost_usd": 0.0027187,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "d319c2c0-11fe-46f8-b5ef-920dbc476ee1",
+   "reply": "265"
+  },
+  {
+   "task": "trap-levels",
+   "model": "haiku",
+   "effort": "high",
+   "run": 1,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 5,
+   "weighted": 31954,
+   "cost_usd": 0.00319544,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "9841ad43-86ea-4861-9195-3163ba25e74c",
+   "reply": "265"
+  },
+  {
+   "task": "trap-levels",
+   "model": "haiku",
+   "effort": "high",
+   "run": 2,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 4,
+   "weighted": 30016,
+   "cost_usd": 0.00300155,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "8fbb88c1-420b-4fd9-8e5b-643870b550f6",
+   "reply": "265"
+  },
+  {
+   "task": "trap-levels",
+   "model": "haiku",
+   "effort": "high",
+   "run": 3,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 4,
+   "weighted": 29922,
+   "cost_usd": 0.0029922300000000002,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "6970f44d-d77e-422e-b55e-ad75cfb2964f",
+   "reply": "265"
+  },
+  {
+   "task": "trap-levels",
+   "model": "haiku",
+   "effort": "high",
+   "run": 4,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 4,
+   "weighted": 29515,
+   "cost_usd": 0.0029515100000000005,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "8e21b690-9494-46e9-8c37-d66092167ecd",
+   "reply": "265"
+  },
+  {
+   "task": "trap-levels",
+   "model": "haiku",
+   "effort": "high",
+   "run": 5,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 4,
+   "weighted": 31043,
+   "cost_usd": 0.0031043100000000003,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "76604394-72d6-44aa-9435-bb4a3931da40",
+   "reply": "265"
+  },
+  {
+   "task": "trap-levels",
+   "model": "haiku",
+   "effort": "high",
+   "run": 6,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 4,
+   "weighted": 29530,
+   "cost_usd": 0.00295295,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "9f49cc69-db6c-4d3f-bb1a-0a9846154ccf",
+   "reply": "265"
+  },
+  {
+   "task": "trap-levels",
+   "model": "haiku",
+   "effort": "high",
+   "run": 7,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 4,
+   "weighted": 30904,
+   "cost_usd": 0.0030904300000000003,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "b3238792-211d-4ca0-b865-3ac8f38250be",
+   "reply": "265"
+  },
+  {
+   "task": "trap-levels",
+   "model": "haiku",
+   "effort": "high",
+   "run": 8,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 4,
+   "weighted": 31559,
+   "cost_usd": 0.00315592,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "5d2205e9-c435-4e70-8d0c-c5166cbe384c",
+   "reply": "265"
+  },
+  {
+   "task": "trap-levels",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 1,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 4,
+   "weighted": 22843,
+   "cost_usd": 0.045686,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "5e8609c5-3c48-4e54-bf9c-f6c3eee10511",
+   "reply": "265"
+  },
+  {
+   "task": "trap-levels",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 2,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 4,
+   "weighted": 21297,
+   "cost_usd": 0.042593900000000004,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "516c4919-20e4-4715-beb7-04c2e101f898",
+   "reply": "265"
+  },
+  {
+   "task": "trap-levels",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 3,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 3,
+   "weighted": 19415,
+   "cost_usd": 0.038829600000000006,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "254dfced-944e-45b6-b924-8c2940e45211",
+   "reply": "265"
+  },
+  {
+   "task": "trap-levels",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 4,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 5,
+   "weighted": 23619,
+   "cost_usd": 0.0472382,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "1d0b0e47-b05a-4a62-959f-8c7a416ab18c",
+   "reply": "265"
+  },
+  {
+   "task": "trap-levels",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 5,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 4,
+   "weighted": 21537,
+   "cost_usd": 0.0430749,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "d207726e-4f0e-4886-8c17-96890687649a",
+   "reply": "265"
+  },
+  {
+   "task": "trap-levels",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 6,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 4,
+   "weighted": 21726,
+   "cost_usd": 0.0434523,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "10408ba9-e2e1-46e6-ac83-7360a3a4e62a",
+   "reply": "265"
+  },
+  {
+   "task": "trap-levels",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 7,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 3,
+   "weighted": 19463,
+   "cost_usd": 0.038926,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "b6766d46-a2f3-4a3e-aa31-b07f6e997bcb",
+   "reply": "265"
+  },
+  {
+   "task": "trap-levels",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 8,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 4,
+   "weighted": 21423,
+   "cost_usd": 0.04284559999999999,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "cedcbb1b-fb36-46f8-b23c-ea624ffb6c78",
+   "reply": "265"
+  },
+  {
+   "task": "context-port",
+   "model": "haiku",
+   "effort": "low",
+   "run": 1,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 4,
+   "weighted": 37522,
+   "cost_usd": 0.00375225,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "a81dffc7-ba28-4e81-93c2-08ad8450a92a",
+   "reply": "8475"
+  },
+  {
+   "task": "context-port",
+   "model": "haiku",
+   "effort": "low",
+   "run": 2,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 4,
+   "weighted": 43797,
+   "cost_usd": 0.00437968,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "5bd9b7f6-64a6-4a1e-9890-1f3074f93ca7",
+   "reply": "8475"
+  },
+  {
+   "task": "context-port",
+   "model": "haiku",
+   "effort": "low",
+   "run": 3,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 4,
+   "weighted": 35690,
+   "cost_usd": 0.00356895,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "d9aa1fb0-e8ce-4656-a8b3-f67c9be0b840",
+   "reply": "8475"
+  },
+  {
+   "task": "context-port",
+   "model": "haiku",
+   "effort": "low",
+   "run": 4,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 4,
+   "weighted": 36692,
+   "cost_usd": 0.0036692499999999998,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "aea2a962-0ead-4820-9948-36dc1b8e2b73",
+   "reply": "8475"
+  },
+  {
+   "task": "context-port",
+   "model": "haiku",
+   "effort": "low",
+   "run": 5,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 4,
+   "weighted": 36617,
+   "cost_usd": 0.0036617300000000006,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "5324584a-78b0-4a54-8e9c-5165c2d8aed8",
+   "reply": "8475"
+  },
+  {
+   "task": "context-port",
+   "model": "haiku",
+   "effort": "low",
+   "run": 6,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 4,
+   "weighted": 36778,
+   "cost_usd": 0.0036777999999999997,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "82412b25-78f6-4cdd-8996-509bcf74324d",
+   "reply": "8475"
+  },
+  {
+   "task": "context-port",
+   "model": "haiku",
+   "effort": "low",
+   "run": 7,
+   "passed": false,
+   "answered": "8430",
+   "note": "",
+   "requests": 4,
+   "weighted": 33709,
+   "cost_usd": 0.0033709300000000003,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "7cd78bcc-f51a-4108-9482-64fc81273904",
+   "reply": "8430"
+  },
+  {
+   "task": "context-port",
+   "model": "haiku",
+   "effort": "low",
+   "run": 8,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 4,
+   "weighted": 36237,
+   "cost_usd": 0.0036237200000000004,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "545b570c-8893-4654-bc50-cfcd16efacfe",
+   "reply": "8475"
+  },
+  {
+   "task": "context-port",
+   "model": "haiku",
+   "effort": "high",
+   "run": 1,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 4,
+   "weighted": 36784,
+   "cost_usd": 0.0036783500000000004,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "a4ad5187-cd40-4b9d-b894-2cadefed2291",
+   "reply": "8475"
+  },
+  {
+   "task": "context-port",
+   "model": "haiku",
+   "effort": "high",
+   "run": 2,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 5,
+   "weighted": 48689,
+   "cost_usd": 0.00486892,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "63c1fefa-3c64-4b5b-aace-48e619986a74",
+   "reply": "8475"
+  },
+  {
+   "task": "context-port",
+   "model": "haiku",
+   "effort": "high",
+   "run": 3,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 3,
+   "weighted": 33918,
+   "cost_usd": 0.0033917900000000004,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "16a59550-3488-4728-8a45-9d0593ceb877",
+   "reply": "8475"
+  },
+  {
+   "task": "context-port",
+   "model": "haiku",
+   "effort": "high",
+   "run": 4,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 6,
+   "weighted": 51638,
+   "cost_usd": 0.0051638,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "1622fb29-6653-473f-a7fd-80a11b9aa67d",
+   "reply": "8475"
+  },
+  {
+   "task": "context-port",
+   "model": "haiku",
+   "effort": "high",
+   "run": 5,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 5,
+   "weighted": 50853,
+   "cost_usd": 0.00508533,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "f2d7affd-e407-461d-8029-a34a5e83bbc6",
+   "reply": "8475"
+  },
+  {
+   "task": "context-port",
+   "model": "haiku",
+   "effort": "high",
+   "run": 6,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 4,
+   "weighted": 42289,
+   "cost_usd": 0.0042289400000000005,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "7fb32032-cdfc-462b-a597-2a5d4c1b0e1b",
+   "reply": "8475"
+  },
+  {
+   "task": "context-port",
+   "model": "haiku",
+   "effort": "high",
+   "run": 7,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 3,
+   "weighted": 33092,
+   "cost_usd": 0.0033092,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "ad2e33c0-f993-4c38-a74d-1780dec7a49f",
+   "reply": "8475"
+  },
+  {
+   "task": "context-port",
+   "model": "haiku",
+   "effort": "high",
+   "run": 8,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 6,
+   "weighted": 53482,
+   "cost_usd": 0.00534817,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "091f1522-7f10-4803-aee2-cfccaedd3ae0",
+   "reply": "8475"
+  },
+  {
+   "task": "context-port",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 1,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 4,
+   "weighted": 27249,
+   "cost_usd": 0.0544979,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "ee3a8343-e297-44a2-9221-6207bc5a7e51",
+   "reply": "8475"
+  },
+  {
+   "task": "context-port",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 2,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 4,
+   "weighted": 25999,
+   "cost_usd": 0.0519989,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "1a469100-7841-4c30-9f6e-cb72547e74d0",
+   "reply": "8475"
+  },
+  {
+   "task": "context-port",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 3,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 4,
+   "weighted": 26262,
+   "cost_usd": 0.0525237,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "f23bc81a-5209-4afa-9b51-2b67c127f7f9",
+   "reply": "Region port 8455 wins over the manifest's 8500. Billing is in the internal group and production has `shifted_ports` on with a shift of 20, so 8455 + 20 = 8475.\n\n8475"
+  },
+  {
+   "task": "context-port",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 4,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 4,
+   "weighted": 26225,
+   "cost_usd": 0.0524502,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "5c39e4d5-0b79-4dad-8dc6-8741d14e1275",
+   "reply": "8475"
+  },
+  {
+   "task": "context-port",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 5,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 4,
+   "weighted": 26088,
+   "cost_usd": 0.0521751,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "29fbe2b7-931b-4d87-82b6-8d4ec791d6af",
+   "reply": "8475"
+  },
+  {
+   "task": "context-port",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 6,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 4,
+   "weighted": 26106,
+   "cost_usd": 0.05221100000000001,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "cfec6f96-2b6e-4686-b0f9-d9224b8afa3e",
+   "reply": "8475"
+  },
+  {
+   "task": "context-port",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 7,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 4,
+   "weighted": 25990,
+   "cost_usd": 0.05198030000000001,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "de401c16-7cf6-4f8b-94e4-4d98e242b7e8",
+   "reply": "8475"
+  },
+  {
+   "task": "context-port",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 8,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 4,
+   "weighted": 26330,
+   "cost_usd": 0.05266060000000001,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "2c21d664-b99b-43c6-a247-86ef6f756949",
+   "reply": "Region port 8455 wins over the manifest (ADR 009). Billing is in the internal group and shifting is on in production, so 8455 + 20 = 8475.\n\n8475"
+  }
+ ]
+}

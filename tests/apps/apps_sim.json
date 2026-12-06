@@ -1,0 +1,175 @@
+{
+ "steps": 24,
+ "passed": 24,
+ "python": "3.13.18",
+ "results": [
+  {
+   "step": "offline self-test",
+   "exit": 0,
+   "passed": true,
+   "missing": [],
+   "output": "164 checks, 164 passed, 0 failed (Python 3.13.18)"
+  },
+  {
+   "step": "mode: first use asks, with the full explanation",
+   "exit": 0,
+   "passed": true,
+   "missing": [],
+   "output": "andards (budget, reserve, strongest model allowed, plan\n               usage at which to stop), without stopping for questions. Permission rules for the skill's own\n               scripts are set up first, so nothing holds the run up. Questions only you can answer are noted\n               with the assumption I made. At the end I ask whether you want the report.\n\nEither way every step is measured, and the task stops before the budget or the plan limit, with a handoff.\n\nAlso ask whether to keep the answer as the default for future tasks; if yes, run `tbr.py mode go` or `tbr.py mode interactive`."
+  },
+  {
+   "step": "mode: saved as the default",
+   "exit": 0,
+   "passed": true,
+   "missing": [],
+   "output": "Default mode is now Interactive for all projects. Every later task uses it without asking; change it any time with `tbr.py mode interactive|go`, or by telling Claude."
+  },
+  {
+   "step": "mode: the default is used without asking",
+   "exit": 0,
+   "passed": true,
+   "missing": [],
+   "output": "DEFAULT interactive (/tmp/tbr-apps-grq4b28n/home/.claude/token-budget-runner/standards.json). Use it without asking; say in one line which mode is running and that the user can switch (`tbr.py mode interactive|go`)."
+  },
+  {
+   "step": "init without any Claude Code logs",
+   "exit": 0,
+   "passed": true,
+   "missing": [],
+   "output": "Started 'apps task' in /tmp/tbr-apps-grq4b28n/work; request saved verbatim (37 bytes). Mode: interactive.\nInteractive: estimate and plan first, show them, and wait for the user's go-ahead before step 1. After the task, `tbr.py report` is mandatory.\nNo Claude Code logs at /tmp/tbr-apps-grq4b28n/home/.claude/projects. Run this on the computer where the tool runs, or pass --claude-dir / --codex-dir."
+  },
+  {
+   "step": "estimate from text length (no logs)",
+   "exit": 0,
+   "passed": true,
+   "missing": [],
+   "output": "ESTIMATED context from 27,800 characters at 2.78 characters per token (built in: 133 text-only replies measured on 2026-12-06): 10,000 tokens\nESTIMATED 4 requests: expected 57,400 tokens, high 86,100\n  weighted (cache reads x0.1, new context x2, output x5): expected 28,900, high 57,800\n  one re-write of the cached context would add about 32,000 weighted; keep at least that in reserve when the budget is plan % or weighted."
+  },
+  {
+   "step": "estimate from two explain-usage snapshots",
+   "exit": 0,
+   "passed": true,
+   "missing": [],
+   "output": "MEASURED from 2 usage snapshots (last 3 requests): context 20,433, growth 2,667/request, output 300/request\nESTIMATED 3 requests: expected 78,200 tokens, high 117,300\n  weighted (cache reads x0.1, new context x2, output x5): expected 27,430, high 54,860\n  one re-write of the cached context would add about 56,867 weighted; keep at least that in reserve when the budget is plan % or weighted."
+  },
+  {
+   "step": "gate with a given spend",
+   "exit": 0,
+   "passed": true,
+   "missing": [],
+   "output": "GO: spent 120,000 + next step (high) 60,000 = 180,000 <= budget 500,000 - reserve 50,000 = 450,000"
+  },
+  {
+   "step": "check and log a step",
+   "exit": 0,
+   "passed": true,
+   "missing": [],
+   "output": "ok\n[exit 0] evidence: handoff/checks/step-1.txt"
+  },
+  {
+   "step": "log",
+   "exit": 0,
+   "passed": true,
+   "missing": [],
+   "output": "Logged step 1 (done); 0 file(s) recorded; checkpoint covers 7 files.\nNo Claude Code logs at /tmp/tbr-apps-grq4b28n/home/.claude/projects. Run this on the computer where the tool runs, or pass --claude-dir / --codex-dir."
+  },
+  {
+   "step": "plan reading from Settings > Usage",
+   "exit": 0,
+   "passed": true,
+   "missing": [],
+   "output": "Recorded five_hour 37% (claude.ai, 2026-12-06T22:00:46+00:00)."
+  },
+  {
+   "step": "limits without logs reads the manual reading",
+   "exit": 0,
+   "passed": true,
+   "missing": [],
+   "output": "Claude Code plan limits (from the manual), read 0m ago\n  5-hour window              37% used   reset time unknown\nCodex: no plan-limit reading (no Codex session logs with rate limits found)."
+  },
+  {
+   "step": "enter a calibrated figure by hand",
+   "exit": 0,
+   "passed": true,
+   "missing": [],
+   "output": "Added 1 calibrated figure(s). The calibration model now says: five_hour $0.8000 a point."
+  },
+  {
+   "step": "the calibration model is built",
+   "exit": 0,
+   "passed": true,
+   "missing": [],
+   "output": "Calibration model (~/.claude/token-budget-runner/calibration_model.json), plan 'unlabelled'. tbr.py and the gate use it automatically.\n\nfive_hour: one point = $0.8000 (median of 1 used, of 1 measured), range $0.8000 to $0.8000\n  manual                                   $0.8000 a point (1)\nCharacters per token (for estimates where no logs exist, e.g. the Claude apps): 2.78 (built in: 133 text-only replies measured on 2026-12-06)"
+  },
+  {
+   "step": "budget explained, with the calibrated point",
+   "exit": 0,
+   "passed": true,
+   "missing": [],
+   "output": "nt one 5-hour point has been worth at least $0.80, so a 3% budget is $2.40.\nThe estimate is not known until the plan is written (`tbr.py budget estimate` then reads it).\nWith no answer, the standards' budget applies: 1,000,000 tokens.\n\nThen run `tbr.py budget \"<their amount>\"` (add --default to keep it for later tasks).\nNo Claude Code logs at /tmp/tbr-apps-grq4b28n/home/.claude/projects. Run this on the computer where the tool runs, or pass --claude-dir / --codex-dir.\nNothing to base the normal amount on yet: write the plan (handoff/PLAN.md, with an 'est high' column) first, or give an amount."
+  },
+  {
+   "step": "custom budget in percent, converted to dollars",
+   "exit": 0,
+   "passed": true,
+   "missing": [],
+   "output": "BUDGET 5% of the 5-hour limit\n  = $4.00 at list price (ESTIMATED at the lowest measured $0.80 a point)\n  The 5-hour reading is 37% now; this budget ends at about 42%.\nSaved for this task: `tbr.py gate` without --budget uses it (--unit points --window five_hour).\nNo Claude Code logs at /tmp/tbr-apps-grq4b28n/home/.claude/projects. Run this on the computer where the tool runs, or pass --claude-dir / --codex-dir."
+  },
+  {
+   "step": "gate with the task's budget (no --budget)",
+   "exit": 0,
+   "passed": true,
+   "missing": [],
+   "output": "BUDGET 5% of the 5-hour limit (set for this task)\nCALIBRATED one five_hour point = $0.80 to $0.80 (median $0.80 of 1 measured); budget 5 points = $4.00\nGO: spent 2 + next step (high) 1 = 3 <= budget 4 - reserve 0.4 = 3.6"
+  },
+  {
+   "step": "gate a plan-percent budget in dollars",
+   "exit": 0,
+   "passed": true,
+   "missing": [],
+   "output": "CALIBRATED one five_hour point = $0.80 to $0.80 (median $0.80 of 1 measured); budget 10 points = $8.00\nGO: spent 2 + next step (high) 1.5 = 3.5 <= budget 8 - reserve 0.8 = 7.2"
+  },
+  {
+   "step": "characters per token, built in where no logs exist",
+   "exit": 0,
+   "passed": true,
+   "missing": [],
+   "output": "Characters per output token: 2.78 (built in: 133 text-only replies measured on 2026-12-06)\n  claude-fable-5-2         3.11\n  claude-haiku-5-5         2.81\n  claude-opus-5-5          2.58\n  claude-sonnet-5-5        2.69\nOutput tokens include thinking, so text divided by these gives a high (safe) token estimate."
+  },
+  {
+   "step": "platforms",
+   "exit": 0,
+   "passed": true,
+   "missing": [],
+   "output": " token totals inside a conversation. The skill itself runs there if uploaded (Settings > Capabilities > Skills)\n\nAgent SDK and the API\n  measured: per request\n  each response's usage block; no plan windows with an API key\n\nUsage on every platform signed in to the same account moves the same plan reading, but only Claude Code's usage is in the local logs. So calibrate while the other platforms are idle, and read a calibration's 'calibration units finished inside it' share: well under 100% means something else was spending. Whether a point buys as much in chat as in Claude Code was not measured."
+  },
+  {
+   "step": "account without Claude Code",
+   "exit": 0,
+   "passed": true,
+   "missing": [],
+   "output": "now on is filed under it.\nPlan label        pro\nClaude Code       not found; sign-in ?, provider ?\nPlan window       five_hour      37% used, resets ?\nLimit status      ?; extra usage (overage) ?\nModel capacity    unknown until a calibration or benchmark has run\nLocal logs        oldest request none; Claude Code keeps logs 30 (default) days (setting cleanupPeriodDays)\nCalibrations      1 for this plan; `evaluator.py compare --by plan` shows them\nNo Claude Code logs at /tmp/tbr-apps-grq4b28n/home/.claude/projects. Run this on the computer where the tool runs, or pass --claude-dir / --codex-dir."
+  },
+  {
+   "step": "sessions without logs",
+   "exit": 0,
+   "passed": true,
+   "missing": [],
+   "output": "session    last request  requests         tokens     list $   share    points*  models\n* ESTIMATED points of five_hour from the calibration model (`evaluator.py model`). Usage outside this machine's logs is not listed; record it with `evaluator.py external`.\nNo Claude Code logs at /tmp/tbr-apps-grq4b28n/home/.claude/projects. Run this on the computer where the tool runs, or pass --claude-dir / --codex-dir."
+  },
+  {
+   "step": "report",
+   "exit": 0,
+   "passed": true,
+   "missing": [],
+   "output": " from Claude Code's logs: 0 tokens (0 weighted), $0.0000 at list price, 0 requests, in 0 session(s), from init to now. Requests made before the first measurement in a session are not included.\n\n## Accuracy of the task\n- Steps done: 1 of 1 planned.\n- Checks: 1 of 1 passed (each step's own check; it cannot prove the result right beyond what it tests).\n- User's verdict: accepted\n\nSaved to handoff/REPORT.md and the evaluator's history (tasks.jsonl).\nNo Claude Code logs at /tmp/tbr-apps-grq4b28n/home/.claude/projects. Run this on the computer where the tool runs, or pass --claude-dir / --codex-dir."
+  },
+  {
+   "step": "complete in interactive mode asks for the report",
+   "exit": 0,
+   "passed": true,
+   "missing": [],
+   "output": "Marked complete. Cancel any scheduled resume for this task.\nInteractive mode: run `tbr.py report` now and show it to the user (mandatory)."
+  }
+ ]
+}

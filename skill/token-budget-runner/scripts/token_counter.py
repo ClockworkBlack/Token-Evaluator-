@@ -15,14 +15,26 @@ Usage
   token_counter.py --span 30m --since 6h --project my-app --effective
   token_counter.py --span 1m --since 30m --by model --csv > usage.csv
   token_counter.py --span 5h --since 2d --anchor 2026-12-06T15:00
-  token_counter.py limits [--json]                  plan usage % and reset times
+  token_counter.py limits [--json] [--probe]        plan usage % and reset times; --probe takes a
+                                                    fresh reading by sending one small request
+  token_counter.py --span 1d --by effort            also --by model, project, session, tool
   token_counter.py session [--tool codex] [--id ID] [--json]
+  token_counter.py session --spent                  the measured spend alone, on the last line
+  token_counter.py rates [--save]                   price table against Claude Code's own cost figures;
+                                                    learns the price of a model that is not in the table
 
 Where the data comes from
   Claude Code  $CLAUDE_CONFIG_DIR or ~/.claude   projects/**/*.jsonl
   Codex        $CODEX_HOME or ~/.codex           sessions/**/rollout-*.jsonl[.zst], archived_sessions/
   Plan limits  Claude Code: token-budget-runner/statusline.jsonl in the Claude folder, written by
-               statusline_logger.py. Codex: the rate_limits it writes into its session logs.
+               statusline_logger.py or by `limits --probe`. Codex: the rate_limits in its session logs.
+
+What the Claude Code totals cover
+  Every request Claude Code logs as a row, counted once (streaming, replayed and forked copies are
+  merged), plus the requests it does not log as rows but includes in its own cumulative totals
+  (`cost-state` rows): the request that compacts a conversation, and small side requests of an
+  interactive session. Those totals are written when a run ends, so a compaction in a session that is
+  still running, or that was killed, is reported as "NOT included" until then.
 
 Columns
   input        fresh input tokens (not served from cache)
@@ -31,7 +43,11 @@ Columns
   output       output tokens (Codex output includes reasoning tokens)
   total        the sum of the four
   effective    Claude only: input + 1.25 x 5-minute cache writes + 2 x 1-hour cache writes
-               + 0.1 x cache reads + 5 x output, i.e. cost in regular-input-token units
+               + R x cache reads + 5 x output, i.e. cost in regular-input-token units of that model.
+               R depends on the model: 0.1 for Haiku 5.5, 0.05 for Sonnet 5.5 and Opus 5.5,
+               0.025 for Fable 5.2; 0.1 for a model not in the table (RATES).
+  usd          with --cost: the list price of those tokens. Effective tokens of different models are
+               not comparable (one Opus token costs 40 Haiku tokens); dollars are.
 
 Spans follow your local wall clock (or UTC with --utc): 1d starts at midnight,
 1w on Monday, and N-unit spans continue across day boundaries. --anchor aligns
@@ -47,6 +63,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 
@@ -150,23 +167,89 @@ def show_path(p):
     return p
 
 
-def effective(v):
-    """Cost in regular-input-token units (Claude prices)."""
+# Per model id prefix: the price of a cached input token relative to a fresh one, and the list price of fresh
+# input in USD per million tokens. On every row a 5-minute cache write costs 1.25x, a 1-hour write 2x and output
+# 5x fresh input. All four rows reproduce Claude Code's own cost figure for real sessions to the last digit it
+# prints (tests/live/limits/prices.json). Haiku 5.5 is priced higher above 100K-token prompts; that is not
+# modelled. New models and price changes need no code change: `token_counter.py rates` fits each model's price
+# from the cost Claude Code records in its own logs, and `rates --save` writes models that are missing or
+# priced differently to rates.json in the data folder, which takes precedence over this table.
+BUILTIN_RATES = (("claude-haiku-5-5", 0.1, 0.10), ("claude-sonnet-5-5", 0.05, 2.0), ("claude-opus-5-5", 0.05, 4.0),
+                 ("claude-fable-5-2", 0.025, 8.0), ("claude-mythos-5-2", 0.025, 8.0))
+RATES = BUILTIN_RATES
+DEFAULT_READ_WEIGHT = 0.1
+
+
+def data_dir(claude_dir=None):
+    """Where the skill keeps its own records (readings, rates, history): $TBR_DATA_DIR, else
+    <Claude folder>/token-budget-runner."""
+    return os.environ.get("TBR_DATA_DIR") or os.path.join(claude_dir or default_claude_dir(), "token-budget-runner")
+
+
+def rates_file():
+    return os.path.join(data_dir(), "rates.json")
+
+
+def load_rates():
+    """RATES = rates.json rows (if any) ahead of the built-in table."""
+    global RATES
+    try:
+        with open(rates_file(), "r", encoding="utf-8") as f:
+            rows = json.load(f).get("models") or []
+        extra = tuple((str(r["prefix"]), float(r["cache_read_weight"]), float(r["usd_per_million_input"]))
+                      for r in rows if r.get("prefix") and r.get("usd_per_million_input"))
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        extra = ()
+    names = set(e[0] for e in extra)
+    RATES = extra + tuple(x for x in BUILTIN_RATES if x[0] not in names)
+    return RATES
+
+
+def rate(model):
+    """(cache-read weight, USD per million fresh input tokens or None) for a model id."""
+    m = str(model or "").lower()
+    for prefix, read, price in RATES:
+        if m.startswith(prefix):
+            return read, price
+    return DEFAULT_READ_WEIGHT, None
+
+
+def effective(v, model=None):
+    """Cost in regular-input-token units of that model (Claude prices)."""
     inp, cw, cr, out, _w5, w1 = v
-    return inp + 1.25 * (cw - w1) + 2.0 * w1 + 0.1 * cr + 5.0 * out
+    return inp + 1.25 * (cw - w1) + 2.0 * w1 + rate(model)[0] * cr + 5.0 * out
+
+
+def list_usd(v, model):
+    """List price in USD, or None for a model with no price on file."""
+    price = rate(model)[1]
+    return None if price is None else effective(v, model) * price / 1e6
 
 
 def new_stats():
-    return {"claude_files": 0, "codex_files": 0, "bad_lines": 0, "unreadable": 0, "zst_skipped": 0}
+    return {"claude_files": 0, "codex_files": 0, "bad_lines": 0, "unreadable": 0, "zst_skipped": 0,
+            "adjusted": 0, "adjusted_tokens": 0, "forks_unreconciled": 0, "open_compactions": {}}
 
 
 # ---------------------------------------------------------------- Claude Code
 
+CUM_KEYS = ("inputTokens", "cacheCreationInputTokens", "cacheReadInputTokens", "outputTokens",
+            "cacheCreationEphemeral5mInputTokens", "cacheCreationEphemeral1hInputTokens")
+
+
 def read_claude(projects_dir, stats):
     """One record per API response. Streaming and replayed rows of one message
     share message.id; each field keeps its largest value, which also repairs rows
-    whose counters were written as zero."""
+    whose counters were written as zero. A response copied into a forked session's
+    log is counted once and credited to the session that made the request.
+
+    Claude Code does not log every request as a row: the request that compacts a
+    conversation and small side requests of an interactive session are missing
+    (measured on 2.1.337). It does write its own cumulative totals in `cost-state`
+    rows, normally when a run ends. Where the latest of those exceeds the rows
+    logged before it, the difference is added as an "unlogged" record."""
     out = {}
+    groups = {}
     if not os.path.isdir(projects_dir):
         return out
     files = glob.glob(os.path.join(glob.escape(projects_dir), "**", "*.jsonl"), recursive=True)
@@ -177,9 +260,32 @@ def read_claude(projects_dir, stats):
         except OSError:
             stats["unreadable"] += 1
             continue
+        parts = os.path.relpath(path, projects_dir).split(os.sep)
+        is_sub = "subagents" in parts[1:-1]
+        gid = (parts[0], parts[parts.index("subagents", 1) - 1] if is_sub else os.path.splitext(parts[-1])[0])
+        g = groups.setdefault(gid, {"keys": [], "cut": 0, "sub": [], "cum": None, "t_cut": None, "last_ts": None,
+                                    "compacts": [], "pending": [], "copied": False})
         with fh:
             for n, line in enumerate(fh):
                 if '"usage"' not in line:
+                    if is_sub or ('"cost-state"' not in line and '"compact_boundary"' not in line):
+                        continue
+                    try:
+                        d = json.loads(line)
+                    except ValueError:
+                        continue
+                    if not isinstance(d, dict):
+                        continue
+                    if d.get("type") == "cost-state" and isinstance(d.get("modelUsage"), dict):
+                        g["cum"], g["cut"], g["t_cut"] = d["modelUsage"], len(g["keys"]), g["last_ts"]
+                        g["compacts"] += g["pending"]
+                        g["pending"] = []
+                    elif d.get("subtype") == "compact_boundary":
+                        ts = parse_ts(d.get("timestamp"))
+                        meta = d.get("compactMetadata") if isinstance(d.get("compactMetadata"), dict) else {}
+                        if ts is not None:
+                            g["pending"].append((ts, num(meta.get("preTokens"))))
+                            g["last_ts"] = ts
                     continue
                 try:
                     d = json.loads(line)
@@ -193,6 +299,12 @@ def read_claude(projects_dir, stats):
                 model = msg.get("model") or "unknown"
                 if model == "<synthetic>" or d.get("isApiErrorMessage"):
                     continue
+                effort = d.get("effort") if isinstance(d.get("effort"), str) and d.get("effort") else "unknown"
+                # A forked session (--resume --fork-session) starts with copies of the original session's
+                # rows; they keep the original id in requestSessionId. Credit the request to that session.
+                copied = bool(d.get("requestSessionId")) and d.get("requestSessionId") != d.get("sessionId")
+                session = (d.get("requestSessionId") or d.get("sessionId")
+                           or os.path.splitext(os.path.basename(path))[0])
                 ts = parse_ts(d.get("timestamp"))
                 if ts is None:
                     stats["bad_lines"] += 1
@@ -204,20 +316,91 @@ def read_claude(projects_dir, stats):
                      num(u.get("cache_read_input_tokens")), num(u.get("output_tokens")), w5, w1]
                 mid = msg.get("id")
                 key = ("claude", mid) if mid else ("claude", path, n)
+                if is_sub:
+                    g["sub"].append(key)
+                else:
+                    g["keys"].append(key)
+                    g["copied"] = g["copied"] or copied
+                    if g["last_ts"] is None or ts > g["last_ts"]:
+                        g["last_ts"] = ts
                 old = out.get(key)
                 if old is None:
                     rel = os.path.relpath(path, projects_dir).split(os.sep)[0]
                     out[key] = {"ts": ts, "tool": "claude", "model": model,
                                 "project": d.get("cwd") or rel,
-                                "session": d.get("sessionId") or os.path.splitext(os.path.basename(path))[0],
-                                "v": v}
+                                "session": session, "copied": copied, "unlogged": False,
+                                "effort": effort, "subagent": bool(d.get("isSidechain")), "v": v}
                 else:
+                    if old["copied"] and not copied:  # the original row wins over a fork's copy
+                        old["session"], old["copied"] = session, False
                     old["v"] = [max(a, b) for a, b in zip(old["v"], v)]
                     if ts < old["ts"]:
                         old["ts"] = ts
                     if old["model"] == "unknown":
                         old["model"] = model
+                    if old["effort"] == "unknown":
+                        old["effort"] = effort
+    reconcile(out, groups, stats)
     return out
+
+
+def reconcile(out, groups, stats):
+    """Add what Claude Code's own cumulative totals (cost-state) hold beyond the logged rows."""
+    holders = defaultdict(set)
+    for gid, g in groups.items():
+        for k in g["keys"]:
+            holders[k].add(gid)
+    for gid, g in sorted(groups.items()):
+        if g["pending"]:  # compacted after the last cost-state row: its request is in no total yet
+            n, pre = stats["open_compactions"].get(gid[1], (0, 0))
+            stats["open_compactions"][gid[1]] = (n + len(g["pending"]), pre + sum(p for _t, p in g["pending"]))
+        if g["cum"] is None:
+            continue
+        # A fork's totals include its parent's, so they cannot be compared with its own rows alone. Without
+        # requestSessionId (older versions) the fork and its parent cannot be told apart: skip both.
+        others = set(o for k in g["keys"] for o in holders[k] if o != gid)
+        if g["copied"] or any(not groups[o]["copied"] for o in others):
+            stats["forks_unreconciled"] += 1
+            continue
+        keys = set(g["keys"][:g["cut"]])
+        if g["t_cut"] is not None:
+            keys.update(k for k in g["sub"] if out[k]["ts"] <= g["t_cut"] + timedelta(seconds=2))
+        logged, first = defaultdict(lambda: [0] * 6), None
+        for k in keys:
+            r = out[k]
+            first = first or r
+            for i in range(6):
+                logged[r["model"]][i] += r["v"][i]
+        cum = dict((m, [num(u.get(c)) for c in CUM_KEYS]) for m, u in g["cum"].items() if isinstance(u, dict))
+        gaps = dict((m, [max(0, a - b) for a, b in zip(v, logged.get(m, [0] * 6))]) for m, v in cum.items())
+        total = [max(0, sum(v[i] for v in cum.values()) - sum(v[i] for v in logged.values())) for i in range(6)]
+        if [sum(v[i] for v in gaps.values()) for i in range(4)] != total[:4]:
+            gaps = {"unknown": total}  # model names in cost-state differ from the rows: keep the total only
+        when_all = g["compacts"] or [(g["t_cut"] or (first["ts"] if first else None), 1)]
+        # Which model ran the conversation at each compaction: the model of the last main-thread row before it.
+        main_rows = sorted((out[k]["ts"], out[k]["model"]) for k in keys if not out[k].get("subagent"))
+
+        def model_at(t):
+            prior = [m for ts, m in main_rows if t is not None and ts <= t]
+            return prior[-1] if prior else None
+        for model, gap in sorted(gaps.items()):
+            # A model's unlogged usage belongs to the compactions it ran; spread it over all only when none match.
+            when = [x for x in when_all if model_at(x[0]) == model] or when_all
+            weight = float(sum(max(1, w) for _t, w in when))
+            if not any(gap[:4]) or when[0][0] is None:
+                continue
+            gap[5] = min(gap[5], gap[1])
+            gap[4] = min(gap[4], gap[1] - gap[5])
+            left = list(gap)
+            for j, (ts, w) in enumerate(when):
+                part = left if j == len(when) - 1 else [int(x * max(1, w) / weight) for x in gap]
+                left = [a - b for a, b in zip(left, part)]
+                out[("claude-unlogged", gid, model, j)] = {
+                    "ts": ts, "tool": "claude", "model": model, "project": first["project"] if first else gid[0],
+                    "session": gid[1], "copied": False, "unlogged": True, "effort": "unknown", "subagent": False,
+                    "v": part}
+                stats["adjusted"] += 1
+                stats["adjusted_tokens"] += sum(part[:4])
 
 
 # ---------------------------------------------------------------- Codex
@@ -333,7 +516,8 @@ def read_codex(home, stats, limits):
                     continue
                 inp, cached, outp = u[0], min(u[1], u[0]), u[2]
                 out[key] = {"ts": ts, "tool": "codex", "model": model, "project": cwd or "unknown",
-                            "session": sid or stem, "v": [inp - cached, 0, cached, outp, 0, 0]}
+                            "session": sid or stem, "effort": "unknown", "subagent": False, "unlogged": False,
+                            "v": [inp - cached, 0, cached, outp, 0, 0]}
     return out
 
 
@@ -385,7 +569,25 @@ def footer(a, stats, n):
         parts.append("%d unreadable lines skipped" % stats["bad_lines"])
     if stats["zst_skipped"]:
         parts.append("%d compressed Codex logs skipped (install zstd or the zstandard package)" % stats["zst_skipped"])
-    return "; ".join(parts)
+    return "; ".join(parts) + "".join("\n" + x for x in notes(stats))
+
+
+def notes(stats, session=None):
+    """What the totals include beyond logged rows, and what they cannot include yet."""
+    out = []
+    if stats["adjusted"] and session is None:
+        out.append("includes %s tokens in %d unlogged request rows (compaction and side requests), taken from "
+                   "Claude Code's own totals in the logs; they count as requests."
+                   % (format(stats["adjusted_tokens"], ","), stats["adjusted"]))
+    opened = stats["open_compactions"]
+    hit = [opened[session]] if session in opened else ([] if session else list(opened.values()))
+    if hit:
+        out.append("NOT included: %d compaction request(s), at least %s tokens read. Claude Code logs them only "
+                   "in its totals, written when a run ends." % (sum(n for n, _p in hit), format(sum(p for _n, p in hit), ",")))
+    if stats["forks_unreconciled"] and session is None:
+        out.append("%d forked session(s) not checked against Claude Code's totals; any compaction inside them "
+                   "is not counted." % stats["forks_unreconciled"])
+    return out
 
 
 # ---------------------------------------------------------------- usage
@@ -395,11 +597,12 @@ def cmd_usage(argv):
     ap.add_argument("--span", default="1h", help="1m, 30m, 1h, 5h, 1d, 1w or any N + m/h/d/w (default 1h)")
     ap.add_argument("--since", default="24h", help="30m, 6h, 7d, 4w, all, or a date/time (default 24h)")
     ap.add_argument("--until", help="end of the window, same formats (default now)")
-    ap.add_argument("--by", choices=("project", "model", "session", "tool"), help="split each span by this")
+    ap.add_argument("--by", choices=("project", "model", "session", "tool", "effort"), help="split each span by this")
     ap.add_argument("--project", help="only projects whose folder path contains this text")
     ap.add_argument("--model", help="only models whose name contains this text")
     ap.add_argument("--anchor", help="align spans to this moment, e.g. a plan reset time")
     ap.add_argument("--effective", action="store_true", help="add the cost-weighted 'effective' column (Claude)")
+    ap.add_argument("--cost", action="store_true", help="add the list price in USD (Claude models with a price on file)")
     ap.add_argument("--csv", action="store_true", help="CSV output, no total row")
     ap.add_argument("--utc", action="store_true", help="use UTC instead of local time")
     a = ap.parse_args(argv)
@@ -415,8 +618,8 @@ def cmd_usage(argv):
         anchor = wall(at, a.utc)
     stats = new_stats()
     recs = load(a, stats, {})
-    rows = defaultdict(lambda: [0, 0, 0, 0, 0.0, 0, 0])  # 4 columns, effective, claude requests, requests
-    codex_in_window = False
+    rows = defaultdict(lambda: [0, 0, 0, 0, 0.0, 0, 0, 0.0])  # 4 columns, effective, claude requests, requests, usd
+    codex_in_window, unpriced = False, 0
     for r in recs:
         if since is not None and r["ts"] < since:
             continue
@@ -432,28 +635,34 @@ def cmd_usage(argv):
         for i in range(4):
             row[i] += r["v"][i]
         if r["tool"] == "claude":
-            row[4] += effective(r["v"])
+            row[4] += effective(r["v"], r["model"])
             row[5] += 1
+            usd = list_usd(r["v"], r["model"])
+            if usd is None:
+                unpriced += 1
+            else:
+                row[7] += usd
         else:
             codex_in_window = True
+            unpriced += 1
         row[6] += 1
 
     fmt = "%Y-%m-%d" if span.total_seconds() % 86400 == 0 else "%Y-%m-%d %H:%M"
     head = ["span_start"] + ([a.by] if a.by else []) + list(COLUMNS) + ["total"] + \
-        (["effective"] if a.effective else []) + ["requests"]
-    out, grand = [], [0, 0, 0, 0, 0.0, 0, 0]
+        (["effective"] if a.effective else []) + (["usd"] if a.cost else []) + ["requests"]
+    out, grand = [], [0, 0, 0, 0, 0.0, 0, 0, 0.0]
     for (start, group), v in sorted(rows.items(), key=lambda kv: (kv[0][0], kv[0][1])):
-        for i in range(7):
+        for i in range(8):
             grand[i] += v[i]
         out.append([start.strftime(fmt)] + ([group] if a.by else []) + v[:4] + [sum(v[:4])] +
-                   ([int(round(v[4]))] if a.effective else []) + [v[6]])
+                   ([int(round(v[4]))] if a.effective else []) + (["%.4f" % v[7]] if a.cost else []) + [v[6]])
     if a.csv:
         w = csv.writer(sys.stdout, lineterminator="\n")
         w.writerow(head)
         w.writerows(out)
         return 0
     total = ["TOTAL"] + ([""] if a.by else []) + grand[:4] + [sum(grand[:4])] + \
-        ([int(round(grand[4]))] if a.effective else []) + [grand[6]]
+        ([int(round(grand[4]))] if a.effective else []) + (["%.4f" % grand[7]] if a.cost else []) + [grand[6]]
     print_table(head, [[format(c, ",") if isinstance(c, int) else str(c) for c in r] for r in out + [total]],
                 2 if a.by else 1)
     zone = "UTC" if a.utc else "local time"
@@ -461,6 +670,11 @@ def cmd_usage(argv):
     print("\nspan %s, %s, %s; %s" % (a.span, window, zone, footer(a, stats, grand[6])))
     if a.effective and codex_in_window:
         print("effective covers Claude rows only; Codex prices differ by model.")
+    if a.effective and not a.by == "model" and len(set(r["model"] for r in recs if r["tool"] == "claude")) > 1:
+        print("effective adds up tokens of models with different prices; use --cost, or --by model, to compare.")
+    if a.cost:
+        print("usd is the list price from the table in this script (RATES)%s." % (
+            "; %d request(s) on models with no price there are not in it" % unpriced if unpriced else ""))
     if not out:
         print("No usage found in that window.")
     return 0
@@ -514,16 +728,19 @@ def read_limits(claude_dir, codex_dir, now=None):
     """Latest plan-limit readings: {"claude": {...} or None, "codex": {...} or None}."""
     now = now or datetime.now(timezone.utc)
     res = {"claude": None, "codex": None}
-    rec = tail_json(os.path.join(claude_dir, "token-budget-runner", "statusline.jsonl"))
+    rec = tail_json(os.path.join(data_dir(claude_dir), "statusline.jsonl"))
     if rec:
         rows = []
-        for name, minutes in (("five_hour", 300), ("seven_day", 10080)):
+        known = (("five_hour", 300), ("seven_day", 10080))
+        other = sorted(k[:-4] for k in rec if k.endswith("_pct") and k[:-4] not in ("five_hour", "seven_day", "spend", "context"))
+        for name, minutes in known + tuple((n, None) for n in other):
             if rec.get(name + "_pct") is not None:
                 rows.append(window_row(name, rec.get(name + "_pct"), rec.get(name + "_resets_at"), minutes, now))
         if rec.get("spend_pct") is not None:
             rows.append(window_row("spend_limit", rec.get("spend_pct"), rec.get("spend_resets_at"), None, now))
         ts = parse_ts(rec.get("ts"))
         res["claude"] = {"read_at": ts.isoformat() if ts else None, "windows": rows,
+                         "source": rec.get("source") or "status line", "effort": rec.get("effort"),
                          "cost_usd": rec.get("cost_usd"), "session_id": rec.get("session_id"),
                          "spend_used_usd": rec.get("spend_used_usd"), "spend_limit_usd": rec.get("spend_limit_usd")}
     lim = {}
@@ -544,10 +761,66 @@ def read_limits(claude_dir, codex_dir, now=None):
     return res
 
 
+def reading_record(info, source):
+    """A plan reading (one line of statusline.jsonl) from the rate_limit_info of a Claude Code event stream.
+    Every window reported is kept under its own name, so a new or renamed window needs no code change."""
+    rec = {"source": source, "status": info.get("status"), "ts": datetime.now().astimezone().isoformat(timespec="milliseconds")}
+    for k, name in (("overageStatus", "overage_status"), ("isUsingOverage", "using_overage"), ("rateLimitType", "limit_type")):
+        if info.get(k) is not None:
+            rec[name] = info[k]
+    windows = info.get("unifiedWindows") if isinstance(info.get("unifiedWindows"), dict) else {}
+    for name, w in windows.items():
+        if isinstance(w, dict) and w.get("utilization") is not None:
+            rec[name + "_pct"] = round(float(w["utilization"]) * 100.0, 4)
+            if w.get("resetsAt") is not None:
+                rec[name + "_resets_at"] = w["resetsAt"]
+            if w.get("status") is not None:
+                rec[name + "_status"] = w["status"]
+    return rec
+
+
+def probe(claude_dir, model="haiku"):
+    """A fresh plan reading without the status line: send one small request through Claude Code and
+    record the plan limits it reports for it (the `rate_limit_event` of its event stream)."""
+    exe = shutil.which("claude")
+    if not exe:
+        die("`claude` is not on PATH, so no reading can be taken here.", 1)
+    try:
+        r = subprocess.run([exe, "-p", "Reply with exactly: OK", "--model", model, "--tools", "",
+                            "--output-format", "stream-json", "--verbose"], cwd=tempfile.gettempdir(),
+                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=300)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        die("Could not run Claude Code for a reading (%s)." % e, 1)
+    info = None
+    for line in r.stdout.decode("utf-8", "replace").splitlines():
+        try:
+            d = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(d, dict) and d.get("type") == "rate_limit_event" and isinstance(d.get("rate_limit_info"), dict):
+            info = d["rate_limit_info"]
+    if info is None:
+        die("Claude Code reported no plan limits for the request. It reports them for subscription sign-ins "
+            "(Pro, Max, Team); with an API key there is no plan window to read.", 1)
+    rec = reading_record(info, "probe")
+    windows = info.get("unifiedWindows") if isinstance(info.get("unifiedWindows"), dict) else {}
+    if not windows and info.get("rateLimitType") and info.get("resetsAt") is not None:
+        die("Claude Code reported a %s reset time but no percentage; nothing recorded." % info.get("rateLimitType"), 1)
+    folder = data_dir(claude_dir)
+    os.makedirs(folder, exist_ok=True)
+    with open(os.path.join(folder, "statusline.jsonl"), "a", encoding="utf-8") as f:
+        f.write(json.dumps(rec, sort_keys=True) + "\n")
+    return rec
+
+
 def cmd_limits(argv):
     ap = common_parser("Latest plan usage readings and reset times.")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--probe", action="store_true",
+                    help="take a fresh Claude Code reading now; costs one small request (Haiku)")
     a = ap.parse_args(argv)
+    if a.probe:
+        probe(a.claude_dir)
     now = datetime.now(timezone.utc)
     res = read_limits(a.claude_dir, a.codex_dir, now)
     if a.json:
@@ -558,13 +831,15 @@ def cmd_limits(argv):
     for tool, title in (("claude", "Claude Code"), ("codex", "Codex")):
         r = res[tool]
         if not r:
-            how = ("set up statusline_logger.py as your Claude Code status line" if tool == "claude"
+            how = ("run `limits --probe`, or set up statusline_logger.py as your Claude Code status line" if tool == "claude"
                    else "no Codex session logs with rate limits found")
             print("%s: no plan-limit reading (%s)." % (title, how))
             continue
         read = parse_ts(r["read_at"])
         age = (" , read %s ago" % human(now - read)) if read else ""
         extra = (" (plan: %s)" % r["plan_type"]) if r.get("plan_type") else ""
+        if r.get("source"):
+            extra += " (from the %s)" % r["source"]
         print("%s plan limits%s%s" % (title, extra, age.replace(" ,", ",")))
         for w in r["windows"]:
             nm = names.get(w["window"], w["window"])
@@ -587,20 +862,94 @@ def cmd_limits(argv):
 # ---------------------------------------------------------------- session
 
 def session_stats(recs):
+    """Spend covers every request of the session. Context, growth and output per request describe the
+    main conversation only: a subagent's context is its own and says nothing about the next request."""
     recs = sorted(recs, key=lambda r: r["ts"])
-    ctx = [r["v"][0] + r["v"][1] + r["v"][2] for r in recs]
-    outs = [r["v"][3] for r in recs]
-    n = len(recs)
-    k = min(n, 10)
+    main = [r for r in recs if not r.get("subagent") and not r.get("unlogged")] or recs
+    ctx = [r["v"][0] + r["v"][1] + r["v"][2] for r in main]
+    outs = [r["v"][3] for r in main]
+    k = min(len(main), 10)
     growth = max(0.0, (ctx[-1] - ctx[-k]) / float(k - 1)) if k > 1 else 0.0
     claude = [r for r in recs if r["tool"] == "claude"]
-    raw = sum(ctx) + sum(outs)
-    eff = sum(effective(r["v"]) for r in claude) if claude else None
-    return {"requests": n, "first": recs[0]["ts"].isoformat(), "last": recs[-1]["ts"].isoformat(),
+    raw = sum(sum(r["v"][:4]) for r in recs)
+    eff = sum(effective(r["v"], r["model"]) for r in claude) if claude else None
+    usd = [list_usd(r["v"], r["model"]) for r in claude]
+    return {"requests": len(recs), "first": recs[0]["ts"].isoformat(), "last": recs[-1]["ts"].isoformat(),
+            "main_requests": len(main), "subagent_requests": sum(1 for r in recs if r.get("subagent")),
+            "unlogged_rows": sum(1 for r in recs if r.get("unlogged")),
+            "models": sorted(set(r["model"] for r in recs)), "main_model": main[-1]["model"],
+            "efforts": sorted(set(r.get("effort", "unknown") for r in recs if not r.get("unlogged"))),
             "spent_tokens": raw, "spent_effective": None if eff is None else round(eff),
             "effective_per_token": None if not eff or not raw else round(eff / raw, 4),
+            "spent_usd": round(sum(usd), 4) if usd and None not in usd else None,
+            "read_weight": rate(main[-1]["model"])[0] if main[-1]["tool"] == "claude" else DEFAULT_READ_WEIGHT,
             "context_first": ctx[0], "context_now": ctx[-1], "growth_per_request": round(growth, 1),
             "output_per_request": round(sum(outs[-k:]) / float(k), 1)}
+
+
+# Characters per output token, measured on Claude Code 2.1.337 logs (text-only replies of 20 tokens or more;
+# 133 replies, 6 December 2026). Output tokens include any thinking done before the reply, so these figures give
+# more tokens than the visible text alone: the safe side for an estimate. Used where no logs exist (Claude apps).
+BUILTIN_CHARS_PER_TOKEN = {"value": 2.78, "by_model": {"claude-haiku-5-5": 2.815, "claude-sonnet-5-5": 2.695,
+                                                       "claude-opus-5-5": 2.58, "claude-fable-5-2": 3.111},
+                           "source": "built in: 133 text-only replies measured on 2026-12-06"}
+
+
+def chars_per_token(claude_dir=None, min_replies=20):
+    """Characters of reply text per output token, measured from this machine's logs (text-only replies, each
+    message's rows merged); the built-in measurement when there are too few."""
+    proj = os.path.join(claude_dir or default_claude_dir(), "projects")
+    msgs = {}
+    for path in glob.glob(os.path.join(glob.escape(proj), "**", "*.jsonl"), recursive=True):
+        try:
+            fh = open(path, "r", encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        with fh:
+            for line in fh:
+                if '"assistant"' not in line:
+                    continue
+                try:
+                    d = json.loads(line)
+                except ValueError:
+                    continue
+                m = d.get("message") if isinstance(d, dict) else None
+                if d.get("type") != "assistant" or not isinstance(m, dict) or not m.get("id"):
+                    continue
+                e = msgs.setdefault(m["id"], {"model": m.get("model"), "types": set(), "chars": 0, "out": 0})
+                for b in m.get("content") or []:
+                    if isinstance(b, dict):
+                        e["types"].add(b.get("type"))
+                        e["chars"] += len(b.get("text") or "") if b.get("type") == "text" else 0
+                e["out"] = max(e["out"], num((m.get("usage") or {}).get("output_tokens")))
+    per = defaultdict(lambda: [0, 0, 0])
+    for e in msgs.values():
+        if e["types"] == {"text"} and e["out"] >= 20:
+            p = per[e["model"]]
+            p[0] += e["chars"]
+            p[1] += e["out"]
+            p[2] += 1
+    n = sum(p[2] for p in per.values())
+    if n < min_replies:
+        return dict(BUILTIN_CHARS_PER_TOKEN)
+    return {"value": round(sum(p[0] for p in per.values()) / float(sum(p[1] for p in per.values())), 3),
+            "by_model": dict((k, round(p[0] / float(p[1]), 3)) for k, p in per.items() if p[2] >= 3),
+            "source": "measured on %d text-only replies in this machine's logs" % n}
+
+
+def cmd_textrate(argv):
+    ap = common_parser("Characters of reply text per output token, measured from the logs (for text-only estimates).")
+    ap.add_argument("--json", action="store_true")
+    a = ap.parse_args(argv)
+    c = chars_per_token(a.claude_dir)
+    if a.json:
+        print(json.dumps(c, indent=1))
+        return 0
+    print("Characters per output token: %.2f (%s)" % (c["value"], c["source"]))
+    for k, v in sorted(c["by_model"].items()):
+        print("  %-24s %.2f" % (k, v))
+    print("Output tokens include thinking, so text divided by these gives a high (safe) token estimate.")
+    return 0
 
 
 def project_cost(context, growth, output, turns):
@@ -628,6 +977,7 @@ def cmd_session(argv):
     ap = common_parser("Spend and context size of one session, for estimating.")
     ap.add_argument("--id", help="session id or its start; default: the current or most recent session")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--spent", action="store_true", help="print the measured spend only, as the last line")
     a = ap.parse_args(argv)
     tool = "codex" if a.tool == "codex" else "claude"
     a.tool = tool
@@ -637,21 +987,191 @@ def cmd_session(argv):
     if not sel:
         die("No %s session found%s." % (tool, (" matching '%s'" % a.id) if a.id else ""), 1)
     s = session_stats(sel)
-    s.update({"tool": tool, "session": sid, "project": show_path(sel[0]["project"]), "model": sel[-1]["model"]})
+    main = [r for r in sorted(sel, key=lambda r: r["ts"]) if not r.get("subagent") and not r.get("unlogged")] or sel
+    s.update({"tool": tool, "session": sid, "project": show_path(sel[0]["project"]), "model": main[-1]["model"],
+              "notes": notes(stats, sid)})
     s["next"] = {str(t): round(project_cost(s["context_now"], s["growth_per_request"], s["output_per_request"], t))
                  for t in (1, 5, 10, 20)}
     if a.json:
         print(json.dumps(s, indent=2))
         return 0
     f = lambda x: format(int(round(x)), ",")
-    print("%s session %s (%s, %s)" % ("Claude Code" if tool == "claude" else "Codex", sid, s["project"], s["model"]))
-    print("  requests     %d, %s -> %s" % (s["requests"], s["first"][:16], s["last"][:16]))
     eff = "" if s["spent_effective"] is None else " (effective %s)" % f(s["spent_effective"])
-    print("  spent        %s tokens%s" % (f(s["spent_tokens"]), eff))
+    usd = "" if s.get("spent_usd") is None else "; list price $%.2f" % s["spent_usd"]
+    if a.spent:
+        for line in s["notes"]:
+            print(line)
+        # The request that reads this line is not in it yet: say what one more request costs.
+        print("MEASURED (%s log, session %s): spent %s tokens%s%s; %d requests so far, each further one about %s more" % (
+            "Claude Code" if tool == "claude" else "Codex", str(sid)[:8], f(s["spent_tokens"]), eff, usd, s["requests"],
+            f(s["next"]["1"])))
+        return 0
+    print("%s session %s (%s, %s)" % ("Claude Code" if tool == "claude" else "Codex", sid, s["project"], s["model"]))
+    parts = ["%d" % s["requests"]]
+    if s["subagent_requests"] or s["unlogged_rows"]:
+        parts.append("(main %d, subagents %d, unlogged rows %d)" % (
+            s["main_requests"], s["subagent_requests"], s["unlogged_rows"]))
+    print("  requests     %s, %s -> %s" % (" ".join(parts), s["first"][:16], s["last"][:16]))
+    if tool == "claude":
+        print("  ran as       models %s; effort %s" % (", ".join(s["models"]), ", ".join(s["efforts"])))
+    print("  spent        %s tokens%s%s" % (f(s["spent_tokens"]), eff, usd))
     print("  context      first %s, now %s; growth %s per request (last 10)" % (
         f(s["context_first"]), f(s["context_now"]), f(s["growth_per_request"])))
     print("  output       %s per request (last 10)" % f(s["output_per_request"]))
     print("  next requests  1: %s   5: %s   10: %s   20: %s tokens" % tuple(f(s["next"][k]) for k in ("1", "5", "10", "20")))
+    for line in s["notes"]:
+        print("  " + line)
+    return 0
+
+
+# ---------------------------------------------------------------- rates
+
+def session_costs(claude_dir):
+    """Claude Code's own cumulative figures, per model, from the last cost row of each session log:
+    [(model, [input, cache_write, cache_read, output, write_5m, write_1h], cost USD, context window, max output)]."""
+    out = []
+    for path in glob.glob(os.path.join(glob.escape(os.path.join(claude_dir, "projects")), "*", "*.jsonl")):
+        last = None
+        try:
+            with open(path, "r", encoding="utf-8", errors="replace") as f:
+                for line in f:
+                    if "modelUsage" not in line:
+                        continue
+                    try:
+                        d = json.loads(line)
+                    except ValueError:
+                        continue
+                    mu = d.get("modelUsage") or (d.get("costState") or {}).get("modelUsage") or (d.get("state") or {}).get("modelUsage")
+                    if isinstance(mu, dict) and mu:
+                        last = mu
+        except OSError:
+            continue
+        for model, u in (last or {}).items():
+            if not isinstance(u, dict) or u.get("costUSD") is None:
+                continue
+            cw = int(num(u.get("cacheCreationInputTokens")))
+            w5, w1 = u.get("cacheCreationEphemeral5mInputTokens"), u.get("cacheCreationEphemeral1hInputTokens")
+            if w5 is None and w1 is None:
+                w5, w1 = cw, 0
+            v = [int(num(u.get("inputTokens"))), cw, int(num(u.get("cacheReadInputTokens"))), int(num(u.get("outputTokens"))),
+                 int(num(w5)), int(num(w1))]
+            out.append((model, v, float(u["costUSD"]), u.get("contextWindow"), u.get("maxOutputTokens")))
+    return out
+
+
+def sig(x, n=4):
+    return float("%.*g" % (n, x)) if x else 0.0
+
+
+def fit_rates(rows):
+    """Per model, the price that reproduces Claude Code's cost figures, assuming the usual structure (5-minute
+    write 1.25x, 1-hour write 2x, output 5x fresh input; cache reads a model-specific fraction).
+    Least squares on cost = p * (input + 1.25 w5 + 2 w1 + 5 output) + q * cache_read; read weight = q / p."""
+    per = defaultdict(list)
+    for model, v, usd, _cw, _mo in rows:
+        if usd > 0:
+            per[model].append((v[0] + 1.25 * v[4] + 2.0 * v[5] + 5.0 * v[3], float(v[2]), usd * 1e6))
+    res = {}
+    for model, pts in per.items():
+        saa = sum(a * a for a, b, y in pts)
+        sab = sum(a * b for a, b, y in pts)
+        sbb = sum(b * b for a, b, y in pts)
+        say = sum(a * y for a, b, y in pts)
+        sby = sum(b * y for a, b, y in pts)
+        det = saa * sbb - sab * sab
+        p = q = None
+        if saa > 0 and sbb > 0 and det > 1e-9 * saa * sbb:
+            p, q = (say * sbb - sby * sab) / det, (saa * sby - sab * say) / det
+        if p is None or p <= 0 or q is None or q < 0:
+            # Too few or too similar sessions to separate the two prices: keep the read weight of the table
+            # (or 0.1) and fit the price alone.
+            r0 = rate(model)[0]
+            den = sum((a + r0 * b) ** 2 for a, b, y in pts)
+            if den <= 0:
+                continue
+            p = sum((a + r0 * b) * y for a, b, y in pts) / den
+            q, separated = r0 * p, False
+        else:
+            separated = True
+        worst = max(abs(p * a + q * b - y) / y for a, b, y in pts if y > 0)
+        res[model] = {"usd_per_million_input": sig(p), "cache_read_weight": sig(q / p, 3), "sessions": len(pts),
+                      "read_weight_fitted": separated, "worst_relative_error": worst}
+    return res
+
+
+def cmd_rates(argv):
+    ap = common_parser("Check the price table against Claude Code's own cost figures; learn new models' prices.")
+    ap.add_argument("--save", action="store_true",
+                    help="write fitted prices for models missing from the table or priced differently to rates.json")
+    ap.add_argument("--json", action="store_true")
+    a = ap.parse_args(argv)
+    rows = session_costs(a.claude_dir)
+    fitted = fit_rates(rows)
+    caps = {}
+    for model, _v, _usd, cw, mo in rows:
+        if cw or mo:
+            caps[model] = {"context_window": cw, "max_output_tokens": mo}
+    report = []
+    for model in sorted(set(m for m, *_ in rows)):
+        mine = [(v, usd) for m, v, usd, _c, _o in rows if m == model]
+        read, price = rate(model)
+        worst = None
+        if price is not None:
+            worst = max((abs(list_usd(v, model) - usd) / usd for v, usd in mine if usd > 0), default=0.0)
+        f = fitted.get(model)
+        if price is None:
+            status = "NOT IN TABLE"
+        elif worst is not None and worst > 0.005:
+            status = "PRICE DIFFERS"
+        else:
+            status = "matches"
+        report.append({"model": model, "sessions": len(mine), "status": status, "table": None if price is None else
+                       {"usd_per_million_input": price, "cache_read_weight": read}, "table_worst_relative_error": worst,
+                       "fitted": f, "capacity": caps.get(model)})
+    if a.save:
+        keep = {}
+        try:
+            with open(rates_file(), "r", encoding="utf-8") as fh:
+                for r in json.load(fh).get("models") or []:
+                    keep[r["prefix"]] = r
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            pass
+        for r in report:
+            if r["status"] != "matches" and r["fitted"] and r["fitted"]["worst_relative_error"] < 0.005:
+                keep[r["model"]] = {"prefix": r["model"], "usd_per_million_input": r["fitted"]["usd_per_million_input"],
+                                    "cache_read_weight": r["fitted"]["cache_read_weight"],
+                                    "source": "fitted to %d Claude Code session totals on %s" % (
+                                        r["fitted"]["sessions"], datetime.now().date().isoformat())}
+        os.makedirs(os.path.dirname(rates_file()), exist_ok=True)
+        with open(rates_file(), "w", encoding="utf-8") as fh:
+            json.dump({"models": sorted(keep.values(), key=lambda r: r["prefix"])}, fh, indent=1)
+        load_rates()
+    if a.json:
+        print(json.dumps({"models": report, "rates_file": rates_file()}, indent=2))
+        return 0
+    if not report:
+        print("No Claude Code cost figures found in %s (they are written when a run ends)." % show_path(a.claude_dir))
+        return 1
+    print("%-22s %8s  %-14s %-20s %-22s %s" % ("model", "sessions", "status", "table $/M, read", "fitted $/M, read", "context / max output"))
+    for r in report:
+        t = r["table"]
+        f = r["fitted"]
+        c = r["capacity"] or {}
+        print("%-22s %8d  %-14s %-20s %-22s %s" % (
+            r["model"], r["sessions"], r["status"],
+            "-" if not t else "%g, x%g" % (t["usd_per_million_input"], t["cache_read_weight"]),
+            "-" if not f else "%g, x%g%s" % (f["usd_per_million_input"], f["cache_read_weight"], "" if f["read_weight_fitted"] else " (read assumed)"),
+            "%s / %s" % (format(c["context_window"], ",") if c.get("context_window") else "-",
+                         format(c["max_output_tokens"], ",") if c.get("max_output_tokens") else "-")))
+    if any(not (r["capacity"] or {}).get("context_window") for r in report):
+        print("\nThe logs of Claude Code 2.1.337 do not hold context and output limits; the result of a `claude -p` "
+              "run does, and evaluator.py records them: `evaluator.py account` lists them.")
+    bad = [r for r in report if r["status"] != "matches"]
+    if bad and not a.save:
+        print("\n%d model(s) missing or priced differently. `token_counter.py rates --save` stores the fitted prices "
+              "in %s; the table in the script stays as it is." % (len(bad), show_path(rates_file())))
+    elif a.save:
+        print("\nSaved to %s." % show_path(rates_file()))
     return 0
 
 
@@ -670,9 +1190,12 @@ def main(argv=None):
     if argv and argv[0] in ("-h", "--help"):
         print(__doc__)
         return 0
-    cmd = argv.pop(0) if argv and argv[0] in ("usage", "limits", "session") else "usage"
-    return {"usage": cmd_usage, "limits": cmd_limits, "session": cmd_session}[cmd](argv)
+    cmd = argv.pop(0) if argv and argv[0] in ("usage", "limits", "session", "rates", "textrate") else "usage"
+    return {"usage": cmd_usage, "limits": cmd_limits, "session": cmd_session, "rates": cmd_rates,
+            "textrate": cmd_textrate}[cmd](argv)
 
+
+load_rates()
 
 if __name__ == "__main__":
     sys.exit(main())

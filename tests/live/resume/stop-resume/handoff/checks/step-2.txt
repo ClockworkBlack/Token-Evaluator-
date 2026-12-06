@@ -1,0 +1,12 @@
+$ sh /tmp/tbr-e2e-vj9zi3c2/task/handoff/work/check2.sh
+awk total 588832
+monthly sum (rounded rows) 588832
+North 201466
+South 192187
+West 195179
+region,revenue
+North,201466
+South,192187
+West,195179
+[exit 0] 2026-12-06T17:21:22+00:00
+

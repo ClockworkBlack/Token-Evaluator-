@@ -1,0 +1,4 @@
+out/merged.csv
+out/summary.md
+out/top_skus.csv
+out/monthly.csv

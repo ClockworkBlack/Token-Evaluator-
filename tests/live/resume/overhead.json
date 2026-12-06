@@ -1,0 +1,268 @@
+{
+ "plain, no skill (sonnet)": [
+  {
+   "sessions": 1,
+   "requests": 3,
+   "tokens": 80949,
+   "weighted": 32851,
+   "usd": 0.0657,
+   "passed": true,
+   "plan_written": null
+  },
+  {
+   "sessions": 1,
+   "requests": 3,
+   "tokens": 80953,
+   "weighted": 32903,
+   "usd": 0.0658,
+   "passed": true,
+   "plan_written": null
+  }
+ ],
+ "light, run 1 (sonnet)": [
+  {
+   "sessions": 1,
+   "requests": 4,
+   "tokens": 127561,
+   "weighted": 52073,
+   "usd": 0.1041,
+   "passed": true,
+   "plan_written": false
+  },
+  {
+   "sessions": 1,
+   "requests": 4,
+   "tokens": 127965,
+   "weighted": 52064,
+   "usd": 0.1041,
+   "passed": true,
+   "plan_written": false
+  }
+ ],
+ "light, run 2 (sonnet)": [
+  {
+   "sessions": 1,
+   "requests": 4,
+   "tokens": 132289,
+   "weighted": 53162,
+   "usd": 0.1063,
+   "passed": true,
+   "plan_written": false
+  },
+  {
+   "sessions": 1,
+   "requests": 5,
+   "tokens": 167999,
+   "weighted": 55395,
+   "usd": 0.1108,
+   "passed": true,
+   "plan_written": false
+  }
+ ],
+ "light, run 3 (sonnet)": [
+  {
+   "sessions": 1,
+   "requests": 4,
+   "tokens": 132396,
+   "weighted": 51517,
+   "usd": 0.103,
+   "passed": true,
+   "plan_written": false
+  },
+  {
+   "sessions": 1,
+   "requests": 5,
+   "tokens": 168071,
+   "weighted": 54568,
+   "usd": 0.1091,
+   "passed": true,
+   "plan_written": false
+  }
+ ],
+ "light, run 4 (sonnet)": [
+  {
+   "sessions": 1,
+   "requests": 4,
+   "tokens": 132177,
+   "weighted": 51006,
+   "usd": 0.102,
+   "passed": true,
+   "plan_written": false
+  },
+  {
+   "sessions": 1,
+   "requests": 4,
+   "tokens": 133723,
+   "weighted": 53807,
+   "usd": 0.1076,
+   "passed": true,
+   "plan_written": false
+  }
+ ],
+ "plain, no skill (haiku)": [
+  {
+   "sessions": 1,
+   "requests": 4,
+   "tokens": 116343,
+   "weighted": 53515,
+   "usd": 0.0054,
+   "passed": true,
+   "plan_written": null
+  },
+  {
+   "sessions": 1,
+   "requests": 4,
+   "tokens": 116338,
+   "weighted": 52168,
+   "usd": 0.0052,
+   "passed": true,
+   "plan_written": null
+  }
+ ],
+ "light, run 1 (haiku)": [
+  {
+   "sessions": 1,
+   "requests": 10,
+   "tokens": 383490,
+   "weighted": 141547,
+   "usd": 0.0142,
+   "passed": true,
+   "plan_written": false
+  },
+  {
+   "sessions": 1,
+   "requests": 10,
+   "tokens": 372170,
+   "weighted": 123215,
+   "usd": 0.0123,
+   "passed": true,
+   "plan_written": false
+  }
+ ],
+ "light, run 2 (haiku)": [
+  {
+   "sessions": 1,
+   "requests": 11,
+   "tokens": 450049,
+   "weighted": 147970,
+   "usd": 0.0148,
+   "passed": true,
+   "plan_written": false
+  },
+  {
+   "sessions": 1,
+   "requests": 28,
+   "tokens": 1230912,
+   "weighted": 332813,
+   "usd": 0.1738,
+   "passed": true,
+   "plan_written": true
+  }
+ ],
+ "light, run 3 (haiku)": [
+  {
+   "sessions": 1,
+   "requests": 12,
+   "tokens": 495269,
+   "weighted": 156433,
+   "usd": 0.0156,
+   "passed": true,
+   "plan_written": false
+  },
+  {
+   "sessions": 1,
+   "requests": 8,
+   "tokens": 305594,
+   "weighted": 116409,
+   "usd": 0.0116,
+   "passed": true,
+   "plan_written": false
+  }
+ ],
+ "light, run 4 (haiku)": [
+  {
+   "sessions": 1,
+   "requests": 13,
+   "tokens": 547966,
+   "weighted": 161291,
+   "usd": 0.0161,
+   "passed": true,
+   "plan_written": false
+  },
+  {
+   "sessions": 1,
+   "requests": 11,
+   "tokens": 431760,
+   "weighted": 129339,
+   "usd": 0.0129,
+   "passed": true,
+   "plan_written": false
+  }
+ ],
+ "full, no stop (sonnet)": [
+  {
+   "sessions": 1,
+   "requests": 13,
+   "tokens": 473881,
+   "weighted": 110286,
+   "usd": 0.2206,
+   "passed": true
+  }
+ ],
+ "full, two stops and two scheduled resumes (sonnet)": [
+  {
+   "sessions": 3,
+   "requests": 32,
+   "tokens": 1357201,
+   "weighted": 264266,
+   "usd": 0.5286,
+   "passed": true
+  }
+ ],
+ "  of which per session": [
+  {
+   "sessions": 1,
+   "requests": 10,
+   "tokens": 362263,
+   "weighted": 99026,
+   "usd": 0.1981,
+   "passed": null
+  },
+  {
+   "sessions": 1,
+   "requests": 14,
+   "tokens": 647292,
+   "weighted": 130786,
+   "usd": 0.2616,
+   "passed": null
+  },
+  {
+   "sessions": 1,
+   "requests": 8,
+   "tokens": 347646,
+   "weighted": 34454,
+   "usd": 0.0689,
+   "passed": null
+  }
+ ],
+ "full, killed mid-step and resumed (kill-run1, sonnet)": [
+  {
+   "sessions": 2,
+   "requests": 18,
+   "tokens": 597931,
+   "weighted": 136335,
+   "usd": 0.2727,
+   "passed": true
+  }
+ ],
+ "full, killed mid-step and resumed (kill, sonnet)": [
+  {
+   "sessions": 2,
+   "requests": 11,
+   "tokens": 348804,
+   "weighted": 109178,
+   "usd": 0.2183,
+   "passed": true
+  }
+ ]
+}

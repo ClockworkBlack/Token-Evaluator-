@@ -1,64 +1,339 @@
 # Test results
 
-Run on 6 December 2026, in Claude's cloud workspace, where Claude Code is installed but not signed in.
+Run on 6 December 2026 in a cloud workspace with Claude Code 2.1.337 signed in to a subscription account. Every figure below comes from a file in `tests/`, named in its section, and each section says how to recompute it. "Measured" means read from Claude Code's own logs or output, not typed in by a model.
 
-## Scripts: `tests/` and `skill/.../scripts/selftest.py`
+## The seven gaps, in short
 
-- 70 of 70 offline checks pass on Python 3.8, 3.9 and 3.13, with compressed Codex logs readable in an isolated environment.
-- A 100,000-request synthetic log was totalled exactly.
-- Six deliberate bugs planted in copies of the scripts were all caught (2 to 6 failing checks each).
-- The synthetic logs reproduce published Claude Code log problems: streaming duplicates, rows with zeroed counters, replayed history, subagent logs and a daylight-saving change.
+| # | Gap | Now measured | Still untested |
+|---|---|---|---|
+| 1 | Plan limits never read live; no figure for one percent | Real readings three ways; six measured points of the weekly window, worth $7 to $24 of list-price usage each (section 8) | A 5-hour window (this account reports none); other plans |
+| 2 | The estimate rests on a guessed request count | The guess measured on 8 tasks; a gate that measures everything but the count | Steps of dozens of requests |
+| 3 | Stop and resume used simulated numbers | A real measured stop, sealed handoffs, two scheduled `claude -p` resumes that ran and finished, a kill mid-step, 30 permission cases with no hang | A real plan-limit error in the middle of a step |
+| 4 | Counter proven on one request | Exact on long, subagent, resumed, forked and compacted sessions, and on 430 of 433 real sessions (the other 3 exact after one documented addition) | Other Claude Code versions |
+| 5 | Model tiers not shown necessary; effort and subagent model unconfirmed | Effort and subagent model confirmed from real logs; the one task kind that separated the models is fixed by one sentence in the prompt; Fable 5.2 right in 36 of 36 runs at every effort | Long design work |
+| 6 | Checks prove files intact, not content right | The seal's cross-checks refused a real model's incomplete handoff twice; 38 of 38 planted bugs caught | Free text in a handoff cannot be checked by a script |
+| 7 | Light mode untested | 16 real light-mode runs, all graded correct; overhead measured | Tasks other than the one used |
 
-## Token counter against a real request: `selftest.py --live`
+The tests changed the skill in several places. The main ones: per-model token weights and a dollar column (the flat weight was wrong for three of four models), rules added to the prompt of an unattended resume, a one-line measured spend report, and the routing rules (a "read the documentation first" sentence replaced a rule that sent definition-dependent work to Opus).
 
-Run later on 6 December 2026, in a cloud workspace where Claude Code 2.1.337 was signed in. The check sent one real request (on Haiku; session `5f733095-1ed8-4398-93eb-0bd6ec1f8882`) and compared the counter's totals from the session log with the usage Claude Code reported for it.
+## Scripts: `skill/.../scripts/selftest.py`, `tests/mutation/`, `tests/scale/`
+
+- 165 of 165 offline checks pass on Python 3.8.20, 3.9.25, 3.11.18, 3.12.3 and 3.13.18. The 14 newest cover other sources' running totals, whole-stretch points, hand-entered calibrations, the calibration model and its automatic use, per-session drill-down, characters per token and the mode question (section 9). The 30 before them, for the evaluator, the modes, the report, the standards, permissions and price learning drive a stand-in `claude` that answers like the real stream-json output. With the `zstandard` package installed, the compressed Codex log check also passes; without it, the self-test checks that such a log is reported as unread instead of silently dropped.
+- 26 deliberate bugs were planted one at a time in copies of the scripts. The self-test caught all 26. The first 17 were caught on the first pass after two checks were added. Of the 9 new ones, 7 were caught the first time; the checks were then tightened for the 2 they missed, a point's certain usage starting at the earlier tick and a point spanning a window reset. Seven more cover the newest code: compaction attribution by model, another source's certain and unknown usage, an unchanged total not taken as zero usage, the learned correction, the points conversion and the mode explained once. Of the first six, 5 were caught the first time; the check was tightened for the one missed (certain usage from the snapshots inside a point), and then all 33 were caught. Three more cover the budget command (section 10): 2 were caught the first time, the check was tightened for the third (a percent budget gated in dollars, where the right reading must give GO), and then all 36 were caught; one more covers "use the estimate", and one the gate's task-relative spend, for 38. Run `python3 tests/mutation/mutate.py`.
+- A synthetic log of 100,000 requests (120,000 rows, 4 models, 40 sessions) was totalled exactly, per model and per column, in 2 seconds. Run `python3 tests/scale/scale.py`.
+- `selftest.py --live` sends one real request and compares the counter with Claude Code's own usage figures. It passed (see the end of this file).
+
+## 1. Plan limits and what one percent is worth: `tests/live/limits/`
+
+**Readings.** The plan reading was taken from real Claude Code three ways: the status line's real input (6 captured inputs in `statusline_real_input.jsonl`; the first of a session carries no limits, the rest do), `token_counter.py limits --probe` (one small Haiku request, `limits_probe.txt`), and `tbr.py schedule --at auto`, which took the reset time from the reading and printed `RESUME AT 2026-12-13T11:05` with a note that the window was only 12% used (`schedule_auto.txt`).
+
+This account reports one window, the weekly one, in whole percents. A 5-hour window never appeared, so that path is covered only by the offline checks.
+
+**One percent in dollars.** Every test run logged the plan reading (451 readings by the end, `plan_readings.jsonl`). The reading rose from 9% to 14%, which gives four full one-percent intervals. For each, `per_percent.py` adds up every request this machine logged between the two ticks. The range is "requests certainly inside" to "requests possibly inside".
+
+| Interval | Minutes | List price | Weighted tokens | Raw tokens |
+|---|---|---|---|---|
+| 10% to 11% | 13.6 | $6.81 to $7.06 | 1.76M to 1.87M | 8.5M to 9.2M |
+| 11% to 12% | 12.4 | $12.27 to $12.64 | 6.93M to 7.06M | 24.1M to 24.9M |
+| 12% to 13% | 15.5 | $11.45 to $11.61 | 2.59M to 2.64M | 23.0M to 23.3M |
+| 13% to 14% | 14.8 | $10.20 | 4.22M | 23.4M |
+
+These figures include two compaction requests on Fable that Claude Code had not yet logged when the intervals were first measured; the counter now adds them from Claude Code's own totals (11% to 12% was $11.52 to $11.89 without them, 13% to 14% $9.46).
+
+So one percent of this account's weekly window was $7 to $12.6 of list-price usage in these four intervals. Section 8 adds three more points, one of them $24, and shows why a single dollar figure per point does not hold: what a point is worth depends on the work. Two more things limit these figures:
+
+- Usage of the same account outside this machine counts toward the percent and is invisible here. If there was any, the true figure per percent is higher.
+- One account on one day. Another plan will differ.
+
+A plan-percent budget of less than about 3 points therefore cannot be gated on the reading. The skill converts it to dollars.
+
+**Prices.** `prices.py` prices every finished session from the counter's table and compares it with the cost Claude Code recorded for the same session: 439 per-model session totals (Haiku 277, Sonnet 113, Opus 48, Fable 1), largest difference under a millionth of a cent. The table: per million input tokens, Haiku 5.5 $0.10, Sonnet 5.5 $2, Opus 5.5 $4, Fable 5.2 $8; a cache read costs 0.1 of input on Haiku, 0.05 on Sonnet and Opus, 0.025 on Fable; a 5-minute cache write 1.25, a 1-hour write 2, output 5. The Fable row rests on one session of two requests. Only 8 of the totals include a 5-minute cache write. These are Claude Code's list prices, not what a subscription charges.
+
+## 2. The estimate and the request count: `tests/turns/`, `tests/estimate/`
+
+The formula needs the number of requests, T, which is a judgment. Three models each predicted T for 8 small tasks; Haiku and Sonnet then did each task 2 to 4 times (38 executions, 2 to 7 requests each). Run `python3 tests/turns/analyze.py`.
+
+| Predicted by | Executions | Median actual / predicted | Largest | Actual above 1.5 times predicted |
+|---|---|---|---|---|
+| Sonnet | 38 | 0.88 to 0.90 | 1.67 | 1 of 38 |
+| Opus | 38 | 0.80 | 1.67 | 1 of 38 |
+| Haiku | 38 | 1.17 | 3.50 | 14 of 38 |
+
+Sonnet and Opus were close and slightly high. Haiku's figure was more than 1.5 times too low in over a third of executions, so the skill tells a Haiku session to double its figure. In a real full-mode run a step predicted at 6 requests took 1 once it was chained into one command; that error is on the safe side.
+
+`tbr.py gate --spent auto --turns T` now measures the spend, context, growth and output from the session log itself, so T is the only guessed input. In two of the four real full-mode runs, the step estimates the model wrote into its plan (30k to 80k) were 3 to 6 times below what the gate then measured for the same steps (191k to 382k). In the other two the plan figures were 100k to 300k, and the gate's were 0.75 to 2.5 times those. The skill now says to take plan estimates from `tbr.py estimate`.
+
+With T known, the formula's accuracy is unchanged from earlier tests (run `python3 tests/estimate/evaluate.py`):
+
+| Test | Raw tokens | Cost-weighted |
+|---|---|---|
+| Four steady sessions | within 3.2% | within 10.9% |
+| Work changed mid-run, no adjustment | 36% low | 73% low |
+| Same, with the planned reading given | 7% high | 1% low |
+| One long conversation, five rolling forecasts | 10% mean error, 32% worst | worst forecast 3.8 to 6.6 times low, depending on the model's cache-read price |
+
+The `high` figure covered raw tokens in every forecast. The weighted figure is much less predictable, which is why the skill gates weighted budgets step by step and holds a reserve.
+
+Not tested: steps of dozens of requests.
+
+## 3. Stopping and resuming: `tests/live/resume/`
+
+All runs used one task: clean three regional sales CSV files, merge them, and write a summary, a top-10 list and monthly totals. A grader compared the outputs with the true figures. Raw session streams are in `resume/raw/`.
+
+**A real measured stop and two scheduled resumes** (`stop-resume/`). A Sonnet session did step 1. The user's next message cut the budget to 390,000 tokens. The gate measured the session and refused the next step:
+
+`STOP: spent 281,011 + next step (high) 264,105 = 545,116 > budget 390,000 - reserve 39,000 = 351,000`
+
+The session sealed a handoff. `tbr.py schedule` printed an `at` command, the harness queued it, and the `at` service started `claude -p` with nobody attached. That session resumed from the handoff, did steps 2 and 3, hit the gate's STOP again on its own budget, and sealed a second handoff. A second scheduled run finished the task. The final outputs were graded correct, including a mid-task instruction (name the regions North, South and West; whole dollars) that only the first session ever saw. 25 files matched their checkpoint.
+
+**Killed mid-step** (`kill-run1/`, `kill/`). A session was killed with SIGKILL the moment `out/merged.csv` appeared, before the step was logged done. The harness then cut the file to half its size (38,931 to 19,465 bytes) to stand in for a write cut off part-way. `tbr.py status` reported step 1 as started and not finished, and listed the file as possibly half-written. A fresh session redid the step and finished; both runs were graded correct.
+
+**Unattended permissions** (`permissions.json`, run `python3 tests/live/permissions_live.py`). 30 one-command sessions ran with the flags `schedule` prints. 18 commands ran, 12 were refused, none hung; each session ended in 5.9 to 7.7 seconds.
+
+- Ran: python3 (alone, chained, piped to head or tail, with a heredoc or a redirect), ls, wc, grep, mkdir, rm, cd, and cat into a file inside the folder.
+- Refused: a command that sets a shell variable, bash, awk, git, curl, node, pip, chmod, `test $(...)`, and cat into a file outside the folder.
+- python3 is allowed in full, so a Python command wrote a file outside the folder and ran a shell command. The flags prevent accidents; they are not a sandbox.
+
+The first unattended resume lost 4 commands to these refusals (each set a shell variable; one also called bash). `schedule` now puts the rules in the resume prompt. After that the three later unattended sessions had 0, 1 and 0 refused commands.
+
+Not tested: a real plan-limit error arriving in the middle of a step. The kill is the stand-in for it. A torn write was modelled by truncating the file, not caught in the act.
+
+## 4. The counter against Claude Code's own totals: `tests/live/counter/`
+
+Claude Code reports cumulative usage per model when a run ends. Each scenario below compares that with what `token_counter.py` reads from the session logs, column by column and per model. Run `python3 tests/live/counter_live.py <scenario>`.
+
+| Scenario | Requests | Result |
+|---|---|---|
+| Long session | 32 | exact (34 log rows for 32 responses; the duplicates were merged) |
+| Two subagents, 2 models | 8, of which 4 in subagents | exact per model |
+| Five subagents, 3 models | 46, of which 41 in subagents | exact per model |
+| Run, resumed, then forked | 9 over 2 session ids | exact per session; the fork is charged only its own 3 requests |
+| Session with a compaction | 5 | exact after adding the compaction request, which Claude Code does not log as a row |
+
+`all_sessions.py` then compared every finished session on this machine: 433 sessions, 1,629 requests, 41.5 million tokens. 430 matched exactly. 3 were short by one request each, a request Claude Code records only in its end-of-run totals; the counter adds it from there and then matches. None were over. 2 forked sessions were skipped because their totals include the parent's history.
+
+One limit remains: for a session still running, a compaction request is in no log yet. `token_counter.py session` says so ("NOT included") instead of guessing.
+
+Not tested: Claude Code versions other than 2.1.337. `selftest.py --live` is the check to run on a new version.
+
+## 5. Model, effort and subagents: `tests/tier-round3/`, `tests/live/counter/subagents-many.json`
+
+**Did the requested settings run?** In all 238 round-3 runs the effort recorded in the log equals the effort asked for. In a real session at low effort that started five subagents on three models, the counter attributed all 41 subagent requests to the right model. A Sonnet subagent of a Sonnet session ran at the session's low effort; Haiku and Opus subagents started without an effort ran at medium. So the skill now says to pass the effort on every subagent call.
+
+**Are the stronger models needed?** Seven tasks, each a few requests long, were run at four settings. Run `python3 tests/tier-round3/summary.py`.
+
+| | Haiku, low | Haiku, high | Sonnet, medium | Opus, high |
+|---|---|---|---|---|
+| Six tasks (multi-file context, a pipeline, two with a tempting shortcut) | 30 of 34 | 28 of 28 | 34 of 34 | 28 of 28 |
+| Definition task | 2 of 11 | 4 of 10 | 7 of 11 | 10 of 10 |
+| Definition task, with one sentence added | 8 of 8 | 8 of 8 | 8 of 8 | not run |
+| List price per run, definition task | $0.003 | $0.003 | $0.043 | $0.099 |
+
+The definition task asks for first-quarter revenue. A data dictionary beside the data says revenue is paid sales less refunds, with cancelled orders left out. Of the 19 wrong answers, 16 summed paid rows only, 1 summed every row, and 2 (both Sonnet) had the right rows but lost the cents to awk's default six-digit print.
+
+The sentence was: "Before you compute anything, read whatever documentation sits beside the data or the configuration (README, data dictionary, schema, decision records) and use the definitions and rules it gives." It cost about one more request. For Haiku at low effort, 2 of 11 against 8 of 8 would arise by chance about 1 time in 1,400 (Fisher exact, p = 0.0007).
+
+So on these tasks no step needed Opus. The cheaper models' errors came from not reading what defined the question, and an instruction fixed that at about 4% of the price. The skill's tier table is therefore a margin against errors nothing would catch, not a measured need, and the skill says so. The sentence is now a rule for every tier and every subagent brief.
+
+An earlier wording of the skill sent "anything that depends on what a term means" to Opus. In light-mode run 2 that wording made one Haiku session switch to full mode and start an Opus subagent for a job Haiku did correctly in every other run (28 requests and $0.17 instead of about 10 requests and $0.014). The rule was replaced; in runs 3 and 4 all eight sessions stayed in light mode.
+
+**Fable 5.2** (`results3_fable.json`). Fable ran three of the tasks (the definition task, the tempting-shortcut task and a multi-file context task), without the sentence, at low, medium, high and xhigh effort, three runs each:
+
+| | Fable, low | Fable, medium | Fable, high | Fable, xhigh |
+|---|---|---|---|---|
+| All three tasks | 9 of 9 | 9 of 9 | 9 of 9 | 9 of 9 |
+| Definition task | 3 of 3 | 3 of 3 | 3 of 3 | 3 of 3 |
+| List price per run | $0.234 | $0.234 | $0.200 | $0.216 |
+| Requests per run | 3.3 | 3.4 | 3.3 | 3.4 |
+
+On the definition task without the sentence, Fable at any effort (12 of 12) did better than Haiku at low effort (2 of 11, p = 0.0001), Haiku at high (4 of 10, p = 0.003) and Sonnet at medium (7 of 11, p = 0.04), and the same as Opus at high (10 of 10). On these short tasks the effort level changed neither the score nor the price: xhigh cost no more than low. All 36 runs logged the effort asked for, xhigh included. A Fable run cost about twice an Opus run and about 70 times a Haiku run. Since Haiku at low effort with the sentence also scored 8 of 8, Fable's place stays tier D: high-stakes work nothing later checks, not routine work.
+
+Not tested: long design work, work where nothing written defines the term, and writing judged by a person.
+
+## 6. What the checks prove
+
+The scripts confirm that recorded files are unchanged and that the handoff agrees with the plan, the ledger and the recorded decisions. They cannot confirm that a step's result is right beyond the step's own check, or that free text in a handoff is true. That limit is real and the skill states it.
+
+What was added and measured:
+
+- `tbr.py seal` refuses a handoff that names a step as done when the ledger does not, leaves out a plan step, leaves a started step undescribed, ignores a recorded decision, or gives an unlabelled spend. The self-test plants 9 such omissions and all 9 are refused.
+- A real Haiku session's first handoff was refused twice (`resume/raw/light-haiku-2-run2.jsonl`): once for eight empty sections, once because a started step had no state described. It fixed both and the third attempt sealed.
+- A check written from a wrong reading of the task passes on a wrong result. The definition task above is the measured case: every wrong run was internally consistent. The skill's answer is the "read the documentation first" rule and putting the definition used into the step's evidence, not a stronger gate.
+
+## 7. Light mode and what the procedure costs: `tests/live/resume/overhead.json`
+
+Same task, all graded correct. Run `python3 tests/live/overhead.py`.
+
+| How it was run (Sonnet, medium) | Sessions | Requests | Tokens | List price |
+|---|---|---|---|---|
+| Plainly, no skill (2 runs) | 1 | 3 | 81k | $0.066 |
+| Light mode (8 runs) | 1 | 4 to 5 | 128k to 168k | $0.10 to $0.11 |
+| Full mode, no stop | 1 | 13 | 474k | $0.22 |
+| Full mode, killed mid-step and resumed (2 runs) | 2 | 11 and 18 | 349k and 598k | $0.22 and $0.27 |
+| Full mode, two stops, two scheduled resumes | 3 | 32 | 1,357k | $0.53 |
+
+On Haiku at low effort: plainly 4 requests and 116k tokens ($0.005); light mode 8 to 13 requests and 306k to 548k tokens ($0.012 to $0.016) in 7 runs. The eighth is the run that chose full mode, described in section 5.
+
+Light mode was run four times, four sessions each, as the wording changed:
+
+| Run | Change before it | Stayed in light mode | Reported a measured spend | Ran its one check |
+|---|---|---|---|---|
+| 1 | first version | 4 of 4 | 2 of 4 (both Haiku) | 4 of 4 |
+| 2 | spend command named | 3 of 4 | 4 of 4 | 4 of 4 |
+| 3 | routing rule replaced | 4 of 4 | 3 of 4 | 4 of 4 |
+| 4 | `session --spent` added | 4 of 4 | 4 of 4 | 3 of 4 |
+
+In run 3 a Sonnet session trimmed the report with `tail -3` and lost the spend line. `token_counter.py session --spent` now prints the spend alone, as the last line. In run 4 a Sonnet session skipped the check. The spend a session reports cannot include the reply that reports it (36k of 132k tokens in one run), so the line now says what one more request costs.
+
+So the procedure is not free: on Sonnet, light mode costs 1.6 to 2.1 times a plain run in tokens, full mode about 6 times, and each stop and resume adds roughly a full run. The skill's section 0 gives these figures so a small job is not put through the full procedure.
+
+## 8. The baseline evaluator on a live account: `tests/live/evaluator/`
+
+Run on the same day and account, with `evaluator.py`. The account was labelled `ultra`; nothing on the computer says which plan an account is on (`claude auth status` gives the sign-in method and provider only), so the label is the user's. `ultra-cloud-2026-12/` holds the exported data (numbers only: no prompts, IDs or e-mail), and the `*_output.txt` files hold what the commands printed.
+
+**The account** (`account_output.txt`). One window, `seven_day`, status allowed, extra usage (overage) rejected and not in use. Haiku 5.5, Sonnet 5.5, Opus 5.5 and Fable 5.2 each reported a 1,000,000-token context window and a 128,000-token output limit per request; the alias `fable` ran `claude-fable-5-2`, and `--effort xhigh` was accepted and logged. Claude Code keeps its logs 30 days unless `cleanupPeriodDays` says otherwise.
+
+**Prices learned from Claude Code's own cost figures.** `token_counter.py rates` fits each model's price per million input tokens and its cache-read weight to the cost Claude Code recorded for every finished session: Haiku 306 sessions, Sonnet 606, Opus 65, Fable 56. All four fits equal the built-in table exactly. The self-test checks that a model missing from the table is learned (price 3, read weight 0.08 recovered exactly) and that a changed price is flagged.
+
+**Calibration** (`calibrate_output.txt`). `evaluator.py calibrate --points 1 --model sonnet --effort low --workload agentic --workers 8` ran 477 small agentic tasks (write three notes, count words with python3, write a report) in 6.5 minutes. The weekly reading went from 19% to 21%; the full point from the 20% tick to the 21% tick was measured:
+
+| Point | Minutes | List price | Weighted tokens | Raw tokens | Requests | Calibration's own share |
+|---|---|---|---|---|---|---|
+| 20% to 21% | 4.5 | $23.85 to $23.98 | 11.53M to 11.59M | 33.5M to 33.7M | 1,118 to 1,125 | 334 tasks, $22.29 of the $23.85 (93%) |
+
+The other 7% was this session's own work, also in the log. At that rate the whole weekly window is about $2,400 of Sonnet low-effort agentic work at list price, about 3.4 billion raw tokens.
+
+**Six measured points, and why one dollar figure does not fit them.** The four from section 1, the calibration, and one measured during the benchmark runs (`percent_output.txt`; recomputed in section 9, `percent_recomputed_output.txt`):
+
+| Point | List price | What ran (list price by model) |
+|---|---|---|
+| 10% to 11% | $6.81 to $7.06 | Fable $6.41, Sonnet $0.32, Haiku $0.08 |
+| 11% to 12% | $12.27 to $12.64 | Fable $5.88, Opus $3.27, Sonnet $2.72, Haiku $0.40 |
+| 12% to 13% | $11.45 to $11.61 | Fable $8.88, Opus $1.38, Sonnet $1.13, Haiku $0.06 |
+| 13% to 14% | $10.20 | Fable $8.39, Sonnet $1.55, Haiku $0.24 |
+| 20% to 21% | $23.85 to $23.98 | Sonnet $22.26, Opus $1.59 |
+| 21% to 22% | $15.98 to $16.38 | Fable $11.34, Opus $3.32, Sonnet $1.26, Haiku $0.06 |
+
+No single dollars-per-point rate fits all of these, even per model. If the whole 10% to 11% point were its Fable usage, the Fable usage inside 21% to 22% alone would be 1.8 points. Two explanations fit, and these data cannot separate them:
+
+- The plan may weigh models or token kinds differently from list price.
+- Usage of the account elsewhere may have moved the reading. There is direct evidence of such usage: between 17:51 and 18:31 the reading went from 14% to 19% while this machine logged $8.65 of usage, or $1.73 a point, against $7 to $24 a point everywhere else. Any such usage makes a measured point look cheaper than it is, so every figure here is a lower bound.
+
+So `evaluator.py` records the workload, model and effort with every calibration, and `compare --by plan` keeps them apart. To learn how a plan weighs each model, calibrate once per model while the account is otherwise idle. That was not done here; it would cost about 2 points per model.
+
+A plan-percent budget therefore still has to be gated in dollars or tokens, from a calibration that matches the work.
+
+**Benchmark** (`bench_output.txt`). `evaluator.py bench --models haiku,sonnet,opus,fable --efforts low,high --repeat 2` ran the four fixed tasks (suite v1) 64 times. Medians per run:
+
+| Task | Haiku low / high | Sonnet low / high | Opus low / high | Fable low / high |
+|---|---|---|---|---|
+| csv-merge, passed | 2/2, 2/2 | 2/2, 2/2 | 2/2, 2/2 | 2/2, 2/2 |
+| csv-merge, $ | 0.0058 / 0.0077 | 0.078 / 0.083 | 0.130 / 0.222 | 0.268 / 0.360 |
+| definition, passed | 1/2, 2/2 | 1/2, 2/2 | 2/2, 2/2 | 2/2, 2/2 |
+| definition, $ | 0.0049 / 0.0046 | 0.078 / 0.061 | 0.111 / 0.108 | 0.245 / 0.199 |
+| bugfix, passed | 2/2, 2/2 | 2/2, 2/2 | 2/2, 2/2 | 2/2, 2/2 |
+| bugfix, $ | 0.0038 / 0.0044 | 0.053 / 0.058 | 0.126 / 0.119 | 0.279 / 0.254 |
+| explain, passed | 2/2, 2/2 | 2/2, 2/2 | 2/2, 2/2 | 2/2, 2/2 |
+| explain, $ | 0.0005 / 0.0005 | 0.013 / 0.010 | 0.027 / 0.022 | 0.044 / 0.039 |
+
+The only failures were on the definition task at low effort (Haiku and Sonnet, one of two runs each), the same weakness as in section 5. All 64 runs logged the effort asked for. These runs are the baseline: the same command next month, then `evaluator.py compare`, shows whether any task's token cost changed. The test is a permutation test on means (p < 0.05) plus a change of at least 10% in the median. A first version tested medians; with four runs a period that could never reach p < 0.05, even when every run of one month cost more than every run of the other. The self-test caught this before any real comparison was made.
+
+**Permission rules for Make It Go** (`tests/live/permission_rules_live.py`, `permission_rules.json`). Three small Haiku runs of `claude -p`, given no other permission, tested the rules `tbr.py permissions` writes (`Bash(python3 <skill>/scripts/tbr.py *)` and the same for the other two scripts):
+
+- Passed with `--allowedTools`, the command ran with 0 denials.
+- Passed in a settings file with `--settings`, it also ran with 0 denials.
+- With the same settings, `python3 -c "print(6*7)"` was refused.
+
+So the rules open the skill's scripts and nothing else. `tbr.py permissions --apply --project` writes them to a project's `.claude/settings.json`. This cloud workspace does not read project settings files, so that path was checked offline only (merge, backup, no duplicates), not live.
+
+**After-task report.** `tbr.py report` was tried on a real two-step task here. The self-test checks its arithmetic on a fixed record: each step's actual spend is the session's spend at `log` minus its spend at `gate`, the mean estimate error is computed from those, and the report is filed in history.
+
+## Earlier results, unchanged
+
+**Routing a step to a tier: `tests/routing/`.** Round 1, 16 steps: Sonnet matched all 16; two Haiku runs matched 31 of 32. Round 2, 24 steps with tightened wording: three Haiku runs matched 72 of 72. These rounds used the tier definitions before section 5's change to rule C.
+
+**Self-contained hard tasks: `tests/tier-round1/`, `tests/tier-round2/`.** 11 tasks with hidden tests (SemVer ordering, a strict duration parser, a bug fix with extra hidden defects, a Simpson's-paradox decision, two scheduling optimisations, a timezone log count, a logic puzzle, Python tracing, a weighted sum, and an expression evaluator checked on 426 cases). Haiku at low effort passed 22 of 22 in two runs, Haiku at high 11 of 11, Sonnet at medium 22 of 22, Opus at high 11 of 11.
+
+**First end-to-end run: `tests/e2e/`, `tests/baselines/`, `tests/reference/`.** An archive from an earlier version of the skill, with a simulated budget stop. Section 3 replaces it.
+
+**Subagent token figures.** A subagent's completion notice reports its final context size, not its spend: 40,967, 44,021 and 45,032 tokens after 0, 2 and 5 tool calls.
+
+## Token counter against one real request: `selftest.py --live`
+
+Run on 6 December 2026 on Claude Code 2.1.337. The check sent one real request on Haiku (session `ed23385b-eeec-4599-b236-61db90310141`; an earlier run that day, session `5f733095-1ed8-4398-93eb-0bd6ec1f8882`, also passed) and compared the counter's totals from the session log with the usage Claude Code reported.
 
 | Field | Claude Code | Counter |
 |---|---|---|
 | input | 2 | 2 |
-| cache_write | 10,943 | 10,943 |
-| cache_read | 13,918 | 13,918 |
+| cache_write | 8,492 | 8,492 |
+| cache_read | 16,368 | 16,368 |
 | output | 4 | 4 |
 
-Result: **LIVE CHECK PASSED** (exit 0). All four fields match. This is one short request, not a test across long sessions.
+Result: **LIVE CHECK PASSED** (exit 0).
 
-## Model and effort routing: `tests/routing/`
+## 9. Another session on the account, calibration while sessions run, and the Claude apps
 
-- Round 1, 16 steps: Sonnet matched all 16; two Haiku runs matched 31 of 32.
-- Round 2, 24 steps with tightened wording: three Haiku runs matched 72 of 72.
+**A second session was spending on the same account throughout.** A cloud session on Opus 5.5 at max effort, started on 4 December from the Android app on another repository, was running the whole time these measurements were taken. Its record (read with the session tools; recorded with `evaluator.py external add --source opus-max-session --json -`) showed $744.05 of list-price usage since it started: 10.3M output tokens, 1.97 billion cache reads and 32.2M cache writes. None of that is in this machine's logs, and it moves the same weekly reading. It explains part of the earlier puzzle in section 8 (points that do not fit one rate, and 14% to 19% at $1.73 a point), though not all of it.
 
-## Model tiers on harder work: `tests/tier-round1/`, `tests/tier-round2/`
+What it means for the figures:
 
-11 tasks with hidden tests: SemVer ordering, a strict duration parser, a bug fix with extra hidden defects, a Simpson's-paradox decision, two scheduling optimisations, a timezone log count, a logic puzzle, Python tracing, a weighted sum, and an expression evaluator checked on 426 cases.
+- **Every per-point figure in sections 1 and 8 is a lower bound.** `percent` now marks each one "NOT COVERED: opus-max-session had no running totals around this stretch".
+- Its usage inside each point cannot be recovered: the session's total is only known when it is read, and it changes only at the end of its turns. Over its whole life it averaged $14.43 an hour. If it ran at that average during the points, each would gain $1 to $4 (10% to 11% would be about $10, not $7). That is an illustration only; its real rate during those minutes is unknown.
+- The fix for the future is built in: snapshot the other source at its turn ends with `external add`, keep plan readings frequent (here a probe every 30 seconds), and run `percent --whole --save`. A point bracketed by snapshots then has the other usage added, with the same certain-to-possible range as local usage. Its precision is limited by how often the other source's total updates.
+- When this was written the other session's total had not changed since 19:17:24 UTC (it was in one long turn), so no corrected point exists yet.
+- **A record's update time is not the time of its totals.** At 19:48:28 the session's record showed a new `updated_at` (its task summary had changed) but the same $744.05. Taking that as a snapshot would have claimed $0 of usage for 31 minutes of a session that was visibly working. `external add` now refuses a later snapshot whose totals have not moved, unless `--idle` says the source really was idle.
 
-| Model and effort | Passed |
-|---|---|
-| Haiku, low (2 runs) | 22 of 22 |
-| Haiku, high | 11 of 11 |
-| Sonnet, medium (2 runs) | 22 of 22 |
-| Opus, high | 11 of 11 |
+**One fix to the counter's attribution.** When a session switches model, Claude Code's compaction requests are not logged separately; their cost is the gap between the session's recorded cost and its logged rows. That gap was spread over all of the session's compactions, which put some Fable cost into a stretch where only Sonnet and Opus ran. Each model's gap now goes only to compactions whose preceding main-thread request was that model. Recomputed points:
 
-The stronger tiers were not shown to be needed on these self-contained tasks. Long, ambiguous or large-context work and person-judged writing were not tested.
-
-## Estimation: `tests/estimate/`
-
-Predicting the second half of each session from the first half:
-
-| Test | Raw tokens | Cost-weighted |
+| Point | Before | Now |
 |---|---|---|
-| Five independent steady sessions | within 4% | within 11% |
-| Work changed mid-run, no adjustment | 36% low | 73% low |
-| Same, with the planned reading given | 7% high | 1% low |
-| Build conversation, five rolling forecasts | 10% mean error, 32% worst | up to 4 times off |
+| 11% to 12% | $12.27 to $12.64 | $12.25 to $12.61 |
+| 13% to 14% | $10.20 | $10.18 |
+| 20% to 21% | $23.85 to $23.98 | $25.75 to $25.88 (Opus compaction $3.49 now inside it) |
 
-The `high` figure covered raw tokens every time. It covered the weighted figure in 3 of 5 conversation forecasts, so the skill doubles the weighted ceiling, holds a reserve for one context rewrite, and re-measures after every step.
+**Per-model fit.** A non-negative least-squares fit of the six points' usage by model gives Fable $10.59, Haiku $1.11 and Sonnet $23.53 a point, with Opus not separable, but misfits by up to 31% of a point, so `evaluator.py model` marks it "does not fit" and the gate uses the lowest measured figure instead. The median is $12.17 a point, range $6.81 to $25.12 (all lower bounds).
 
-Run `python3 tests/estimate/evaluate.py` to recompute the session table (it imports `tbr.py` from `skill/`). The 6 KB and 20 KB read files were random text generated for the test and are not included.
+**Calibration while a session is running** (`evaluator.py sessions`). It splits the usage since any time by session and gives each its share of the plan points moved; for one session it gives spend per hour and the time until `stop_at_plan_pct`. The self-test checks it on a fixed log (a session with 97.6% of the usage gets 97.6% of the points).
 
-## End to end: `tests/e2e/`
+**Automatic updates.** `calibration_model.json` is rebuilt after every measurement and read by `tbr.py gate --unit points` and `tbr.py estimate`. The self-test checks the gate conversion ($2.50 a point: a 4-point budget is $10; $7 spent plus a $1.50 step is GO, $8.50 plus $1 is STOP) and the learned correction (measured twice the estimate on 3 steps: the next estimate is 40,000 instead of 20,000, and 20,000 with `--no-learned`). Uncorrected estimates are stored, so the correction does not feed on itself.
 
-A Sonnet session stopped at the budget gate after step 1 and sealed a handoff. A fresh Sonnet session resumed from the handoff alone, applied the user's mid-task decision recorded by the first session, and finished. The request and the decision were kept verbatim, and all evidence files and the ledger are included. The totals were $20 above the true figure because the first session rounded each row; the skill now keeps full precision until the final output. `tests/baselines/` holds the same task done without the skill by Haiku and Sonnet, both matching `tests/reference/ref.json`.
+**Characters per token** (`token_counter.py textrate`), from 133 replies with text and no tool calls: 2.78 overall; Haiku 2.81, Sonnet 2.69, Opus 2.58, Fable 3.11. Thinking counts as output but is not in the reply text, so these give a high (safe) token estimate from text length. 2.78 is built in for where there are no logs.
 
-## Subagent token figures
+**The mode question.** `tbr.py mode` prints the full explanation of both modes the first time and a one-line question afterwards; a saved default (`tbr.py mode go`, user-wide or `--project`) is used without asking. The self-test checks all three states and `--clear`.
 
-A subagent's completion notice reports its final context size, not its spend: 40,967, 44,021 and 45,032 tokens after 0, 2 and 5 tool calls.
+**The Claude apps.** The skill could not be uploaded from this environment, and the apps' menus were not checked. What was checked:
+
+- The copy of the skill on this account's Claude apps (synced into this container) was an early version: SKILL.md alone, 11 KB, with none of the scripts. It needs the current `dist/token-budget-runner.skill` uploaded in its place.
+- The package passes the skill validator (`quick_validate.py`: "Skill is valid!").
+- `tests/apps/apps_sim.py` unzips the package into an empty folder with an empty home, no `claude` command and only Python on the path, and runs what the skill tells Claude to run there: the self-test, the mode question, init, estimates from characters and from explain-usage snapshots, gate in tokens and in points, check, log, a manual plan reading, a hand-entered calibration, the model, textrate, platforms, account, sessions, report and complete. All 21 steps pass (`apps_sim.json`).
+- Saved files do not last between conversations in the apps, so the default mode belongs in project instructions or memory; SKILL.md tells Claude to use it from there.
+
+**Self-test.** 165 checks, all passing on Python 3.8, 3.9, 3.11, 3.12 and 3.13; 38 of 38 planted bugs caught (section 10 adds 12 checks and 5 bugs).
+
+## 10. Using the skill on its own next change
+
+The skill was installed from this repository and used to run the next change (charts), in Interactive mode, which the user then saved as this project's default. It found two faults before any work started:
+
+- `tbr.py estimate --from claude --output 2500` crashed: a given `--output` or `--growth` was printed before it was converted from text. Fixed, with a self-test check.
+- The budget question had no help behind it. The user asked what it meant; the explanation given then is now what `tbr.py budget` prints, with the account's live figures: the plan reading, and the lowest measured dollars per point. Any amount in any unit is accepted (3%, $20, 500k tokens). It is converted into the other two units (labelled ESTIMATED) and saved for the task, and `tbr.py gate` uses it when `--budget` is left out. Writing the self-test turned up a third fault before release: a 4% task budget gated with `--unit usd` was read as $4. The gate now uses the dollar conversion, or refuses another unit.
+
+One more fault turned up when the skill was loaded for real: Claude Code replaces `$0`, `$1` and so on in SKILL.md with the words typed after the skill's name, so "$0.004" read "Next.004" (the next change's first word) and later "load.004", and `'$20'` could be garbled by a longer request. SKILL.md now has no dollar sign before a digit (cents and "20 usd" instead), and a self-test check keeps it that way (it fails when a `$20` is put back). The user then asked for an option to use the normal amount a task runs to: `tbr.py budget estimate` sets the plan's high total plus the reserve, so the plan fits exactly (for the charts plan, $16.00 high, that is $17.78); before a plan exists, the median measured cost of past tasks. 11 self-test checks and 4 planted bugs cover these (37 of 37 caught).
+
+Then the user said go, with the estimate as the budget ($17.78), and the gate stopped step 1. Two more faults showed up there:
+
+- The gate's `--spent auto` counted the whole session ($74.80), not the task. A task begun partway through a session now counts only what the session spent after the task's init (here $8.09, all of it the budget-question changes made after the plan); `--whole-session` keeps the old reading. A self-test check and a planted bug cover it.
+- The handoff template in SKILL.md put each section's text beside its heading; `seal` reads the text under the heading and refused it. The template now shows the text under each heading.
+
+The gate was then right to stop: $8.09 spent plus step 1's high estimate, $9.56 at the session's 334,000-token context, is more than the $16 usable. The handoff was sealed for a fresh session, where the remaining plan is priced at $10.46 expected and $20.93 high, against $13.54 and $27.07 here. The apps simulation gained 3 steps (24 of 24 pass).
+
+## What is still untested
+
+- A real plan-limit error in the middle of a step, and a 5-hour window.
+- The dollar value of one percent on any other account or plan, and a per-model calibration that would show how the plan weighs each model (section 8).
+- Steps of dozens of requests, tasks of hours, and context sizes near the model's limit.
+- Long design work and person-judged writing. Fable was tested only on short tasks.
+- Free, Pro and Max accounts: only one account (labelled Ultra) was available. `evaluator.py calibrate` and `bench` produce the same figures on any account in about 1 to 2 points of its usage.
+- Whether `.claude/settings.json` in a project grants the skill's permission rules: this cloud workspace does not read project settings, so the rules were confirmed through `--settings` and `--allowedTools` instead (section 8).
+- Claude Code versions other than 2.1.337, Windows and macOS (the scheduler commands for those were printed, not run), and the Claude apps themselves (the package was run in a simulation of them, section 9, but not uploaded; plan readings from them are entered by hand).
+- A per-point figure with other usage on the account fully accounted for: the other session's total did not update during the measurements (section 9).
+- Haiku's separate price for prompts above 100K tokens is not modelled; no session here reached it.

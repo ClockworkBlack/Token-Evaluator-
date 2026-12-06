@@ -1,0 +1,34 @@
+task        model    effort   runs passed  requests      tokens   weighted     list $
+bugfix      fable    high        2    2/2         4     107,642     31,752    $0.2540
+bugfix      fable    low         2    2/2         4     106,360     34,810    $0.2785
+bugfix      haiku    high        2    2/2         4     106,196     43,714    $0.0044
+bugfix      haiku    low         2    2/2         4     104,312     38,122    $0.0038
+bugfix      opus     high        2    2/2         4      88,172     29,774    $0.1191
+bugfix      opus     low         2    2/2         4     100,268     31,373    $0.1255
+bugfix      sonnet   high        2    2/2         4     100,420     28,804    $0.0576
+bugfix      sonnet   low         2    2/2         3      74,632     26,318    $0.0526
+csv-merge   fable    high        2    2/2         5     156,045     45,005    $0.3600
+csv-merge   fable    low         2    2/2         3      89,091     33,524    $0.2682
+csv-merge   haiku    high        2    2/2         8     265,954     76,670    $0.0077
+csv-merge   haiku    low         2    2/2         7     203,808     58,163    $0.0058
+csv-merge   opus     high        2    2/2         7     212,720     55,480    $0.2219
+csv-merge   opus     low         2    2/2         3      84,192     32,395    $0.1296
+csv-merge   sonnet   high        2    2/2         5     143,634     41,574    $0.0831
+csv-merge   sonnet   low         2    2/2         6     176,285     39,174    $0.0783
+definition  fable    high        2    2/2         3      84,131     24,912    $0.1993
+definition  fable    low         2    2/2         6     155,378     30,602    $0.2448
+definition  haiku    high        2    2/2         6     157,110     46,212    $0.0046
+definition  haiku    low         2    1/2         5     141,160     48,798    $0.0049
+definition  opus     high        2    2/2         4     106,170     27,030    $0.1081
+definition  opus     low         2    2/2         5     131,175     27,830    $0.1113
+definition  sonnet   high        2    2/2         5     133,724     30,722    $0.0614
+definition  sonnet   low         2    1/2         7     188,630     38,830    $0.0777
+explain     fable    high        2    2/2         1       4,835      4,927    $0.0394
+explain     fable    low         2    2/2         1       4,861      5,551    $0.0444
+explain     haiku    high        2    2/2         1       4,102      4,532    $0.0005
+explain     haiku    low         2    2/2         1       4,162      5,310    $0.0005
+explain     opus     high        2    2/2         1       3,592      5,524    $0.0221
+explain     opus     low         2    2/2         1       3,547      6,750    $0.0270
+explain     sonnet   high        2    2/2         1       3,414      4,978    $0.0100
+explain     sonnet   low         2    2/2         1       3,450      6,540    $0.0131
+Saved 64 runs to ~/.claude/token-budget-runner/history/bench.jsonl. Run the same command next month and `evaluator.py compare` shows any change.

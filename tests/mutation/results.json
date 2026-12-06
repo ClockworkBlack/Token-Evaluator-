@@ -1,0 +1,385 @@
+{
+ "mutations": 38,
+ "caught": 38,
+ "results": [
+  {
+   "mutation": "compaction cost spread over every model's compactions",
+   "file": "token_counter.py",
+   "caught": true,
+   "failing_checks": null,
+   "crashed": true,
+   "first_failing_checks": [
+    "unlogged compaction usage goes to the compaction its model ran: Fable's to the Fable-era o"
+   ]
+  },
+  {
+   "mutation": "another source's usage taken from the outer snapshots as certain",
+   "file": "evaluator.py",
+   "caught": true,
+   "failing_checks": null,
+   "crashed": true,
+   "first_failing_checks": []
+  },
+  {
+   "mutation": "an unbracketed other source counted as zero, not unknown",
+   "file": "evaluator.py",
+   "caught": true,
+   "failing_checks": null,
+   "crashed": true,
+   "first_failing_checks": []
+  },
+  {
+   "mutation": "an unchanged running total at a later time taken as zero usage",
+   "file": "evaluator.py",
+   "caught": true,
+   "failing_checks": null,
+   "crashed": true,
+   "first_failing_checks": []
+  },
+  {
+   "mutation": "budget percent converted at the median, not the lowest, dollars per point",
+   "file": "tbr.py",
+   "caught": true,
+   "failing_checks": null,
+   "crashed": true,
+   "first_failing_checks": []
+  },
+  {
+   "mutation": "gate counts the whole session, not the task's spend since its init",
+   "file": "tbr.py",
+   "caught": true,
+   "failing_checks": null,
+   "crashed": true,
+   "first_failing_checks": []
+  },
+  {
+   "mutation": "'use the estimate' leaves out the reserve",
+   "file": "tbr.py",
+   "caught": true,
+   "failing_checks": null,
+   "crashed": true,
+   "first_failing_checks": []
+  },
+  {
+   "mutation": "gate reads a percent task budget as dollars",
+   "file": "tbr.py",
+   "caught": true,
+   "failing_checks": null,
+   "crashed": true,
+   "first_failing_checks": []
+  },
+  {
+   "mutation": "a given --output ignored when the session is measured",
+   "file": "tbr.py",
+   "caught": true,
+   "failing_checks": null,
+   "crashed": true,
+   "first_failing_checks": []
+  },
+  {
+   "mutation": "learned estimate correction never applied",
+   "file": "tbr.py",
+   "caught": true,
+   "failing_checks": null,
+   "crashed": true,
+   "first_failing_checks": []
+  },
+  {
+   "mutation": "points budget converted at the median, not the lowest, dollars per point",
+   "file": "tbr.py",
+   "caught": true,
+   "failing_checks": null,
+   "crashed": true,
+   "first_failing_checks": []
+  },
+  {
+   "mutation": "mode explanation shown every time instead of once",
+   "file": "tbr.py",
+   "caught": true,
+   "failing_checks": null,
+   "crashed": true,
+   "first_failing_checks": []
+  },
+  {
+   "mutation": "cache reads on Sonnet weighted 0.1 instead of 0.05",
+   "file": "token_counter.py",
+   "caught": true,
+   "failing_checks": null,
+   "crashed": true,
+   "first_failing_checks": [
+    "claude: streaming rows merged to final values; effective = 8,253",
+    "claude: --cost adds the list price ($0.0165 for that request)",
+    "weights: a cache read counts 0.1 on Haiku 5.5, 0.05 on Sonnet 5.5 and Opus 5.5, 0.025 on F"
+   ]
+  },
+  {
+   "mutation": "Fable priced at $4 instead of $8 per million",
+   "file": "token_counter.py",
+   "caught": true,
+   "failing_checks": null,
+   "crashed": true,
+   "first_failing_checks": [
+    "list price: $0.10, $2, $4 and $8 per million weighted tokens; none for an unlisted model"
+   ]
+  },
+  {
+   "mutation": "output weighted 4 instead of 5",
+   "file": "token_counter.py",
+   "caught": true,
+   "failing_checks": null,
+   "crashed": true,
+   "first_failing_checks": [
+    "claude: streaming rows merged to final values; effective = 8,253",
+    "claude: --cost adds the list price ($0.0165 for that request)",
+    "weights: a cache read counts 0.1 on Haiku 5.5, 0.05 on Sonnet 5.5 and Opus 5.5, 0.025 on F"
+   ]
+  },
+  {
+   "mutation": "a fork's copied rows credited to the fork",
+   "file": "token_counter.py",
+   "caught": true,
+   "failing_checks": null,
+   "crashed": true,
+   "first_failing_checks": [
+    "real logs: with the parent's log gone, a fork is still charged only its own request (25,16"
+   ]
+  },
+  {
+   "mutation": "streaming duplicates added up instead of merged",
+   "file": "token_counter.py",
+   "caught": true,
+   "failing_checks": null,
+   "crashed": true,
+   "first_failing_checks": [
+    "claude: totals across all logs match ground truth",
+    "claude: streaming rows merged to final values; effective = 8,253",
+    "claude: --cost adds the list price ($0.0165 for that request)"
+   ]
+  },
+  {
+   "mutation": "unlogged requests never added from Claude Code's totals",
+   "file": "token_counter.py",
+   "caught": true,
+   "failing_checks": null,
+   "crashed": true,
+   "first_failing_checks": [
+    "real logs: the unlogged compaction request is added from Claude Code's cost-state total",
+    "real logs: an interactive session's unlogged side request is added (1,170 in, 16 out)",
+    "real logs: totals under another model name add only the difference, as model 'unknown'"
+   ]
+  },
+  {
+   "mutation": "probe records the fraction, not the percent",
+   "file": "token_counter.py",
+   "caught": true,
+   "failing_checks": null,
+   "crashed": true,
+   "first_failing_checks": [
+    "limits --probe: a weekly-only plan (as measured live) is read without a status line",
+    "tbr schedule --at auto: with only a weekly window it waits for the weekly reset and says s",
+    "tbr schedule --at auto: says when the window is far from used up (the plan limit is not wh"
+   ]
+  },
+  {
+   "mutation": "gate ignores the reserve",
+   "file": "tbr.py",
+   "caught": true,
+   "failing_checks": null,
+   "crashed": true,
+   "first_failing_checks": [
+    "tbr gate: one token over is STOP",
+    "tbr gate: dollar budgets"
+   ]
+  },
+  {
+   "mutation": "estimate drops the growth term's +1",
+   "file": "tbr.py",
+   "caught": true,
+   "failing_checks": null,
+   "crashed": true,
+   "first_failing_checks": [
+    "tbr estimate: formula (5x40,000 + 1,000x15 + 5x400 = 217,000; high 325,500)",
+    "tbr estimate --usage: two snapshots give context 47,000, growth 1,000, and 198,800 for 4 r",
+    "tbr estimate --from claude: uses the measured session"
+   ]
+  },
+  {
+   "mutation": "measured gate uses the flat 0.1 read weight",
+   "file": "tbr.py",
+   "caught": true,
+   "failing_checks": null,
+   "crashed": true,
+   "first_failing_checks": [
+    "tbr gate --unit weighted --turns: the estimate uses the session model's cache-read weight "
+   ]
+  },
+  {
+   "mutation": "verify accepts a changed file",
+   "file": "tbr.py",
+   "caught": true,
+   "failing_checks": null,
+   "crashed": true,
+   "first_failing_checks": [
+    "tbr verify: a changed file is caught, with the step to redo",
+    "tbr status: exits 1 and names the step to redo when a recorded file changed",
+    "tbr verify: a changed decision record is caught"
+   ]
+  },
+  {
+   "mutation": "complete does not look at the plan",
+   "file": "tbr.py",
+   "caught": true,
+   "failing_checks": null,
+   "crashed": true,
+   "first_failing_checks": [
+    "tbr complete: refuses while a plan step is not logged done",
+    "tbr status: a step logged after the seal marks the handoff as out of date",
+    "tbr status: a task folder without a checkpoint is reported, not failed"
+   ]
+  },
+  {
+   "mutation": "seal does not check which steps the handoff calls done",
+   "file": "tbr.py",
+   "caught": true,
+   "failing_checks": null,
+   "crashed": true,
+   "first_failing_checks": [
+    "tbr seal: all 9 planted omissions are refused and named"
+   ]
+  },
+  {
+   "mutation": "status never lists files an interrupted step left behind",
+   "file": "tbr.py",
+   "caught": true,
+   "failing_checks": null,
+   "crashed": true,
+   "first_failing_checks": [
+    "tbr status: the resume brief is built from the records, not from HANDOFF.md"
+   ]
+  },
+  {
+   "mutation": "scheduled prompt loses the rules for an unattended run",
+   "file": "tbr.py",
+   "caught": true,
+   "failing_checks": null,
+   "crashed": true,
+   "first_failing_checks": [
+    "tbr schedule: the Claude Code prompt carries the rules for a run nobody watches (no shell "
+   ]
+  },
+  {
+   "mutation": "schedule never says the window is far from used up",
+   "file": "tbr.py",
+   "caught": true,
+   "failing_checks": null,
+   "crashed": true,
+   "first_failing_checks": [
+    "tbr schedule --at auto: says when the window is far from used up (the plan limit is not wh"
+   ]
+  },
+  {
+   "mutation": "status line does not record effort",
+   "file": "statusline_logger.py",
+   "caught": true,
+   "failing_checks": null,
+   "crashed": true,
+   "first_failing_checks": [
+    "status line: the effort level is shown and recorded"
+   ]
+  },
+  {
+   "mutation": "a point's certain usage starts at the earlier tick's first sighting",
+   "file": "evaluator.py",
+   "caught": true,
+   "failing_checks": null,
+   "crashed": true,
+   "first_failing_checks": [
+    "percent: one point is the usage between two ticks; certain and possible ranges; a reset st",
+    "percent: a stretch with nothing certainly inside it is flagged coarse, not reported as a m",
+    "percent: a stretch whose possible usage is over 1.25 times its certain usage is flagged co"
+   ]
+  },
+  {
+   "mutation": "a point may span a window reset",
+   "file": "evaluator.py",
+   "caught": true,
+   "failing_checks": null,
+   "crashed": true,
+   "first_failing_checks": [
+    "percent: one point is the usage between two ticks; certain and possible ranges; a reset st"
+   ]
+  },
+  {
+   "mutation": "coarse ticks reported as measurements",
+   "file": "evaluator.py",
+   "caught": true,
+   "failing_checks": null,
+   "crashed": true,
+   "first_failing_checks": [
+    "percent: a stretch whose possible usage is over 1.25 times its certain usage is flagged co",
+    "calibrate: runs until the slow window has moved a full point between two ticks, measures i"
+   ]
+  },
+  {
+   "mutation": "month-to-month test on medians again",
+   "file": "evaluator.py",
+   "caught": true,
+   "failing_checks": null,
+   "crashed": true,
+   "first_failing_checks": [
+    "compare: a task whose tokens rose 30% month on month is flagged CHANGED; a steady one is n"
+   ]
+  },
+  {
+   "mutation": "definition grader takes paid-only revenue",
+   "file": "evaluator.py",
+   "caught": true,
+   "failing_checks": null,
+   "crashed": true,
+   "first_failing_checks": [
+    "bench graders: definition passes revenue net of refunds and fails paid-only"
+   ]
+  },
+  {
+   "mutation": "report counts a step's spend from the task start",
+   "file": "tbr.py",
+   "caught": true,
+   "failing_checks": null,
+   "crashed": true,
+   "first_failing_checks": [
+    "report: per step, actual = spend at log minus spend at gate, against the gate's estimate a"
+   ]
+  },
+  {
+   "mutation": "gate ignores stop_at_plan_pct",
+   "file": "tbr.py",
+   "caught": true,
+   "failing_checks": null,
+   "crashed": true,
+   "first_failing_checks": [
+    "gate: Make It Go's stop_at_plan_pct (default 90) stops a step when a recent reading is abo"
+   ]
+  },
+  {
+   "mutation": "Make It Go never asks about the report",
+   "file": "tbr.py",
+   "caught": true,
+   "failing_checks": null,
+   "crashed": true,
+   "first_failing_checks": [
+    "complete: in Make It Go mode it says to ask whether the user wants the report"
+   ]
+  },
+  {
+   "mutation": "rates fit ignores cache reads",
+   "file": "token_counter.py",
+   "caught": true,
+   "failing_checks": null,
+   "crashed": true,
+   "first_failing_checks": [
+    "rates: a new model's price and cache-read weight are learned from Claude Code's cost figur",
+    "rates --save: saved prices take precedence over the built-in table"
+   ]
+  }
+ ]
+}

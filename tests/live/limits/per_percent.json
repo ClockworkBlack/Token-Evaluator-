@@ -1,0 +1,322 @@
+{
+ "window": "seven_day",
+ "readings": 451,
+ "ticks": [
+  {
+   "reached_percent": 10,
+   "last_reading_below": "2026-12-06T16:53:27.330000+00:00",
+   "first_reading_at": "2026-12-06T16:53:33.206000+00:00",
+   "known_to_seconds": 5.9
+  },
+  {
+   "reached_percent": 11,
+   "last_reading_below": "2026-12-06T17:07:09.434000+00:00",
+   "first_reading_at": "2026-12-06T17:07:10.286000+00:00",
+   "known_to_seconds": 0.9
+  },
+  {
+   "reached_percent": 12,
+   "last_reading_below": "2026-12-06T17:19:35.305000+00:00",
+   "first_reading_at": "2026-12-06T17:19:36.822000+00:00",
+   "known_to_seconds": 1.5
+  },
+  {
+   "reached_percent": 13,
+   "last_reading_below": "2026-12-06T17:35:04.963000+00:00",
+   "first_reading_at": "2026-12-06T17:35:50.065000+00:00",
+   "known_to_seconds": 45.1
+  },
+  {
+   "reached_percent": 14,
+   "last_reading_below": "2026-12-06T17:50:41.003000+00:00",
+   "first_reading_at": "2026-12-06T17:51:25.802000+00:00",
+   "known_to_seconds": 44.8
+  }
+ ],
+ "intervals": [
+  {
+   "from_percent": 10,
+   "to_percent": 11,
+   "minutes": 13.6,
+   "certainly_inside": {
+    "by_model": {
+     "claude-haiku-5-5": {
+      "requests": 68,
+      "tokens": 1692463,
+      "weighted": 795049,
+      "usd": 0.0795
+     },
+     "claude-fable-5-2": {
+      "requests": 21,
+      "tokens": 6396374,
+      "weighted": 801822,
+      "usd": 6.4146
+     },
+     "claude-sonnet-5-5": {
+      "requests": 16,
+      "tokens": 394849,
+      "weighted": 159706,
+      "usd": 0.3194
+     }
+    },
+    "total": {
+     "requests": 105,
+     "tokens": 8483686,
+     "weighted": 1756577,
+     "usd": 6.8135
+    }
+   },
+   "possibly_inside": {
+    "by_model": {
+     "claude-haiku-5-5": {
+      "requests": 73,
+      "tokens": 1827037,
+      "weighted": 825752,
+      "usd": 0.0826
+     },
+     "claude-fable-5-2": {
+      "requests": 22,
+      "tokens": 6744079,
+      "weighted": 816446,
+      "usd": 6.5316
+     },
+     "claude-sonnet-5-5": {
+      "requests": 23,
+      "tokens": 587521,
+      "weighted": 223500,
+      "usd": 0.447
+     }
+    },
+    "total": {
+     "requests": 118,
+     "tokens": 9158637,
+     "weighted": 1865698,
+     "usd": 7.0612
+    }
+   },
+   "compaction_requests_not_in_these_figures": []
+  },
+  {
+   "from_percent": 11,
+   "to_percent": 12,
+   "minutes": 12.4,
+   "certainly_inside": {
+    "by_model": {
+     "claude-opus-5-5": {
+      "requests": 120,
+      "tokens": 2937988,
+      "weighted": 817820,
+      "usd": 3.2713
+     },
+     "claude-haiku-5-5": {
+      "requests": 430,
+      "tokens": 11163971,
+      "weighted": 4023436,
+      "usd": 0.4023
+     },
+     "claude-sonnet-5-5": {
+      "requests": 188,
+      "tokens": 4930134,
+      "weighted": 1357822,
+      "usd": 2.7156
+     },
+     "claude-fable-5-2": {
+      "requests": 30,
+      "tokens": 5027712,
+      "weighted": 735173,
+      "usd": 5.8814
+     }
+    },
+    "total": {
+     "requests": 768,
+     "tokens": 24059805,
+     "weighted": 6934251,
+     "usd": 12.2706
+    }
+   },
+   "possibly_inside": {
+    "by_model": {
+     "claude-opus-5-5": {
+      "requests": 120,
+      "tokens": 2937988,
+      "weighted": 817820,
+      "usd": 3.2713
+     },
+     "claude-haiku-5-5": {
+      "requests": 434,
+      "tokens": 11275989,
+      "weighted": 4044475,
+      "usd": 0.4044
+     },
+     "claude-sonnet-5-5": {
+      "requests": 194,
+      "tokens": 5109901,
+      "weighted": 1430916,
+      "usd": 2.8618
+     },
+     "claude-fable-5-2": {
+      "requests": 32,
+      "tokens": 5550199,
+      "weighted": 762213,
+      "usd": 6.0977
+     }
+    },
+    "total": {
+     "requests": 780,
+     "tokens": 24874077,
+     "weighted": 7055424,
+     "usd": 12.6352
+    }
+   },
+   "compaction_requests_not_in_these_figures": []
+  },
+  {
+   "from_percent": 12,
+   "to_percent": 13,
+   "minutes": 15.5,
+   "certainly_inside": {
+    "by_model": {
+     "claude-haiku-5-5": {
+      "requests": 79,
+      "tokens": 2147549,
+      "weighted": 572570,
+      "usd": 0.0573
+     },
+     "claude-sonnet-5-5": {
+      "requests": 88,
+      "tokens": 2693096,
+      "weighted": 564873,
+      "usd": 1.1297
+     },
+     "claude-fable-5-2": {
+      "requests": 59,
+      "tokens": 16745731,
+      "weighted": 1110488,
+      "usd": 8.8839
+     },
+     "claude-opus-5-5": {
+      "requests": 59,
+      "tokens": 1395375,
+      "weighted": 345735,
+      "usd": 1.3829
+     }
+    },
+    "total": {
+     "requests": 285,
+     "tokens": 22981751,
+     "weighted": 2593666,
+     "usd": 11.4538
+    }
+   },
+   "possibly_inside": {
+    "by_model": {
+     "claude-haiku-5-5": {
+      "requests": 82,
+      "tokens": 2207437,
+      "weighted": 583323,
+      "usd": 0.0583
+     },
+     "claude-sonnet-5-5": {
+      "requests": 91,
+      "tokens": 2774995,
+      "weighted": 591293,
+      "usd": 1.1826
+     },
+     "claude-fable-5-2": {
+      "requests": 60,
+      "tokens": 16920513,
+      "weighted": 1122905,
+      "usd": 8.9832
+     },
+     "claude-opus-5-5": {
+      "requests": 59,
+      "tokens": 1395375,
+      "weighted": 345735,
+      "usd": 1.3829
+     }
+    },
+    "total": {
+     "requests": 292,
+     "tokens": 23298320,
+     "weighted": 2643256,
+     "usd": 11.607
+    }
+   },
+   "compaction_requests_not_in_these_figures": []
+  },
+  {
+   "from_percent": 13,
+   "to_percent": 14,
+   "minutes": 14.8,
+   "certainly_inside": {
+    "by_model": {
+     "claude-haiku-5-5": {
+      "requests": 271,
+      "tokens": 7107809,
+      "weighted": 2393128,
+      "usd": 0.2393
+     },
+     "claude-sonnet-5-5": {
+      "requests": 113,
+      "tokens": 2807752,
+      "weighted": 773117,
+      "usd": 1.5462
+     },
+     "claude-fable-5-2": {
+      "requests": 67,
+      "tokens": 13402155,
+      "weighted": 1049100,
+      "usd": 8.3928
+     },
+     "claude-opus-5-5": {
+      "requests": 1,
+      "tokens": 85042,
+      "weighted": 5420,
+      "usd": 0.0217
+     }
+    },
+    "total": {
+     "requests": 452,
+     "tokens": 23402758,
+     "weighted": 4220765,
+     "usd": 10.2
+    }
+   },
+   "possibly_inside": {
+    "by_model": {
+     "claude-haiku-5-5": {
+      "requests": 273,
+      "tokens": 7114767,
+      "weighted": 2393866,
+      "usd": 0.2394
+     },
+     "claude-sonnet-5-5": {
+      "requests": 113,
+      "tokens": 2807752,
+      "weighted": 773117,
+      "usd": 1.5462
+     },
+     "claude-fable-5-2": {
+      "requests": 67,
+      "tokens": 13402155,
+      "weighted": 1049100,
+      "usd": 8.3928
+     },
+     "claude-opus-5-5": {
+      "requests": 1,
+      "tokens": 85042,
+      "weighted": 5420,
+      "usd": 0.0217
+     }
+    },
+    "total": {
+     "requests": 454,
+     "tokens": 23409716,
+     "weighted": 4221503,
+     "usd": 10.2001
+    }
+   },
+   "compaction_requests_not_in_these_figures": []
+  }
+ ]
+}

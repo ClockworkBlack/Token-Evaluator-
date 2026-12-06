@@ -1,0 +1,168 @@
+{
+ "scenario": "resume",
+ "ran_at": "2026-12-06T16:44:52+00:00",
+ "sessions": [
+  "4c7f3ed7-3358-405b-b560-620b9311b071",
+  "ccd1c3ac-d5c8-4e4c-8803-e24bece85fcc"
+ ],
+ "requests_in_log": 9,
+ "claude_code": {
+  "input": 18,
+  "cache_write": 9323,
+  "cache_read": 218398,
+  "output": 492
+ },
+ "counter": {
+  "input": 18,
+  "cache_write": 9323,
+  "cache_read": 218398,
+  "output": 492
+ },
+ "match": true,
+ "claude_code_by_model": {
+  "claude-haiku-5-5": [
+   18,
+   9323,
+   218398,
+   492
+  ]
+ },
+ "counter_by_model": {
+  "claude-haiku-5-5": [
+   18,
+   9323,
+   218398,
+   492
+  ]
+ },
+ "by_model_match": true,
+ "efforts_in_log": [
+  "medium"
+ ],
+ "claude_code_per_turn_usage_main_thread": {
+  "input": 18,
+  "cache_write": 9323,
+  "cache_read": 218398,
+  "output": 492
+ },
+ "runs": [
+  {
+   "session_id": "4c7f3ed7-3358-405b-b560-620b9311b071",
+   "killed": false,
+   "exit": 0,
+   "seconds": 6.6,
+   "is_error": false,
+   "subtype": "success",
+   "terminal_reason": "completed",
+   "num_turns": 3,
+   "cost_usd": 0.00249127,
+   "permission_denials": [],
+   "main_requests_seen": 3,
+   "tools": [
+    "Bash",
+    "Read"
+   ],
+   "final_text": "DONE1"
+  },
+  {
+   "session_id": "4c7f3ed7-3358-405b-b560-620b9311b071",
+   "killed": false,
+   "exit": 0,
+   "seconds": 6.6,
+   "is_error": false,
+   "subtype": "success",
+   "terminal_reason": "completed",
+   "num_turns": 3,
+   "cost_usd": 0.00338937,
+   "permission_denials": [],
+   "main_requests_seen": 3,
+   "tools": [
+    "Bash",
+    "Read"
+   ],
+   "final_text": "DONE2"
+  },
+  {
+   "session_id": "ccd1c3ac-d5c8-4e4c-8803-e24bece85fcc",
+   "killed": false,
+   "exit": 0,
+   "seconds": 8.6,
+   "is_error": false,
+   "subtype": "success",
+   "terminal_reason": "completed",
+   "num_turns": 3,
+   "cost_usd": 0.00429638,
+   "permission_denials": [],
+   "main_requests_seen": 3,
+   "tools": [
+    "Bash",
+    "Read"
+   ],
+   "final_text": "DONE3"
+  }
+ ],
+ "session_ids": {
+  "first": "4c7f3ed7-3358-405b-b560-620b9311b071",
+  "resumed": "4c7f3ed7-3358-405b-b560-620b9311b071",
+  "forked": "ccd1c3ac-d5c8-4e4c-8803-e24bece85fcc"
+ },
+ "per_session": {
+  "original": {
+   "claude_code_after_run_2": [
+    12,
+    9026,
+    141897,
+    328
+   ],
+   "counter": [
+    12,
+    9026,
+    141897,
+    328
+   ]
+  },
+  "fork": {
+   "claude_code_run_3_minus_run_2": [
+    6,
+    297,
+    76501,
+    164
+   ],
+   "counter": [
+    6,
+    297,
+    76501,
+    164
+   ]
+  },
+  "match": true
+ },
+ "per_run_cumulative": [
+  [
+   6,
+   8729,
+   66287,
+   164
+  ],
+  [
+   12,
+   9026,
+   141897,
+   328
+  ],
+  [
+   18,
+   9323,
+   218398,
+   492
+  ]
+ ],
+ "log_files": [
+  "-tmp-tbr-counter-resume-wl2sk93c/4c7f3ed7-3358-405b-b560-620b9311b071.jsonl",
+  "-tmp-tbr-counter-resume-wl2sk93c/ccd1c3ac-d5c8-4e4c-8803-e24bece85fcc.jsonl"
+ ],
+ "dedup": {
+  "usage_rows_in_logs": 15,
+  "distinct_responses": 9
+ }
+}

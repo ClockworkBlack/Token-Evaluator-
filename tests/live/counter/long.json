@@ -1,0 +1,98 @@
+{
+ "scenario": "long",
+ "ran_at": "2026-12-06T16:43:40+00:00",
+ "sessions": [
+  "94a787f1-45d2-4fbc-8e5b-bef812273434"
+ ],
+ "requests_in_log": 32,
+ "claude_code": {
+  "input": 64,
+  "cache_write": 14016,
+  "cache_read": 865639,
+  "output": 3876
+ },
+ "counter": {
+  "input": 64,
+  "cache_write": 14016,
+  "cache_read": 865639,
+  "output": 3876
+ },
+ "match": true,
+ "claude_code_by_model": {
+  "claude-haiku-5-5": [
+   64,
+   14016,
+   865639,
+   3876
+  ]
+ },
+ "counter_by_model": {
+  "claude-haiku-5-5": [
+   64,
+   14016,
+   865639,
+   3876
+  ]
+ },
+ "by_model_match": true,
+ "efforts_in_log": [
+  "medium"
+ ],
+ "runs": [
+  {
+   "session_id": "94a787f1-45d2-4fbc-8e5b-bef812273434",
+   "killed": false,
+   "exit": 0,
+   "seconds": 33.7,
+   "is_error": false,
+   "subtype": "success",
+   "terminal_reason": "completed",
+   "num_turns": 32,
+   "cost_usd": 0.013403990000000006,
+   "permission_denials": [],
+   "main_requests_seen": 32,
+   "tools": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Read"
+   ],
+   "final_text": "The file has **30 lines**. The Read output also shows a numbered line 31, but it is empty; that is the trailing newline after line 30, not a real line."
+  }
+ ],
+ "count_txt_lines": 30,
+ "log_files": [
+  "-tmp-tbr-counter-long-dsauf635/94a787f1-45d2-4fbc-8e5b-bef812273434.jsonl"
+ ],
+ "dedup": {
+  "usage_rows_in_logs": 34,
+  "distinct_responses": 32
+ }
+}

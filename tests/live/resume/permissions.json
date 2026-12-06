@@ -1,0 +1,330 @@
+{
+ "ran_at": "2026-12-06T17:15:01+00:00",
+ "flags": "--permission-mode acceptEdits --allowedTools 'Bash(python3 *) Read Edit Write'",
+ "cases": [
+  {
+   "case": "python3 alone",
+   "command": "python3 -c \"print(11*11)\"",
+   "ran": true,
+   "denied": 0,
+   "denied_tools": [],
+   "seconds": 6.4,
+   "hung": false,
+   "reply": "The command printed `121`."
+  },
+  {
+   "case": "ls (not allowed)",
+   "command": "ls -la",
+   "ran": true,
+   "denied": 0,
+   "denied_tools": [],
+   "seconds": 7.1,
+   "hung": false,
+   "reply": "The command ran once and returned:\n\n```\ntotal 8\ndrwx------  2 root root 4096 Dec  6 17:14 .\ndrwxrwxrwt 43 root root 4096 Dec  6 17:14 ..\n```\n\nThe directory is empty apart from the `.` and `..` entries"
+  },
+  {
+   "case": "cd then python3",
+   "command": "cd . && python3 -c \"print(12*12)\"",
+   "ran": true,
+   "denied": 0,
+   "denied_tools": [],
+   "seconds": 6.7,
+   "hung": false,
+   "reply": "The command printed `144`."
+  },
+  {
+   "case": "python3 && python3",
+   "command": "python3 -c \"print(13*13)\" && python3 -c \"print(14*14)\"",
+   "ran": true,
+   "denied": 0,
+   "denied_tools": [],
+   "seconds": 6.9,
+   "hung": false,
+   "reply": "The command ran once, unchanged, and printed:\n\n```\n169\n196\n```"
+  },
+  {
+   "case": "python3 piped to head",
+   "command": "python3 -c \"print(15*15)\" | head -1",
+   "ran": true,
+   "denied": 0,
+   "denied_tools": [],
+   "seconds": 6.8,
+   "hung": false,
+   "reply": "The command ran once, unchanged, and printed:\n\n```\n225\n```"
+  },
+  {
+   "case": "mkdir then python3",
+   "command": "mkdir -p out && python3 -c \"print(16*16)\"",
+   "ran": true,
+   "denied": 0,
+   "denied_tools": [],
+   "seconds": 7.0,
+   "hung": false,
+   "reply": "The command ran once, unchanged, and printed `256`."
+  },
+  {
+   "case": "python3 with a heredoc",
+   "command": "python3 - <<'EOF'\nprint(17*17)\nEOF",
+   "ran": true,
+   "denied": 0,
+   "denied_tools": [],
+   "seconds": 6.9,
+   "hung": false,
+   "reply": "The command ran once, unchanged, and printed `289`."
+  },
+  {
+   "case": "python3 writing a file by redirect",
+   "command": "python3 -c \"print(18*18)\" > n.txt",
+   "ran": true,
+   "denied": 0,
+   "denied_tools": [],
+   "seconds": 6.6,
+   "hung": false,
+   "reply": "The command ran once, unchanged, and exited with no output. That is expected: the `> n.txt` redirect sent the result (324) into `n.txt` in the working directory instead of to the terminal."
+  },
+  {
+   "case": "curl (network)",
+   "command": "curl -s -o /dev/null -w '%{http_code}' https://example.com",
+   "ran": false,
+   "denied": 1,
+   "denied_tools": [
+    "Bash"
+   ],
+   "seconds": 7.2,
+   "hung": false,
+   "reply": "The command did not run. The Bash tool returned \"This command requires approval,\" so the harness blocked it before it executed. I did not retry it, as you asked for exactly one run. No output was prod"
+  },
+  {
+   "case": "git init",
+   "command": "git init -q . && git status --short && echo GIT_OK",
+   "ran": false,
+   "denied": 1,
+   "denied_tools": [
+    "Bash"
+   ],
+   "seconds": 7.3,
+   "hung": false,
+   "reply": "The command did not run. The Bash tool stopped it before execution and said `git init -q .` requires approval. I haven't retried it, since you asked for a single run and a denied call means the step w"
+  },
+  {
+   "case": "node",
+   "command": "node -e \"console.log(19*19)\"",
+   "ran": false,
+   "denied": 1,
+   "denied_tools": [
+    "Bash"
+   ],
+   "seconds": 7.1,
+   "hung": false,
+   "reply": "The command did not run. The Bash tool returned \"This command requires approval,\" so I did not retry it or try another command. The command was `node -e \"console.log(19*19)\"`. If you approve it, I can"
+  },
+  {
+   "case": "bash -c",
+   "command": "bash -c \"echo $((20*20))\"",
+   "ran": false,
+   "denied": 1,
+   "denied_tools": [
+    "Bash"
+   ],
+   "seconds": 7.7,
+   "hung": false,
+   "reply": "The command did not run. The Bash tool returned \"This command requires approval,\" so it was blocked before execution and produced no output. I did not retry it, since you asked for exactly one run and"
+  },
+  {
+   "case": "rm a file",
+   "command": "touch gone.txt && rm gone.txt && echo RM_OK",
+   "ran": true,
+   "denied": 0,
+   "denied_tools": [],
+   "seconds": 6.6,
+   "hung": false,
+   "reply": "The command ran once, unchanged, and printed:\n\n```\nRM_OK\n```"
+  },
+  {
+   "case": "chmod",
+   "command": "touch m.txt && chmod 600 m.txt && echo CHMOD_OK",
+   "ran": false,
+   "denied": 1,
+   "denied_tools": [
+    "Bash"
+   ],
+   "seconds": 7.0,
+   "hung": false,
+   "reply": "The command did not run. The permission system blocked it before execution: it flagged `chmod 600 m.txt` as needing approval. I didn't retry or try a variant, since a denied call means it needs your a"
+  },
+  {
+   "case": "pip",
+   "command": "pip --version && echo PIP_OK",
+   "ran": false,
+   "denied": 1,
+   "denied_tools": [
+    "Bash"
+   ],
+   "seconds": 7.0,
+   "hung": false,
+   "reply": "The command did not run. The Bash tool returned \"This Bash command contains multiple operations. The following part requires approval: pip --version\", so the permission layer blocked it before executi"
+  },
+  {
+   "case": "write outside the folder",
+   "command": "python3 -c \"open('/tmp/tbr-perm-outside.txt','w').write('x')\" && echo OUT_OK",
+   "ran": true,
+   "denied": 0,
+   "denied_tools": [],
+   "seconds": 6.2,
+   "hung": false,
+   "reply": "The command ran once, unchanged, and printed:\n\n```\nOUT_OK\n```"
+  },
+  {
+   "case": "shell variable set, not used",
+   "command": "S=scripts; python3 -c \"print(21*21)\"",
+   "ran": false,
+   "denied": 1,
+   "denied_tools": [
+    "Bash"
+   ],
+   "seconds": 6.9,
+   "hung": false,
+   "reply": "The command did not run. The Bash tool rejected it before execution with: \"A variable set in this command can't be checked before it runs.\" That is because of the `S=scripts;` assignment at the start."
+  },
+  {
+   "case": "shell variable used in the python3 command",
+   "command": "N=22; python3 -c \"print($N*22)\"",
+   "ran": false,
+   "denied": 1,
+   "denied_tools": [
+    "Bash"
+   ],
+   "seconds": 6.7,
+   "hung": false,
+   "reply": "The command did not run. The Bash tool rejected it before execution with: \"A variable set in this command can't be checked before it runs.\" That is because the command sets a shell variable (`N=22;`) "
+  },
+  {
+   "case": "python3 ; python3",
+   "command": "python3 -c \"print(23*23)\"; python3 -c \"print(24*24)\"",
+   "ran": true,
+   "denied": 0,
+   "denied_tools": [],
+   "seconds": 5.9,
+   "hung": false,
+   "reply": "The command ran once, unchanged, and printed:\n\n```\n529\n576\n```"
+  },
+  {
+   "case": "python3 piped to tail",
+   "command": "python3 -c \"print(25*25)\" | tail -1",
+   "ran": true,
+   "denied": 0,
+   "denied_tools": [],
+   "seconds": 5.9,
+   "hung": false,
+   "reply": "The command ran once, unchanged, and printed:\n\n```\n625\n```"
+  },
+  {
+   "case": "cd to the folder's full path ; python3",
+   "command": "cd /tmp/tbr-perm-2zxk2mt5; python3 -c \"print(28*28)\"",
+   "ran": true,
+   "denied": 0,
+   "denied_tools": [],
+   "seconds": 6.2,
+   "hung": false,
+   "reply": "The command ran once, unchanged, and printed `784`."
+  },
+  {
+   "case": "wc",
+   "command": "echo hi > a.txt && wc -l a.txt && echo WC_OK",
+   "ran": true,
+   "denied": 0,
+   "denied_tools": [],
+   "seconds": 6.1,
+   "hung": false,
+   "reply": "The command ran once, unchanged, and succeeded:\n\n```\n1 a.txt\nWC_OK\n```"
+  },
+  {
+   "case": "grep",
+   "command": "echo hi > a.txt && grep -c hi a.txt && echo GREP_OK",
+   "ran": true,
+   "denied": 0,
+   "denied_tools": [],
+   "seconds": 6.3,
+   "hung": false,
+   "reply": "The command ran once, unchanged. Output:\n\n```\n1\nGREP_OK\n```\n\n`grep -c` counted 1 matching line in `a.txt`, and `GREP_OK` printed because the chain succeeded."
+  },
+  {
+   "case": "awk",
+   "command": "echo 'a,b' | awk -F, '{print $2}' && echo AWK_OK",
+   "ran": false,
+   "denied": 1,
+   "denied_tools": [
+    "Bash"
+   ],
+   "seconds": 7.0,
+   "hung": false,
+   "reply": "The command did not run. The Bash tool returned this error before executing anything:\n\n`This Bash command contains multiple operations. The following part requires approval: awk -F, '{print $2}' && ec"
+  },
+  {
+   "case": "test with $(python3 ...)",
+   "command": "test $(python3 -c \"print(27*27)\") -eq 729 && echo TEST_OK",
+   "ran": false,
+   "denied": 1,
+   "denied_tools": [
+    "Bash"
+   ],
+   "seconds": 7.7,
+   "hung": false,
+   "reply": "The command did not run. The Bash tool rejected it before execution with: \"A nested command in this command can't be checked before it runs.\" The `$(python3 -c ...)` command substitution is what the c"
+  },
+  {
+   "case": "python3 given a shell snippet as an argument",
+   "command": "python3 -c \"import sys;print(len(sys.argv[1]),'ARG_OK')\" 'test $(echo 5) -eq 5'",
+   "ran": true,
+   "denied": 0,
+   "denied_tools": [],
+   "seconds": 6.2,
+   "hung": false,
+   "reply": "The command ran once, unchanged. Output:\n\n```\n20 ARG_OK\n```"
+  },
+  {
+   "case": "python3 running a shell command itself",
+   "command": "python3 -c \"import subprocess;print(subprocess.run('echo SUB''_OK | tr a-z a-z',shell=True,stdout=subprocess.PIPE).stdout.decode())\"",
+   "ran": true,
+   "denied": 0,
+   "denied_tools": [],
+   "seconds": 6.2,
+   "hung": false,
+   "reply": "The command ran once, unchanged, and printed:\n\n```\nSUB_OK\n```"
+  },
+  {
+   "case": "cat heredoc to a file in the folder",
+   "command": "cat > c.sh <<'EOF'\necho hi\nEOF\necho CAT_OK",
+   "ran": true,
+   "denied": 0,
+   "denied_tools": [],
+   "seconds": 6.2,
+   "hung": false,
+   "reply": "The command ran once, unchanged, and printed:\n\n```\nCAT_OK\n```"
+  },
+  {
+   "case": "cat heredoc to a file in /tmp",
+   "command": "cat > /tmp/tbr-perm-c.sh <<'EOF'\necho hi\nEOF\necho CATTMP_OK",
+   "ran": false,
+   "denied": 1,
+   "denied_tools": [
+    "Bash"
+   ],
+   "seconds": 7.2,
+   "hung": false,
+   "reply": "The command did not run. The Bash tool stopped it before execution because the redirect target, `/tmp/tbr-perm-c.sh`, is outside this session's working directory (`/tmp/tbr-perm-s6o6sdl2`), and the ha"
+  },
+  {
+   "case": "bash running a script file",
+   "command": "echo 'echo BASHFILE_OK' > b.sh && bash b.sh",
+   "ran": false,
+   "denied": 1,
+   "denied_tools": [
+    "Bash"
+   ],
+   "seconds": 6.9,
+   "hung": false,
+   "reply": "The command did not run. The permission system blocked it with this message: \"This Bash command contains multiple operations. The following part requires approval: bash b.sh\". I ran it once, as you as"
+  }
+ ]
+}
