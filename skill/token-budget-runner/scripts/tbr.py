@@ -1745,7 +1745,7 @@ def main(argv=None):
     p.add_argument("--step", help="step number: a GO is recorded in the ledger as 'started'")
     p.add_argument("--session", help="session id for auto (default: this session)")
     p.add_argument("--reserve")
-    p = sub.add_parser("budget", help="explain the budget and ask for one, or set one in any unit: 3%, $20, 500k tokens")
+    p = sub.add_parser("budget", help="explain the budget and ask for one, or set one in any unit: 3%%, $20, 500k tokens")
     p.add_argument("amount", nargs="*", help="3%% (points of the weekly limit), $20 (list price), 500k (tokens)")
     p.add_argument("--window", help="the plan window a percent refers to (default: weekly, seven_day)")
     p.add_argument("--default", action="store_true", help="also keep it as the budget for later tasks")
