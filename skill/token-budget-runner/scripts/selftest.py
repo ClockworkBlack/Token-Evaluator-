@@ -1391,6 +1391,15 @@ def test_budget(tmp):
        "ones", code == 0 and "output 2,500/request" in out and "growth 1,000/request" in out, (out, err))
 
 
+def test_skill_text():
+    """Claude Code replaces $0, $1... in SKILL.md with the words typed after the skill's name, so a dollar sign followed
+    by a digit would be garbled ('$0.004' once read 'Next.004'). The text must not contain one."""
+    text = open(os.path.join(HERE, "..", "SKILL.md"), encoding="utf-8").read()
+    bad = [m.group(0) for m in re.finditer(r".{12}\$[0-9]", text)]
+    ok("SKILL.md has no dollar sign followed by a digit (Claude Code substitutes those with the skill's arguments)",
+       not bad, bad[:3])
+
+
 def test_calibration_features(tmp):
     """Other sources' running totals, whole-period points, hand-entered calibrations, the calibration model that
     tbr.py applies on its own, per-session drill-down, characters per token, and the mode question."""
@@ -1551,6 +1560,7 @@ def main():
         test_graders(tmp)
         test_evaluator(tmp)
         test_task_report(tmp)
+        test_skill_text()
         test_calibration_features(tmp)
         test_budget(tmp)
         if "--perf" in sys.argv:

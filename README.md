@@ -199,7 +199,7 @@ Only one account (labelled Ultra) was available for testing. The figures for Fre
 | `skill/token-budget-runner/scripts/token_counter.py` | tokens and list-price dollars from Claude Code's logs at any span (1 minute to all time), plan limits, price learning |
 | `skill/token-budget-runner/scripts/evaluator.py` | baseline evaluator: account, calibrate, percent, bench, compare, history, export |
 | `skill/token-budget-runner/scripts/statusline_logger.py` | status line that records plan usage, reset times and effort |
-| `skill/token-budget-runner/scripts/selftest.py` | 163 offline checks, plus `--live` |
+| `skill/token-budget-runner/scripts/selftest.py` | 164 offline checks, plus `--live` |
 | `dist/token-budget-runner.skill` | the packaged skill, for uploading to Claude |
 | `RESULTS.md` | every measurement, with its figures and what is still untested |
 | `tests/` | every harness, input and result |
