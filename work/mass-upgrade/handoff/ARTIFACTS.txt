@@ -5,3 +5,5 @@
 /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/selftest_core.py
 /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/evaluate.py
 /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/selftest_eval.py
+/home/user/Token-Evaluator-/skill/token-budget-runner/scripts/charts.py
+/home/user/Token-Evaluator-/skill/token-budget-runner/scripts/selftest_charts.py

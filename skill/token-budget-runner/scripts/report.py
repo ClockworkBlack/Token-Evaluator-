@@ -989,7 +989,9 @@ def cmd_audit(a):
         print(json.dumps(data, indent=2))
         return 0
     pref = prefs.load()
-    shown = lambda p: units.show(p["effective"], "tokens", pref, advanced=False) if p["effective"] else "%s tokens" % fmt_tok(p["tokens"])
+    cal = units.usage_ratio()
+    shown = lambda p: units.show(p["effective"], "tokens", pref, advanced=False) if p["effective"] and (cal or pref.get("display.unit") != "usage_percent") \
+        else "%s tokens" % fmt_tok(p["effective"] or p["tokens"])
     out("Usage by project, since %s" % a.since)
     if not data["projects"]:
         out("  No usage found in that window.")
