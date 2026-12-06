@@ -12,3 +12,12 @@ Discovery (by Claude, 2026-12-06): headless `claude -p --model <id> --effort <le
 
 --- 2026-12-06T22:45:04+00:00 ---
 Follow-up (Claude): token_counter.py has no --json flag, so units.py calibrate cannot auto-read effective tokens yet; units.py lacks --json. Fix in integration step.
+
+--- 2026-12-06T22:47:45+00:00 ---
+User (verbatim): "Keep in mind different sessions are running"
+Claude's handling: other sessions share the same plan limit, so (1) gate on plan-wide usage, not this session's spend alone: ask for a /usage reading before the full eval matrix and before handoff decisions; (2) keep eval parallelism moderate and size the full matrix as a share of what's left; (3) fetch before every push in case another session pushed to the branch; (4) the skill itself must account for concurrent sessions (audit + budget gate across sessions).
+
+--- 2026-12-06T22:48:56+00:00 ---
+Cards answered:
+- Base branch: "Rebuild on the newer branch (Recommended)" -> merge origin/ccr-77afe032-o2v32z into ccr-67329ae2-cwx5pb; fold new parts into its evaluator.py/tbr.py instead of duplicates.
+- Charts owner: "This session does charts (Recommended)" -> charts are part of the mass upgrade, using that session's design choices (dataviz palette, data table, plain-text version); that session stays idle.
