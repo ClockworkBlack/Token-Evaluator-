@@ -384,11 +384,19 @@ def estimate(models, efforts, suite, reps, search_dir=None):
                 secs = statistics.median((x["duration_ms"] or 0) for x in h) / 1000
                 src = "earlier runs (%d)" % len(h)
             else:
-                out_tok = 2500 * mult.get(e, 3) * (1.0 if suite in SUITES else 0.3)
-                pr = cat.get(m, {}).get("price_per_mtok", {"input": 3, "output": 15})
-                cost = (4000 * pr["input"] + out_tok * pr["output"]) / 1e6 + 0.01
-                secs = 20 + out_tok / 60
-                src = "rough guess (no earlier runs)"
+                pr = cat.get(m, {}).get("price_per_mtok") or {}
+                price = pr.get("output") or 15
+                scaled = [(x["cost_usd"], x["duration_ms"] or 0, cat.get(x["model"], {}).get("price_per_mtok", {}).get("output") or 15)
+                          for (hm, he), xs in hist.items() if he == e for x in xs]
+                if scaled:  # same effort on other models, scaled by output price
+                    cost = statistics.median(c / p for c, d, p in scaled) * price
+                    secs = statistics.median(d for c, d, p in scaled) / 1000
+                    src = "scaled from other models at this effort (%d runs)" % len(scaled)
+                else:
+                    out_tok = 2500 * mult.get(e, 3) * (1.0 if suite in SUITES else 0.3)
+                    cost = (4000 * (pr.get("input") or 3) + out_tok * price) / 1e6 + 0.01
+                    secs = 20 + out_tok / 60
+                    src = "rough guess (no earlier runs)"
             rows.append({"model": m, "effort": e, "cost_usd": cost * reps, "seconds": secs * reps, "source": src})
             tc += cost * reps
             tt += secs * reps
@@ -544,7 +552,7 @@ def build_parser():
         s.add_argument("--parallel", type=int, default=4)
     r = sub.add_parser("run", help="run the matrix")
     matrix_args(r)
-    r.add_argument("--timeout", type=int, default=900)
+    r.add_argument("--timeout", type=int, default=1500)
     r.add_argument("--out", help="run folder (default: <evals dir>/<timestamp>); rerun with the same --out to resume")
     r.add_argument("--runner", choices=["cli", "api"], default="cli")
     r.add_argument("--dry-run", action="store_true")
