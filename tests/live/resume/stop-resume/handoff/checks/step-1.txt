@@ -1,0 +1,11 @@
+$ bash handoff/work/check1.sh
+source rows=1200 missing_units=24 expected_kept=1176 merged_rows=1176
+bad rows: 1176
+[exit 1] 2026-12-06T17:19:31+00:00
+
+$ bash handoff/work/check1.sh
+source rows=1200 missing_units=24 expected_kept=1176 merged_rows=1176
+bad rows: 0
+regions:     392 North     392 South     392 West 
+[exit 0] 2026-12-06T17:19:36+00:00
+

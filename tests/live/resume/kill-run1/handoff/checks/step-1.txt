@@ -1,0 +1,8 @@
+$ test $(($(cat data/*.csv | grep -v "^date" | awk -F, "\$3!=\"\"" | wc -l))) -eq $(($(wc -l < out/merged.csv)-1)) && ! grep -E ", |,\s*$| ," out/merged.csv | head -1 | grep . ; wc -l out/merged.csv
+1177 out/merged.csv
+[exit 0] 2026-12-06T17:07:19+00:00
+
+$ bash handoff/chk1.sh
+1176 1176
+[exit 0] 2026-12-06T17:07:36+00:00
+

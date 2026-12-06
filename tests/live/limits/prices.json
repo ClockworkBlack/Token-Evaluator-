@@ -1,0 +1,76 @@
+{
+ "checked": {
+  "claude-fable-5-2": {
+   "claude_code_usd": 0.065969,
+   "largest_difference_usd": 0.0,
+   "priced": true,
+   "sessions": 1,
+   "table_usd": 0.065969,
+   "with_1h_writes": 1,
+   "with_5m_writes": 0,
+   "with_cache_reads": 1
+  },
+  "claude-haiku-5-5": {
+   "claude_code_usd": 0.897903,
+   "largest_difference_usd": 3.5e-18,
+   "priced": true,
+   "sessions": 277,
+   "table_usd": 0.897903,
+   "with_1h_writes": 238,
+   "with_5m_writes": 4,
+   "with_cache_reads": 276
+  },
+  "claude-opus-5-5": {
+   "claude_code_usd": 4.728365,
+   "largest_difference_usd": 2.8e-17,
+   "priced": true,
+   "sessions": 48,
+   "table_usd": 4.728365,
+   "with_1h_writes": 46,
+   "with_5m_writes": 2,
+   "with_cache_reads": 48
+  },
+  "claude-sonnet-5-5": {
+   "claude_code_usd": 6.569759,
+   "largest_difference_usd": 5.6e-17,
+   "priced": true,
+   "sessions": 113,
+   "table_usd": 6.569759,
+   "with_1h_writes": 112,
+   "with_5m_writes": 2,
+   "with_cache_reads": 113
+  }
+ },
+ "other_weights": {
+  "cache_write_1h": 2.0,
+  "cache_write_5m": 1.25,
+  "output": 5.0
+ },
+ "table": [
+  {
+   "cache_read_weight": 0.1,
+   "model_prefix": "claude-haiku-5-5",
+   "usd_per_million_input": 0.1
+  },
+  {
+   "cache_read_weight": 0.05,
+   "model_prefix": "claude-sonnet-5-5",
+   "usd_per_million_input": 2.0
+  },
+  {
+   "cache_read_weight": 0.05,
+   "model_prefix": "claude-opus-5-5",
+   "usd_per_million_input": 4.0
+  },
+  {
+   "cache_read_weight": 0.025,
+   "model_prefix": "claude-fable-5-2",
+   "usd_per_million_input": 8.0
+  },
+  {
+   "cache_read_weight": 0.025,
+   "model_prefix": "claude-mythos-5-2",
+   "usd_per_million_input": 8.0
+  }
+ ]
+}

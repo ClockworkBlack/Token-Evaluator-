@@ -2,8 +2,9 @@
 """Claude Code status line that records plan-limit readings for token_counter.py.
 
 Claude Code passes the status line a JSON object with your plan usage
-(rate_limits: 5-hour and weekly percent used and reset times, for Pro, Max and
-Ultra), the session cost and the context size. This script prints a short
+(rate_limits: percent used and reset time of each window your plan has, e.g.
+5-hour and weekly), the model and effort, the session cost and the context size.
+The first call of a session, before any reply, carries no rate_limits. This script prints a short
 status line and appends a reading to
 <Claude folder>/token-budget-runner/statusline.jsonl whenever a value changes.
 `token_counter.py limits` and `tbr.py schedule --at auto` read that file.
@@ -45,6 +46,7 @@ def build(data):
         "model": get(data, "model", "id") or get(data, "model", "display_name"),
         "model_name": get(data, "model", "display_name"),
         "cwd": get(data, "workspace", "current_dir") or get(data, "cwd"),
+        "effort": get(data, "effort", "level"),
         "five_hour_pct": get(rl, "five_hour", "used_percentage"),
         "five_hour_resets_at": get(rl, "five_hour", "resets_at"),
         "seven_day_pct": get(rl, "seven_day", "used_percentage"),
@@ -102,7 +104,7 @@ def pct(v):
 
 
 def render(rec):
-    parts = [rec.get("model_name") or rec.get("model") or "Claude"]
+    parts = [(rec.get("model_name") or rec.get("model") or "Claude") + ("/" + rec["effort"] if rec.get("effort") else "")]
     if rec.get("context_pct") is not None:
         parts.append("ctx " + pct(rec["context_pct"]))
     if rec.get("five_hour_pct") is not None:

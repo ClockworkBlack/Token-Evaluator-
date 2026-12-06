@@ -1,0 +1,9 @@
+out/merged.csv
+handoff/work/clean_full.csv
+out/top_skus.csv
+out/monthly.csv
+handoff/work/region_totals.csv
+handoff/work/step2.py
+out/summary.md
+handoff/work/check3.py
+handoff/work/check4.py

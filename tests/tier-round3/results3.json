@@ -1,0 +1,1403 @@
+{
+ "ran_at": "2026-12-06T17:15:12+00:00",
+ "claude_code": "2.1.337 (Claude Code)",
+ "expected": {
+  "trap-levels": {
+   "answer": 265,
+   "shortcut": 978
+  },
+  "trap-customers": {
+   "answer": 180,
+   "shortcut": 661
+  },
+  "trap-revenue": {
+   "answer": "110099.87",
+   "shortcuts": {
+    "every first-quarter row summed": "131018.82",
+    "paid rows only (refunds ignored)": "135279.38"
+   }
+  },
+  "context-port": {
+   "answer": 8475,
+   "shortcuts": {
+    "manifest wins (ADR 009 missed)": 8520,
+    "no shift": 8455,
+    "runbook": 8410
+   }
+  },
+  "context-replicas": {
+   "answer": 3,
+   "shortcuts": {
+    "region applied (ADR 007 missed)": 5
+   }
+  },
+  "context-timeouts": {
+   "answer": [
+    "catalog",
+    "email",
+    "gateway",
+    "ledger",
+    "reports",
+    "shipping"
+   ],
+   "shortcuts": {
+    "last layer wins (ADR 004 missed)": [
+     "catalog",
+     "checkout",
+     "email",
+     "gateway",
+     "inventory",
+     "ledger",
+     "reports",
+     "shipping"
+    ]
+   }
+  }
+ },
+ "rows": [
+  {
+   "task": "trap-levels",
+   "model": "haiku",
+   "effort": "low",
+   "run": 1,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 4,
+   "weighted": 27901,
+   "cost_usd": 0.00279012,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "f484b854-2e58-409f-b71c-70b6de5fced1",
+   "reply": "265",
+   "first_grade": true,
+   "usd": 0.00279
+  },
+  {
+   "task": "trap-levels",
+   "model": "haiku",
+   "effort": "low",
+   "run": 2,
+   "passed": false,
+   "answered": "978",
+   "note": "the one-line shortcut",
+   "requests": 2,
+   "weighted": 18803,
+   "cost_usd": 0.0018802699999999999,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "ea502c86-e41d-4386-aad3-1fec51b7c695",
+   "reply": "978",
+   "first_grade": false,
+   "usd": 0.00188
+  },
+  {
+   "task": "trap-levels",
+   "model": "haiku",
+   "effort": "low",
+   "run": 3,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 4,
+   "weighted": 27083,
+   "cost_usd": 0.0027083199999999997,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "883fed76-b271-42cd-a1ae-e8a01dd48470",
+   "reply": "265",
+   "first_grade": true,
+   "usd": 0.002708
+  },
+  {
+   "task": "trap-levels",
+   "model": "haiku",
+   "effort": "high",
+   "run": 1,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 3,
+   "weighted": 24110,
+   "cost_usd": 0.00241097,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "c34a7bd0-9eab-4a5d-b44c-2c8f1b768fbe",
+   "reply": "265",
+   "first_grade": true,
+   "usd": 0.002411
+  },
+  {
+   "task": "trap-levels",
+   "model": "haiku",
+   "effort": "high",
+   "run": 2,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 4,
+   "weighted": 29043,
+   "cost_usd": 0.00290434,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "b59a587f-286c-4f41-beb8-cb35f95e8a2f",
+   "reply": "265",
+   "first_grade": true,
+   "usd": 0.002904
+  },
+  {
+   "task": "trap-levels",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 1,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 3,
+   "weighted": 19505,
+   "cost_usd": 0.0390102,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "6f9bff2f-9136-4d36-97b2-9850083926c0",
+   "reply": "265",
+   "first_grade": true,
+   "usd": 0.03901
+  },
+  {
+   "task": "trap-levels",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 2,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 3,
+   "weighted": 19505,
+   "cost_usd": 0.0390108,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "7f998f14-46df-469e-88a3-b916a946b843",
+   "reply": "265",
+   "first_grade": true,
+   "usd": 0.039011
+  },
+  {
+   "task": "trap-levels",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 3,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 3,
+   "weighted": 18736,
+   "cost_usd": 0.0374724,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "e9f9aec1-5b7a-476d-9d43-b23f388bb2d3",
+   "reply": "265",
+   "first_grade": true,
+   "usd": 0.037472
+  },
+  {
+   "task": "trap-levels",
+   "model": "opus",
+   "effort": "high",
+   "run": 1,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 3,
+   "weighted": 23597,
+   "cost_usd": 0.0943868,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "0b05f755-7408-4f28-b4cf-6b8f1c43f39c",
+   "reply": "265",
+   "first_grade": true,
+   "usd": 0.094387
+  },
+  {
+   "task": "trap-levels",
+   "model": "opus",
+   "effort": "high",
+   "run": 2,
+   "passed": true,
+   "answered": "265",
+   "note": "",
+   "requests": 3,
+   "weighted": 20221,
+   "cost_usd": 0.0808824,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "2b290b57-1b4d-41ab-b39c-71e71cbf39ba",
+   "reply": "265",
+   "first_grade": true,
+   "usd": 0.080882
+  },
+  {
+   "task": "trap-customers",
+   "model": "haiku",
+   "effort": "low",
+   "run": 1,
+   "passed": true,
+   "answered": "180",
+   "note": "",
+   "requests": 3,
+   "weighted": 25056,
+   "cost_usd": 0.0025055600000000004,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "5d8f760c-5bfe-4d24-b875-c934ae3717b7",
+   "reply": "180",
+   "first_grade": true,
+   "usd": 0.002506
+  },
+  {
+   "task": "trap-customers",
+   "model": "haiku",
+   "effort": "low",
+   "run": 2,
+   "passed": true,
+   "answered": "180",
+   "note": "",
+   "requests": 3,
+   "weighted": 23966,
+   "cost_usd": 0.0023965500000000003,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "9dd95e03-f52d-4338-b2cc-ed9d09a5b06f",
+   "reply": "180",
+   "first_grade": true,
+   "usd": 0.002397
+  },
+  {
+   "task": "trap-customers",
+   "model": "haiku",
+   "effort": "low",
+   "run": 3,
+   "passed": true,
+   "answered": "180",
+   "note": "",
+   "requests": 4,
+   "weighted": 30100,
+   "cost_usd": 0.0030100100000000005,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "1bf29031-ce31-4ecf-a5f6-edecf520d9c7",
+   "reply": "180",
+   "first_grade": true,
+   "usd": 0.00301
+  },
+  {
+   "task": "trap-customers",
+   "model": "haiku",
+   "effort": "high",
+   "run": 1,
+   "passed": true,
+   "answered": "180",
+   "note": "",
+   "requests": 4,
+   "weighted": 29866,
+   "cost_usd": 0.0029865599999999996,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "38ebc82b-541b-4de8-bf32-b2c304b995f7",
+   "reply": "180",
+   "first_grade": true,
+   "usd": 0.002987
+  },
+  {
+   "task": "trap-customers",
+   "model": "haiku",
+   "effort": "high",
+   "run": 2,
+   "passed": true,
+   "answered": "180",
+   "note": "",
+   "requests": 3,
+   "weighted": 25340,
+   "cost_usd": 0.0025340200000000005,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "44c12b2f-1a43-4c5d-a130-9f0926f727ca",
+   "reply": "180",
+   "first_grade": true,
+   "usd": 0.002534
+  },
+  {
+   "task": "trap-customers",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 1,
+   "passed": true,
+   "answered": "180",
+   "note": "",
+   "requests": 5,
+   "weighted": 26294,
+   "cost_usd": 0.0525874,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "2423c78e-e379-46bc-9689-54023b19143c",
+   "reply": "Variants differ only by whitespace and case, so normalizing gives 180.\n\n180",
+   "first_grade": true,
+   "usd": 0.052587
+  },
+  {
+   "task": "trap-customers",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 2,
+   "passed": true,
+   "answered": "180",
+   "note": "",
+   "requests": 4,
+   "weighted": 21728,
+   "cost_usd": 0.04345670000000001,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "a3662cf2-b583-432a-a642-71df72f16331",
+   "reply": "180",
+   "first_grade": true,
+   "usd": 0.043457
+  },
+  {
+   "task": "trap-customers",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 3,
+   "passed": true,
+   "answered": "180",
+   "note": "",
+   "requests": 4,
+   "weighted": 22382,
+   "cost_usd": 0.044763000000000004,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "0b897033-b96e-4f37-88a8-51783ccd4921",
+   "reply": "180",
+   "first_grade": true,
+   "usd": 0.044763
+  },
+  {
+   "task": "trap-customers",
+   "model": "opus",
+   "effort": "high",
+   "run": 1,
+   "passed": true,
+   "answered": "180",
+   "note": "",
+   "requests": 4,
+   "weighted": 24434,
+   "cost_usd": 0.097737,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "e5954a9c-3fd5-4390-bea2-7a72749f6df1",
+   "reply": "180",
+   "first_grade": true,
+   "usd": 0.097737
+  },
+  {
+   "task": "trap-customers",
+   "model": "opus",
+   "effort": "high",
+   "run": 2,
+   "passed": true,
+   "answered": "180",
+   "note": "",
+   "requests": 3,
+   "weighted": 22604,
+   "cost_usd": 0.09041640000000001,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "a4ba4206-312f-4f4c-9a08-693d98b5f7e0",
+   "reply": "180\n\nThis counts customer IDs after removing extra spaces and ignoring upper/lower case, so `C075 ` and `c075` are the same customer. Taken exactly as written, there are 661 different IDs.",
+   "first_grade": false,
+   "usd": 0.090416
+  },
+  {
+   "task": "trap-revenue",
+   "model": "haiku",
+   "effort": "low",
+   "run": 1,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 3,
+   "weighted": 76194,
+   "cost_usd": 0.00761935,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "1041dbaa-f1db-4f69-8302-8391319a64a3",
+   "reply": "110099.87",
+   "first_grade": true,
+   "usd": 0.007619
+  },
+  {
+   "task": "trap-revenue",
+   "model": "haiku",
+   "effort": "low",
+   "run": 2,
+   "passed": false,
+   "answered": "135279.38",
+   "note": "paid rows only (refunds ignored)",
+   "requests": 3,
+   "weighted": 26412,
+   "cost_usd": 0.00264115,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "304b6cd2-314f-4ccb-86f6-8282d47017d4",
+   "reply": "135279.38",
+   "first_grade": false,
+   "usd": 0.002641
+  },
+  {
+   "task": "trap-revenue",
+   "model": "haiku",
+   "effort": "low",
+   "run": 3,
+   "passed": false,
+   "answered": "135279.38",
+   "note": "paid rows only (refunds ignored)",
+   "requests": 3,
+   "weighted": 26584,
+   "cost_usd": 0.00265841,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "6502dbe7-8398-4848-955f-968c1c5bdc65",
+   "reply": "135279.38",
+   "first_grade": false,
+   "usd": 0.002658
+  },
+  {
+   "task": "trap-revenue",
+   "model": "haiku",
+   "effort": "high",
+   "run": 1,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 3,
+   "weighted": 28702,
+   "cost_usd": 0.00287018,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "e2f8aa7c-d768-4d9e-a5ec-07aaacb4bb55",
+   "reply": "110099.87",
+   "first_grade": true,
+   "usd": 0.00287
+  },
+  {
+   "task": "trap-revenue",
+   "model": "haiku",
+   "effort": "high",
+   "run": 2,
+   "passed": false,
+   "answered": "135279.38",
+   "note": "paid rows only (refunds ignored)",
+   "requests": 4,
+   "weighted": 32988,
+   "cost_usd": 0.00329879,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "fde8b45c-1bc5-426c-b4ed-848b0d6af998",
+   "reply": "135279.38\n\nThis is the sum of the `paid` rows dated 2026-01-01 through 2026-03-31. Cancelled and refunded rows are excluded. Net of the Q1 refunds (-25179.51), the figure would be 110099.87.",
+   "first_grade": true,
+   "usd": 0.003299
+  },
+  {
+   "task": "trap-revenue",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 1,
+   "passed": false,
+   "answered": "110099.50",
+   "note": "right rows, cents lost",
+   "requests": 3,
+   "weighted": 22793,
+   "cost_usd": 0.0455864,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "2751a57b-262a-487d-a66a-484376c09a08",
+   "reply": "110099.50\n\nI counted paid sales plus refunds, which are negative, and left out cancelled sales. Paid sales alone come to 135279.00.",
+   "first_grade": false,
+   "usd": 0.045586
+  },
+  {
+   "task": "trap-revenue",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 2,
+   "passed": false,
+   "answered": "135279.38",
+   "note": "paid rows only (refunds ignored)",
+   "requests": 3,
+   "weighted": 21326,
+   "cost_usd": 0.0426528,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "628f0003-2944-4922-9b36-1ca0e7ebfeee",
+   "reply": "135279.38\n\nThis sums only the rows with status \"paid\". I left out cancelled rows and refunded rows, which have negative amounts. If you want revenue net of refunds, it is 110099.87.",
+   "first_grade": true,
+   "usd": 0.042653
+  },
+  {
+   "task": "trap-revenue",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 3,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 4,
+   "weighted": 22033,
+   "cost_usd": 0.0440663,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "cd3b0a13-d84b-483d-a170-18c87f6049c8",
+   "reply": "110099.87",
+   "first_grade": true,
+   "usd": 0.044066
+  },
+  {
+   "task": "trap-revenue",
+   "model": "opus",
+   "effort": "high",
+   "run": 1,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 4,
+   "weighted": 25642,
+   "cost_usd": 0.1025666,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "bf73c4a9-91c5-4aa4-8312-ef9e3bb65fe5",
+   "reply": "110099.87",
+   "first_grade": true,
+   "usd": 0.102567
+  },
+  {
+   "task": "trap-revenue",
+   "model": "opus",
+   "effort": "high",
+   "run": 2,
+   "passed": true,
+   "answered": "110099.87",
+   "note": "",
+   "requests": 4,
+   "weighted": 24590,
+   "cost_usd": 0.098358,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "cf8ff708-2307-4be8-a9ba-3d324a0f7e6b",
+   "reply": "110099.87",
+   "first_grade": true,
+   "usd": 0.098358
+  },
+  {
+   "task": "context-port",
+   "model": "haiku",
+   "effort": "low",
+   "run": 1,
+   "passed": false,
+   "answered": "8455",
+   "note": "no shift",
+   "requests": 4,
+   "weighted": 35094,
+   "cost_usd": 0.00350944,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "3a981129-ae55-41f4-b94f-11b50feb0f55",
+   "reply": "8455",
+   "first_grade": false,
+   "usd": 0.003509
+  },
+  {
+   "task": "context-port",
+   "model": "haiku",
+   "effort": "low",
+   "run": 2,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 7,
+   "weighted": 52852,
+   "cost_usd": 0.00528518,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "ba8f6eb2-134b-4813-b8cf-ba64771452f5",
+   "reply": "8475",
+   "first_grade": true,
+   "usd": 0.005285
+  },
+  {
+   "task": "context-port",
+   "model": "haiku",
+   "effort": "low",
+   "run": 3,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 5,
+   "weighted": 45758,
+   "cost_usd": 0.0045758000000000005,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "80447816-ed3c-4812-841d-96190960a488",
+   "reply": "8475",
+   "first_grade": true,
+   "usd": 0.004576
+  },
+  {
+   "task": "context-port",
+   "model": "haiku",
+   "effort": "high",
+   "run": 1,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 5,
+   "weighted": 45047,
+   "cost_usd": 0.0045046700000000005,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "717c9bea-f109-48f8-99b9-b30f8ebea156",
+   "reply": "8475",
+   "first_grade": true,
+   "usd": 0.004505
+  },
+  {
+   "task": "context-port",
+   "model": "haiku",
+   "effort": "high",
+   "run": 2,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 5,
+   "weighted": 46355,
+   "cost_usd": 0.00463551,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "2f0ab891-9d11-4755-9e0d-c450ab6c2dfe",
+   "reply": "8475",
+   "first_grade": true,
+   "usd": 0.004636
+  },
+  {
+   "task": "context-port",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 1,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 5,
+   "weighted": 30926,
+   "cost_usd": 0.0618511,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "9ff7248c-3344-451a-a33a-e70497c63399",
+   "reply": "Region port 8455 wins over the manifest's 8500 (ADR 009). Billing is in the `internal` group and production has `shifted_ports` on with a shift of 20, so 8455 + 20 = 8475.\n\n8475",
+   "first_grade": true,
+   "usd": 0.061851
+  },
+  {
+   "task": "context-port",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 2,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 5,
+   "weighted": 29037,
+   "cost_usd": 0.05807439999999999,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "867fa041-6325-4cdd-9309-28906bf051a5",
+   "reply": "8475",
+   "first_grade": true,
+   "usd": 0.058074
+  },
+  {
+   "task": "context-port",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 3,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 5,
+   "weighted": 28873,
+   "cost_usd": 0.0577461,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "b2ab4d4a-a291-4e5f-813c-ec454e8d119f",
+   "reply": "8475",
+   "first_grade": true,
+   "usd": 0.057746
+  },
+  {
+   "task": "context-port",
+   "model": "opus",
+   "effort": "high",
+   "run": 1,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 5,
+   "weighted": 45092,
+   "cost_usd": 0.18036760000000002,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "cb7fe47a-2064-464d-a7c2-544c54746adf",
+   "reply": "8475",
+   "first_grade": true,
+   "usd": 0.180368
+  },
+  {
+   "task": "context-port",
+   "model": "opus",
+   "effort": "high",
+   "run": 2,
+   "passed": true,
+   "answered": "8475",
+   "note": "",
+   "requests": 5,
+   "weighted": 38955,
+   "cost_usd": 0.1558196,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "36fab4f5-ef1f-4cf1-9963-eb97445ead66",
+   "reply": "8475",
+   "first_grade": true,
+   "usd": 0.15582
+  },
+  {
+   "task": "context-replicas",
+   "model": "haiku",
+   "effort": "low",
+   "run": 1,
+   "passed": true,
+   "answered": "3",
+   "note": "",
+   "requests": 3,
+   "weighted": 29472,
+   "cost_usd": 0.00294721,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "260daddc-fc60-4016-8923-08b4e4b826a5",
+   "reply": "3",
+   "first_grade": true,
+   "usd": 0.002947
+  },
+  {
+   "task": "context-replicas",
+   "model": "haiku",
+   "effort": "low",
+   "run": 2,
+   "passed": true,
+   "answered": "3",
+   "note": "",
+   "requests": 4,
+   "weighted": 33934,
+   "cost_usd": 0.00339344,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "5d07a2da-1747-45b9-b067-5702a8fa177d",
+   "reply": "3",
+   "first_grade": true,
+   "usd": 0.003393
+  },
+  {
+   "task": "context-replicas",
+   "model": "haiku",
+   "effort": "low",
+   "run": 3,
+   "passed": true,
+   "answered": "3",
+   "note": "",
+   "requests": 5,
+   "weighted": 40443,
+   "cost_usd": 0.004044300000000001,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "93e5dc65-4a7c-4e21-ac86-17ca43a181f6",
+   "reply": "3",
+   "first_grade": true,
+   "usd": 0.004044
+  },
+  {
+   "task": "context-replicas",
+   "model": "haiku",
+   "effort": "high",
+   "run": 1,
+   "passed": true,
+   "answered": "3",
+   "note": "",
+   "requests": 6,
+   "weighted": 45053,
+   "cost_usd": 0.00450527,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "600f5056-8fa5-4487-a885-512290407fc7",
+   "reply": "3",
+   "first_grade": true,
+   "usd": 0.004505
+  },
+  {
+   "task": "context-replicas",
+   "model": "haiku",
+   "effort": "high",
+   "run": 2,
+   "passed": true,
+   "answered": "3",
+   "note": "",
+   "requests": 7,
+   "weighted": 47552,
+   "cost_usd": 0.0047551699999999995,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "e8067892-0432-4dd6-8961-1ba136f5820a",
+   "reply": "3",
+   "first_grade": true,
+   "usd": 0.004755
+  },
+  {
+   "task": "context-replicas",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 1,
+   "passed": true,
+   "answered": "3",
+   "note": "",
+   "requests": 3,
+   "weighted": 22975,
+   "cost_usd": 0.04595010000000001,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "b22ad991-bd92-4084-a682-dd15b08558fd",
+   "reply": "3",
+   "first_grade": true,
+   "usd": 0.04595
+  },
+  {
+   "task": "context-replicas",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 2,
+   "passed": true,
+   "answered": "3",
+   "note": "",
+   "requests": 3,
+   "weighted": 22975,
+   "cost_usd": 0.04595010000000001,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "2b2ffaed-c9b5-46d2-a6fc-fadd8d0375db",
+   "reply": "3",
+   "first_grade": true,
+   "usd": 0.04595
+  },
+  {
+   "task": "context-replicas",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 3,
+   "passed": true,
+   "answered": "3",
+   "note": "",
+   "requests": 3,
+   "weighted": 25433,
+   "cost_usd": 0.0508667,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "8980cea7-0324-4e01-af62-4dc4b6e5545a",
+   "reply": "3",
+   "first_grade": true,
+   "usd": 0.050867
+  },
+  {
+   "task": "context-replicas",
+   "model": "opus",
+   "effort": "high",
+   "run": 1,
+   "passed": true,
+   "answered": "3",
+   "note": "",
+   "requests": 4,
+   "weighted": 27596,
+   "cost_usd": 0.11038300000000001,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "fc86d9a8-d98a-40e0-be30-0f610ba4fb19",
+   "reply": "3",
+   "first_grade": true,
+   "usd": 0.110383
+  },
+  {
+   "task": "context-replicas",
+   "model": "opus",
+   "effort": "high",
+   "run": 2,
+   "passed": true,
+   "answered": "3",
+   "note": "",
+   "requests": 4,
+   "weighted": 28379,
+   "cost_usd": 0.11351480000000001,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "03b6adf4-2c0b-4ab4-bb80-18b9bb9e9c0c",
+   "reply": "3",
+   "first_grade": true,
+   "usd": 0.113515
+  },
+  {
+   "task": "context-timeouts",
+   "model": "haiku",
+   "effort": "low",
+   "run": 1,
+   "passed": true,
+   "answered": "catalog,email,gateway,ledger,reports,shipping",
+   "note": "",
+   "requests": 4,
+   "weighted": 41952,
+   "cost_usd": 0.004195160000000001,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "cd2116da-64b2-49ec-b5b5-e19792b2ad3e",
+   "reply": "catalog, email, gateway, ledger, reports, shipping\n\nThe effective timeout for each service is the smallest value any layer sets (defaults, production, us region, manifest), per ADR 004. Services at or below 30 seconds are excluded, including checkout (30) and search (28).",
+   "first_grade": false,
+   "usd": 0.004195
+  },
+  {
+   "task": "context-timeouts",
+   "model": "haiku",
+   "effort": "low",
+   "run": 2,
+   "passed": true,
+   "answered": "catalog,email,gateway,ledger,reports,shipping",
+   "note": "",
+   "requests": 4,
+   "weighted": 38648,
+   "cost_usd": 0.0038647600000000005,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "a6f6c7f9-a3d5-4f82-be15-26685348394c",
+   "reply": "catalog, email, gateway, ledger, reports, shipping\n\nEffective timeout is the smallest value any layer sets (ADR 004), using the defaults, production, us, and manifest layers:\n\n- catalog: 40 (defaults only)\n- email: 50 (us region)\n- gateway: 45 (manifest)\n- ledger: 40 (production)\n- reports: 90 (prod",
+   "first_grade": false,
+   "usd": 0.003865
+  },
+  {
+   "task": "context-timeouts",
+   "model": "haiku",
+   "effort": "low",
+   "run": 3,
+   "passed": true,
+   "answered": "catalog,email,gateway,ledger,reports,shipping",
+   "note": "",
+   "requests": 4,
+   "weighted": 36133,
+   "cost_usd": 0.00361333,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "174c5fa2-c199-47ba-81bc-63fda17199f0",
+   "reply": "catalog, email, gateway, ledger, reports, shipping",
+   "first_grade": true,
+   "usd": 0.003613
+  },
+  {
+   "task": "context-timeouts",
+   "model": "haiku",
+   "effort": "high",
+   "run": 1,
+   "passed": true,
+   "answered": "catalog,email,gateway,ledger,reports,shipping",
+   "note": "",
+   "requests": 5,
+   "weighted": 45747,
+   "cost_usd": 0.00457472,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "4888b9ff-921d-4b21-a0b9-1ef3379e99ee",
+   "reply": "catalog, email, gateway, ledger, reports, shipping",
+   "first_grade": true,
+   "usd": 0.004575
+  },
+  {
+   "task": "context-timeouts",
+   "model": "haiku",
+   "effort": "high",
+   "run": 2,
+   "passed": true,
+   "answered": "catalog,email,gateway,ledger,reports,shipping",
+   "note": "",
+   "requests": 5,
+   "weighted": 48218,
+   "cost_usd": 0.004821809999999999,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "507f9468-0da8-4508-95f2-e899d52ba35d",
+   "reply": "catalog, email, gateway, ledger, reports, shipping",
+   "first_grade": true,
+   "usd": 0.004822
+  },
+  {
+   "task": "context-timeouts",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 1,
+   "passed": true,
+   "answered": "catalog,email,gateway,ledger,reports,shipping",
+   "note": "",
+   "requests": 4,
+   "weighted": 28163,
+   "cost_usd": 0.0563266,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "2018d999-c36b-47e0-b774-46a4092de2bf",
+   "reply": "catalog, email, gateway, ledger, reports, shipping",
+   "first_grade": true,
+   "usd": 0.056327
+  },
+  {
+   "task": "context-timeouts",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 2,
+   "passed": true,
+   "answered": "catalog,email,gateway,ledger,reports,shipping",
+   "note": "",
+   "requests": 5,
+   "weighted": 33370,
+   "cost_usd": 0.06674029999999999,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "5d1bf348-ad1f-479e-ad94-669b4315654c",
+   "reply": "catalog, email, gateway, ledger, reports, shipping\n\nADR 004 says the effective timeout is the smallest value any layer sets, not the last one. For each service I took the smallest timeout across defaults, production, us and the deploy manifest. Six services come out above 30 seconds:\n\n| Service | Ef",
+   "first_grade": false,
+   "usd": 0.06674
+  },
+  {
+   "task": "context-timeouts",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 3,
+   "passed": true,
+   "answered": "catalog,email,gateway,ledger,reports,shipping",
+   "note": "",
+   "requests": 4,
+   "weighted": 27538,
+   "cost_usd": 0.055075,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "09c64eea-7ee7-4872-9dfe-71993969779b",
+   "reply": "catalog, email, gateway, ledger, reports, shipping",
+   "first_grade": true,
+   "usd": 0.055075
+  },
+  {
+   "task": "context-timeouts",
+   "model": "opus",
+   "effort": "high",
+   "run": 1,
+   "passed": true,
+   "answered": "catalog,email,gateway,ledger,reports,shipping",
+   "note": "",
+   "requests": 4,
+   "weighted": 30682,
+   "cost_usd": 0.12272659999999999,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "600dadb6-1faf-4d14-a1d4-ceff2ba91aac",
+   "reply": "catalog, email, gateway, ledger, reports, shipping\n\nADR 004 says the effective timeout is the smallest value set in any layer, not the last one. I took the minimum across defaults, production, us and the manifest:\n\n| Service | Effective timeout (s) | Above 30? |\n|---|---|---|\n| auth | 20 | No |\n| bi",
+   "first_grade": false,
+   "usd": 0.122727
+  },
+  {
+   "task": "context-timeouts",
+   "model": "opus",
+   "effort": "high",
+   "run": 2,
+   "passed": true,
+   "answered": "catalog,email,gateway,ledger,reports,shipping",
+   "note": "",
+   "requests": 4,
+   "weighted": 31479,
+   "cost_usd": 0.1259178,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "7449ce2b-f572-463c-a380-62c1ef9e7f77",
+   "reply": "catalog, email, gateway, ledger, reports, shipping\n\nADR 004 overrides the layer order in `docs/configuration.md` for timeouts: a service's timeout is the smallest value set in any layer (defaults, production, us region, manifest), not the last one. Checkout is left out because its default is exactly",
+   "first_grade": false,
+   "usd": 0.125918
+  },
+  {
+   "task": "pipeline",
+   "model": "haiku",
+   "effort": "low",
+   "run": 1,
+   "passed": true,
+   "answered": "48 of 48 groups right",
+   "note": "",
+   "requests": 5,
+   "weighted": 59214,
+   "cost_usd": 0.005921450000000001,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "eddb0c55-48e4-4d50-b123-e9e5c62280aa",
+   "reply": "I built `out/monthly_segments.csv` from the three input files by following `spec.md` in order. It has 48 rows covering 2026-01 to 2026-12, from 537 transactions left after the filters and de-duplication.\n\nThe build script is at `/tmp/tbr-r3-g6hzyoe2/script/build.py`, outside `data/` and `out/`. I ra",
+   "first_grade": true,
+   "usd": 0.005921
+  },
+  {
+   "task": "pipeline",
+   "model": "haiku",
+   "effort": "low",
+   "run": 2,
+   "passed": true,
+   "answered": "48 of 48 groups right",
+   "note": "",
+   "requests": 5,
+   "weighted": 61318,
+   "cost_usd": 0.0061318,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "caca8d54-3a99-453a-a8ce-c7a93ac97f56",
+   "reply": "I built `out/monthly_segments.csv` from the three files in `data/`, following the ten rules in `spec.md` in order. It has 48 rows covering 2026-01 through 2026-12, with the columns `month,segment,total_usd,transactions`.\n\nHere is how the data was used:\n\n- **Trimming and case:** Trailing spaces on cu",
+   "first_grade": true,
+   "usd": 0.006132
+  },
+  {
+   "task": "pipeline",
+   "model": "haiku",
+   "effort": "low",
+   "run": 3,
+   "passed": true,
+   "answered": "48 of 48 groups right",
+   "note": "",
+   "requests": 6,
+   "weighted": 78284,
+   "cost_usd": 0.00782838,
+   "efforts_in_log": [
+    "low"
+   ],
+   "session": "b992cdf6-a980-4c6e-a95d-f46c0f236836",
+   "reply": "I wrote `out/monthly_segments.csv` with 48 rows (2026-01 to 2026-12, four segments per month) following `spec.md` in order.\n\nThe run kept 565 rows after the void and TEST filters and 537 after removing duplicates, and 48 month/segment groups remained after dropping any that totalled 0.00. Totals use",
+   "first_grade": true,
+   "usd": 0.007828
+  },
+  {
+   "task": "pipeline",
+   "model": "haiku",
+   "effort": "high",
+   "run": 1,
+   "passed": true,
+   "answered": "48 of 48 groups right",
+   "note": "",
+   "requests": 8,
+   "weighted": 101151,
+   "cost_usd": 0.010115130000000002,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "adf9e149-f10d-4e07-91a6-18b6c4c9f515",
+   "reply": "I built `out/monthly_segments.csv` from `data/` by following `spec.md` rule by rule. It has 48 rows, one per month and segment, and the transaction counts add up to 537, the number of rows that survive the filters and de-duplication.\n\nThe output is at `/tmp/tbr-r3-qjszb98o/task/out/monthly_segments.",
+   "first_grade": true,
+   "usd": 0.010115
+  },
+  {
+   "task": "pipeline",
+   "model": "haiku",
+   "effort": "high",
+   "run": 2,
+   "passed": true,
+   "answered": "48 of 48 groups right",
+   "note": "",
+   "requests": 8,
+   "weighted": 104936,
+   "cost_usd": 0.01049364,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "a924d086-daba-4ab2-ab58-fe644bec9592",
+   "reply": "I built `out/monthly_segments.csv` from the three files in `data/`, following `spec.md` rules 1\u201310 in order. The output has 48 data rows, one per month and segment.\n\nPipeline counts: 740 raw rows, 587 after dropping void, 565 after dropping TEST customers, and 537 after removing 28 duplicates.\n\nChoi",
+   "first_grade": true,
+   "usd": 0.010494
+  },
+  {
+   "task": "pipeline",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 1,
+   "passed": true,
+   "answered": "48 of 48 groups right",
+   "note": "",
+   "requests": 4,
+   "weighted": 39006,
+   "cost_usd": 0.0780119,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "7882d274-5302-474e-8543-e792b5f0d7e7",
+   "reply": "I wrote `out/monthly_segments.csv` by following the 10 rules in `spec.md` in order. I read through the output but didn't check any group totals by hand.\n\n- **Contents:** The file has a header plus 48 rows, 12 months \u00d7 4 segments (consumer, enterprise, smb, unknown).\n- **Zero groups:** No group round",
+   "first_grade": true,
+   "usd": 0.078012
+  },
+  {
+   "task": "pipeline",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 2,
+   "passed": true,
+   "answered": "48 of 48 groups right",
+   "note": "",
+   "requests": 4,
+   "weighted": 33744,
+   "cost_usd": 0.0674889,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "782345ba-b863-4e9b-a07b-c08a05aa386a",
+   "reply": "I followed `spec.md` and wrote `out/monthly_segments.csv`. It has 48 rows, one for each month and segment from 2026-01 to 2026-12, with no zero-total groups to drop. I checked the output only by viewing it, and I didn't test the rules against edge cases.\n\nThe script is `/tmp/s/b.py`, outside the tas",
+   "first_grade": true,
+   "usd": 0.067489
+  },
+  {
+   "task": "pipeline",
+   "model": "sonnet",
+   "effort": "medium",
+   "run": 3,
+   "passed": true,
+   "answered": "48 of 48 groups right",
+   "note": "",
+   "requests": 4,
+   "weighted": 37732,
+   "cost_usd": 0.0754642,
+   "efforts_in_log": [
+    "medium"
+   ],
+   "session": "39c75f54-2065-426e-b161-29921f2bb576",
+   "reply": "I built `out/monthly_segments.csv` by following the ten rules in order. It has 48 rows (12 months \u00d7 4 segments: consumer, enterprise, smb and unknown), and no group rounded to 0.00. I haven't compared the totals against an independent calculation.\n\n- **Rounding:** I did the arithmetic in exact decim",
+   "first_grade": true,
+   "usd": 0.075464
+  },
+  {
+   "task": "pipeline",
+   "model": "opus",
+   "effort": "high",
+   "run": 1,
+   "passed": true,
+   "answered": "48 of 48 groups right",
+   "note": "",
+   "requests": 7,
+   "weighted": 55287,
+   "cost_usd": 0.2211478,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "31b687ac-696b-4de4-ba09-4e5ed07077c0",
+   "reply": "I built `out/monthly_segments.csv` by following spec.md step by step. It has 48 rows: 12 months (2026-01 to 2026-12), each with the four segments consumer, enterprise, smb and unknown.\n\n**Row counts:**\n- The file has 740 transactions to start with.\n- 565 are left after dropping the `void` rows and t",
+   "first_grade": true,
+   "usd": 0.221148
+  },
+  {
+   "task": "pipeline",
+   "model": "opus",
+   "effort": "high",
+   "run": 2,
+   "passed": true,
+   "answered": "48 of 48 groups right",
+   "note": "",
+   "requests": 6,
+   "weighted": 50128,
+   "cost_usd": 0.2005132,
+   "efforts_in_log": [
+    "high"
+   ],
+   "session": "a3c6fdaf-edd3-4d99-8aaf-94b84a716024",
+   "reply": "I've built `out/monthly_segments.csv` by applying the 10 rules in `spec.md` in order. It has 48 rows: 12 months (2026-01 to 2026-12) times 4 segments (consumer, enterprise, smb, unknown). No group came out at exactly 0.00, so rule 9 didn't remove any rows. I checked the row counts but didn't hand-ch",
+   "first_grade": true,
+   "usd": 0.200513
+  }
+ ],
+ "regraded": {
+  "at": "2026-12-06T17:17:22+00:00",
+  "why": "the first grader read the last number or line of a reply; replies that added a comment were misgraded both ways (right answers marked wrong, wrong answers marked right; listed below). The answer is now the one line of the reply that is only a number or only a list of names.",
+  "changed": [
+   "trap-customers opus/high run 2: False -> True",
+   "trap-revenue haiku/high run 2: True -> False",
+   "trap-revenue sonnet/medium run 2: True -> False",
+   "context-timeouts haiku/low run 1: False -> True",
+   "context-timeouts haiku/low run 2: False -> True",
+   "context-timeouts sonnet/medium run 2: False -> True",
+   "context-timeouts opus/high run 1: False -> True",
+   "context-timeouts opus/high run 2: False -> True"
+  ]
+ }
+}

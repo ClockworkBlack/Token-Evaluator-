@@ -1,0 +1,9 @@
+$ python3 token_counter.py limits --probe
+Claude Code plan limits (from the probe), read 0m ago
+  weekly                     12% used   resets 2026-12-13T11:00+00:00 (in 6d 17h)
+Codex: no plan-limit reading (no Codex session logs with rate limits found).
+
+$ python3 token_counter.py limits
+Claude Code plan limits (from the probe), read 0m ago
+  weekly                     12% used   resets 2026-12-13T11:00+00:00 (in 6d 17h)
+Codex: no plan-limit reading (no Codex session logs with rate limits found).

@@ -1,0 +1,119 @@
+{
+ "exact": 430,
+ "short": 3,
+ "over": 0,
+ "skipped_forks": 2,
+ "requests": 1629,
+ "subagent_requests": 49,
+ "tokens": 41543118,
+ "sessions_with_subagents": 3,
+ "models": {
+  "claude-haiku-5-5": 275,
+  "claude-opus-5-5": 48,
+  "claude-sonnet-5-5": 113,
+  "claude-fable-5-2": 1
+ },
+ "short_sessions": [
+  {
+   "session": "e779d830-5615-4f5b-8632-1f1c9db36d86",
+   "difference": {
+    "claude-haiku-5-5": {
+     "claude_code": [
+      1172,
+      26184,
+      0,
+      20
+     ],
+     "request_rows": [
+      2,
+      26184,
+      0,
+      4
+     ]
+    }
+   },
+   "unlogged_rows_added": 1,
+   "counter_total_after_adding": [
+    1172,
+    26184,
+    0,
+    20
+   ],
+   "claude_code_total": [
+    1172,
+    26184,
+    0,
+    20
+   ],
+   "equal_after_adding": true
+  },
+  {
+   "session": "1b685b2a-75e6-46c0-a92b-d5a94eb63460",
+   "difference": {
+    "claude-haiku-5-5": {
+     "claude_code": [
+      3681,
+      20772,
+      107975,
+      1219
+     ],
+     "request_rows": [
+      8,
+      20607,
+      83079,
+      259
+     ]
+    }
+   },
+   "unlogged_rows_added": 1,
+   "counter_total_after_adding": [
+    3681,
+    20772,
+    107975,
+    1219
+   ],
+   "claude_code_total": [
+    3681,
+    20772,
+    107975,
+    1219
+   ],
+   "equal_after_adding": true
+  },
+  {
+   "session": "ce38e275-17b1-4bec-9d3e-07a601975054",
+   "difference": {
+    "claude-haiku-5-5": {
+     "claude_code": [
+      3681,
+      21262,
+      107233,
+      1074
+     ],
+     "request_rows": [
+      8,
+      21097,
+      82337,
+      331
+     ]
+    }
+   },
+   "unlogged_rows_added": 1,
+   "counter_total_after_adding": [
+    3681,
+    21262,
+    107233,
+    1074
+   ],
+   "claude_code_total": [
+    3681,
+    21262,
+    107233,
+    1074
+   ],
+   "equal_after_adding": true
+  }
+ ],
+ "over_sessions": [],
+ "sessions_compared": 433
+}

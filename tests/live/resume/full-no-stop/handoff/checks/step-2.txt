@@ -1,0 +1,20 @@
+$ python3 scripts/check2.py
+# Revenue summary
+
+Revenue = units x price, rounded to whole dollars once after summing.
+
+| Region | Revenue |
+|---|---|
+| North | $201,466 |
+| South | $192,187 |
+| West | $195,179 |
+| **Total** | **$588,832** |
+
+Note: rounded figures may differ from their total by a dollar or two.
+
+ok North 201466.01
+ok South 192187.11
+ok West 195179.37
+monthly sum 588832 total 588832.49
+[exit 0] 2026-12-06T17:07:54+00:00
+

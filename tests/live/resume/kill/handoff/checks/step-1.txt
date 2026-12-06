@@ -1,0 +1,11 @@
+$ test $(($(wc -l < out/merged.csv)-1)) -eq $(cat data/*.csv | grep -v "^date" | awk -F, "\$3!=\"\"" | wc -l) && cut -d, -f1 out/merged.csv | sort | uniq -c
+    392 north
+      1 region
+    392 south
+    392 west
+[exit 0] 2026-12-06T17:19:11+00:00
+
+$ python3 /tmp/tbr-e2e-qlq1vazc/task/work/build.py 1
+merged rows 1176
+[exit 0] 2026-12-06T17:19:27+00:00
+

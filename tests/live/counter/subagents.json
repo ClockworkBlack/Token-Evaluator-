@@ -1,0 +1,93 @@
+{
+ "scenario": "subagents",
+ "ran_at": "2026-12-06T16:43:13+00:00",
+ "sessions": [
+  "67cca1b2-14dd-45dc-807d-e3fbc208e28d"
+ ],
+ "requests_in_log": 8,
+ "claude_code": {
+  "input": 20,
+  "cache_write": 36353,
+  "cache_read": 118264,
+  "output": 710
+ },
+ "counter": {
+  "input": 20,
+  "cache_write": 36353,
+  "cache_read": 118264,
+  "output": 710
+ },
+ "match": true,
+ "claude_code_by_model": {
+  "claude-haiku-5-5": [
+   16,
+   24041,
+   106048,
+   617
+  ],
+  "claude-sonnet-5-5": [
+   4,
+   12312,
+   12216,
+   93
+  ]
+ },
+ "counter_by_model": {
+  "claude-haiku-5-5": [
+   16,
+   24041,
+   106048,
+   617
+  ],
+  "claude-sonnet-5-5": [
+   4,
+   12312,
+   12216,
+   93
+  ]
+ },
+ "by_model_match": true,
+ "efforts_in_log": [
+  "medium"
+ ],
+ "runs": [
+  {
+   "session_id": "67cca1b2-14dd-45dc-807d-e3fbc208e28d",
+   "killed": false,
+   "exit": 0,
+   "seconds": 6.8,
+   "is_error": false,
+   "subtype": "success",
+   "terminal_reason": "completed",
+   "num_turns": 1,
+   "cost_usd": 0.03817983,
+   "permission_denials": [],
+   "main_requests_seen": 4,
+   "tools": [
+    "Agent",
+    "Agent",
+    "Bash*",
+    "Bash*",
+    "Read*"
+   ],
+   "final_text": "alpha beta"
+  }
+ ],
+ "log_files": [
+  "-tmp-tbr-counter-subagents-pmkopywh/67cca1b2-14dd-45dc-807d-e3fbc208e28d.jsonl",
+  "-tmp-tbr-counter-subagents-pmkopywh/67cca1b2-14dd-45dc-807d-e3fbc208e28d/subagents/agent-a4c95608cc92b540a.jsonl",
+  "-tmp-tbr-counter-subagents-pmkopywh/67cca1b2-14dd-45dc-807d-e3fbc208e28d/subagents/agent-a7b9d0586e50a84c8.jsonl"
+ ],
+ "dedup": {
+  "usage_rows_in_logs": 10,
+  "distinct_responses": 8
+ },
+ "subagent_requests_in_log": 4,
+ "subagent_models_in_log": [
+  "claude-haiku-5-5",
+  "claude-sonnet-5-5"
+ ],
+ "subagent_stats": {
+  "general-purpose": 2
+ }
+}

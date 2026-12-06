@@ -1,0 +1,4 @@
+$ python3 /tmp/tbr-e2e-bsixr4ix/task/.claude/skills/token-budget-runner/scripts/tbr.py verify
+VERIFIED: 15 files match the last checkpoint.
+[exit 0] 2026-12-06T17:07:56+00:00
+

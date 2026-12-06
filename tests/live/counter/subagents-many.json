@@ -1,0 +1,179 @@
+{
+ "scenario": "subagents-many",
+ "ran_at": "2026-12-06T17:26:39+00:00",
+ "sessions": [
+  "cb237f19-0924-41b6-8325-797441e3e9e6"
+ ],
+ "requests_in_log": 46,
+ "claude_code": {
+  "input": 94,
+  "cache_write": 78639,
+  "cache_read": 706919,
+  "output": 7044
+ },
+ "counter": {
+  "input": 94,
+  "cache_write": 78639,
+  "cache_read": 706919,
+  "output": 7044
+ },
+ "match": true,
+ "claude_code_by_model": {
+  "claude-sonnet-5-5": [
+   30,
+   28117,
+   242931,
+   1726
+  ],
+  "claude-haiku-5-5": [
+   48,
+   34367,
+   354347,
+   4525
+  ],
+  "claude-opus-5-5": [
+   16,
+   16155,
+   109641,
+   793
+  ]
+ },
+ "counter_by_model": {
+  "claude-sonnet-5-5": [
+   30,
+   28117,
+   242931,
+   1726
+  ],
+  "claude-haiku-5-5": [
+   48,
+   34367,
+   354347,
+   4525
+  ],
+  "claude-opus-5-5": [
+   16,
+   16155,
+   109641,
+   793
+  ]
+ },
+ "by_model_match": true,
+ "efforts_in_log": [
+  "low",
+  "medium"
+ ],
+ "claude_code_per_turn_usage_main_thread": {
+  "input": 12,
+  "cache_write": 12097,
+  "cache_read": 118520,
+  "output": 1193
+ },
+ "runs": [
+  {
+   "session_id": "cb237f19-0924-41b6-8325-797441e3e9e6",
+   "killed": false,
+   "exit": 0,
+   "seconds": 29.7,
+   "is_error": false,
+   "subtype": "success",
+   "terminal_reason": "completed",
+   "num_turns": 5,
+   "cost_usd": 0.24597189,
+   "permission_denials": [],
+   "main_requests_seen": 3,
+   "tools": [
+    "Agent",
+    "Agent",
+    "Agent",
+    "Bash*",
+    "Bash*",
+    "Bash*",
+    "Bash*",
+    "Bash*",
+    "Bash*",
+    "Bash*",
+    "Bash*",
+    "Bash*",
+    "Bash*",
+    "Bash*",
+    "Bash*",
+    "Bash*",
+    "Bash*",
+    "Bash*",
+    "Bash*",
+    "Bash*",
+    "Bash*",
+    "Bash*",
+    "Bash*",
+    "Bash*",
+    "Read*",
+    "Bash*",
+    "Bash*",
+    "Bash*",
+    "Read*",
+    "Read*",
+    "Agent",
+    "Bash*",
+    "Bash*",
+    "Bash*",
+    "Bash*",
+    "Bash*",
+    "Read*"
+   ],
+   "final_text": "10, 8, 6, 5\n\nThe first haiku subagent said it ran two of its ten commands in the same batch instead of one at a time. Its file still held lines 1 through 10 in order."
+  },
+  {
+   "session_id": "cb237f19-0924-41b6-8325-797441e3e9e6",
+   "killed": false,
+   "exit": 0,
+   "seconds": 12.6,
+   "is_error": false,
+   "subtype": "success",
+   "terminal_reason": "completed",
+   "num_turns": 2,
+   "cost_usd": 0.258784945,
+   "permission_denials": [],
+   "main_requests_seen": 2,
+   "tools": [
+    "Agent",
+    "Bash*",
+    "Bash*",
+    "Bash*",
+    "Bash*",
+    "Read*",
+    "Bash*"
+   ],
+   "final_text": "4"
+  }
+ ],
+ "log_files": [
+  "-tmp-tbr-counter-subagents-many-74zqiwrn/cb237f19-0924-41b6-8325-797441e3e9e6.jsonl",
+  "-tmp-tbr-counter-subagents-many-74zqiwrn/cb237f19-0924-41b6-8325-797441e3e9e6/subagents/agent-a006f80655efd4153.jsonl",
+  "-tmp-tbr-counter-subagents-many-74zqiwrn/cb237f19-0924-41b6-8325-797441e3e9e6/subagents/agent-a3ca39672fb12a4a8.jsonl",
+  "-tmp-tbr-counter-subagents-many-74zqiwrn/cb237f19-0924-41b6-8325-797441e3e9e6/subagents/agent-aa41314b67ac09c1a.jsonl",
+  "-tmp-tbr-counter-subagents-many-74zqiwrn/cb237f19-0924-41b6-8325-797441e3e9e6/subagents/agent-aaff55aaf53f74d5d.jsonl",
+  "-tmp-tbr-counter-subagents-many-74zqiwrn/cb237f19-0924-41b6-8325-797441e3e9e6/subagents/agent-adca7b672cf4a5582.jsonl"
+ ],
+ "dedup": {
+  "usage_rows_in_logs": 60,
+  "distinct_responses": 46
+ },
+ "subagent_requests_in_log": 41,
+ "subagent_requests_by_model": {
+  "claude-sonnet-5-5": 9,
+  "claude-haiku-5-5": 24,
+  "claude-opus-5-5": 8
+ },
+ "lines_written_by_each_subagent": {
+  "h": 10,
+  "s": 8,
+  "o": 6,
+  "h2": 5,
+  "h3": 4
+ },
+ "subagent_efforts_in_log": [
+  "low",
+  "medium"
+ ]
+}

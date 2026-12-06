@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline self-test for the token-budget-runner scripts.
+"""Self-test for the token-budget-runner scripts.
 
 Builds synthetic Claude Code logs, Codex logs and a status line log in a
 temporary folder, runs every script against them, and compares the results with
@@ -254,8 +254,23 @@ def test_counter(tmp):
     code, out, _ = tc("--tool", "claude", "--project", "/work/app", "--since", "2026-11-02T14:00Z",
                       "--until", "2026-11-02T14:30Z", "--utc", "--effective", "--csv")
     r = csv_rows(out)
-    want = {"input": "3", "cache_write": "1200", "cache_read": "50000", "output": "850", "effective": "10753", "requests": "1"}
-    ok("claude: streaming rows merged to final values; effective = 10,753", len(r) == 1 and all(r[0][k] == v for k, v in want.items()), r)
+    # Sonnet 5.5: 3 + 1.25 x 1,200 + 0.05 x 50,000 + 5 x 850 = 8,253 weighted; x $2 per million = $0.0165
+    want = {"input": "3", "cache_write": "1200", "cache_read": "50000", "output": "850", "effective": "8253", "requests": "1"}
+    ok("claude: streaming rows merged to final values; effective = 8,253", len(r) == 1 and all(r[0][k] == v for k, v in want.items()), r)
+    code, out, _ = tc("--tool", "claude", "--project", "/work/app", "--since", "2026-11-02T14:00Z",
+                      "--until", "2026-11-02T14:30Z", "--utc", "--effective", "--cost", "--csv")
+    r = csv_rows(out)
+    ok("claude: --cost adds the list price ($0.0165 for that request)", len(r) == 1 and r[0].get("usd") == "0.0165", r)
+    sys.path.insert(0, HERE)
+    import token_counter as counter
+    v = [100, 1000, 100000, 200, 1000, 0]       # input, cache writes, cache reads, output, 5-minute writes, 1-hour writes
+    names = ("claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5", "claude-fable-5-2", "some-future-model")
+    ok("weights: a cache read counts 0.1 on Haiku 5.5, 0.05 on Sonnet 5.5 and Opus 5.5, 0.025 on Fable 5.2, 0.1 on an unlisted model",
+       [counter.effective(v, m) for m in names] == [12350.0, 7350.0, 7350.0, 4850.0, 12350.0],
+       [counter.effective(v, m) for m in names])
+    usd = [counter.list_usd(v, m) for m in names]
+    ok("list price: $0.10, $2, $4 and $8 per million weighted tokens; none for an unlisted model",
+       [None if x is None else round(x, 6) for x in usd] == [0.001235, 0.0147, 0.0294, 0.0388, None], usd)
 
     # Zeroed replay rows (GitHub #95555): real values win, cache_creation split recovers a lone zeroed row.
     code, out, _ = tc("--tool", "claude", "--project", "/work/app", "--since", "2026-11-02T14:30Z",
@@ -395,6 +410,11 @@ def test_counter(tmp):
     except Exception as e:
         good, out = False, "%s %s" % (e, out)
     ok("session: context, growth, spend and 5-request projection", good, out)
+    code, out, _ = tc("session", "--spent")
+    last = out.strip().splitlines()[-1] if out.strip() else ""
+    ok("session --spent: the measured spend is the last line, so trimming the output cannot drop it",
+       code == 0 and last.startswith("MEASURED (Claude Code log, session s-sess): spent 169,300 tokens")
+       and last.endswith("; 4 requests so far, each further one about 45,783 more"), out)
     code, out, _ = tc("session", "--tool", "codex", "--id", "cx-1", "--json")
     try:
         s = json.loads(out)
@@ -428,6 +448,10 @@ def test_statusline(tmp, env):
     run("statusline_logger.py", [], e, json.dumps(data).encode())
     n3 = len(open(log).read().splitlines())
     ok("status line: logs a reading only when something changes", (n1, n2, n3) == (1, 1, 2), (n1, n2, n3))
+    data["effort"] = {"level": "xhigh"}
+    code, out, _ = run("statusline_logger.py", [], e, json.dumps(data).encode())
+    last = json.loads(open(log).read().splitlines()[-1])
+    ok("status line: the effort level is shown and recorded", "Opus 5.5/xhigh" in out and last.get("effort") == "xhigh", (out, last))
     code, out, _ = run("statusline_logger.py", ["--quiet"], e, json.dumps(data).encode())
     ok("status line: --quiet prints nothing", code == 0 and out == "", out)
     code, out, _ = run("statusline_logger.py", [], e, b"not json")
@@ -453,6 +477,8 @@ def test_tbr(tmp, counter_env, sl_dir):
     ok("tbr init: request saved byte-for-byte", code == 0 and saved == request, (code, err))
     code, _, err = t("init", "again", stdin=b"x")
     ok("tbr init: refuses to overwrite an existing task", code == 2 and "already exists" in err, (code, err))
+    code, out, _ = t("verify")
+    ok("checkpoint: verify passes straight after init, with no handoff sealed", code == 0 and "VERIFIED" in out, out)
     code, _, _ = t("decision", stdin="Report revenue in EUR, not USD.".encode())
     with open(os.path.join(root, "handoff", "context", "decisions.md"), encoding="utf-8") as f:
         ok("tbr decision: appended verbatim", code == 0 and "Report revenue in EUR, not USD." in f.read())
@@ -460,11 +486,12 @@ def test_tbr(tmp, counter_env, sl_dir):
             "SESSION sonnet/medium | NEEDS B\n# | step | tier | model/effort | est high | done when\n"
             "0 | setup | - | - | 2 requests | request.md saved\n"
             "1 | clean and merge | A | haiku/low | 140k | 1176 rows\n"
-            "2 | summary | B | sonnet/medium | 90k | totals match\nTOTAL 230k | FITS yes\n")
+            "2 | summary | B | sonnet/medium | 90k | totals match\n"
+            "3 | report | B | sonnet/medium | 50k | file exists\nTOTAL 280k | FITS yes\n")
     with open(os.path.join(root, "handoff", "PLAN.md"), "w", encoding="utf-8") as f:
         f.write(plan)
     code, out, _ = t("plan")
-    ok("tbr plan: a complete plan passes gate G1", code == 0 and "PLAN OK: 2 steps" in out, out)
+    ok("tbr plan: a complete plan passes gate G1", code == 0 and "PLAN OK: 3 steps" in out, out)
     with open(os.path.join(root, "handoff", "PLAN.md"), "w", encoding="utf-8") as f:
         f.write(plan.replace("| 90k | totals match", "| 90k | ").replace("| A | haiku/low", "| X | haiku/low"))
     code, out, _ = t("plan")
@@ -509,18 +536,52 @@ def test_tbr(tmp, counter_env, sl_dir):
     ok("tbr estimate --from claude: uses the measured session", code == 0 and "MEASURED" in out and "44,000" in out
        and "expected 242,250" in out, (out, err))
 
+    # Measured gate: spend and the next step's estimate come from the session log (s-sess, 4 requests).
+    code, out, err = t("gate", "--budget", "1M", "--spent", "auto", "--turns", "5", env=counter_env)
+    ok("tbr gate --spent auto --turns: measured spend 169,300 + measured high 363,374 is GO",
+       code == 0 and "MEASURED spend of session s-sess: 169,300 tokens over 4 requests" in out
+       and "high 363,374 tokens" in out and out.splitlines()[-1].startswith("GO"), (out, err))
+    code, out, err = t("gate", "--budget", "500k", "--spent", "auto", "--turns", "5", env=counter_env)
+    ok("tbr gate --spent auto: the same figures stop a 500k budget", code == 3 and "STOP" in out, (out, err))
+    code, out, err = t("gate", "--budget", "1M", "--spent", "auto", "--next", "1", "--unit", "weighted", env=counter_env)
+    # The next 5 requests, weighted: context 44,000, growth 1,333.3, output 450 per request, cache reads x0.05:
+    # 0.05 x 233,333 + 2 x 6,667 + 5 x 2,250 = 36,250; the high figure is twice that.
+    code, out, err = t("gate", "--budget", "1M", "--spent", "auto", "--turns", "5", "--unit", "weighted", env=counter_env)
+    ok("tbr gate --unit weighted --turns: the estimate uses the session model's cache-read weight (high 72,499)",
+       code == 0 and "high 72,499 weighted tokens" in out, (out, err))
+    # Sonnet 5.5 session: 8 + 1.25 x 43,992 + 0.05 x 123,500 + 5 x 1,800 = 70,173
+    ok("tbr gate --unit weighted: measured weighted spend 70,173", code == 0 and "70,173 weighted tokens" in out, (out, err))
+    code, out, err = t("estimate", "--turns", "5", "--from", "claude", env=counter_env)
+    ok("tbr estimate --from claude: weighted figure uses the session model's cache-read weight (0.05)",
+       code == 0 and "cache reads x0.05" in out, (out, err))
+    code, out, err = t("estimate", "--turns", "5", "--context", "40000", "--growth", "1000", "--output", "400", "--read-weight", "0.025")
+    ok("tbr estimate --read-weight 0.025: 0.025 x 210,000 + 2 x 5,000 + 5 x 2,000 = 25,250",
+       code == 0 and "expected 25,250, high 50,500" in out, (out, err))
+    code, _, err = t("gate", "--budget", "1M", "--spent", "auto", "--next", "1",
+                     env={"CLAUDE_CONFIG_DIR": os.path.join(tmp, "no-logs"), "CODEX_HOME": os.path.join(tmp, "none")})
+    ok("tbr gate --spent auto: with no session log it says so instead of guessing", code == 2 and "--spent" in err, err)
+
     code, out, _ = t("seal")
     ok("tbr seal: refuses without HANDOFF.md", code == 1 and "does not exist" in out, out)
-    body = dict((h, "x") for h in ("Original request", "Decisions and constraints", "Done", "In progress",
-                                   "Remaining steps", "Next action", "Open questions", "Budget", "Resume prompt"))
-    body["Resume prompt"] = "Use the token-budget-runner skill. Resume from handoff/HANDOFF.md; run tbr.py verify first."
+    tool = os.path.join(HERE, "tbr.py")
+    good_body = [("Original request", "handoff/context/request.md (verbatim)"),
+                 ("Decisions and constraints", "handoff/context/decisions.md (EUR, not USD)"),
+                 ("Done", "Step 1: out/a b.csv, evidence handoff/checks/step-1.txt\nStep 2: summary"),
+                 ("In progress", "Nothing half-done."),
+                 ("Remaining steps", "3 | report | B | sonnet/medium | 50k | file exists"),
+                 ("Next action", "Run the gate for step 3, then write the report."),
+                 ("Open questions", "none"),
+                 ("Budget", "Spent 15,000 of 1,000,000 MEASURED (token_counter session)"),
+                 ("Resume prompt", "Use the token-budget-runner skill. Resume the task in %s: run python3 %s status "
+                                   "and continue from what it prints. Budget: 1,000,000 tokens." % (root, tool))]
+    body = dict(good_body)
 
-    def handoff(skip=None, empty=None):
+    def handoff(skip=None, empty=None, **change):
         text = "# HANDOFF Sales cleanup\n"
-        for h, v in body.items():
+        for h, v in good_body:
             if h == skip:
                 continue
-            text += "\n## %s\n%s\n" % (h, "" if h == empty else v)
+            text += "\n## %s\n%s\n" % (h, "" if h == empty else change.get(h.split()[0], v))
         with open(os.path.join(root, "handoff", "HANDOFF.md"), "w", encoding="utf-8") as f:
             f.write(text)
     handoff(skip="Open questions")
@@ -529,9 +590,44 @@ def test_tbr(tmp, counter_env, sl_dir):
     handoff(empty="Budget")
     code, out, _ = t("seal")
     ok("tbr seal: empty section named", code == 1 and "'## Budget' is empty" in out, out)
+    # A handoff that is complete in form but leaves something out must not seal (9 planted omissions).
+    planted = [("a done step left out of Done", {"Done": "Step 1: out/a b.csv"}, "step 2 is logged done"),
+               ("a remaining step left out", {"Remaining": "none"}, "step 3 is not logged done"),
+               ("the user's decisions not carried", {"Decisions": "none"}, "does not point to handoff/context/decisions.md"),
+               ("no next action", {"Next": "None."}, "'## Next action' must give one concrete action"),
+               ("unlabelled spend", {"Budget": "Spent about 15,000"}, "MEASURED or ESTIMATED"),
+               ("resume prompt without the task folder", {"Resume": "Resume with python3 %s status" % tool}, "must contain the task folder"),
+               ("resume prompt without the script path", {"Resume": "Resume the task in %s: run tbr.py status" % root},
+                "absolute path of tbr.py")]
+    caught = []
+    for name, change, expect in planted:
+        handoff(**change)
+        code, out, _ = t("seal")
+        caught.append((name, code == 1 and expect in out and not os.path.exists(os.path.join(root, "handoff", "SEALED"))))
+    t("gate", "--budget", "1M", "--spent", "0", "--next", "1", "--step", "3")
     handoff()
     code, out, _ = t("seal")
-    ok("tbr seal: complete handoff sealed and verified", code == 0 and "SEALED" in out, out)
+    caught.append(("a started step described as nothing in progress", code == 1 and "step 3 was started and not logged done" in out))
+    handoff(In="Step 2: fine")
+    code, out, _ = t("seal")
+    caught.append(("a started step missing from In progress", code == 1 and "step 3 was started and not logged done" in out))
+    ok("tbr seal: all 9 planted omissions are refused and named", all(c for _n, c in caught) and len(caught) == 9,
+       [n for n, c in caught if not c])
+    ledger = open(os.path.join(root, "handoff", "LEDGER.md"), encoding="utf-8").read()
+    ok("tbr gate --step: a GO is recorded as started; a STOP is not",
+       "3 | started | " in ledger and t("gate", "--budget", "10", "--spent", "9", "--next", "5", "--step", "9")[0] == 3
+       and "9 | started" not in open(os.path.join(root, "handoff", "LEDGER.md"), encoding="utf-8").read(), ledger)
+    handoff(Done="Steps 1-2: cleaned and summarised", In="Step 3: report half written in out/report.md; rebuild it")
+    with open(os.path.join(root, "out", "report.md"), "w", encoding="utf-8") as f:
+        f.write("half a rep")
+    code, out, _ = t("seal")
+    ok("tbr seal: complete handoff sealed and verified (a 'Steps 1-2' range counts)", code == 0 and "SEALED" in out, out)
+    code, out, _ = t("status")
+    ok("tbr status: the resume brief is built from the records, not from HANDOFF.md",
+       code == 0 and "Keep  double  spaces, unicode é, tabs\there" in out and "Report revenue in EUR, not USD." in out
+       and "1 | done | clean and merge" in out and "3 | STARTED, NOT FINISHED | report | B | sonnet/medium | 50k | file exists" in out
+       and "Next step: 3. It was started and not logged done" in out and "recorded files verify" in out
+       and "out/report.md (10 bytes)" in out and "and current" in out, out)
     if shutil.which("sha256sum"):
         r = subprocess.run(["sha256sum", "-c", "--quiet", "handoff/MANIFEST.sha256"], cwd=root,
                            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
@@ -543,7 +639,11 @@ def test_tbr(tmp, counter_env, sl_dir):
     with open(p, "ab") as f:
         f.write(b"x")
     code, out, _ = t("verify")
-    ok("tbr verify: a changed file is caught", code == 1 and "CHANGED  out/a b.csv" in out, out)
+    ok("tbr verify: a changed file is caught, with the step to redo",
+       code == 1 and "CHANGED  out/a b.csv" in out and "redo step 2" in out, out)
+    code, out, _ = t("status")
+    ok("tbr status: exits 1 and names the step to redo when a recorded file changed",
+       code == 1 and "DO NOT VERIFY" in out and "redo step 2" in out, out)
     with open(p, "wb") as f:
         f.write(keep)
     os.rename(os.path.join(root, "out", "é.csv"), os.path.join(tmp, "moved.csv"))
@@ -568,6 +668,10 @@ def test_tbr(tmp, counter_env, sl_dir):
         r2 = subprocess.run(["bash", "-n", "-c", rebuilt])
         good = good and r2.returncode == 0
     ok("tbr schedule: exact time, tier flags, prompt from the handoff, shell quoting survives", good, (out, err))
+    code2, out2, _ = t("schedule", "--tool", "codex", "--at", later.strftime("%Y-%m-%dT%H:%M"))
+    ok("tbr schedule: the Claude Code prompt carries the rules for a run nobody watches (no shell variables, files inside the folder)",
+       "Nobody is watching this run" in line and "no shell variables" in line and "inside the task folder" in line
+       and code2 == 0 and "Nobody is watching" not in out2, (line, out2))
     code, _, err = t("schedule", "--tool", "claude", "--at", later.strftime("%Y-%m-%dT%H:%M"), "--model", "x; rm -rf ~")
     ok("tbr schedule: refuses a model name that could inject a command", code == 2, err)
     code, out, err = t("schedule", "--tool", "codex", "--at", "2020-01-01T00:00")
@@ -577,9 +681,24 @@ def test_tbr(tmp, counter_env, sl_dir):
     r5 = datetime.fromtimestamp(int((NOW + timedelta(hours=2)).timestamp()), UTC) + timedelta(minutes=5)
     ok("tbr schedule --at auto: measured reset time + 5 minutes",
        code == 0 and r5.astimezone().strftime("%Y-%m-%dT%H:%M") in out and "MEASURED" in out, (out, err))
+    with open(os.path.join(root, "handoff", "context", "decisions.md"), "r+", encoding="utf-8") as f:
+        text = f.read()
+        f.seek(0)
+        f.truncate()
+        f.write(text[:-len("tampered")])
     code, out, _ = t("complete")
+    ok("tbr complete: refuses while a plan step is not logged done", code == 1 and "step 3 not logged done" in out, out)
+    code, out, _ = t("log", "3", "done", "ESTIMATED 4k", "out/report.md")
+    code2, out2, _ = t("status")
+    ok("tbr status: a step logged after the seal marks the handoff as out of date",
+       code == 0 and code2 == 0 and "trust the plan and ledger above" in out2 and "Next step: none left" in out2
+       and "out/report.md" not in out2.split("Checkpoint")[1], out2)
+    os.remove(os.path.join(root, "handoff", "MANIFEST.sha256"))
     code, out, _ = t("status")
-    ok("tbr status: reports COMPLETE", "COMPLETE" in out, out)
+    ok("tbr status: a task folder without a checkpoint is reported, not failed", code == 0 and "Checkpoint: none" in out, out)
+    code, out, _ = t("complete")
+    code2, out2, _ = t("status")
+    ok("tbr status: reports COMPLETE", code == 0 and "COMPLETE" in out2, (out, out2))
 
 
 def test_perf(tmp):
@@ -650,6 +769,157 @@ def live_check():
     return 0
 
 
+def test_real_shapes(tmp):
+    """Log shapes found in real Claude Code 2.1.337 sessions (tests/live/counter in the repository):
+    forked sessions, the unlogged compaction and side requests, subagent files, effort."""
+    cdir = os.path.join(tmp, "claude-real")
+    P = os.path.join(cdir, "projects")
+    H, S = "claude-haiku-5-5", "claude-sonnet-5-5"
+    env = {"CLAUDE_CONFIG_DIR": cdir, "CODEX_HOME": os.path.join(tmp, "none"), "CLAUDE_CODE_SESSION_ID": "none"}
+    tc = lambda *a: run("token_counter.py", ("--tool", "claude") + a if a[0] not in ("session", "limits") else a, env)
+    names = ("inputTokens", "cacheCreationInputTokens", "cacheReadInputTokens", "outputTokens",
+             "cacheCreationEphemeral5mInputTokens", "cacheCreationEphemeral1hInputTokens")
+    cost = lambda sid, usage: json.dumps({"type": "cost-state", "sessionId": sid, "modelUsage": dict(
+        (m, dict(zip(names, v))) for m, v in usage.items())})
+    boundary = lambda ts, sid, pre: json.dumps({"type": "system", "subtype": "compact_boundary", "timestamp": ts,
+                                                "sessionId": sid, "compactMetadata": {"trigger": "auto", "preTokens": pre}})
+    day = "2026-11-10T%s:00Z"
+    f = [("f1", [2, 9000, 16000, 80]), ("f2", [2, 120, 25000, 70]), ("f3", [2, 60, 25100, 6])]
+    for proj, orig, fork in (("-fork1", "zz-orig", "aa-fork"), ("-fork2", "aa-orig", "zz-fork")):  # both read orders
+        ids = [proj + m for m, _v in f]
+        write(os.path.join(P, proj, orig + ".jsonl"),
+              [crow(ids[i], day % ("10:0%d" % i), "/w" + proj, orig, H, f[i][1]) for i in (0, 1)] +
+              [cost(orig, {H: [4, 9120, 41000, 150, 9120, 0]})])
+        write(os.path.join(P, proj, fork + ".jsonl"),
+              [crow(ids[i], day % ("10:0%d" % i), "/w" + proj, fork, H, f[i][1], extra={"requestSessionId": orig})
+               for i in (0, 1)] + [crow(ids[2], day % "10:05", "/w" + proj, fork, H, f[2][1]),
+                                   cost(fork, {H: [6, 9180, 66100, 156, 9180, 0]})])
+    # A fork whose parent's log no longer exists: the copied rows still belong to the parent, not to the fork.
+    write(os.path.join(P, "-fork3", "lone-fork.jsonl"),
+          [crow("-fork3" + f[i][0], day % ("10:0%d" % i), "/w-fork3", "lone-fork", H, f[i][1], extra={"requestSessionId": "gone-orig"})
+           for i in (0, 1)] + [crow("-fork3f3", day % "10:05", "/w-fork3", "lone-fork", H, f[2][1])])
+    write(os.path.join(P, "-cmp", "s-cmp.jsonl"), [
+        crow("c1", day % "11:00", "/w/cmp", "s-cmp", H, [2, 9000, 16000, 100], (0, 9000), {"effort": "low"}),
+        crow("c2", day % "11:01", "/w/cmp", "s-cmp", H, [2, 100, 25000, 50], (100, 0), {"effort": "low"}),
+        boundary(day % "11:02", "s-cmp", 26000),
+        cost("s-cmp", {H: [3004, 9265, 65896, 850, 265, 9000]}),      # 3,000 + 165 + 24,896 + 700 not logged as a row
+        crow("c3", day % "11:10", "/w/cmp", "s-cmp", H, [2, 9500, 16000, 60], (0, 9500), {"effort": "low"}),
+        boundary(day % "11:11", "s-cmp", 60000),                       # compacted again; the run has not ended
+    ])
+    write(os.path.join(P, "-sub", "s-sub.jsonl"), [
+        crow("m1", day % "12:00", "/w/sub", "s-sub", H, [2, 9000, 16000, 100], extra={"effort": "high"}),
+        crow("m2", day % "12:03", "/w/sub", "s-sub", H, [2, 500, 26000, 40], extra={"effort": "high"}),
+        cost("s-sub", {H: [4, 9500, 42000, 140, 9500, 0], S: [6, 12100, 12000, 80, 12100, 0]}),
+    ])
+    write(os.path.join(P, "-sub", "s-sub", "subagents", "agent-1.jsonl"), [
+        crow("x1", day % "12:01", "/w/sub", "s-sub", S, [3, 12000, 0, 50], extra={"isSidechain": True}),
+        crow("x2", day % "12:02", "/w/sub", "s-sub", S, [3, 100, 12000, 30], extra={"isSidechain": True}),
+        crow("x3", day % "12:30", "/w/sub", "s-sub", S, [3, 50, 12100, 20], extra={"isSidechain": True}),  # later run
+    ])
+    write(os.path.join(P, "-side", "s-side.jsonl"), [
+        crow("i1", day % "13:00", "/w/side", "s-side", H, [2, 26184, 0, 4], (0, 26184)),
+        cost("s-side", {H: [1172, 26184, 0, 20, 0, 26184]}),           # the title request of an interactive session
+    ])
+    write(os.path.join(P, "-alias", "s-alias.jsonl"), [
+        crow("a1", day % "14:00", "/w/alias", "s-alias", H, [10, 0, 1000, 50]),
+        cost("s-alias", {"haiku-alias": [15, 0, 1200, 57, 0, 0]}),     # model named differently in the totals
+    ])
+    code, out, err = tc("--since", "all", "--span", "1d", "--by", "session", "--csv", "--utc")
+    r = dict((x["session"], x) for x in csv_rows(out))
+    got = dict((k, int(r[k]["requests"])) for k in ("zz-orig", "aa-fork", "aa-orig", "zz-fork") if k in r)
+    ok("real logs: a forked session's copied rows are counted once and credited to the original, in either read order",
+       got == {"zz-orig": 2, "aa-fork": 1, "aa-orig": 2, "zz-fork": 1} and int(r["zz-orig"]["cache_read"]) == 41000, (got, err))
+    ok("real logs: with the parent's log gone, a fork is still charged only its own request (25,168 tokens, not 75,442)",
+       "lone-fork" in r and int(r["lone-fork"]["requests"]) == 1 and int(r["lone-fork"]["total"]) == 25168
+       and "gone-orig" in r and int(r["gone-orig"]["requests"]) == 2, (r.get("lone-fork"), r.get("gone-orig")))
+    cmp_want = {"input": 3006, "cache_write": 18765, "cache_read": 81896, "output": 910, "requests": 4}
+    ok("real logs: the unlogged compaction request is added from Claude Code's cost-state total",
+       "s-cmp" in r and dict((k, int(r["s-cmp"][k])) for k in cmp_want) == cmp_want, r.get("s-cmp"))
+    ok("real logs: subagent rows are covered by the same total, so nothing is added twice",
+       "s-sub" in r and [int(r["s-sub"][k]) for k in ("input", "cache_write", "cache_read", "output", "requests")]
+       == [13, 21650, 66100, 240, 5], r.get("s-sub"))
+    ok("real logs: an interactive session's unlogged side request is added (1,170 in, 16 out)",
+       "s-side" in r and [int(r["s-side"][k]) for k in ("input", "cache_write", "cache_read", "output")] == [1172, 26184, 0, 20],
+       r.get("s-side"))
+    code, out, _ = tc("--since", "all", "--span", "1d", "--by", "model", "--csv", "--utc")
+    r = dict((x["model"], x) for x in csv_rows(out))
+    ok("real logs: totals under another model name add only the difference, as model 'unknown'",
+       "unknown" in r and [int(r["unknown"][k]) for k in ("input", "cache_write", "cache_read", "output")] == [5, 0, 200, 7], r)
+    code, out, _ = tc("--since", "all", "--span", "1d", "--by", "effort", "--csv", "--utc")
+    r = dict((x["effort"], int(x["requests"])) for x in csv_rows(out))
+    ok("real logs: --by effort reads the effort recorded on each request", r.get("low") == 3 and r.get("high") == 2, r)
+    code, out, _ = tc("--since", "all", "--span", "1d", "--utc")
+    ok("real logs: the footer says what was added and what cannot be counted yet",
+       "includes 30,159 tokens in 3 unlogged request rows" in out
+       and "NOT included: 1 compaction request(s), at least 60,000 tokens read" in out
+       and "2 forked session(s) not checked" in out, out[-700:])
+    code, out, _ = tc("session", "--id", "s-sub", "--json")
+    try:
+        j = json.loads(out)
+        good = (j["context_now"], j["main_requests"], j["subagent_requests"], j["efforts"]) == (26502, 2, 3, ["high", "unknown"])
+    except Exception:
+        good = False
+    ok("session: context comes from the main conversation even when a subagent replied last", good, out)
+    code, out, _ = tc("session", "--id", "s-cmp")
+    ok("session: shows effort, the unlogged row and the compaction not yet counted",
+       "effort low" in out and "unlogged rows 1" in out and "NOT included: 1 compaction request(s)" in out, out)
+    code, out, _ = tc("session", "--id", "s-cmp", "--spent")
+    lines = out.strip().splitlines()
+    ok("session --spent: what is not counted is said before the spend line",
+       len(lines) >= 2 and "NOT included: 1 compaction request(s)" in "\n".join(lines[:-1])
+       and lines[-1].startswith("MEASURED (Claude Code log, session s-cmp): spent "), out)
+
+
+def test_probe(tmp):
+    """`limits --probe` against a stand-in `claude` (not on Windows)."""
+    if os.name == "nt":
+        return
+    bindir, cdir = os.path.join(tmp, "bin-probe"), os.path.join(tmp, "claude-probe")
+    os.makedirs(bindir)
+    stub = os.path.join(bindir, "claude")
+    with open(stub, "w") as f:
+        f.write("#!%s\n" % sys.executable + "import os\nprint(os.environ.get('STUB_EVENTS', ''))\n")
+    os.chmod(stub, 0o755)
+    reset = int((NOW + timedelta(hours=3)).timestamp())
+    event = {"type": "rate_limit_event", "rate_limit_info": {
+        "status": "allowed", "resetsAt": reset + 86400, "rateLimitType": "seven_day",
+        "unifiedWindows": {"seven_day": {"utilization": 0.09, "resetsAt": reset + 86400, "status": "allowed"}}}}
+    env = {"PATH": bindir + os.pathsep + os.environ.get("PATH", ""), "CLAUDE_CONFIG_DIR": cdir,
+           "CODEX_HOME": os.path.join(tmp, "none"), "STUB_EVENTS": json.dumps(event)}
+    code, out, err = run("token_counter.py", ["limits", "--probe", "--tool", "claude"], env)
+    ok("limits --probe: a weekly-only plan (as measured live) is read without a status line",
+       code == 0 and "from the probe" in out and "weekly" in out and "9% used" in out and "5-hour" not in out, (out, err))
+    root = os.path.join(tmp, "probe-task")
+    os.makedirs(root)
+    run("tbr.py", ["init", "t"], env, b"x", root)
+    code, out, err = run("tbr.py", ["schedule", "--tool", "claude", "--at", "auto"], env, None, root)
+    week = datetime.fromtimestamp(reset + 86400, UTC) + timedelta(minutes=5)
+    ok("tbr schedule --at auto: with only a weekly window it waits for the weekly reset and says so",
+       code == 0 and week.astimezone().strftime("%Y-%m-%dT%H:%M") in out and "seven_day window, 9% used" in out, (out, err))
+    ok("tbr schedule --at auto: says when the window is far from used up (the plan limit is not what stopped the work)",
+       "NOTE: that window is only 9% used" in out, out)
+    event["rate_limit_info"]["unifiedWindows"]["five_hour"] = {"utilization": 0.425, "resetsAt": reset}
+    env["STUB_EVENTS"] = json.dumps(event)
+    code, out, err = run("token_counter.py", ["limits", "--probe", "--json", "--tool", "claude"], env)
+    try:
+        w = dict((x["window"], x["used_pct"]) for x in json.loads(out)["claude"]["windows"])
+    except Exception:
+        w = None
+    ok("limits --probe: every window Claude Code reports is recorded", w == {"five_hour": 42.5, "seven_day": 9.0}, (out, err))
+    event["rate_limit_info"]["unifiedWindows"]["five_hour"] = {"utilization": 0.97, "resetsAt": reset}
+    env["STUB_EVENTS"] = json.dumps(event)
+    run("token_counter.py", ["limits", "--probe", "--tool", "claude"], env)
+    code, out, err = run("tbr.py", ["schedule", "--tool", "claude", "--at", "auto"], env, None, root)
+    soon = datetime.fromtimestamp(reset, UTC) + timedelta(minutes=5)
+    ok("tbr schedule --at auto: a nearly used-up 5-hour window is the one waited for, with no such note",
+       code == 0 and soon.astimezone().strftime("%Y-%m-%dT%H:%M") in out and "five_hour window, 97% used" in out
+       and "NOTE:" not in out, (out, err))
+    env["STUB_EVENTS"] = json.dumps({"type": "result", "result": "OK"})
+    code, out, err = run("token_counter.py", ["limits", "--probe", "--tool", "claude"], env)
+    ok("limits --probe: no plan limits reported (API key) is said plainly, nothing recorded",
+       code == 1 and "reported no plan limits" in err, (code, out, err))
+
+
 def test_live_stub(tmp):
     """Exercise live_check against a stand-in `claude` command (not on Windows)."""
     if os.name == "nt":
@@ -691,6 +961,8 @@ def main():
         env = test_counter(tmp)
         sl = test_statusline(tmp, env)
         test_tbr(tmp, env, sl)
+        test_real_shapes(tmp)
+        test_probe(tmp)
         test_live_stub(tmp)
         if "--perf" in sys.argv:
             test_perf(tmp)
