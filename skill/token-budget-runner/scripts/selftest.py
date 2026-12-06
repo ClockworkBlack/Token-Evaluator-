@@ -1316,6 +1316,59 @@ def test_task_report(tmp):
        and os.path.exists(os.path.join(proj, ".claude", "settings.json.bak")) and "0 rule(s) added" in out2, (out, out2, allow))
 
 
+def test_budget(tmp):
+    """tbr.py budget: the explanation with this account's figures, any amount in any unit, conversions, the task's
+    budget used by the gate, and the estimate given measured figures plus an --output (it once crashed there)."""
+    sys.path.insert(0, HERE)
+    import token_counter as counter
+    cdir = os.path.join(tmp, "bud-claude")
+    v = [0, 0, 0, 100000]
+    write(os.path.join(cdir, "projects", "-b", "s1.jsonl"),
+          [crow("b1", z(NOW - timedelta(minutes=5)), "/b", "s1", "claude-sonnet-5-5", v),
+           crow("b2", z(NOW - timedelta(minutes=4)), "/b", "s1", "claude-sonnet-5-5", v)])
+    per_token = 2 * counter.list_usd(v + [0, 0], "claude-sonnet-5-5") / 200000.0
+    env = {"TBR_DATA_DIR": os.path.join(tmp, "bud-data"), "CLAUDE_CONFIG_DIR": cdir, "CODEX_HOME": os.path.join(tmp, "none")}
+    root = os.path.join(tmp, "bud-task")
+    os.makedirs(root)
+    run("tbr.py", ["init", "budget task"], env, b"do it", cwd=root)
+    code, out, err = run("tbr.py", ["gate", "--spent", "1", "--next", "1"], env, cwd=root)
+    ok("gate: with no --budget and none set for the task, it says how to set one", code == 2 and "tbr.py budget" in err, (out, err))
+    run("evaluator.py", ["calibration", "add", "--window", "seven_day", "--usd-per-point", "5", "--plan", "pro"], env)
+    run("evaluator.py", ["calibration", "add", "--window", "seven_day", "--usd-per-point", "7", "--plan", "pro"], env)
+    code, out, err = run("tbr.py", ["budget"], env, cwd=root)
+    ok("budget: explains the three units in plain words, with this account's dollars per point",
+       code == 0 and "ASK the user" in out and "cap on how much of your plan" in out and "Percent of your weekly limit" in out
+       and "Dollars at list price" in out and "Tokens." in out and "at least $5.00" in out and "3% budget is $15.00" in out, (out, err))
+    code, out, err = run("tbr.py", ["budget", "3%"], env, cwd=root)
+    saved = json.load(open(os.path.join(root, "handoff", "BUDGET.json")))
+    tok = "{:,}".format(int(round(15.0 / per_token)))
+    ok("budget 3%: points of the weekly limit, converted at the lowest dollars per point ($15.00) and to tokens at this "
+       "session's measured dollars per token; saved for the task",
+       code == 0 and "= $15.00 at list price" in out and tok in out and saved["unit"] == "points"
+       and saved["window"] == "seven_day" and saved["usd"] == 15.0, (out, err, saved, tok))
+    code, out, err = run("tbr.py", ["gate", "--spent", "12", "--next", "1"], env, cwd=root)
+    code2, out2, _ = run("tbr.py", ["gate", "--spent", "13", "--next", "1"], env, cwd=root)
+    ok("gate without --budget uses the task's 3% ($15, less the 10% reserve): $12 + $1 is GO, $13 + $1 is STOP",
+       code == 0 and "GO" in out and code2 == 3 and "STOP" in out2, (out, err, out2))
+    code, out, err = run("tbr.py", ["gate", "--spent", "1", "--next", "1", "--unit", "tokens"], env, cwd=root)
+    code2, out2, _ = run("tbr.py", ["gate", "--spent", "12", "--next", "1", "--unit", "usd"], env, cwd=root)
+    code3, out3, _ = run("tbr.py", ["gate", "--spent", "13", "--next", "1", "--unit", "usd"], env, cwd=root)
+    ok("gate: a task budget in percent is never read as another unit (tokens refused; usd uses its $15 conversion, "
+       "so $12 + $1 is GO and $13 + $1 is STOP, not 3 read as $3)",
+       code == 2 and "leave out --unit" in err and code2 == 0 and code3 == 3, (err, out2, out3))
+    code, out, err = run("tbr.py", ["budget", "$10"], env, cwd=root)
+    code2, out2, _ = run("tbr.py", ["budget", "2.5M", "tokens", "--default"], env, cwd=root)
+    std = json.load(open(os.path.join(env["TBR_DATA_DIR"], "standards.json")))
+    ok("budget: custom amounts in dollars ($10 = 2.00 points) and tokens (2.5M tokens, unquoted); --default keeps it for "
+       "later tasks", code == 0 and "BUDGET $10.00" in out and "2.00 points" in out and "BUDGET 2,500,000 tokens" in out2
+       and std.get("budget") == "2.5M tokens", (out, out2, std))
+    code, out, err = run("tbr.py", ["budget", "lots"], env, cwd=root)
+    ok("budget: an amount without a number is refused with examples", code == 2 and "e.g. 3%" in err, err)
+    code, out, err = run("tbr.py", ["estimate", "--turns", "3", "--from", "claude", "--output", "2500", "--growth", "1k"], env, cwd=root)
+    ok("estimate --from claude with a given --output and --growth (text such as 1k) uses them in place of the measured "
+       "ones", code == 0 and "output 2,500/request" in out and "growth 1,000/request" in out, (out, err))
+
+
 def test_calibration_features(tmp):
     """Other sources' running totals, whole-period points, hand-entered calibrations, the calibration model that
     tbr.py applies on its own, per-session drill-down, characters per token, and the mode question."""
@@ -1477,6 +1530,7 @@ def main():
         test_evaluator(tmp)
         test_task_report(tmp)
         test_calibration_features(tmp)
+        test_budget(tmp)
         if "--perf" in sys.argv:
             test_perf(tmp)
     finally:

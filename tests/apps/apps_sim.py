@@ -76,6 +76,12 @@ def main():
                                                   "five_hour", "--usd-per-point", "0.80", "--plan", "pro"],
             want=("five_hour $0.80",))
         run("the calibration model is built", [os.path.join(S, "evaluator.py"), "model"], want=("five_hour: one point = $0.80",))
+        run("budget explained, with the calibrated point", [os.path.join(S, "tbr.py"), "budget"],
+            want=("cap on how much of your plan", "Percent of your 5-hour limit", "at least $0.80"))
+        run("custom budget in percent, converted to dollars", [os.path.join(S, "tbr.py"), "budget", "5%",
+                                                               "--window", "five_hour"], want=("= $4.00 at list price",))
+        run("gate with the task's budget (no --budget)", [os.path.join(S, "tbr.py"), "gate", "--spent", "2", "--next", "1"],
+            want=("GO",))
         run("gate a plan-percent budget in dollars", [os.path.join(S, "tbr.py"), "gate", "--unit", "points", "--window",
                                                       "five_hour", "--budget", "10", "--spent", "2", "--next", "1.5"],
             want=("budget 10 points = $8.00", "GO"))

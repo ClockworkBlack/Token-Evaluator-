@@ -61,7 +61,7 @@ Label every figure `MEASURED (source)` or `ESTIMATED`.
 - A subagent's token figure in its completion notice is its final context size, not its spend. Its spend is roughly requests x context. For a measured figure, have the subagent invoke `explain-usage` as its last step and return the JSON line.
 - Raw tokens overstate cached re-reads. Against one fresh input token of the same model, a cache read counts 0.1 on Haiku 5.5, 0.05 on Sonnet 5.5 and Opus 5.5, and 0.025 on Fable 5.2; a cache write 1.25 (kept 5 minutes) or 2 (kept 1 hour); an output token 5. `token_counter.py --effective` and `tbr.py estimate` give this weighted figure per model. Thinking is output, so effort is a major cost lever.
 - Weighted tokens of different models do not add up: one Opus token costs 40 Haiku tokens. To compare or total across models use `token_counter.py --cost` (list-price dollars; identical to Claude Code's own cost figure on every one of over 300 session totals it was checked against).
-- Budgets come in the user's unit: tokens, plan % or dollars. Use that unit in the gate. Plans differ in their windows (the account this was tested on reports a weekly window only), and readings move in whole percents, so a plan-% budget smaller than about 3 points cannot be gated reliably: convert it to dollars or tokens (section 3).
+- Budgets come in the user's unit: tokens, plan % or dollars; `tbr.py budget` takes any of them and the gate then uses it. Plans differ in their windows (the account this was tested on reports a weekly window only), and readings move in whole percents, so the reading itself cannot gate a small plan-% budget; `tbr.py budget` and the gate convert it to dollars at the lowest measured value of a point (section 3).
 - Claude Code does not log every request as a row. The request that compacts a conversation, and small side requests of an interactive session, appear only in its own running totals, which it writes to the log when a run ends. The counter adds them from there; for a session still running, `token_counter.py session` prints them as NOT included.
 
 ## 2. Start (one call)
@@ -72,7 +72,7 @@ python3 $S/tbr.py init "<task name>" <<'EOF'
 EOF
 ```
 
-If the budget or its unit is missing, ask once if someone is there; otherwise proceed and checkpoint every step.
+Then the budget. If the request names none, run `tbr.py budget`, show the user the explanation it prints (what a budget is, its three units, this account's current plan reading and what one point is worth) and ask for an amount. Any amount in any unit is fine: `tbr.py budget 3%` (points of the weekly limit; `--window five_hour` for the 5-hour one), `tbr.py budget '$20'`, `tbr.py budget 500k tokens`. It prints the amount in the other two units, labelled ESTIMATED, and saves it for the task, so `tbr.py gate` needs no `--budget`. `--default` (with `--project` for one project) keeps it for later tasks. If nobody is there, the standards' budget applies.
 
 ## 3. Estimate (arithmetic)
 

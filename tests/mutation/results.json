@@ -1,6 +1,6 @@
 {
- "mutations": 33,
- "caught": 33,
+ "mutations": 36,
+ "caught": 36,
  "results": [
   {
    "mutation": "compaction cost spread over every model's compactions",
@@ -43,6 +43,38 @@
    ]
   },
   {
+   "mutation": "budget percent converted at the median, not the lowest, dollars per point",
+   "file": "tbr.py",
+   "caught": true,
+   "failing_checks": 4,
+   "crashed": false,
+   "first_failing_checks": [
+    "budget: explains the three units in plain words, with this account's dollars per point",
+    "budget 3%: points of the weekly limit, converted at the lowest dollars per point ($15.00) ",
+    "gate: a task budget in percent is never read as another unit (tokens refused; usd uses its"
+   ]
+  },
+  {
+   "mutation": "gate reads a percent task budget as dollars",
+   "file": "tbr.py",
+   "caught": true,
+   "failing_checks": 1,
+   "crashed": false,
+   "first_failing_checks": [
+    "gate: a task budget in percent is never read as another unit (tokens refused; usd uses its"
+   ]
+  },
+  {
+   "mutation": "a given --output ignored when the session is measured",
+   "file": "tbr.py",
+   "caught": true,
+   "failing_checks": 1,
+   "crashed": false,
+   "first_failing_checks": [
+    "estimate --from claude with a given --output and --growth (text such as 1k) uses them in p"
+   ]
+  },
+  {
    "mutation": "learned estimate correction never applied",
    "file": "tbr.py",
    "caught": true,
@@ -56,11 +88,12 @@
    "mutation": "points budget converted at the median, not the lowest, dollars per point",
    "file": "tbr.py",
    "caught": true,
-   "failing_checks": 2,
+   "failing_checks": 3,
    "crashed": false,
    "first_failing_checks": [
     "gate --unit points: a plan-percent budget is converted at the lowest measured dollars per ",
-    "gate --unit points: STOP once dollars spent plus the next step pass the converted budget l"
+    "gate --unit points: STOP once dollars spent plus the next step pass the converted budget l",
+    "gate without --budget uses the task's 3% ($15, less the 10% reserve): $12 + $1 is GO, $13 "
    ]
   },
   {
@@ -157,7 +190,7 @@
    "mutation": "gate ignores the reserve",
    "file": "tbr.py",
    "caught": true,
-   "failing_checks": 3,
+   "failing_checks": 5,
    "crashed": false,
    "first_failing_checks": [
     "tbr gate: one token over is STOP",

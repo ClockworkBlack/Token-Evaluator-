@@ -63,6 +63,25 @@ python3 ~/.claude/skills/token-budget-runner/scripts/tbr.py mode --clear       #
 
 Naming a mode in a request ("make it go", "plan it first") always overrides the default.
 
+### Setting a budget
+
+When a request names no budget, Claude explains it before starting:
+
+> The budget is a cap on how much of your plan this task may use before I stop and leave a handoff. You can give it in three units:
+> - Percent of your weekly limit (your plan reading is at 24% now).
+> - Dollars at list price, which is how the skill measures spend.
+> - Tokens.
+
+Answer with any amount: "3%", "$20", "500k tokens". Claude converts it into the other two units, using this account's measured value of one plan point and this session's measured price per token, and every step is gated against it. You can also set it yourself:
+
+```
+python3 ~/.claude/skills/token-budget-runner/scripts/tbr.py budget            # the explanation, with your figures
+python3 ~/.claude/skills/token-budget-runner/scripts/tbr.py budget 3%         # or '$20', or 500k tokens
+python3 ~/.claude/skills/token-budget-runner/scripts/tbr.py budget 3% --default   # keep it for later tasks
+```
+
+A percent is how many points of the limit the task may use, not the level to stop at; every task already stops when the plan reaches 90% (`stop_at_plan_pct`).
+
 ### Interactive mode: plan first, then go
 
 > "I want to migrate our test suite from Jest to Vitest; about 200 test files. Budget: 10% of my weekly limit. Estimate it first."
@@ -175,11 +194,11 @@ Only one account (labelled Ultra) was available for testing. The figures for Fre
 | `install.py` | installer |
 | `skill/token-budget-runner/SKILL.md` | the skill's instructions to Claude |
 | `skill/token-budget-runner/EVALUATOR.md` | the baseline evaluator guide |
-| `skill/token-budget-runner/scripts/tbr.py` | task folder, plan gate, ledger, handoff, resume, modes, standards, report, permissions |
+| `skill/token-budget-runner/scripts/tbr.py` | task folder, budget, plan gate, ledger, handoff, resume, modes, standards, report, permissions |
 | `skill/token-budget-runner/scripts/token_counter.py` | tokens and list-price dollars from Claude Code's logs at any span (1 minute to all time), plan limits, price learning |
 | `skill/token-budget-runner/scripts/evaluator.py` | baseline evaluator: account, calibrate, percent, bench, compare, history, export |
 | `skill/token-budget-runner/scripts/statusline_logger.py` | status line that records plan usage, reset times and effort |
-| `skill/token-budget-runner/scripts/selftest.py` | 152 offline checks, plus `--live` |
+| `skill/token-budget-runner/scripts/selftest.py` | 160 offline checks, plus `--live` |
 | `dist/token-budget-runner.skill` | the packaged skill, for uploading to Claude |
 | `RESULTS.md` | every measurement, with its figures and what is still untested |
 | `tests/` | every harness, input and result |

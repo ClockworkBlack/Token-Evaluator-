@@ -257,6 +257,23 @@ def measured_session(session=None, quiet=False):
 
 
 def cmd_gate(a):
+    if a.budget is None:
+        # the task's budget, as set with `tbr.py budget`
+        try:
+            with open(hp(find_root(a.root), "BUDGET.json"), encoding="utf-8") as f:
+                b = json.load(f)
+        except (OSError, ValueError):
+            die("No --budget, and no budget set for this task. Run `tbr.py budget` to ask the user, then "
+                "`tbr.py budget \"<amount>\"`, or pass --budget.")
+        a.budget = str(b["amount"])
+        if a.unit is None or a.unit == b["unit"]:
+            a.unit, a.window = b["unit"], a.window or b.get("window")
+        elif a.unit == "usd" and b.get("usd") is not None:
+            a.budget = str(b["usd"])     # the task's budget, as converted to dollars when it was set
+        else:
+            die("This task's budget is %s; leave out --unit to gate in that unit, or pass --budget." % b["given"])
+        print("BUDGET %s (set for this task)" % b["given"])
+    a.unit = a.unit or "tokens"
     weighted = a.unit == "weighted"
     dollars = a.unit in ("usd", "points")
     budget = amount(a.budget)
@@ -331,6 +348,147 @@ def cmd_gate(a):
         metric(root, row)
         checkpoint(root)
     return 0 if word == "GO" else 3
+
+
+# ------------------------------------------------------------------ budget: explain it, take any amount
+
+WINDOW_NAMES = {"seven_day": "weekly", "five_hour": "5-hour", "seven_day_opus": "weekly Opus", "seven_day_sonnet": "weekly Sonnet"}
+
+BUDGET_TEXT = """The budget is a cap on how much of your plan this task may use before I stop and leave a handoff.
+You can give it in three units:
+
+  - Percent of your %(window_name)s limit%(reading)s.
+  - Dollars at list price, which is how the skill measures spend.
+  - Tokens.
+
+Any amount works, for example %(examples)s. A percent here is how many points of the limit
+this task may use, not the level to stop at: every task already stops when the plan reaches %(stop)s%%."""
+
+
+def parse_budget(text, window=None):
+    """(amount, unit, window) from text such as 3%, 3 points, $20, 20 usd, 500k, 1.5M tokens, 800k weighted."""
+    t = str(text).strip().lower().replace(" ", "")
+    for word in ("ofweekly", "weekly", "ofthe5-hour", "5-hour", "of5-hour", "5hour"):
+        if t.endswith(word):
+            window = window or ("five_hour" if "5" in word else "seven_day")
+            t = t[:-len(word)]
+    if t.endswith("%") or re.search(r"(points?|pts?|pct|percent)$", t):
+        unit = "points"
+    elif t.startswith("$") or re.search(r"(usd|dollars?)$", t):
+        unit = "usd"
+    elif t.endswith("weighted"):
+        unit = "weighted"
+    else:
+        unit = "tokens"
+    num = re.sub(r"(points?|pts?|pct|percent|usd|dollars?|weighted|tokens?|%|\$)", "", t)
+    if not re.fullmatch(r"[0-9][0-9,_]*(\.[0-9]+)?[km]?", num):
+        die("Not an amount: %r. Give it with its unit, e.g. 3%%, $20, 500k tokens." % text)
+    return amount(num), unit, window
+
+
+def budget_figures(value, unit, window):
+    """The budget in all three units, labelled. Percent <-> dollars at the lowest measured dollars per point (a task
+    then stops early rather than late); tokens <-> dollars at this session's measured dollars per token."""
+    m = calibration_model() or {}
+    ws = m.get("windows") or {}
+    w = window or ("seven_day" if "seven_day" in ws or not ws else sorted(ws)[0])
+    e = ws.get(w)
+    low = float(e["usd_per_point_low"]) if e else None
+    me = quiet_measure()
+    per_token = (me["spent_usd"] / me["spent_tokens"]) if me.get("spent_usd") and me.get("spent_tokens") else None
+    usd = {"usd": value, "points": value * low if low else None,
+           "tokens": value * per_token if per_token else None}.get(unit)
+    out = {"window": w, "usd": usd, "usd_per_point_low": low, "usd_per_token": per_token,
+           "lower_bound": bool(e and e.get("lower_bound"))}
+    out["points"] = value if unit == "points" else (usd / low if usd is not None and low else None)
+    out["tokens"] = value if unit == "tokens" else (usd / per_token if usd is not None and per_token else None)
+    return out
+
+
+def cmd_budget(a):
+    try:
+        root = find_root(a.root)
+    except SystemExit:
+        root = None
+    merged = standards()[0]
+    reading = plan_reading(a.probe)
+    reading.pop("_read_at", None)
+    a.amount = " ".join(a.amount or [])
+    if not a.amount:
+        saved = None
+        if root and os.path.exists(hp(root, "BUDGET.json")) and not a.ask:
+            with open(hp(root, "BUDGET.json"), encoding="utf-8") as f:
+                saved = json.load(f)
+            print("BUDGET %s (set %s). The gate uses it when --budget is left out." % (saved["given"], saved["ts"][:16]))
+            return 0
+        w = a.window or ("seven_day" if "seven_day" in reading or not reading else sorted(reading)[0])
+        f = budget_figures(1, "points", w)
+        name = WINDOW_NAMES.get(w, w)
+        print("ASK the user, showing this:\n")
+        print(BUDGET_TEXT % {
+            "window_name": name,
+            "reading": " (your plan reading is at %g%% now)" % reading[w] if w in reading else "",
+            "examples": "3%, $20 or 500k tokens",
+            "stop": merged.get("stop_at_plan_pct", 90)})
+        if f["usd_per_point_low"]:
+            print("\nOn this account one %s point has been worth at least $%.2f%s, so a 3%% budget is $%.2f." % (
+                name, f["usd_per_point_low"], " (a lower bound: other usage on the account was not all recorded)"
+                if f["lower_bound"] else "", 3 * f["usd_per_point_low"]))
+        else:
+            print("\nNo plan point is calibrated yet, so a percent cannot be converted to spend; give dollars or tokens, "
+                  "or calibrate first (`evaluator.py percent --save`, or `evaluator.py calibration add`).")
+        print("With no answer, the standards' budget applies: %s." % merged.get("budget"))
+        print("\nThen run `tbr.py budget \"<their amount>\"` (add --default to keep it for later tasks).")
+        return 0
+    value, unit, window = parse_budget(a.amount, a.window)
+    if value <= 0:
+        die("A budget must be more than zero.")
+    f = budget_figures(value, unit, window)
+    if unit == "points" and not f["usd_per_point_low"]:
+        die("No calibrated plan point for %s, so a percent cannot be gated yet. Run `evaluator.py percent --save` or "
+            "`evaluator.py calibration add --window %s --usd-per-point X`, or give the budget in dollars or tokens." % (f["window"], f["window"]))
+    name = WINDOW_NAMES.get(f["window"], f["window"])
+    shown = {"points": "%s%% of the %s limit" % (fmt(value), name), "usd": "$%.2f" % value,
+             "tokens": "%s tokens" % fmt(value), "weighted": "%s weighted tokens" % fmt(value)}[unit]
+    print("BUDGET %s" % shown)
+    if unit != "weighted":
+        if unit != "usd" and f["usd"] is not None:
+            print("  = $%.2f at list price (%s)" % (f["usd"], "ESTIMATED at the lowest measured $%.2f a point%s" % (
+                f["usd_per_point_low"], ", a lower bound" if f["lower_bound"] else "") if unit == "points"
+                else "ESTIMATED at this session's measured $%.2f per million tokens" % (f["usd_per_token"] * 1e6)))
+        if unit != "points" and f["points"] is not None:
+            print("  = %.2f points of the %s limit (ESTIMATED at the lowest measured $%.2f a point)" % (
+                f["points"], name, f["usd_per_point_low"]))
+        if unit != "tokens" and f["tokens"] is not None:
+            print("  = about %s tokens (ESTIMATED at this session's measured $%.2f per million tokens; the mix of "
+                  "models and cache reads moves this a lot)" % (fmt(f["tokens"]), f["usd_per_token"] * 1e6))
+    if f["window"] in reading and unit == "points":
+        start = reading[f["window"]]
+        print("  The %s reading is %g%% now; this budget ends at about %g%%%s." % (
+            name, start, start + value, " (the standards stop every task at %s%%)" % merged.get("stop_at_plan_pct")
+            if start + value >= float(merged.get("stop_at_plan_pct") or 100) else ""))
+    row = {"given": shown, "amount": value, "unit": unit, "window": f["window"] if unit == "points" else None,
+           "usd": f["usd"], "ts": now_iso()}
+    if root:
+        with open(hp(root, "BUDGET.json"), "w", encoding="utf-8") as fh:
+            json.dump(row, fh, indent=1, sort_keys=True)
+        checkpoint(root)
+        print("Saved for this task: `tbr.py gate` without --budget uses it (--unit %s%s)." % (
+            unit, " --window %s" % f["window"] if unit == "points" else ""))
+    if a.default:
+        user, _p = standards_paths()
+        target = os.path.join(os.getcwd(), ".claude", "tbr-standards.json") if a.project else user
+        try:
+            with open(target, encoding="utf-8") as fh:
+                cur = json.load(fh)
+        except (OSError, ValueError):
+            cur = {}
+        cur["budget"] = a.amount
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        with open(target, "w", encoding="utf-8") as fh:
+            json.dump(cur, fh, indent=1, sort_keys=True)
+        print("Default budget for later tasks: %s (%s)." % (a.amount, target))
+    return 0
 
 
 def usage_point(text, read_weight=0.1):
@@ -1508,19 +1666,26 @@ def main(argv=None):
     p.add_argument("spend")
     p.add_argument("files", nargs="*")
     p = sub.add_parser("gate")
-    p.add_argument("--budget", required=True)
+    p.add_argument("--budget", help="default: the task's budget from `tbr.py budget`")
     p.add_argument("--spent", required=True, help="a number, or auto: measured from this session's Claude Code log")
     p.add_argument("--next", help="the next step's high estimate")
     p.add_argument("--turns", help="instead of --next: requests the step will take; the estimate is then measured")
     p.add_argument("--growth")
     p.add_argument("--output")
-    p.add_argument("--unit", choices=("tokens", "weighted", "usd", "points"), default="tokens",
+    p.add_argument("--unit", choices=("tokens", "weighted", "usd", "points"), default=None,
                    help="points: a plan-percent budget, converted to dollars with the calibration model")
     p.add_argument("--window", help="with --unit points: the plan window (default seven_day)")
     p.add_argument("--no-learned", action="store_true", help="do not apply the learned estimate correction")
     p.add_argument("--step", help="step number: a GO is recorded in the ledger as 'started'")
     p.add_argument("--session", help="session id for auto (default: this session)")
     p.add_argument("--reserve")
+    p = sub.add_parser("budget", help="explain the budget and ask for one, or set one in any unit: 3%, $20, 500k tokens")
+    p.add_argument("amount", nargs="*", help="3%% (points of the weekly limit), $20 (list price), 500k (tokens)")
+    p.add_argument("--window", help="the plan window a percent refers to (default: weekly, seven_day)")
+    p.add_argument("--default", action="store_true", help="also keep it as the budget for later tasks")
+    p.add_argument("--project", action="store_true", help="with --default: this project only")
+    p.add_argument("--probe", action="store_true", help="take a fresh plan reading first (one small request)")
+    p.add_argument("--ask", action="store_true", help="explain and ask even when this task has a budget")
     p = sub.add_parser("estimate")
     p.add_argument("--turns", required=True)
     p.add_argument("--context")
@@ -1572,7 +1737,7 @@ def main(argv=None):
         return 2
     if extra and a.cmd != "check":
         die("'--' is only used with check.")
-    fn = {"init": cmd_init, "decision": cmd_decision, "log": cmd_log, "gate": cmd_gate,
+    fn = {"init": cmd_init, "decision": cmd_decision, "log": cmd_log, "gate": cmd_gate, "budget": cmd_budget,
           "estimate": cmd_estimate, "seal": cmd_seal, "verify": cmd_verify, "status": cmd_status,
           "complete": cmd_complete, "schedule": cmd_schedule, "plan": cmd_plan, "report": cmd_report}
     if a.cmd == "standards":
