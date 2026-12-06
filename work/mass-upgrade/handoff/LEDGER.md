@@ -1,2 +1,3 @@
 step | status | spend | files | time
 1 | done | ESTIMATED 120k subagent context | /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/models.json | 2026-12-06T22:42:56+00:00
+2 | done | ESTIMATED subagent | /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/prefs.py, /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/units.py, /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/stats.py, /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/selftest_core.py | 2026-12-06T22:45:04+00:00

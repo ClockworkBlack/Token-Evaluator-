@@ -1,0 +1,5 @@
+$ cd /home/user/Token-Evaluator-/skill/token-budget-runner/scripts && python3 selftest_core.py | tail -1 && python3 selftest.py | tail -1
+42 checks, 42 passed, 0 failed
+70 checks, 70 passed, 0 failed (Python 3.13.18)
+[exit 0] 2026-12-06T22:45:04+00:00
+

@@ -9,3 +9,6 @@ Setup cards answered:
 
 --- 2026-12-06T22:41:56+00:00 ---
 Discovery (by Claude, 2026-12-06): headless `claude -p --model <id> --effort <level> --output-format json` runs older models on the subscription with exact usage, thinking tokens, duration and list-price cost. Runnable today: haiku-4-5, sonnet-4-6, opus-4-5, opus-4-6, opus-4-7, opus-4-8, sonnet-5, opus-5, fable-5, fable-5-1, fable-5-2, haiku-5-5, sonnet-5-5, opus-5-5. Not runnable: sonnet-4-5 (error); opus-4-1 silently redirects to opus-5-5. Efforts: low, medium, high, xhigh, max. So older models are evaluated here without an API key; the API-key runner stays as an option.
+
+--- 2026-12-06T22:45:04+00:00 ---
+Follow-up (Claude): token_counter.py has no --json flag, so units.py calibrate cannot auto-read effective tokens yet; units.py lacks --json. Fix in integration step.
