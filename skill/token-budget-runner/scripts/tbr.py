@@ -291,9 +291,20 @@ def cmd_gate(a):
     if str(a.spent).lower() == "auto":
         if dollars and stats.get("spent_usd") is None:
             die("This session uses a model with no price on file; `token_counter.py rates --save` learns it.")
-        spent = float(stats["spent_usd"] if dollars else (stats["spent_effective"] if weighted else stats["spent_tokens"]))
+        key = "spent_usd" if dollars else ("spent_effective" if weighted else "spent_tokens")
+        spent = float(stats[key])
         print("MEASURED spend of session %s: %s %s over %d requests" % (
             sid, fmt(spent), unit_name, stats["requests"]))
+        # A task begun partway through a session counts only what the session spent after the task's init.
+        try:
+            start = next((r for r in metrics(find_root(a.root)) if r.get("event") == "init"), None)
+        except SystemExit:
+            start = None
+        mkey = "spent_weighted" if key == "spent_effective" else key
+        if start and start.get("session") == sid and start.get(mkey) is not None and not a.whole_session:
+            spent -= float(start[mkey])
+            print("MEASURED spend of this task (since its init, when the session had spent %s): %s %s" % (
+                fmt(float(start[mkey])), fmt(spent), unit_name))
     else:
         spent = amount(a.spent)
     if a.next is not None:
@@ -1729,6 +1740,8 @@ def main(argv=None):
                    help="points: a plan-percent budget, converted to dollars with the calibration model")
     p.add_argument("--window", help="with --unit points: the plan window (default seven_day)")
     p.add_argument("--no-learned", action="store_true", help="do not apply the learned estimate correction")
+    p.add_argument("--whole-session", action="store_true",
+                   help="with --spent auto: count the whole session, not only what it spent since the task's init")
     p.add_argument("--step", help="step number: a GO is recorded in the ledger as 'started'")
     p.add_argument("--session", help="session id for auto (default: this session)")
     p.add_argument("--reserve")

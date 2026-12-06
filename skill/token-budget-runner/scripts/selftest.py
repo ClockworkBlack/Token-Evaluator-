@@ -1384,6 +1384,18 @@ def test_budget(tmp):
     code2, out2, err2 = run("tbr.py", ["budget", "normal", "--default"], env, cwd=root2)
     ok("budget: a plan in dollars gives a dollar budget ($9 / 0.9 = $10.00); the estimate cannot become the default",
        code == 0 and "BUDGET $10.00 (the estimate" in out and code2 == 2, (out, err, err2))
+    # --spent auto counts the task's spend from its init, not the whole session's
+    write(os.path.join(cdir, "projects", "-b", "s1.jsonl"),
+          [crow("b3", z(NOW - timedelta(minutes=1)), "/b", "s1", "claude-sonnet-5-5", v)], mode="a")
+    one = counter.list_usd(v + [0, 0], "claude-sonnet-5-5")
+    f2 = lambda x: ("%.2f" % x).rstrip("0").rstrip(".")
+    code, out, err = run("tbr.py", ["gate", "--budget", "100", "--unit", "usd", "--spent", "auto", "--next", "0"], env, cwd=root)
+    code2, out2, _ = run("tbr.py", ["gate", "--budget", "100", "--unit", "usd", "--spent", "auto", "--next", "0",
+                                    "--whole-session"], env, cwd=root)
+    ok("gate --spent auto: a task begun partway through a session counts only the session's spend since the task's "
+       "init (one request here, not three); --whole-session counts all of it",
+       ("this task (since its init" in out and "GO: spent %s +" % f2(one) in out
+        and "GO: spent %s +" % f2(3 * one) in out2 and "this task" not in out2), (out, err, out2, one))
     code, out, err = run("tbr.py", ["budget", "lots"], env, cwd=root)
     ok("budget: an amount without a number is refused with examples", code == 2 and "e.g. 3%" in err, err)
     code, out, err = run("tbr.py", ["estimate", "--turns", "3", "--from", "claude", "--output", "2500", "--growth", "1k"], env, cwd=root)

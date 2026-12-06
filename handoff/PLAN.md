@@ -1,4 +1,4 @@
-BUDGET 3 points of seven_day (= $20.43 at the lowest measured $6.81 a point) | RESERVE 10% | SPEND SOURCE token_counter / tbr.py gate --spent auto --unit points
+BUDGET $17.78 (the estimate: $16.00 plan high + 10% reserve) | RESERVE 10% | SPEND SOURCE token_counter / tbr.py gate --spent auto --unit points
 SESSION opus/high | NEEDS B (sonnet/medium); session is above it
 # | step | tier | model/effort | est high | done when
 0 | setup | - | - | 2 requests | request.md saved

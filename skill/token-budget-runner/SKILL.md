@@ -145,19 +145,28 @@ Spent so far: MEASURED by the gate's `--spent auto`, `token_counter.py session` 
 
 ## 7. Handoff
 
-Write `handoff/HANDOFF.md`, then run `tbr.py seal` (exit 0 = sealed; otherwise fix what it lists). Seal refuses a handoff that disagrees with the records: every step logged done must be named under Done ("Step 1: ..."), every other plan step under Remaining steps or In progress, a started step must have its state described, recorded decisions must be pointed to, and the spend must be labelled.
+Write `handoff/HANDOFF.md` with each section's text on the lines under its heading (a heading with nothing under it is refused), then run `tbr.py seal` (exit 0 = sealed; otherwise fix what it lists). Seal refuses a handoff that disagrees with the records: every step logged done must be named under Done ("Step 1: ..."), every other plan step under Remaining steps or In progress, a started step must have its state described, recorded decisions must be pointed to, and the spend must be labelled.
 
 ```
 # HANDOFF <task> <time> | ROOT <absolute task folder>
-## Original request            handoff/context/request.md (verbatim)
-## Decisions and constraints   handoff/context/decisions.md, plus your own decisions with reasons
-## Done                        step, files, evidence (handoff/checks/step-N.txt)
-## In progress                 exact state of anything half-done
-## Remaining steps             plan rows not done: tier, model/effort, estimate, done-when
-## Next action                 one concrete first action
-## Open questions              what only the user can answer, or "none"
-## Budget                      spent (labelled), plan reading and reset time with source
-## Resume prompt               Use the token-budget-runner skill. Resume the task in <ROOT>: run python3 <S>/tbr.py status and continue from what it prints. Budget: <amount>.
+## Original request
+handoff/context/request.md (verbatim)
+## Decisions and constraints
+handoff/context/decisions.md, plus your own decisions with reasons
+## Done
+step, files, evidence (handoff/checks/step-N.txt)
+## In progress
+exact state of anything half-done
+## Remaining steps
+plan rows not done: tier, model/effort, estimate, done-when
+## Next action
+one concrete first action
+## Open questions
+what only the user can answer, or "none"
+## Budget
+spent (labelled), plan reading and reset time with source
+## Resume prompt
+Use the token-budget-runner skill. Resume the task in <ROOT>: run python3 <S>/tbr.py status and continue from what it prints. Budget: <amount>.
 ```
 
 In the resume prompt, `<S>` is the absolute path of `$S`, so a fresh session can run the scripts straight away.
