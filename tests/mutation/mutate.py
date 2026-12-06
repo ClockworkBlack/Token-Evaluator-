@@ -18,6 +18,20 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "..", "..", "skill", "token-budget-runner", "scripts")
 
 MUTATIONS = [
+    ("compaction cost spread over every model's compactions", "token_counter.py",
+     "when = [x for x in when_all if model_at(x[0]) == model] or when_all", "when = when_all"),
+    ("another source's usage taken from the outer snapshots as certain", "evaluator.py",
+     'certain[src] = ext_diff(inside_a[0], inside_b[-1])', 'certain[src] = ext_diff(before[-1], after[0])'),
+    ("an unbracketed other source counted as zero, not unknown", "evaluator.py",
+     "        if not before or not after:\n            missing.append(src)", "        if not before or not after:\n            pass"),
+    ("an unchanged running total at a later time taken as zero usage", "evaluator.py",
+     "if earlier and same(earlier[-1]) and not a.idle:", "if False:"),
+    ("learned estimate correction never applied", "tbr.py",
+     'return f, "x%.2f, learned', 'return 1.0, "x%.2f, learned'),
+    ("points budget converted at the median, not the lowest, dollars per point", "tbr.py",
+     'return w, float(e["usd_per_point_low"]), note', 'return w, float(e["usd_per_point_median"]), note'),
+    ("mode explanation shown every time instead of once", "tbr.py",
+     "if os.path.exists(flag) and not a.explain:", "if False:"),
     ("cache reads on Sonnet weighted 0.1 instead of 0.05", "token_counter.py",
      '("claude-sonnet-5-5", 0.05, 2.0)', '("claude-sonnet-5-5", 0.1, 2.0)'),
     ("Fable priced at $4 instead of $8 per million", "token_counter.py",

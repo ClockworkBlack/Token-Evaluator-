@@ -1,0 +1,6 @@
+Characters per output token: 2.78 (measured on 133 text-only replies in this machine's logs)
+  claude-fable-5-2         3.11
+  claude-haiku-5-5         2.81
+  claude-opus-5-5          2.58
+  claude-sonnet-5-5        2.69
+Output tokens include thinking, so text divided by these gives a high (safe) token estimate.

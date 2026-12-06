@@ -769,6 +769,34 @@ def live_check():
     return 0
 
 
+def test_model_switch_compactions(tmp):
+    """A conversation that ran on Fable, compacted, switched to Opus and compacted again: each model's unlogged
+    compaction usage belongs to the compaction it ran, not spread over both."""
+    cdir = os.path.join(tmp, "claude-switch")
+    F, O = "claude-fable-5-2", "claude-opus-5-5"
+    names = ("inputTokens", "cacheCreationInputTokens", "cacheReadInputTokens", "outputTokens",
+             "cacheCreationEphemeral5mInputTokens", "cacheCreationEphemeral1hInputTokens")
+    day = "2026-11-11T%s:00Z"
+    write(os.path.join(cdir, "projects", "-sw", "s-sw.jsonl"), [
+        crow("w1", day % "15:00", "/w/sw", "s-sw", F, [2, 1000, 20000, 50], (1000, 0)),
+        json.dumps({"type": "system", "subtype": "compact_boundary", "timestamp": day % "15:02", "sessionId": "s-sw",
+                    "compactMetadata": {"trigger": "auto", "preTokens": 30000}}),
+        crow("w2", day % "15:10", "/w/sw", "s-sw", O, [2, 1000, 20000, 50], (1000, 0)),
+        json.dumps({"type": "system", "subtype": "compact_boundary", "timestamp": day % "15:12", "sessionId": "s-sw",
+                    "compactMetadata": {"trigger": "auto", "preTokens": 40000}}),
+        crow("w3", day % "15:20", "/w/sw", "s-sw", O, [2, 1000, 20000, 50], (1000, 0)),
+        json.dumps({"type": "cost-state", "sessionId": "s-sw", "modelUsage": {
+            F: dict(zip(names, [2, 1000, 50000, 550, 1000, 0])), O: dict(zip(names, [4, 2000, 80000, 900, 2000, 0]))}}),
+    ])
+    env = {"CLAUDE_CONFIG_DIR": cdir, "CODEX_HOME": os.path.join(tmp, "none"), "CLAUDE_CODE_SESSION_ID": "none"}
+    code, out, err = run("token_counter.py", ["--tool", "claude", "--since", "all", "--span", "1m", "--by", "model",
+                                              "--csv", "--utc"], env)
+    got = dict(((x["span_start"][11:16], x["model"]), int(x["cache_read"])) for x in csv_rows(out))
+    ok("unlogged compaction usage goes to the compaction its model ran: Fable's to the Fable-era one, Opus's to the "
+       "Opus-era one", got.get(("15:02", F)) == 30000 and got.get(("15:12", O)) == 40000
+       and (("15:12", F) not in got) and (("15:02", O) not in got), (got, err))
+
+
 def test_real_shapes(tmp):
     """Log shapes found in real Claude Code 2.1.337 sessions (tests/live/counter in the repository):
     forked sessions, the unlogged compaction and side requests, subagent files, effort."""
@@ -1288,6 +1316,147 @@ def test_task_report(tmp):
        and os.path.exists(os.path.join(proj, ".claude", "settings.json.bak")) and "0 rule(s) added" in out2, (out, out2, allow))
 
 
+def test_calibration_features(tmp):
+    """Other sources' running totals, whole-period points, hand-entered calibrations, the calibration model that
+    tbr.py applies on its own, per-session drill-down, characters per token, and the mode question."""
+    sys.path.insert(0, HERE)
+    import evaluator as ev
+    base = NOW - timedelta(hours=3)
+    m = lambda x: base + timedelta(minutes=x)
+    # readings: 30 -> 31 at minute 10, 31 -> 32 at minute 40 (no reading in between), 32 -> 33 at minute 41
+    rows = [(m(0), "w", 30.0, 1, None), (m(9.9), "w", 30.0, 1, None), (m(10), "w", 31.0, 1, None),
+            (m(39.9), "w", 31.0, 1, None), (m(40), "w", 32.0, 1, None), (m(40.9), "w", 32.0, 1, None),
+            (m(41), "w", 33.0, 1, None)]
+    rec = lambda x, out: {"ts": m(x), "v": [0, 0, 0, out, 0, 0], "model": "claude-haiku-5-5", "tool": "claude"}
+    recs = [rec(20, 1000)]
+    snaps = {"other": [dict(_t=m(5), usd=100.0, input=0, output=0, cache_read=0, cache_write=0, model="claude-opus-5-5"),
+                       dict(_t=m(45), usd=130.0, input=0, output=1000, cache_read=0, cache_write=0, model="claude-opus-5-5")]}
+    whole = ev.point_intervals(rows, recs, whole=True, external=snaps)
+    good = (len(whole) == 1 and whole[0]["points"] == 2 and whole[0]["possible"]["external_usd"] == 30.0
+            and whole[0]["certain"]["external_usd"] == 0 and whole[0]["external_sources"] == ["other"] and whole[0]["coarse"])
+    ok("percent --whole: one stretch from the first tick to the last (31% to 33%); another source's running totals "
+       "add $30 that may be inside it, none certainly (its snapshots fall outside the ticks), so it is flagged coarse",
+       good, whole)
+    four = [dict(snaps["other"][0]), dict(snaps["other"][0], _t=m(12), usd=105.0), dict(snaps["other"][0], _t=m(38), usd=125.0),
+            dict(snaps["other"][1])]
+    pts = [iv for iv in ev.point_intervals(rows, recs, external={"other": four}) if iv["from_pct"] == 31]
+    ok("percent: another source's certain usage in a point is between its snapshots inside the ticks ($125 - $105 = $20); "
+       "its possible usage between those outside them ($130 - $100 = $30)",
+       len(pts) == 1 and pts[0]["certain"]["external_usd"] == 20.0 and pts[0]["possible"]["external_usd"] == 30.0, pts)
+    adj = ev.point_intervals(rows, recs, external={"other": snaps["other"][1:]})
+    ok("percent: a source with no snapshot before a stretch is listed as not covered, not counted as zero",
+       adj and all(iv["external_not_covered"] == ["other"] for iv in adj), adj)
+    env = {"TBR_DATA_DIR": os.path.join(tmp, "cal-data"), "CLAUDE_CONFIG_DIR": os.path.join(tmp, "cal-claude"),
+           "CODEX_HOME": os.path.join(tmp, "none")}
+    rec_json = json.dumps({"ccr": {"updated_at": "2026-12-06T19:17:24.820984Z", "session_context": {"model": "claude-opus-5-5"},
+                                   "external_metadata": {"usage": {"cache_read_tokens": 1965198974, "cache_write_tokens": 32196418,
+                                                                   "cost_usd": 744.0543241, "input_tokens": 249708,
+                                                                   "output_tokens": 10326580}}}})
+    code, out, err = run("evaluator.py", ["external", "add", "--source", "s2", "--json", "-"], env, rec_json.encode())
+    code2, out2, _ = run("evaluator.py", ["external", "add", "--source", "s2", "--json", "-"], env, rec_json.encode())
+    saved = ev.read_jsonl(os.path.join(env["TBR_DATA_DIR"], "external.jsonl"))
+    ok("external add: a pasted session record gives the running total as of its own update time, and the same "
+       "total twice is kept once", code == 0 and len(saved) == 1 and saved[0]["usd"] == 744.0543241
+       and saved[0]["as_of"].startswith("2026-12-06T19:17:24") and saved[0]["cache_read"] == 1965198974
+       and "nothing added" in out2, (out, err, out2, saved))
+    later_json = rec_json.replace("19:17:24.820984Z", "19:48:28.732520Z")
+    code, out, _ = run("evaluator.py", ["external", "add", "--source", "s2", "--json", "-"], env, later_json.encode())
+    n_stale = len(ev.read_jsonl(os.path.join(env["TBR_DATA_DIR"], "external.jsonl")))
+    code2, out2, _ = run("evaluator.py", ["external", "add", "--source", "s2", "--idle", "--json", "-"], env, later_json.encode())
+    n_idle = len(ev.read_jsonl(os.path.join(env["TBR_DATA_DIR"], "external.jsonl")))
+    ok("external add: a later record with unchanged totals is not taken as zero usage in between (a running session's "
+       "totals refresh only at turn ends), unless --idle says the source was idle",
+       n_stale == 1 and "usage since then is unknown" in out and n_idle == 2, (out, out2, n_stale, n_idle))
+    with open(os.path.join(env["TBR_DATA_DIR"], "external.jsonl"), "w") as f:
+        f.write(json.dumps(saved[0]) + "\n")     # back to the one snapshot, for the checks below
+    code, out, err = run("evaluator.py", ["calibration", "add", "--window", "five_hour", "--usd-per-point", "2.5",
+                                          "--plan", "pro"], env)
+    write(os.path.join(tmp, "cal.csv"), ["window,usd_per_point,plan,model", "five_hour,3.5,pro,sonnet", "seven_day,30,pro,"])
+    code2, out2, err2 = run("evaluator.py", ["calibration", "import", os.path.join(tmp, "cal.csv")], env)
+    run("evaluator.py", ["account", "--plan", "pro"], env)
+    code3, out3, _ = run("evaluator.py", ["model", "--json"], env)
+    try:
+        mj = json.loads(out3)
+        good = (mj["windows"]["five_hour"]["usd_per_point_low"] == 2.5 and mj["windows"]["five_hour"]["usd_per_point_median"] == 3.0
+                and mj["windows"]["seven_day"]["usd_per_point_median"] == 30.0)
+    except Exception:
+        good, mj = False, out3
+    ok("calibration add/import: figures typed in or read from a CSV go straight into the calibration model",
+       code == 0 and code2 == 0 and good, (out, err, out2, err2, mj))
+    root = os.path.join(tmp, "cal-task")
+    os.makedirs(root)
+    run("tbr.py", ["init", "c", "--mode", "go"], env, b"x", root)
+    code, out, err = run("tbr.py", ["gate", "--unit", "points", "--window", "five_hour", "--budget", "4", "--spent", "7",
+                                    "--next", "1.5"], env, None, root)
+    ok("gate --unit points: a plan-percent budget is converted at the lowest measured dollars per point ($2.50), "
+       "so 4 points = $10, and $7 spent + $1.50 next fits under $10 less the 10% reserve",
+       "budget 4 points = $10.00" in out and code == 0, (out, err))
+    code, out, err = run("tbr.py", ["gate", "--unit", "points", "--window", "five_hour", "--budget", "4", "--spent", "8.5",
+                                    "--next", "1"], env, None, root)
+    ok("gate --unit points: STOP once dollars spent plus the next step pass the converted budget less the reserve",
+       code == 3 and "STOP" in out, (out, err))
+    hist = os.path.join(env["TBR_DATA_DIR"], "history", "tasks.jsonl")
+    write(hist, [json.dumps({"ts": "2026-12-01T00:00:00+00:00", "id": "t%d" % i, "steps": [
+        {"actual": 2000 * (i + 1), "gate_expected": 1000 * (i + 1), "gate_expected_uncorrected": 1000 * (i + 1)}]})
+        for i in range(3)], "a")
+    run("evaluator.py", ["model"], env)
+    code, out, _ = run("tbr.py", ["estimate", "--turns", "2", "--context", "10000", "--growth", "0", "--output", "0"], env)
+    code2, out2, _ = run("tbr.py", ["estimate", "--turns", "2", "--context", "10000", "--growth", "0", "--output", "0",
+                                    "--no-learned"], env)
+    ok("learned correction: after 3 steps that took twice their estimate, estimates are doubled with no step by the "
+       "user (and --no-learned turns it off)", "CORRECTED x2.00, learned from 3 measured steps" in out
+       and "expected 40,000 tokens" in out and "expected 20,000 tokens" in out2, (out, out2))
+    # sessions: two sessions in the logs
+    P = os.path.join(env["CLAUDE_CONFIG_DIR"], "projects", "-s")
+    t1, t2 = z(NOW - timedelta(minutes=50)), z(NOW - timedelta(minutes=10))
+    write(os.path.join(P, "sa.jsonl"), [crow("sa1", t1, "/w", "sa", "claude-sonnet-5-5", [0, 0, 0, 100000]),
+                                        crow("sa2", t2, "/w", "sa", "claude-sonnet-5-5", [0, 0, 0, 100000])])
+    write(os.path.join(P, "sb.jsonl"), [crow("sb1", t2, "/w", "sb", "claude-haiku-5-5", [0, 0, 0, 100000])])
+    code, out, err = run("evaluator.py", ["sessions", "--since", "2h", "--window", "seven_day"], env)
+    ok("sessions: each session's requests and dollars, its share, and its plan points from the calibration model "
+       "($2.00 of Sonnet at $30 a point = 0.07)", code == 0 and "$2.00" in out and "0.07" in out and "sb" in out
+       and "97.6%" in out, (out, err))
+    code, out, err = run("evaluator.py", ["sessions", "--since", "2h", "--session", "sa", "--window", "seven_day",
+                                          "--recent", "60"], env)
+    ok("sessions --session: one session drilled down, mid-run: tokens by kind, dollars by model, plan points and "
+       "the pace of the last hour", code == 0 and "MEASURED tokens   200,000" in out and "0.07 points of seven_day" in out
+       and "$2.00 an hour" in out, (out, err))
+    # characters per token
+    P2 = os.path.join(tmp, "cpt-claude", "projects", "-c")
+    lines = []
+    for i in range(25):
+        lines.append(json.dumps({"type": "assistant", "timestamp": t1, "sessionId": "c", "message": {
+            "id": "c%d" % i, "model": "claude-haiku-5-5", "role": "assistant",
+            "content": [{"type": "text", "text": "x" * 300}], "usage": {"output_tokens": 100}}}))
+    lines.append(json.dumps({"type": "assistant", "timestamp": t1, "sessionId": "c", "message": {
+        "id": "th", "model": "claude-haiku-5-5", "role": "assistant",
+        "content": [{"type": "thinking", "thinking": ""}, {"type": "text", "text": "y" * 50}], "usage": {"output_tokens": 900}}}))
+    write(os.path.join(P2, "c.jsonl"), lines)
+    code, out, _ = run("token_counter.py", ["textrate", "--json"], {"CLAUDE_CONFIG_DIR": os.path.join(tmp, "cpt-claude")})
+    code2, out2, _ = run("token_counter.py", ["textrate", "--json"], {"CLAUDE_CONFIG_DIR": os.path.join(tmp, "empty-claude")})
+    try:
+        good = json.loads(out)["value"] == 3.0 and "built in" in json.loads(out2)["source"]
+    except Exception:
+        good = False
+    ok("textrate: characters per output token measured from text-only replies (replies with thinking left out); "
+       "the built-in measurement where there are no logs", good, (out, out2))
+    # the mode question
+    env_m = {"TBR_DATA_DIR": os.path.join(tmp, "mode-data")}
+    c1, o1, _ = run("tbr.py", ["mode"], env_m, None, tmp)
+    c2, o2, _ = run("tbr.py", ["mode"], env_m, None, tmp)
+    run("tbr.py", ["mode", "go"], env_m, None, tmp)
+    c3, o3, _ = run("tbr.py", ["mode"], env_m, None, tmp)
+    r4 = os.path.join(tmp, "mode-task")
+    os.makedirs(r4)
+    c4, o4, _ = run("tbr.py", ["init", "m"], env_m, b"x", r4)
+    run("tbr.py", ["mode", "--clear"], env_m, None, tmp)
+    c5, o5, _ = run("tbr.py", ["mode"], env_m, None, tmp)
+    ok("mode: the first task asks with the full explanation, later ones with one line, until a default is saved; "
+       "the default is then used by every task until cleared",
+       "ASK the user, showing this once" in o1 and "Make It Go   I run straight through" in o1
+       and o2.startswith("ASK: ") and "DEFAULT go" in o3 and "Mode: go" in o4 and o5.startswith("ASK: "), (o1, o2, o3, o4, o5))
+
+
 def main():
     if "--live" in sys.argv:
         return live_check()
@@ -1302,10 +1471,12 @@ def main():
         test_probe(tmp)
         test_live_stub(tmp)
         test_rates(tmp)
+        test_model_switch_compactions(tmp)
         test_intervals()
         test_graders(tmp)
         test_evaluator(tmp)
         test_task_report(tmp)
+        test_calibration_features(tmp)
         if "--perf" in sys.argv:
             test_perf(tmp)
     finally:

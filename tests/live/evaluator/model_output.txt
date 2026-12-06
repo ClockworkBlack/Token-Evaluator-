@@ -1,0 +1,13 @@
+Calibration model (~/.claude/token-budget-runner/calibration_model.json), plan 'ultra'. tbr.py and the gate use it automatically.
+
+seven_day: one point = $12.17 (median of 6 used, of 6 measured), range $6.81 to $25.12; LOWER BOUND: usage of a recorded other source is unknown in these points
+  agentic on sonnet/low                    $25.05 a point (1)
+  observed (whatever ran)                  $11.53 a point (5)
+  per model (does not fit: points disagree by more than 15% (other usage of the account, or a plan that does not price by list dollars), 6 points; worst misfit 31% of a point):
+    claude-fable-5-2         $10.59 a point
+    claude-haiku-5-5         $1.11 a point
+    claude-opus-5-5          no effect found
+    claude-sonnet-5-5        $23.53 a point
+
+Task estimates: actual / expected = 0.48 (median of 1 steps); applied from 3 steps
+Characters per token (for estimates where no logs exist, e.g. the Claude apps): 2.78 (measured on 133 text-only replies in this machine's logs)

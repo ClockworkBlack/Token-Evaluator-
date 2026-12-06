@@ -19,12 +19,18 @@ Scripts do the measuring, arithmetic and checking; you answer one routing questi
 
 ## Modes
 
-Pick the mode from the user's words; if they name none, use `mode_default` from `tbr.py standards` (interactive unless changed).
+At the start of every use, run `tbr.py mode`:
+
+- `DEFAULT go` or `DEFAULT interactive`: the user chose a default; use it unless their words name the other mode.
+- `ASK the user, showing this once:` the first time: show the user the explanation it prints (what each mode does), ask which they want, and whether to keep it as the default. Later it prints a one-line `ASK:` form; ask with that.
+- The user's words always win: "make it go" means Make It Go; "plan it first" means Interactive.
+- When the user says to always use one ("always make it go", "default to interactive"), run `tbr.py mode go` or `tbr.py mode interactive` (add `--project` for this project only). They can change it at any time the same way; `tbr.py mode --clear` goes back to asking.
+- In the Claude apps saved files do not last from one conversation to the next, so suggest the user also writes the default in their project instructions or memory ("Token budget mode: Make It Go"). If that line is present, use it and do not ask.
 
 - **Interactive** ("let's plan", "estimate first", describing a project and asking what it would take): `tbr.py init "<name>" --mode interactive --probe`, then estimate and route (sections 3 and 4), write the plan (section 5), and show the user the plan table, the total against their budget and the plan reading. Stop and wait for their go-ahead; record any change they ask for with `tbr.py decision`. Then run the steps (section 6). At the end the report (section 11) is mandatory.
 - **Make It Go** ("make it go", "just do it", "run it"): `tbr.py init "<name>" --mode go --probe`, then run without asking questions, by `tbr.py standards`: its budget when the request names none, its reserve, no tier above `max_tier`, and the gate stops a step when a plan window is at or above `stop_at_plan_pct`. When `apply_permissions` is auto (ask: ask once, at the start), run `tbr.py permissions --apply --project <project folder>` and, if the `fewer-permission-prompts` skill is listed, invoke it too, so the run is not held up by prompts. A question only the user can answer goes under Open questions with the assumption you made, not into a pause. At the end, `tbr.py complete` says whether to ask about the report, show it, or skip it (`report_after_go`).
 
-Change the standards with `tbr.py standards --set key=value` (user-wide) or `--set key=value --project` (this project, in `.claude/tbr-standards.json`). Keys: `mode_default`, `budget`, `reserve`, `max_tier`, `report_after_go` (ask, always, never), `schedule_resume`, `apply_permissions` (ask, auto, never), `stop_at_plan_pct`, `log_to` (a folder or git repository the report exports to).
+Change the standards with `tbr.py standards --set key=value` (user-wide) or `--set key=value --project` (this project, in `.claude/tbr-standards.json`). Keys: `mode_default` (go, interactive, or empty to ask; `tbr.py mode` sets it), `budget`, `reserve`, `max_tier`, `report_after_go` (ask, always, never), `schedule_resume`, `apply_permissions` (ask, auto, never), `stop_at_plan_pct`, `log_to` (a folder or git repository the report exports to).
 
 ## 0. Size the job first
 
@@ -80,7 +86,9 @@ Each request re-reads the whole context, so cost follows the number of requests 
 - Otherwise pass `--context C`: this session's measured context if known; for a fresh subagent, the first-request context of an earlier one; with nothing measured, 40000 (ESTIMATED).
 - T is the one input that is a judgment. Predict it with Sonnet or a stronger model; a Haiku session doubles its own figure (measured accuracy in section 10). Count the requests you will really make: a step chained into one Bash call is 2, not one per command in the chain.
 - Claude Code: `tbr.py gate --budget B --spent auto --turns T --step N` measures the spend and C, G and O from this session's log, estimates the step and gates it, in one command. Add `--growth` or `--output` when the step will read or write more than the last ones, `--unit weighted` for weighted budgets. Elsewhere, calibrate once after step 1 (`--factor measured/estimated`) and re-estimate only when a step exceeds its high figure.
-- Plan % budgets: one percent is far more than a step. On the account tested, six measured points of the weekly window were each worth $7 to $24 of list-price usage, depending on the models used ($24 for Sonnet at low effort alone, $7 to $16 for mixes heavy in Fable). So the reading will not move during a step, and weighted tokens track it worse than dollars do. Gate such a budget in dollars: take the low figure for your account and your kind of work (`evaluator.py percent`, free, from readings already taken; `evaluator.py calibrate --model <the model you will use>` measures one, for 1 to 2 points), convert the budget, and measure spend with `--cost`.
+- Plan % budgets: one percent is far more than a step, so the reading will not move during one. Gate in points: `tbr.py gate --unit points --window seven_day --budget 5 --spent auto --turns T --step N` converts the budget at the lowest measured dollars per point for that window (the safe side) and gates on measured dollars. The figures come from `evaluator.py model`, which is rebuilt after every measurement. With none measured yet, `evaluator.py calibration add --window seven_day --usd-per-point <figure>` enters one, or `evaluator.py percent --save` derives them free from readings already taken.
+- The estimate learns: once 3 or more finished steps exist, `tbr.py estimate` and `tbr.py gate` multiply by the median of measured ÷ estimated from past steps (bounded 0.5 to 3) and say so. `--no-learned` turns it off; an explicit `--factor` replaces it.
+- With no logs (Claude apps): `tbr.py estimate --turns T --context-chars <characters in the conversation and files>` converts characters at the measured characters per token (`token_counter.py textrate`; 2.78 built in).
 
 ## 4. Route each step
 
@@ -213,7 +221,21 @@ It writes handoff/REPORT.md and files a summary in the evaluator's history, so e
 - `evaluator.py account --plan <label> --probe`: label the plan (free, pro, max-5x, max-20x, ultra, team...; nothing local says which plan an account has), take a reading, list the windows, limit status, model context and output capacities, and how far back the logs go.
 - `evaluator.py percent`: what one point of each window was worth, from readings already taken. Costs nothing.
 - `evaluator.py calibrate --points 1`: runs a fixed workload until each window has moved a full point between two readings, then measures it; about 1 to 2 points of usage. Run it with the other Claude platforms idle.
+- `evaluator.py sessions`: each session's share of the usage and of the plan points since `--since` (default 5h), with `--session current` (or an ID) for one session: its spend per hour, and how long until the plan reaches `stop_at_plan_pct` at its recent pace. Works mid-session: it reads the logs as they are now.
+- Usage from elsewhere (another computer, the Claude apps, a cloud session whose total you can see): `evaluator.py external add --source <name> --usd <cumulative dollars> [--as-of <time>]`, or `--json -` with a session record pasted in. Take one before and one after, each when the totals have just moved (an unchanged total is refused unless `--idle`); `percent` and `calibrate` then account for it, and a point not covered by the snapshots is marked a lower bound.
+- `evaluator.py calibration add --window W --usd-per-point X` (or `calibration import <csv or json>`) enters figures measured elsewhere; `evaluator.py model` shows what the gate and estimate will use. Every measurement updates it automatically: no command to run, no permission needed.
 - `evaluator.py bench` monthly (same tasks, same settings), then `evaluator.py compare`: flags a task whose cost changed, and plans side by side with `--by plan`.
+
+## 13. Claude apps (web, desktop, mobile) and other platforms
+
+The scripts run wherever code execution is on. In the apps there are no Claude Code logs, no `claude` command, and nothing saved lasts past the conversation, so:
+
+- Mode: as in Modes; the default belongs in project instructions or memory.
+- Spend: the `explain-usage` skill's JSON totals where listed (MEASURED), passed to `--usage`; otherwise characters with `--context-chars` (ESTIMATED).
+- Plan reading: ask the user for Settings > Usage, then `evaluator.py reading <percent> --window five_hour --platform claude.ai`.
+- Dollars per point: from a Claude Code calibration on the same account, entered with `calibration add`.
+- Gate with `--spent <figure>` and `--unit usd` or `points`.
+- `evaluator.py platforms` lists what each platform can measure.
 
 ## Setup in Claude Code (once)
 

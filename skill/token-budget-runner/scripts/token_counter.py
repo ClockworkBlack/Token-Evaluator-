@@ -376,9 +376,17 @@ def reconcile(out, groups, stats):
         total = [max(0, sum(v[i] for v in cum.values()) - sum(v[i] for v in logged.values())) for i in range(6)]
         if [sum(v[i] for v in gaps.values()) for i in range(4)] != total[:4]:
             gaps = {"unknown": total}  # model names in cost-state differ from the rows: keep the total only
-        when = g["compacts"] or [(g["t_cut"] or (first["ts"] if first else None), 1)]
-        weight = float(sum(max(1, w) for _t, w in when))
+        when_all = g["compacts"] or [(g["t_cut"] or (first["ts"] if first else None), 1)]
+        # Which model ran the conversation at each compaction: the model of the last main-thread row before it.
+        main_rows = sorted((out[k]["ts"], out[k]["model"]) for k in keys if not out[k].get("subagent"))
+
+        def model_at(t):
+            prior = [m for ts, m in main_rows if t is not None and ts <= t]
+            return prior[-1] if prior else None
         for model, gap in sorted(gaps.items()):
+            # A model's unlogged usage belongs to the compactions it ran; spread it over all only when none match.
+            when = [x for x in when_all if model_at(x[0]) == model] or when_all
+            weight = float(sum(max(1, w) for _t, w in when))
             if not any(gap[:4]) or when[0][0] is None:
                 continue
             gap[5] = min(gap[5], gap[1])
@@ -869,7 +877,7 @@ def session_stats(recs):
     return {"requests": len(recs), "first": recs[0]["ts"].isoformat(), "last": recs[-1]["ts"].isoformat(),
             "main_requests": len(main), "subagent_requests": sum(1 for r in recs if r.get("subagent")),
             "unlogged_rows": sum(1 for r in recs if r.get("unlogged")),
-            "models": sorted(set(r["model"] for r in recs)),
+            "models": sorted(set(r["model"] for r in recs)), "main_model": main[-1]["model"],
             "efforts": sorted(set(r.get("effort", "unknown") for r in recs if not r.get("unlogged"))),
             "spent_tokens": raw, "spent_effective": None if eff is None else round(eff),
             "effective_per_token": None if not eff or not raw else round(eff / raw, 4),
@@ -877,6 +885,71 @@ def session_stats(recs):
             "read_weight": rate(main[-1]["model"])[0] if main[-1]["tool"] == "claude" else DEFAULT_READ_WEIGHT,
             "context_first": ctx[0], "context_now": ctx[-1], "growth_per_request": round(growth, 1),
             "output_per_request": round(sum(outs[-k:]) / float(k), 1)}
+
+
+# Characters per output token, measured on Claude Code 2.1.337 logs (text-only replies of 20 tokens or more;
+# 133 replies, 6 December 2026). Output tokens include any thinking done before the reply, so these figures give
+# more tokens than the visible text alone: the safe side for an estimate. Used where no logs exist (Claude apps).
+BUILTIN_CHARS_PER_TOKEN = {"value": 2.78, "by_model": {"claude-haiku-5-5": 2.815, "claude-sonnet-5-5": 2.695,
+                                                       "claude-opus-5-5": 2.58, "claude-fable-5-2": 3.111},
+                           "source": "built in: 133 text-only replies measured on 2026-12-06"}
+
+
+def chars_per_token(claude_dir=None, min_replies=20):
+    """Characters of reply text per output token, measured from this machine's logs (text-only replies, each
+    message's rows merged); the built-in measurement when there are too few."""
+    proj = os.path.join(claude_dir or default_claude_dir(), "projects")
+    msgs = {}
+    for path in glob.glob(os.path.join(glob.escape(proj), "**", "*.jsonl"), recursive=True):
+        try:
+            fh = open(path, "r", encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        with fh:
+            for line in fh:
+                if '"assistant"' not in line:
+                    continue
+                try:
+                    d = json.loads(line)
+                except ValueError:
+                    continue
+                m = d.get("message") if isinstance(d, dict) else None
+                if d.get("type") != "assistant" or not isinstance(m, dict) or not m.get("id"):
+                    continue
+                e = msgs.setdefault(m["id"], {"model": m.get("model"), "types": set(), "chars": 0, "out": 0})
+                for b in m.get("content") or []:
+                    if isinstance(b, dict):
+                        e["types"].add(b.get("type"))
+                        e["chars"] += len(b.get("text") or "") if b.get("type") == "text" else 0
+                e["out"] = max(e["out"], num((m.get("usage") or {}).get("output_tokens")))
+    per = defaultdict(lambda: [0, 0, 0])
+    for e in msgs.values():
+        if e["types"] == {"text"} and e["out"] >= 20:
+            p = per[e["model"]]
+            p[0] += e["chars"]
+            p[1] += e["out"]
+            p[2] += 1
+    n = sum(p[2] for p in per.values())
+    if n < min_replies:
+        return dict(BUILTIN_CHARS_PER_TOKEN)
+    return {"value": round(sum(p[0] for p in per.values()) / float(sum(p[1] for p in per.values())), 3),
+            "by_model": dict((k, round(p[0] / float(p[1]), 3)) for k, p in per.items() if p[2] >= 3),
+            "source": "measured on %d text-only replies in this machine's logs" % n}
+
+
+def cmd_textrate(argv):
+    ap = common_parser("Characters of reply text per output token, measured from the logs (for text-only estimates).")
+    ap.add_argument("--json", action="store_true")
+    a = ap.parse_args(argv)
+    c = chars_per_token(a.claude_dir)
+    if a.json:
+        print(json.dumps(c, indent=1))
+        return 0
+    print("Characters per output token: %.2f (%s)" % (c["value"], c["source"]))
+    for k, v in sorted(c["by_model"].items()):
+        print("  %-24s %.2f" % (k, v))
+    print("Output tokens include thinking, so text divided by these gives a high (safe) token estimate.")
+    return 0
 
 
 def project_cost(context, growth, output, turns):
@@ -1117,8 +1190,9 @@ def main(argv=None):
     if argv and argv[0] in ("-h", "--help"):
         print(__doc__)
         return 0
-    cmd = argv.pop(0) if argv and argv[0] in ("usage", "limits", "session", "rates") else "usage"
-    return {"usage": cmd_usage, "limits": cmd_limits, "session": cmd_session, "rates": cmd_rates}[cmd](argv)
+    cmd = argv.pop(0) if argv and argv[0] in ("usage", "limits", "session", "rates", "textrate") else "usage"
+    return {"usage": cmd_usage, "limits": cmd_limits, "session": cmd_session, "rates": cmd_rates,
+            "textrate": cmd_textrate}[cmd](argv)
 
 
 load_rates()

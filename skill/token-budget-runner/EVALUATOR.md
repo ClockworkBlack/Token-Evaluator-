@@ -44,7 +44,45 @@ Readings move in whole percents and count usage from every platform on the accou
 - Read the line "calibration units finished inside it". It gives the share of the measured point that the calibration itself spent. Well under 100% means something else was spending too.
 - Usage elsewhere makes the reading climb faster than the local logs explain. A figure per point is therefore a lower bound when such usage was present.
 
-**What a point buys depends on the work.** On the account tested, one weekly point was $23.85 to $23.98 of Sonnet (low effort) agentic work, and 93% of it was the calibration's own. Points spent on mixed Fable, Opus and Sonnet work were $7 to $16. No single dollar rate fitted all six points, even per model. Either the plan weighs models differently from list price, or other usage on the account moved some readings; the data could not tell which. Calibrate with the models you actually use (`--model`, `--effort`, `--workload agentic|output|input`), one model at a time when you want to know how the plan weighs each. `compare --by plan` keeps workloads apart.
+### Other usage you can see: `external`
+
+When you can read another source's running total (a cloud session's record, another computer's `token_counter.py session --spent`, the apps' explain-usage totals), record it before and after:
+
+```
+python3 scripts/evaluator.py external add --source laptop --usd 41.20
+python3 scripts/evaluator.py external add --source cloud-session --json - < record.json   # a pasted session record; its updated_at is used as the time
+python3 scripts/evaluator.py external list
+```
+
+`percent` then adds each source's usage to each point. A cumulative total is only known at the moments it was recorded, so for every point it takes the source's usage between the snapshots nearest inside the point (certain) and nearest outside it (possible). A point that no pair of snapshots brackets is marked **NOT COVERED: its usage there is unknown**, and the figure is a lower bound. A session's record refreshes its totals only when it finishes a turn, though its update time also moves for other changes. So snapshot it when the totals move, and take plan readings often (`--whole` below). A later snapshot with unchanged totals is refused, since the usage since the last refresh is unknown, not zero; `--idle` records it when the source really was idle.
+
+### A whole stretch: `percent --whole`
+
+When readings are frequent but a source only updates now and then, single points are too coarse. `percent --whole` measures from the first tick to the last in each reset period: one figure over several points, with the same certain and possible range. `--save` files it as "observed-whole".
+
+### Mid-session drill-down: `sessions`
+
+```
+python3 scripts/evaluator.py sessions --since 5h
+python3 scripts/evaluator.py sessions --session current --recent 30
+```
+
+The first lists each session's usage since the given time, its share of the local total and its share of the plan points the reading moved over that time. The second gives one session's spend, its rate over the last `--recent` minutes, and the time until the plan reaches `stop_at_plan_pct` at that rate. It reads the logs as they are, so it works while the session runs; nothing has to start idle.
+
+### Figures from elsewhere: `calibration`
+
+```
+python3 scripts/evaluator.py calibration add --window seven_day --usd-per-point 9.50 --plan pro --model sonnet
+python3 scripts/evaluator.py calibration import figures.csv    # columns window, usd_per_point, plan, model, effort, note (or a JSON list)
+```
+
+### The calibration model: automatic
+
+`calibration_model.json` in the data folder holds, per window, the median, lowest and highest dollars per point; how many points it used; whether they are lower bounds; the figure by workload; and a per-model fit (non-negative least squares over the points' usage by model, marked "does not fit" when points disagree by more than 15%). It also holds the task-estimate correction (median measured ÷ estimated over finished steps, applied once there are 3, bounded 0.5 to 3) and the characters per token.
+
+It is rebuilt after every `percent --save`, `calibrate`, `calibration add` or `import`, and task report, with no command to run and no permission asked. `tbr.py gate --unit points` and `tbr.py estimate` read it on their next run. `evaluator.py model` prints it. Points fully covered by external snapshots are preferred once any exist.
+
+**What a point buys depends on the work.** On the account tested, one weekly point was at least $25.75 of mostly Sonnet (low effort) agentic work. Points spent on mixed Fable, Opus and Sonnet work were at least $7 to $16. No single dollar rate fitted all six points, even per model. A second session on the account, unrecorded at the time, was spending throughout, so all six are lower bounds; whether the plan also weighs models differently from list price, the data could not tell. Calibrate with the models you actually use (`--model`, `--effort`, `--workload agentic|output|input`), one model at a time when you want to know how the plan weighs each. `compare --by plan` keeps workloads apart.
 
 ## 3. Month-to-month baseline
 
@@ -119,7 +157,14 @@ To log after every task automatically, run `tbr.py standards --set log_to=<DIR>`
 | Claude apps: chat on web, desktop and mobile | plan % | read Settings > Usage, then run `evaluator.py reading 37 --window five_hour --platform mobile`. The explain-usage skill, where listed, gives measured token totals inside a conversation |
 | API and Agent SDK | each request | the response's `usage` block. An API key has no plan windows |
 
-To use the skill in the Claude apps, upload `dist/token-budget-runner.skill` in Settings > Capabilities > Skills. The scripts run there only where code execution is available, and they see no local logs.
+To use the skill in the Claude apps, upload `dist/token-budget-runner.skill` in Settings > Capabilities > Skills. The scripts run there only where code execution is available, and they see no local logs. What works there:
+
+- `reading` for the Settings > Usage percentage;
+- `calibration add` for a figure measured in Claude Code on the same account, then `tbr.py gate --unit points`;
+- `tbr.py estimate --usage` with explain-usage snapshots, or `--context-chars` from text length (`token_counter.py textrate`; 2.78 characters per token built in);
+- `tbr.py mode`, with the default kept in project instructions or memory, since files do not last between conversations.
+
+`tests/apps/apps_sim.py` runs all of these from the package in an empty folder with no logs and no `claude` command.
 
 ## 8. New models, prices and plans
 

@@ -37,11 +37,31 @@ python3 ~/.claude/skills/token-budget-runner/scripts/selftest.py --live
 1. Download [`dist/token-budget-runner.skill`](dist/token-budget-runner.skill) from this repository.
 2. In Claude, open **Settings > Capabilities**, find **Skills**, and upload the file. (The menus were not checked from this test setup and may be worded a little differently.)
 
-Code execution must be on for the scripts to run. In the apps, the skill measures usage through the plan percentage in **Settings > Usage**, and through the `explain-usage` skill where your account has it. Token-level logs exist only in Claude Code.
+Code execution must be on for the scripts to run. In the apps, the skill measures usage through the plan percentage in **Settings > Usage**, and through the `explain-usage` skill where your account has it. Token-level logs exist only in Claude Code, so in the apps:
+
+- estimates are made from the length of the conversation and files, at 2.78 characters per token (measured on this account's replies; `token_counter.py textrate` measures yours where logs exist);
+- dollars per plan point come from a calibration on the same account, entered with `evaluator.py calibration add`;
+- nothing saved lasts past the conversation, so put your default mode in your project instructions or memory, for example "Token budget mode: Make It Go".
+
+**Already uploaded an older copy?** Upload the current `dist/token-budget-runner.skill` again. The copy on the account this was built on was an early version: SKILL.md alone, with none of the scripts.
+
+`tests/apps/apps_sim.py` checks the package the way the apps run it: unzipped into an empty folder, with no logs, no `claude` command and only Python on the path.
 
 ## How to use it
 
 Just talk to Claude. The skill switches on whenever a budget, a usage limit, a token count or "make it go" comes up.
+
+### Choosing a mode
+
+The first time the skill runs, Claude explains the two modes once and asks which you want, and whether to keep it as your default. After that it uses your default without asking. Change it whenever you like, by saying so ("always make it go") or with:
+
+```
+python3 ~/.claude/skills/token-budget-runner/scripts/tbr.py mode go            # or: interactive
+python3 ~/.claude/skills/token-budget-runner/scripts/tbr.py mode go --project  # this project only
+python3 ~/.claude/skills/token-budget-runner/scripts/tbr.py mode --clear       # ask again each time
+```
+
+Naming a mode in a request ("make it go", "plan it first") always overrides the default.
 
 ### Interactive mode: plan first, then go
 
@@ -65,7 +85,7 @@ Your standards (shown below with their defaults):
 
 ```
 python3 ~/.claude/skills/token-budget-runner/scripts/tbr.py standards
-  mode_default       interactive     the mode when you name none
+  mode_default                       the mode when you name none (empty: ask; set with tbr.py mode)
   budget             1,000,000 tokens  used when the request names no budget
   reserve            10%
   max_tier           D               strongest model tier used without asking (A haiku ... D fable)
@@ -109,7 +129,15 @@ python3 $E compare --by plan --data ~/token-data   # Free vs Pro vs Max vs Ultra
 python3 $E history                        # the longest usage history your logs hold
 python3 $E export --to ~/token-data --git --push   # log numbers (no prompts, no IDs) to a repo
 python3 $E platforms                      # what can be measured on each Claude platform
+python3 $E sessions --session current      # mid-session: this session's spend, share of the plan, time to the stop
+python3 $E external add --source laptop --usd 41.20   # usage from elsewhere, so it is not counted as yours
+python3 $E calibration add --window seven_day --usd-per-point 9.50   # a figure measured elsewhere
+python3 $E model                          # the figures the gate and estimates use now
 ```
+
+**Calibrating while a session is already running.** You do not need an idle account or a fresh session. `sessions` splits the usage since any time (`--since 5h`) by session, gives each its share of the plan points, and for one session its spend per hour and how long until the plan reaches your stop. Usage the local logs cannot see (another computer, the apps, another cloud session) goes in with `external add`, before and after; `percent` subtracts it, and marks a point it cannot account for as a lower bound instead of counting it as yours.
+
+**Automatic updates.** Every measurement (`percent --save`, `calibrate`, `calibration add` or `import`, a finished task report) rebuilds the calibration model in the data folder. The gate and the estimates read it on their next run: `--unit points` budgets are converted at the lowest measured dollars per point, and once 3 steps have been measured, estimates are corrected by the median measured ÷ estimated ratio. Nothing asks for permission; `--no-learned` turns the correction off for one command.
 
 **Monthly check:** run the same `bench` command once a month. `compare` flags a task whose token cost changed (CHANGED when p < 0.05 and the change is 10% or more). `calibrate` shows whether one point of your plan buys fewer tokens than it did.
 
@@ -121,10 +149,10 @@ python3 $E platforms                      # what can be measured on each Claude 
 |---|---|
 | Claude Code: terminal, IDE, desktop app | everything: tokens per request, model, effort, plan readings |
 | Claude Code on the web | everything, until the cloud session ends. Export to a repository before it does |
-| Claude apps: chat on web, desktop and mobile | plan percentage. Record what Settings > Usage shows with `evaluator.py reading 37 --window five_hour --platform mobile` |
+| Claude apps: chat on web, desktop and mobile | plan percentage. Record what Settings > Usage shows with `evaluator.py reading 37 --window five_hour --platform mobile`; spend from `explain-usage` where listed, else from text length |
 | API and Agent SDK | each response's `usage` block |
 
-All platforms on one account share the same plan limits. Usage you make elsewhere moves the reading but is not in the local logs, so calibrate while the other platforms are idle.
+All platforms on one account share the same plan limits. Usage you make elsewhere moves the reading but is not in the local logs: calibrate while the other platforms are idle, or record their totals with `external add`.
 
 **New models and prices:** `token_counter.py rates` learns each model's price from Claude Code's own cost figures and flags a new or changed one. `rates --save` keeps the learned prices. Windows, capacities and plan labels are all read from what Claude Code reports, so a new model or plan needs no code change.
 
@@ -133,7 +161,7 @@ All platforms on one account share the same plan limits. Usage you make elsewher
 Everything the skill claims was measured on real Claude Code sessions. [RESULTS.md](RESULTS.md) has the figures. A few of them:
 
 - The token counter matched Claude Code's own totals exactly on every session checked (over 300). Its dollar figures matched to the cent.
-- On the account tested, one percent of the weekly limit was worth $23.85 to $23.98 of Sonnet (low effort) agentic work at list price, about 33.5 million tokens. Points spent on mixed Fable, Opus and Sonnet work measured $7 to $16. **What a point buys depends on the work, and on whether anything else was using the account at the time.** Calibrate with the models you actually use.
+- On the account tested, one percent of the weekly limit was worth at least $25.75 of mostly Sonnet (low effort) agentic work at list price, about 34.5 million tokens. Points spent on mixed Fable, Opus and Sonnet work measured at least $7 to $16. All are lower bounds: a second session (Opus at max effort, $744 of usage over two days) was using the same account the whole time, and its share of each point could not be recovered. **What a point buys depends on the work, and on whether anything else was using the account at the time.** Calibrate with the models you actually use, and record other usage with `external add`.
 - Fable 5.2 was right in 36 of 36 tier-test runs at low, medium, high and xhigh effort, including a trap task where Haiku at low effort was right in 2 of 11. On these short tasks its effort level changed neither the score nor the price.
 - Every model tested (Haiku 5.5, Sonnet 5.5, Opus 5.5, Fable 5.2) has a 1,000,000-token context window and a 128,000-token output limit in Claude Code.
 - Cheaper settings got the same tasks right as Opus once the prompt told them to read the documentation beside the data first.
@@ -151,7 +179,7 @@ Only one account (labelled Ultra) was available for testing. The figures for Fre
 | `skill/token-budget-runner/scripts/token_counter.py` | tokens and list-price dollars from Claude Code's logs at any span (1 minute to all time), plan limits, price learning |
 | `skill/token-budget-runner/scripts/evaluator.py` | baseline evaluator: account, calibrate, percent, bench, compare, history, export |
 | `skill/token-budget-runner/scripts/statusline_logger.py` | status line that records plan usage, reset times and effort |
-| `skill/token-budget-runner/scripts/selftest.py` | 138 offline checks, plus `--live` |
+| `skill/token-budget-runner/scripts/selftest.py` | 152 offline checks, plus `--live` |
 | `dist/token-budget-runner.skill` | the packaged skill, for uploading to Claude |
 | `RESULTS.md` | every measurement, with its figures and what is still untested |
 | `tests/` | every harness, input and result |
@@ -171,5 +199,6 @@ The ones under `tests/live/` and `tests/tier-round3/` start real Claude Code ses
 | `tests/turns/` | how well a model predicts its own request count; `analyze.py` recomputes | yes (`analyze.py`: no) |
 | `tests/estimate/` | accuracy of the cost formula | no |
 | `tests/mutation/` | planted bugs the self-test must catch | no |
+| `tests/apps/` | the packaged skill run as the Claude apps run it: no logs, no `claude`, nothing saved | no |
 | `tests/scale/` | a 100,000-request log totalled exactly | no |
 | `tests/routing/`, `tests/tier-round1/`, `tests/tier-round2/`, `tests/e2e/`, `tests/baselines/`, `tests/reference/` | earlier rounds, kept as run | - |

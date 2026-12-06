@@ -1,7 +1,78 @@
 {
- "mutations": 26,
- "caught": 26,
+ "mutations": 33,
+ "caught": 33,
  "results": [
+  {
+   "mutation": "compaction cost spread over every model's compactions",
+   "file": "token_counter.py",
+   "caught": true,
+   "failing_checks": 1,
+   "crashed": false,
+   "first_failing_checks": [
+    "unlogged compaction usage goes to the compaction its model ran: Fable's to the Fable-era o"
+   ]
+  },
+  {
+   "mutation": "another source's usage taken from the outer snapshots as certain",
+   "file": "evaluator.py",
+   "caught": true,
+   "failing_checks": 1,
+   "crashed": false,
+   "first_failing_checks": [
+    "percent: another source's certain usage in a point is between its snapshots inside the tic"
+   ]
+  },
+  {
+   "mutation": "an unbracketed other source counted as zero, not unknown",
+   "file": "evaluator.py",
+   "caught": true,
+   "failing_checks": 1,
+   "crashed": false,
+   "first_failing_checks": [
+    "percent: a source with no snapshot before a stretch is listed as not covered, not counted "
+   ]
+  },
+  {
+   "mutation": "an unchanged running total at a later time taken as zero usage",
+   "file": "evaluator.py",
+   "caught": true,
+   "failing_checks": 1,
+   "crashed": false,
+   "first_failing_checks": [
+    "external add: a later record with unchanged totals is not taken as zero usage in between ("
+   ]
+  },
+  {
+   "mutation": "learned estimate correction never applied",
+   "file": "tbr.py",
+   "caught": true,
+   "failing_checks": 1,
+   "crashed": false,
+   "first_failing_checks": [
+    "learned correction: after 3 steps that took twice their estimate, estimates are doubled wi"
+   ]
+  },
+  {
+   "mutation": "points budget converted at the median, not the lowest, dollars per point",
+   "file": "tbr.py",
+   "caught": true,
+   "failing_checks": 2,
+   "crashed": false,
+   "first_failing_checks": [
+    "gate --unit points: a plan-percent budget is converted at the lowest measured dollars per ",
+    "gate --unit points: STOP once dollars spent plus the next step pass the converted budget l"
+   ]
+  },
+  {
+   "mutation": "mode explanation shown every time instead of once",
+   "file": "tbr.py",
+   "caught": true,
+   "failing_checks": 1,
+   "crashed": false,
+   "first_failing_checks": [
+    "mode: the first task asks with the full explanation, later ones with one line, until a def"
+   ]
+  },
   {
    "mutation": "cache reads on Sonnet weighted 0.1 instead of 0.05",
    "file": "token_counter.py",
@@ -28,7 +99,7 @@
    "mutation": "output weighted 4 instead of 5",
    "file": "token_counter.py",
    "caught": true,
-   "failing_checks": 6,
+   "failing_checks": 8,
    "crashed": false,
    "first_failing_checks": [
     "claude: streaming rows merged to final values; effective = 8,253",
@@ -62,7 +133,7 @@
    "mutation": "unlogged requests never added from Claude Code's totals",
    "file": "token_counter.py",
    "caught": true,
-   "failing_checks": 5,
+   "failing_checks": 6,
    "crashed": false,
    "first_failing_checks": [
     "real logs: the unlogged compaction request is added from Claude Code's cost-state total",
@@ -74,7 +145,7 @@
    "mutation": "probe records the fraction, not the percent",
    "file": "token_counter.py",
    "caught": true,
-   "failing_checks": 6,
+   "failing_checks": 7,
    "crashed": false,
    "first_failing_checks": [
     "limits --probe: a weekly-only plan (as measured live) is read without a status line",
@@ -86,11 +157,12 @@
    "mutation": "gate ignores the reserve",
    "file": "tbr.py",
    "caught": true,
-   "failing_checks": 2,
+   "failing_checks": 3,
    "crashed": false,
    "first_failing_checks": [
     "tbr gate: one token over is STOP",
-    "tbr gate: dollar budgets"
+    "tbr gate: dollar budgets",
+    "gate --unit points: STOP once dollars spent plus the next step pass the converted budget l"
    ]
   },
   {
@@ -215,11 +287,12 @@
    "mutation": "coarse ticks reported as measurements",
    "file": "evaluator.py",
    "caught": true,
-   "failing_checks": 2,
+   "failing_checks": 3,
    "crashed": false,
    "first_failing_checks": [
     "percent: a stretch whose possible usage is over 1.25 times its certain usage is flagged co",
-    "calibrate: runs until the slow window has moved a full point between two ticks, measures i"
+    "calibrate: runs until the slow window has moved a full point between two ticks, measures i",
+    "percent --whole: one stretch from the first tick to the last (31% to 33%); another source'"
    ]
   },
   {

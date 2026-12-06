@@ -233,6 +233,7 @@ def totals(recs):
     v = [0] * 6
     usd, priced, eff, out = 0.0, True, 0.0, 0
     models = defaultdict(int)
+    by_model = defaultdict(float)
     for r in recs:
         for i in range(6):
             v[i] += r["v"][i]
@@ -241,11 +242,77 @@ def totals(recs):
             priced = False
         else:
             usd += e
+            by_model[r["model"]] += e
         eff += tc.effective(r["v"], r["model"])
         models[r["model"]] += 1
     return {"requests": len(recs), "input": v[0], "cache_write": v[1], "cache_read": v[2], "output": v[3],
             "tokens": v[0] + v[1] + v[2] + v[3], "weighted": round(eff), "usd": round(usd, 6) if priced else None,
-            "models": dict(models)}
+            "models": dict(models), "usd_by_model": dict((k, round(x, 6)) for k, x in by_model.items())}
+
+
+# ------------------------------------------------------------------ usage from elsewhere on the account
+
+EXT_FIELDS = ("usd", "input", "output", "cache_read", "cache_write")
+
+
+def external_snapshots():
+    """{source: [snapshot, ...]} sorted by time. A snapshot is a running total of one other source (another
+    session, computer or app) as of a moment: usd, input, output, cache_read, cache_write, model."""
+    out = defaultdict(list)
+    for d in read_jsonl(os.path.join(ddir(), "external.jsonl")):
+        t = tc.parse_ts(d.get("as_of"))
+        if t is not None and d.get("source"):
+            d = dict(d)
+            d["_t"] = t
+            out[d["source"]].append(d)
+    for k in out:
+        out[k].sort(key=lambda d: d["_t"])
+    return out
+
+
+def ext_diff(a, b):
+    res = dict((k, (b.get(k) or 0) - (a.get(k) or 0)) for k in EXT_FIELDS)
+    res["tokens"] = res["input"] + res["output"] + res["cache_read"] + res["cache_write"]
+    res["model"] = b.get("model")
+    return res
+
+
+def external_between(snaps, lo1, hi1, lo2, hi2):
+    """Usage of every other source within one stretch. certain: between the first snapshot after the earlier tick
+    and the last before the later one; possible: from the last snapshot before the earlier tick to the first after
+    the later one. A source whose snapshots do not bracket the stretch is listed as not covered."""
+    certain, possible, missing = {}, {}, []
+    for src, ss in snaps.items():
+        before = [x for x in ss if x["_t"] <= lo1]
+        after = [x for x in ss if x["_t"] >= hi2]
+        inside_a = [x for x in ss if x["_t"] >= hi1]
+        inside_b = [x for x in ss if x["_t"] <= lo2]
+        if not before or not after:
+            missing.append(src)         # its usage in this stretch is unknown, not zero
+            continue
+        possible[src] = ext_diff(before[-1], after[0])
+        if inside_a and inside_b and inside_a[0]["_t"] < inside_b[-1]["_t"]:
+            certain[src] = ext_diff(inside_a[0], inside_b[-1])
+        else:
+            certain[src] = dict((k, 0) for k in EXT_FIELDS + ("tokens",))
+    return certain, possible, missing
+
+
+def add_external(tot, ext):
+    """Local totals plus other sources' usage: dollars and tokens add; weighted is left as the local figure."""
+    out = dict(tot)
+    out["local_usd"] = tot.get("usd")
+    for src, d in ext.items():
+        if out.get("usd") is not None:
+            out["usd"] = round(out["usd"] + d["usd"], 6)
+        for k in ("input", "output", "cache_read", "cache_write", "tokens"):
+            out[k] = out.get(k, 0) + d[k]
+        ub = dict(out.get("usd_by_model") or {})
+        key = d.get("model") or src
+        ub[key] = round(ub.get(key, 0) + d["usd"], 6)
+        out["usd_by_model"] = ub
+    out["external_usd"] = round(sum(d["usd"] for d in ext.values()), 6)
+    return out
 
 
 # ------------------------------------------------------------------ readings and points
@@ -296,21 +363,34 @@ def ticks(rows, window):
     return out
 
 
-def point_intervals(rows, recs, windows=None):
+def point_intervals(rows, recs, windows=None, whole=False, external=None):
     """For each window, every stretch between two observed ticks of the same period, with the local usage in it.
-    'certain' counts requests surely inside the stretch, 'possible' those that may be."""
+    'certain' counts requests surely inside the stretch, 'possible' those that may be. whole=True gives one
+    stretch per period, from its first tick to its last. Usage of other sources (external_snapshots()) is added
+    where their running totals bracket the stretch; a stretch they do not cover lists them as not covered."""
     claude = [r for r in recs if r.get("tool", "claude") == "claude"]
+    snaps = external_snapshots() if external is None else external
     out = []
     for w in sorted(set(r[1] for r in rows)):
         if windows and w not in windows:
             continue
         tk = ticks(rows, w)
-        for (p1, l1, lo1, hi1), (p2, l2, lo2, hi2) in zip(tk, tk[1:]):
+        if whole:
+            per = defaultdict(list)
+            for x in tk:
+                per[x[0]].append(x)
+            pairs = [(v[0], v[-1]) for v in per.values() if len(v) > 1]
+        else:
+            pairs = list(zip(tk, tk[1:]))
+        for (p1, l1, lo1, hi1), (p2, l2, lo2, hi2) in pairs:
             if p1 != p2 or l2 <= l1:
                 continue
             points = l2 - l1
             certain = totals([r for r in claude if hi1 <= r["ts"] <= lo2]) if hi1 <= lo2 else totals([])
             possible = totals([r for r in claude if lo1 <= r["ts"] <= hi2])
+            ext_c, ext_p, missing = external_between(snaps, lo1, hi1, lo2, hi2) if snaps else ({}, {}, [])
+            if ext_c or ext_p:
+                certain, possible = add_external(certain, ext_c), add_external(possible, ext_p)
             unc = max((hi1 - lo1).total_seconds(), (hi2 - lo2).total_seconds())
             span = ((hi2 - lo2) / 2 + lo2 - (lo1 + (hi1 - lo1) / 2)).total_seconds()
             out.append({"window": w, "period_resets_at": p1, "from_pct": l1, "to_pct": l2, "points": points,
@@ -319,6 +399,7 @@ def point_intervals(rows, recs, windows=None):
                         # Too coarse to use: the ticks could not be placed closely enough to pin down the usage, i.e.
                         # nothing is certainly inside, or what may be inside exceeds what certainly is by over 25%.
                         "coarse": coarse_range(certain, possible),
+                        "external_sources": sorted(ext_p), "external_not_covered": missing,
                         "certain": certain, "possible": possible})
     return out
 
@@ -363,9 +444,372 @@ def show_intervals(ivs, show_coarse=False):
             "%s to %s" % (fmt(pp["weighted"][0]), fmt(pp["weighted"][1])),
             "%s to %s" % (fmt(pp["tokens"][0]), fmt(pp["tokens"][1])),
             "%s to %s" % (fmt(pp["requests"][0]), fmt(pp["requests"][1]))))
-    print("Ranges: requests certainly inside the stretch to requests possibly inside. Usage of the same account on "
-          "other machines or in the Claude apps also moves the reading and is not in these figures, so true "
+        if iv.get("external_sources"):
+            print("%12s includes %s of other sources' usage (%s); weighted and requests are this machine's only" % (
+                "", "%s to %s" % (money(iv["certain"].get("external_usd")), money(iv["possible"].get("external_usd"))),
+                ", ".join(iv["external_sources"])))
+        if iv.get("external_not_covered"):
+            print("%12s NOT COVERED: %s had no running totals around this stretch; its usage here is unknown, so this "
+                  "point is a lower bound" % ("", ", ".join(iv["external_not_covered"])))
+    print("Ranges: requests certainly inside the stretch to requests possibly inside. Usage of the account that is "
+          "neither in this machine's logs nor recorded with `evaluator.py external` also moves the reading, so true "
           "figures per point are at least these.")
+
+
+# ------------------------------------------------------------------ other sources, sessions, the calibration model
+
+def pick(d, *names):
+    """The first of several key paths present in a nested dict (for pasted session records and usage blocks)."""
+    for name in names:
+        cur = d
+        for part in name.split("."):
+            cur = cur.get(part) if isinstance(cur, dict) else None
+        if cur is not None:
+            return cur
+    return None
+
+
+def cmd_external(a):
+    path = os.path.join(ddir(), "external.jsonl")
+    if a.action == "list":
+        snaps = external_snapshots()
+        if not snaps:
+            print("No other sources recorded. `evaluator.py external add --source NAME ...` records one's running total.")
+        for src, ss in snaps.items():
+            first, last = ss[0], ss[-1]
+            print("%-28s %d snapshot(s), %s to %s; %s used between the first and the last" % (
+                src, len(ss), first["_t"].strftime("%m-%d %H:%M:%S"), last["_t"].strftime("%m-%d %H:%M:%S"),
+                money(ext_diff(first, last)["usd"])))
+        return 0
+    if not a.source:
+        die("Give --source: a name for the other session, computer or app (e.g. opus-max-session, laptop, phone).")
+    if a.json is not None:
+        raw = sys.stdin.read() if a.json == "-" else a.json
+        try:
+            d = json.loads(raw[raw.index("{"):raw.rindex("}") + 1])
+        except ValueError:
+            die("Not JSON. Paste a session record or a usage block holding cost and token totals.")
+        u = pick(d, "ccr.external_metadata.usage", "external_metadata.usage", "usage") or d
+        snap = {"usd": pick(u, "cost_usd", "costUSD", "total_cost_usd", "usd"),
+                "input": pick(u, "input_tokens", "inputTokens", "input") or 0,
+                "output": pick(u, "output_tokens", "outputTokens", "output") or 0,
+                "cache_read": pick(u, "cache_read_tokens", "cache_read_input_tokens", "cacheReadInputTokens", "cache_read") or 0,
+                "cache_write": pick(u, "cache_write_tokens", "cache_creation_input_tokens", "cacheCreationInputTokens",
+                                    "cache_write") or 0,
+                "model": a.model or pick(d, "ccr.external_metadata.last_served_model", "external_metadata.last_served_model",
+                                         "ccr.session_context.model", "session_context.model", "model"),
+                "as_of": a.as_of or pick(d, "ccr.updated_at", "updated_at")}
+    else:
+        snap = {"usd": a.usd, "input": a.input or 0, "output": a.output or 0, "cache_read": a.cache_read or 0,
+                "cache_write": a.cache_write or 0, "model": a.model, "as_of": a.as_of}
+    if snap["usd"] is None:
+        die("No dollar total found: give --usd, or JSON with cost_usd.")
+    t = tc.parse_ts(snap["as_of"]) if snap["as_of"] else now()
+    if t is None:
+        die("--as-of must be a time such as 2026-12-06T19:17:24Z.")
+    snap.update({"as_of": t.isoformat(), "source": a.source, "recorded": iso()})
+    prev = [x for x in external_snapshots().get(a.source, []) if x["_t"] == t]
+    if prev:
+        print("%s already has a snapshot as of %s; nothing added (a running total that has not moved since)." % (
+            a.source, t.strftime("%H:%M:%S")))
+        return 0
+    earlier = [x for x in external_snapshots().get(a.source, []) if x["_t"] < t]
+    same = lambda x: all(abs(float(x.get(k) or 0) - float(snap.get(k) or 0)) < 1e-9 for k in EXT_FIELDS)
+    if earlier and same(earlier[-1]) and not a.idle:
+        # A session record's time also moves for summary and status changes, while its usage totals are refreshed
+        # only at the end of a turn. An unchanged total at a later time is not evidence of zero usage in between.
+        print("%s: same totals as the snapshot of %s; not recorded as of %s, since a running session's totals are refreshed "
+              "only at the end of its turns and its usage since then is unknown. Record it again when the totals move, or "
+              "add --idle if the source really was idle." % (a.source, earlier[-1]["_t"].strftime("%H:%M:%S"), t.strftime("%H:%M:%S")))
+        return 0
+    with LOCK:
+        os.makedirs(ddir(), exist_ok=True)
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(json.dumps(snap, sort_keys=True) + "\n")
+    print("Recorded %s as of %s: %s, %s tokens in total." % (a.source, t.strftime("%Y-%m-%d %H:%M:%S"), money(snap["usd"]),
+                                                          fmt(snap["input"] + snap["output"] + snap["cache_read"] + snap["cache_write"])))
+    refresh_model(quiet=True)
+    return 0
+
+
+def window_points():
+    """Every measured point usable for a rate: [(window, plan, workload label, usd low, usd high, usd_by_model, row)]."""
+    out, seen = [], set()
+    for row in read_jsonl(hpath("calibrations.jsonl")):
+        for iv in row.get("intervals") or []:
+            key = (iv.get("window"), iv.get("period_resets_at"), iv.get("from_pct"), iv.get("to_pct"), row.get("kind"))
+            if key in seen or iv.get("coarse"):
+                continue
+            seen.add(key)
+            pp = per_point(iv)
+            if pp["usd"][0] is None:
+                continue
+            n = float(iv["points"])
+            by = dict((m, x / n) for m, x in ((iv.get("certain") or {}).get("usd_by_model") or {}).items())
+            out.append({"window": iv["window"], "plan": row.get("plan") or "unlabelled", "work": work_label(row),
+                        "model": row.get("model") if row.get("workload") not in (None, "observed") else None,
+                        "low": pp["usd"][0], "high": pp["usd"][1], "by_model": by, "kind": row.get("kind"),
+                        "not_covered": iv.get("external_not_covered") or [], "ts": row.get("ts")})
+    return out
+
+
+def nnls(rows, ys, iters=5000):
+    """Non-negative least squares by projected coordinate descent (small problems only)."""
+    k = len(rows[0]) if rows else 0
+    x = [0.0] * k
+    for _ in range(iters):
+        moved = 0.0
+        for j in range(k):
+            num = sum(r[j] * (y - sum(r[i] * x[i] for i in range(k) if i != j)) for r, y in zip(rows, ys))
+            den = sum(r[j] * r[j] for r in rows)
+            new = max(0.0, num / den) if den > 0 else 0.0
+            moved = max(moved, abs(new - x[j]))
+            x[j] = new
+        if moved < 1e-12:
+            break
+    return x
+
+
+def model_path():
+    return os.path.join(ddir(), "calibration_model.json")
+
+
+def refresh_model(quiet=False):
+    """Rebuild calibration_model.json from everything measured: what a point of each window costs (overall, per
+    workload, and per model where the data separate them), how far task estimates were off, and characters per
+    token. tbr.py reads it on every estimate and gate, so new measurements take effect with no further step."""
+    pts = window_points()
+    model = {"updated": iso(), "plan": plan_label(), "windows": {}, "estimate_bias": None, "source": "evaluator.py"}
+    for w in sorted(set(p["window"] for p in pts)):
+        mine = [p for p in pts if p["window"] == w and p["plan"] == plan_label()] or [p for p in pts if p["window"] == w]
+        clean = [p for p in mine if not p["not_covered"]]
+        everything = len(mine)
+        # Points where a recorded other source's usage is unknown understate the cost of a point. Once any point
+        # covers every source, only such points are used; until then all are, and the figure is a lower bound.
+        if clean:
+            mine = clean
+        mids = sorted((p["low"] + p["high"]) / 2.0 for p in mine)
+        entry = {"points_measured": everything, "points_used": len(mine), "lower_bound": not clean and any(
+                     p["not_covered"] for p in mine),
+                 "usd_per_point_median": round(median(mids), 4),
+                 "usd_per_point_low": round(min(p["low"] for p in mine), 4),
+                 "usd_per_point_high": round(max(p["high"] for p in mine), 4),
+                 "fully_covered_points": len(clean), "by_workload": {}, "per_model_usd_per_point": None}
+        for lab in sorted(set(p["work"] for p in mine)):
+            xs = [(p["low"] + p["high"]) / 2.0 for p in mine if p["work"] == lab]
+            entry["by_workload"][lab] = {"usd_per_point": round(median(xs), 4), "points": len(xs)}
+        # How the plan weighs each model: one point = sum over models of (dollars of that model / its dollars per point).
+        models = sorted(set(m for p in mine for m in p["by_model"]))
+        rows = [p for p in mine if p["by_model"]]
+        if models and len(rows) >= len(models) + 2:
+            k = nnls([[p["by_model"].get(m, 0.0) for m in models] for p in rows], [1.0] * len(rows))
+            resid = [abs(sum(p["by_model"].get(m, 0.0) * kk for m, kk in zip(models, k)) - 1.0) for p in rows]
+            entry["per_model_usd_per_point"] = {
+                "models": dict((m, round(1.0 / kk, 4) if kk > 1e-9 else None) for m, kk in zip(models, k)),
+                "points_used": len(rows), "worst_misfit_points": round(max(resid), 3),
+                "trust": "fits" if max(resid) <= 0.15 else "does not fit: points disagree by more than 15% (other usage "
+                         "of the account, or a plan that does not price by list dollars)"}
+        model["windows"][w] = entry
+    ratios = []
+    for t in read_jsonl(hpath("tasks.jsonl")):
+        for st in t.get("steps") or []:
+            base = st.get("gate_expected_uncorrected") or st.get("gate_expected")
+            if st.get("actual") and base:
+                ratios.append(st["actual"] / float(base))       # against the estimate before any learned correction
+    if ratios:
+        model["estimate_bias"] = {"steps": len(ratios), "median_actual_over_expected": round(median(ratios), 4),
+                                  "applied": len(ratios) >= 3,
+                                  "rule": "tbr.py multiplies its expected figure by this ratio once 3 or more steps "
+                                          "are measured (bounded to 0.5 to 3)"}
+    cpt = tc.chars_per_token() if hasattr(tc, "chars_per_token") else None
+    if cpt:
+        model["chars_per_token"] = cpt
+    os.makedirs(ddir(), exist_ok=True)
+    tmp = model_path() + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(model, f, indent=1)
+    os.replace(tmp, model_path())
+    if not quiet:
+        print("Calibration model updated: %s" % tc.show_path(model_path()))
+    return model
+
+
+def load_model():
+    try:
+        with open(model_path(), encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def cmd_model(a):
+    m = refresh_model(quiet=True)
+    if a.json:
+        print(json.dumps(m, indent=1))
+        return 0
+    print("Calibration model (%s), plan '%s'. tbr.py and the gate use it automatically.\n" % (tc.show_path(model_path()), m["plan"]))
+    if not m["windows"]:
+        print("No measured points yet: `evaluator.py percent --save` (free), `evaluator.py calibrate`, or "
+              "`evaluator.py calibration add`.")
+    for w, e in m["windows"].items():
+        print("%s: one point = %s (median of %d used, of %d measured), range %s to %s%s" % (
+            w, money(e["usd_per_point_median"]), e["points_used"], e["points_measured"], money(e["usd_per_point_low"]),
+            money(e["usd_per_point_high"]), "; LOWER BOUND: usage of a recorded other source is unknown in these points"
+            if e["lower_bound"] else ("; only points with every recorded source covered" if e["points_used"] < e["points_measured"] else "")))
+        for lab, x in e["by_workload"].items():
+            print("  %-40s %s a point (%d)" % (lab, money(x["usd_per_point"]), x["points"]))
+        pm = e["per_model_usd_per_point"]
+        if pm:
+            print("  per model (%s, %d points; worst misfit %.0f%% of a point):" % (pm["trust"], pm["points_used"],
+                                                                                 100 * pm["worst_misfit_points"]))
+            for mm, v in pm["models"].items():
+                print("    %-24s %s" % (mm, "no effect found" if v is None else money(v) + " a point"))
+    b = m.get("estimate_bias")
+    if b:
+        print("\nTask estimates: actual / expected = %.2f (median of %d steps)%s" % (
+            b["median_actual_over_expected"], b["steps"], "; applied by tbr.py" if b["applied"] else "; applied from 3 steps"))
+    if m.get("chars_per_token"):
+        c = m["chars_per_token"]
+        print("Characters per token (for estimates where no logs exist, e.g. the Claude apps): %.2f (%s)" % (c["value"], c["source"]))
+    return 0
+
+
+def cmd_calibration(a):
+    """Enter a calibrated figure by hand or from a file: one point of a window costs X dollars."""
+    rows = []
+    if a.action == "import":
+        text = open(a.file, encoding="utf-8").read() if a.file != "-" else sys.stdin.read()
+        if a.file.endswith(".csv") or (text.lstrip()[:1] not in "[{"):
+            import csv as _csv
+            import io as _io
+            for r in _csv.DictReader(_io.StringIO(text)):
+                rows.append(r)
+        else:
+            d = json.loads(text)
+            rows = d if isinstance(d, list) else d.get("points") or [d]
+    else:
+        rows = [{"window": a.window, "usd_per_point": a.usd_per_point, "plan": a.plan, "model": a.model,
+                 "effort": a.effort, "note": a.note}]
+    added = 0
+    for r in rows:
+        try:
+            usd = float(r.get("usd_per_point") or r.get("usd"))
+            w = str(r.get("window") or "").strip()
+        except (TypeError, ValueError):
+            die("Each row needs window and usd_per_point: %s" % r)
+        if not w or usd <= 0:
+            die("Each row needs a window name and a positive usd_per_point: %s" % r)
+        model = (r.get("model") or "").strip() or None
+        iv = {"window": w, "points": 1, "from_pct": None, "to_pct": None,
+              "period_resets_at": "manual-%s-%s" % (iso(), os.urandom(4).hex()),    # each entry is its own point
+              "minutes": None, "coarse": False, "external_not_covered": [],
+              "certain": {"usd": usd, "weighted": None, "tokens": None, "requests": None, "output": None},
+              "possible": {"usd": usd, "weighted": None, "tokens": None, "requests": None, "output": None}}
+        row = {"ts": iso(), "kind": "manual", "plan": (r.get("plan") or "").strip().lower() or plan_label(),
+               "workload": "manual" if not model else "agentic", "model": model, "effort": (r.get("effort") or None),
+               "note": r.get("note"), "intervals": [iv]}
+        row["id"] = row_id(row)
+        append("calibrations.jsonl", row)
+        added += 1
+    m = refresh_model(quiet=True)
+    print("Added %d calibrated figure(s). The calibration model now says: %s." % (added, "; ".join(
+        "%s %s a point" % (w, money(e["usd_per_point_median"])) for w, e in m["windows"].items())))
+    return 0
+
+
+def session_rows(recs, since=None):
+    per = defaultdict(list)
+    for r in recs:
+        if r.get("tool", "claude") == "claude" and (since is None or r["ts"] >= since):
+            per[r["session"]].append(r)
+    return per
+
+
+def point_value(usd_by_model, window, m):
+    """Plan points a spend is worth, from the calibration model: per model where it fits, else the median."""
+    e = (m or {}).get("windows", {}).get(window)
+    if not e:
+        return None, "no calibration for %s" % window
+    pm = e.get("per_model_usd_per_point")
+    if pm and pm["trust"] == "fits" and all(pm["models"].get(k) for k in usd_by_model):
+        return sum(v / pm["models"][k] for k, v in usd_by_model.items()), "per-model rates"
+    return sum(usd_by_model.values()) / e["usd_per_point_median"], "median %s a point" % money(e["usd_per_point_median"])
+
+
+def cmd_sessions(a):
+    """Every session's usage so far, its share and its plan points; --session for one, with a projection."""
+    since = None
+    if a.since != "all":
+        mm = re.fullmatch(r"(\d+)([mhdw])", a.since)
+        if not mm:
+            die("--since takes all or a span such as 30m, 5h, 7d.")
+        since = now() - timedelta(seconds=int(mm.group(1)) * tc.UNIT_SECONDS[mm.group(2)])
+    recs = log_records()
+    per = session_rows(recs, since)
+    m = load_model() or refresh_model(quiet=True)
+    window = a.window or next(iter((m or {}).get("windows") or {"seven_day": 0}))
+    if a.session:
+        sid = a.session
+        if sid == "current":
+            sid = max(per, key=lambda k: max(r["ts"] for r in per[k])) if per else None
+        match = [k for k in per if k.startswith(sid or "\0")]
+        if len(match) != 1:
+            die("No single session starts with %r in this span (%d found)." % (sid, len(match)))
+        rs = sorted(per[match[0]], key=lambda r: r["ts"])
+        t = totals(rs)
+        pts, how = point_value(t["usd_by_model"], window, m)
+        span_min = max(1e-9, (rs[-1]["ts"] - rs[0]["ts"]).total_seconds() / 60.0)
+        recent = [r for r in rs if r["ts"] >= rs[-1]["ts"] - timedelta(minutes=a.recent)]
+        rt = totals(recent)
+        rate = (rt["usd"] or 0) / float(a.recent)
+        print("Session %s: %d requests from %s to %s (%.0f minutes)" % (match[0][:8], t["requests"],
+              rs[0]["ts"].astimezone().strftime("%m-%d %H:%M"), rs[-1]["ts"].astimezone().strftime("%H:%M"), span_min))
+        print("  MEASURED tokens   %s (input %s, cache write %s, cache read %s, output %s)" % (
+            fmt(t["tokens"]), fmt(t["input"]), fmt(t["cache_write"]), fmt(t["cache_read"]), fmt(t["output"])))
+        print("  MEASURED dollars  %s at list price; weighted %s" % (money(t["usd"]), fmt(t["weighted"])))
+        for mdl, u in sorted(t["usd_by_model"].items(), key=lambda x: -x[1]):
+            print("    %-24s %s, %d requests" % (mdl, money(u), t["models"].get(mdl, 0)))
+        if pts is not None:
+            print("  ESTIMATED plan    %.2f points of %s (%s)" % (pts, window, how))
+        print("  Last %d minutes   %s, %d requests: %s an hour" % (a.recent, money(rt["usd"]), rt["requests"], money(rate * 60)))
+        e = (m or {}).get("windows", {}).get(window)
+        lim = tc.read_limits(tc.default_claude_dir(), tc.default_codex_dir()).get("claude") or {}
+        used = next((x["used_pct"] for x in lim.get("windows", []) if x["window"] == window), None)
+        if e and rate > 0 and used is not None:
+            stop = float(standards_value("stop_at_plan_pct", 90))
+            left = max(0.0, stop - used) * e["usd_per_point_median"]
+            print("  ESTIMATED at this pace: %s is at %g%%; %s of usage (%.1f hours) to reach %g%%" % (
+                window, used, money(left), left / rate / 60.0, stop))
+        return 0
+    rows = []
+    allusd = sum((totals(v)["usd"] or 0) for v in per.values()) or 1.0
+    for sid, rs in per.items():
+        t = totals(rs)
+        pts, _how = point_value(t["usd_by_model"], window, m)
+        rows.append((max(r["ts"] for r in rs), sid, t, pts))
+    rows.sort(key=lambda x: x[0], reverse=True)
+    print("%-10s %-12s %9s %14s %10s %7s %10s  %s" % ("session", "last request", "requests", "tokens", "list $", "share",
+                                                       "points*", "models"))
+    for last, sid, t, pts in rows[:a.limit]:
+        print("%-10s %-12s %9d %14s %10s %6.1f%% %10s  %s" % (
+            sid[:8], last.astimezone().strftime("%m-%d %H:%M"), t["requests"], fmt(t["tokens"]), money(t["usd"]),
+            100.0 * (t["usd"] or 0) / allusd, "-" if pts is None else "%.2f" % pts,
+            ", ".join(sorted(k.replace("claude-", "") for k in t["models"]))))
+    print("* ESTIMATED points of %s from the calibration model (`evaluator.py model`). Usage outside this machine's "
+          "logs is not listed; record it with `evaluator.py external`." % window)
+    return 0
+
+
+def standards_value(key, default=None):
+    for path in (os.path.join(ddir(), "standards.json"),):
+        try:
+            with open(path, encoding="utf-8") as f:
+                v = json.load(f).get(key)
+                if v not in (None, ""):
+                    return v
+        except (OSError, ValueError):
+            pass
+    return default
 
 
 # ------------------------------------------------------------------ account
@@ -765,6 +1209,7 @@ def cmd_calibrate(a):
         else:
             print("%s: moved %g points in the run; no full point between two ticks was observed." % (w, moved[w]))
     print("Saved to %s." % tc.show_path(hpath("calibrations.jsonl")))
+    refresh_model()
     return 0 if state["stop"] == "done" else 1
 
 
@@ -777,7 +1222,7 @@ def cmd_percent(a):
         since = now() - timedelta(seconds=int(m.group(1)) * tc.UNIT_SECONDS[m.group(2)])
     rows = readings(since=since)
     recs = log_records()
-    ivs = point_intervals(rows, recs, [a.window] if a.window else None)
+    ivs = point_intervals(rows, recs, [a.window] if a.window else None, whole=a.whole)
     if a.json:
         print(json.dumps(ivs, indent=1, default=str))
     else:
@@ -785,17 +1230,38 @@ def cmd_percent(a):
         show_intervals(ivs, a.coarse)
     ivs = [iv for iv in ivs if a.coarse or not iv.get("coarse")]
     if a.save and ivs:
+        # Points already on file are recomputed from the logs (so they gain what later versions record, such as the
+        # dollars per model and other sources' usage), keeping what only the original run knew.
+        fresh = dict(((iv["window"], iv["period_resets_at"], iv["from_pct"], iv["to_pct"]), iv) for iv in ivs)
+        old_rows = read_jsonl(hpath("calibrations.jsonl"))
+        updated = 0
+        for r in old_rows:
+            for i, iv in enumerate(r.get("intervals") or []):
+                k = (iv.get("window"), iv.get("period_resets_at"), iv.get("from_pct"), iv.get("to_pct"))
+                if k in fresh and fresh[k]["certain"] != iv.get("certain"):
+                    keep = dict((x, iv[x]) for x in ("calibration_units",) if x in iv)
+                    r["intervals"][i] = dict(fresh[k], **keep)
+                    updated += 1
+        if updated:
+            with LOCK:
+                tmp = hpath("calibrations.jsonl") + ".tmp"
+                with open(tmp, "w", encoding="utf-8") as f:
+                    for r in old_rows:
+                        f.write(json.dumps(r, sort_keys=True, default=str) + "\n")
+                os.replace(tmp, hpath("calibrations.jsonl"))
+            print("Recomputed %d point(s) already on file." % updated)
         have = set()
-        for r in read_jsonl(hpath("calibrations.jsonl")):
+        for r in old_rows:
             for iv in r.get("intervals") or []:
                 have.add((iv.get("window"), iv.get("period_resets_at"), iv.get("from_pct"), iv.get("to_pct")))
         new = [iv for iv in ivs if (iv["window"], iv["period_resets_at"], iv["from_pct"], iv["to_pct"]) not in have]
         if new:
-            row = {"ts": iso(), "kind": "observed", "plan": plan_label(), "claude_code": claude_version(),
+            row = {"ts": iso(), "kind": "observed-whole" if a.whole else "observed", "plan": plan_label(), "claude_code": claude_version(),
                    "workload": "observed", "model": "mixed", "effort": None, "intervals": new}
             row["id"] = row_id(row)
             append("calibrations.jsonl", row)
         print("Saved %d new interval(s) to %s." % (len(new), tc.show_path(hpath("calibrations.jsonl"))))
+        refresh_model()
     return 0
 
 
@@ -1228,6 +1694,8 @@ def main(argv=None):
     p.add_argument("--save", action="store_true", help="file the intervals as observed calibrations for this plan")
     p.add_argument("--json", action="store_true")
     p.add_argument("--coarse", action="store_true", help="also show stretches whose ticks are poorly placed")
+    p.add_argument("--whole", action="store_true", help="one stretch per reset period, first tick to last: for "
+                   "other sources whose running totals are minutes or hours apart")
     p = sub.add_parser("bench")
     p.add_argument("--tasks", default="all")
     p.add_argument("--models", default="haiku,sonnet")
@@ -1257,13 +1725,44 @@ def main(argv=None):
     p.add_argument("--push", action="store_true")
     p.add_argument("--with-projects", action="store_true")
     sub.add_parser("platforms")
+    p = sub.add_parser("external", help="running totals of another session, computer or app on the same account")
+    p.add_argument("action", choices=["add", "list"])
+    p.add_argument("--source", help="a name for it, e.g. opus-max-session, laptop, phone")
+    p.add_argument("--json", nargs="?", const="-", help="a pasted session record or usage block (- or no value: stdin)")
+    p.add_argument("--usd", type=float)
+    p.add_argument("--input", type=int)
+    p.add_argument("--output", type=int)
+    p.add_argument("--cache-read", type=int)
+    p.add_argument("--cache-write", type=int)
+    p.add_argument("--model")
+    p.add_argument("--as-of", help="when the total was current (default now; a session record's updated_at)")
+    p.add_argument("--idle", action="store_true",
+                   help="the source was idle, so an unchanged total at a later time really means no usage in between")
+    p = sub.add_parser("calibration", help="enter calibrated figures by hand or from a CSV or JSON file")
+    p.add_argument("action", choices=["add", "import"])
+    p.add_argument("file", nargs="?", default="-")
+    p.add_argument("--window", default="seven_day")
+    p.add_argument("--usd-per-point", type=float)
+    p.add_argument("--plan")
+    p.add_argument("--model")
+    p.add_argument("--effort")
+    p.add_argument("--note")
+    p = sub.add_parser("model", help="the calibration model tbr.py uses automatically")
+    p.add_argument("--json", action="store_true")
+    p = sub.add_parser("sessions", help="usage by session, or one session (--session ID|current) with a projection")
+    p.add_argument("--since", default="5h")
+    p.add_argument("--session")
+    p.add_argument("--window")
+    p.add_argument("--recent", type=int, default=30, help="minutes the pace is measured over (default 30)")
+    p.add_argument("--limit", type=int, default=20)
     a = ap.parse_args(argv)
     if not a.cmd:
         print(__doc__)
         return 0
     return {"account": cmd_account, "calibrate": cmd_calibrate, "percent": cmd_percent, "bench": cmd_bench,
             "compare": cmd_compare, "history": cmd_history, "reading": cmd_reading, "export": cmd_export,
-            "platforms": cmd_platforms}[a.cmd](a)
+            "platforms": cmd_platforms, "external": cmd_external, "calibration": cmd_calibration, "model": cmd_model,
+            "sessions": cmd_sessions}[a.cmd](a)
 
 
 if __name__ == "__main__":

@@ -5,6 +5,7 @@ Each command finds the task folder by walking up from the current folder to
 the nearest one holding handoff/ROOT, or takes --root. Exit codes: 0 ok,
 1 a check failed, 2 usage error, 3 the gate says STOP.
 
+  tbr.py mode [interactive|go] [--clear]       the default mode, or the question to ask (explained the first time)
   tbr.py init "<task name>" < request.txt      save the request verbatim, create handoff/
   tbr.py decision < note.txt                   append a user decision verbatim
   tbr.py check N -- <command ...>              run a done-when check, keep its output as evidence
@@ -257,14 +258,25 @@ def measured_session(session=None, quiet=False):
 
 def cmd_gate(a):
     weighted = a.unit == "weighted"
+    dollars = a.unit in ("usd", "points")
     budget = amount(a.budget)
-    stats, est = None, None
+    if a.unit == "points":
+        # A plan-percent budget, gated in dollars through the calibration model.
+        _w, per, note = point_dollars(a.window)
+        print("CALIBRATED %s; budget %s points = $%.2f" % (note, fmt(budget), budget * per))
+        budget = budget * per
+        if a.reserve is not None:
+            a.reserve = str(amount(a.reserve) * per)
+    stats, est, est_raw = None, None, None
     if str(a.spent).lower() == "auto" or a.turns is not None:
         sid, stats = measured_session(a.session)
+    unit_name = "dollars at list price" if dollars else ("weighted tokens" if weighted else "tokens")
     if str(a.spent).lower() == "auto":
-        spent = float(stats["spent_effective"] if weighted else stats["spent_tokens"])
+        if dollars and stats.get("spent_usd") is None:
+            die("This session uses a model with no price on file; `token_counter.py rates --save` learns it.")
+        spent = float(stats["spent_usd"] if dollars else (stats["spent_effective"] if weighted else stats["spent_tokens"]))
         print("MEASURED spend of session %s: %s %s over %d requests" % (
-            sid, fmt(spent), "weighted tokens" if weighted else "tokens", stats["requests"]))
+            sid, fmt(spent), unit_name, stats["requests"]))
     else:
         spent = amount(a.spent)
     if a.next is not None:
@@ -276,10 +288,22 @@ def cmd_gate(a):
         growth = stats["growth_per_request"] if a.growth is None else amount(a.growth)
         output = stats["output_per_request"] if a.output is None else amount(a.output)
         raw, wtd = estimate_cost(stats["context_now"], growth, output, t, read_weight=stats.get("read_weight", 0.1))
+        factor, why = learned_factor() if not a.no_learned else (1.0, None)
+        est_raw = (raw, wtd)
+        raw, wtd = raw * factor, wtd * factor
         est = (raw, wtd)
-        nxt = wtd * 2.0 if weighted else raw * 1.5
-        print("ESTIMATED next step, %d requests: high %s %s (context %s, growth %s, output %s per request, MEASURED)" % (
-            t, fmt(nxt), "weighted tokens" if weighted else "tokens", fmt(stats["context_now"]), fmt(growth), fmt(output)))
+        if dollars:
+            sys.path.insert(0, HERE)
+            import token_counter as tc
+            price = tc.rate(stats.get("main_model"))[1]
+            if price is None:
+                die("No price on file for %s; `token_counter.py rates --save` learns it." % stats.get("main_model"))
+            nxt = wtd * 2.0 * price / 1e6
+        else:
+            nxt = wtd * 2.0 if weighted else raw * 1.5
+        print("ESTIMATED next step, %d requests: high %s %s (context %s, growth %s, output %s per request, MEASURED%s)" % (
+            t, fmt(nxt), unit_name, fmt(stats["context_now"]), fmt(growth), fmt(output),
+            "; corrected " + why if why else ""))
     else:
         die("Give --next <the step's high estimate> or --turns <requests the step will take>.")
     reserve = amount(a.reserve) if a.reserve is not None else 0.10 * budget
@@ -298,6 +322,7 @@ def cmd_gate(a):
         root = find_root(a.root)
         ledger_add(root, a.step, "started", "-", "-")
         row = {"event": "gate", "step": str(a.step), "unit": a.unit, "est_high": nxt, "turns": a.turns,
+               "est_uncorrected_tokens": est_raw[0] if est else None, "est_uncorrected_weighted": est_raw[1] if est else None,
                "est_expected_tokens": est[0] if est else None, "est_expected_weighted": est[1] if est else None}
         if stats is not None:
             row.update(measure_row(sid, stats))
@@ -368,6 +393,20 @@ def cmd_estimate(a):
             "unknown (default used; give two snapshots)" if growth is None else fmt(growth), fmt(output)))
     elif a.context is not None:
         context = amount(a.context)
+    elif a.context_chars is not None or a.context_file:
+        # No logs (the Claude apps, a new project): the context from its text, at the measured characters per token.
+        sys.path.insert(0, HERE)
+        import token_counter as tc
+        cpt = (calibration_model() or {}).get("chars_per_token") or tc.chars_per_token()
+        chars = 0.0
+        if a.context_chars is not None:
+            chars += amount(a.context_chars)
+        for path in a.context_file or []:
+            with open(path, "r", encoding="utf-8", errors="replace") as f:
+                chars += len(f.read())
+        context = chars / float(cpt["value"])
+        print("ESTIMATED context from %s characters at %.2f characters per token (%s): %s tokens" % (
+            fmt(chars), cpt["value"], cpt["source"], fmt(context)))
     elif a.source:
         sys.path.insert(0, HERE)
         import token_counter as tc
@@ -385,7 +424,8 @@ def cmd_estimate(a):
         print("MEASURED from %s session %s: context %s, growth %s/request, output %s/request" % (
             a.source, sid, fmt(context), fmt(growth), fmt(output)))
     else:
-        die("Give --context (tokens re-read per request), --from claude|codex, or --usage <snapshot>.")
+        die("Give --context (tokens re-read per request), --context-chars / --context-file (text), --from claude|codex, "
+            "or --usage <snapshot>.")
     growth = 1500.0 if growth is None else (growth if isinstance(growth, float) else amount(growth))
     output = 500.0 if output is None else (output if isinstance(output, float) else amount(output))
     t = int(a.turns)
@@ -393,7 +433,13 @@ def cmd_estimate(a):
         die("--turns must be at least 1 (tool calls + 1).")
     read_weight = 0.1 if read_weight is None else read_weight
     raw, weighted = estimate_cost(context, growth, output, t, float(a.write_weight), read_weight)
-    expected, weighted = raw * float(a.factor), weighted * float(a.factor)
+    factor = float(a.factor)
+    if a.factor == "1.0" and not a.no_learned:
+        lf, why = learned_factor()
+        if why:
+            factor = lf
+            print("CORRECTED %s" % why)
+    expected, weighted = raw * factor, weighted * factor
     print("ESTIMATED %d requests: expected %s tokens, high %s" % (t, fmt(expected), fmt(expected * 1.5)))
     print("  weighted (cache reads x%s, new context x%s, output x5): expected %s, high %s" % (
         ("%g" % read_weight), a.write_weight, fmt(weighted), fmt(weighted * 2.0)))
@@ -855,6 +901,47 @@ def metrics(root):
     return out
 
 
+def calibration_model():
+    """evaluator.py's calibration model (refreshed by every calibration, percent --save, external snapshot and
+    report), or None."""
+    sys.path.insert(0, HERE)
+    import token_counter as tc
+    try:
+        with open(os.path.join(tc.data_dir(), "calibration_model.json"), encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def learned_factor():
+    """(factor, note): how far this account's step estimates have been off, applied automatically once 3 or more
+    steps were measured, bounded to 0.5 to 3 so one odd task cannot swing it far."""
+    m = calibration_model() or {}
+    b = m.get("estimate_bias")
+    if not b or not b.get("applied"):
+        return 1.0, None
+    f = min(3.0, max(0.5, float(b["median_actual_over_expected"])))
+    return f, "x%.2f, learned from %d measured steps (evaluator.py model)" % (f, b["steps"])
+
+
+def point_dollars(window=None):
+    """(window, dollars per point to budget with, note) from the calibration model. The budget uses the lowest
+    measured dollars per point: if a point really buys more, the task stops early rather than late."""
+    m = calibration_model() or {}
+    ws = m.get("windows") or {}
+    if not ws:
+        die("No calibrated plan points yet. Run `evaluator.py percent --save` (free, from readings you have), "
+            "`evaluator.py calibrate`, or enter one: `evaluator.py calibration add --window seven_day --usd-per-point X`.")
+    w = window or ("seven_day" if "seven_day" in ws else sorted(ws)[0])
+    if w not in ws:
+        die("No calibration for window %s (have: %s)." % (w, ", ".join(sorted(ws))))
+    e = ws[w]
+    note = "one %s point = $%.2f to $%.2f (median $%.2f of %d measured)%s" % (
+        w, e["usd_per_point_low"], e["usd_per_point_high"], e["usd_per_point_median"], e["points_used"],
+        "; a lower bound" if e.get("lower_bound") else "")
+    return w, float(e["usd_per_point_low"]), note
+
+
 def measure_row(sid, stats):
     return {"session": sid, "spent_tokens": stats["spent_tokens"], "spent_weighted": stats.get("spent_effective"),
             "spent_usd": stats.get("spent_usd"), "requests": stats["requests"]}
@@ -966,12 +1053,13 @@ def cmd_report(a):
             for k in ("spent_tokens", "spent_weighted", "spent_usd", "requests"):
                 if g.get(k) is not None and lg.get(k) is not None:
                     act[k] = lg[k] - g[k]
-        exp = None
+        exp = exp_raw = None
         if g:
             exp = g.get("est_expected_weighted") if g.get("unit") == "weighted" else g.get("est_expected_tokens")
+            exp_raw = g.get("est_uncorrected_weighted") if g.get("unit") == "weighted" else g.get("est_uncorrected_tokens")
         actual = act.get("spent_weighted") if g and g.get("unit") == "weighted" else act.get("spent_tokens")
         steps.append({"step": n, "state": state.get(n, "not started"), "plan_high": plan_est.get(n),
-                      "gate_expected": exp, "gate_high": g.get("est_high") if g else None, "unit": (g or {}).get("unit", "tokens"),
+                      "gate_expected": exp, "gate_expected_uncorrected": exp_raw if exp_raw is not None else exp, "gate_high": g.get("est_high") if g else None, "unit": (g or {}).get("unit", "tokens"),
                       "actual": actual, "actual_usd": act.get("spent_usd"), "actual_requests": act.get("requests"),
                       "planned_turns": (g or {}).get("turns"), "check_passed": check_result(root, n)})
     # Task total: per session, the last measurement minus the first (requests before the first are not counted).
@@ -1105,6 +1193,7 @@ def file_history(name, row):
         row["plan"] = ev.plan_label()
         row["id"] = ev.row_id(row)
         ev.append(name, row)
+        ev.refresh_model(quiet=True)     # later estimates and gates pick up what this task measured
     except Exception:
         pass
 
@@ -1112,7 +1201,7 @@ def file_history(name, row):
 # ------------------------------------------------------------------ standards, permissions
 
 DEFAULT_STANDARDS = {
-    "mode_default": "interactive",      # interactive | go
+    "mode_default": "",                 # interactive | go; empty: ask the user (`tbr.py mode`)
     "budget": "1,000,000 tokens",       # used by Make It Go when the request names no budget
     "reserve": "10%",
     "max_tier": "D",                    # A to D: the strongest tier Make It Go may use without asking
@@ -1182,6 +1271,76 @@ def cmd_standards(a):
     merged, src = standards()
     for k in DEFAULT_STANDARDS:
         print("  %-18s %-22s (%s)" % (k, merged[k], src[k]))
+    return 0
+
+
+MODE_TEXT = """Two ways to run this task:
+
+  Interactive  I look at the project, estimate the cost, and show you a plan: each step with its model, effort
+               level and a high estimate, the total against your budget, and your plan's current usage. Nothing
+               runs until you say go. At the end you always get the report: estimated against actual usage for
+               every step, how precise the estimates were, which checks passed, and your verdict.
+
+  Make It Go   I run straight through by your saved standards (budget, reserve, strongest model allowed, plan
+               usage at which to stop), without stopping for questions. Permission rules for the skill's own
+               scripts are set up first, so nothing holds the run up. Questions only you can answer are noted
+               with the assumption I made. At the end I ask whether you want the report.
+
+Either way every step is measured, and the task stops before the budget or the plan limit, with a handoff."""
+
+MODE_SHORT = "Interactive (plan, wait for your go-ahead, report at the end) or Make It Go (run by your standards, no questions)?"
+
+
+def cmd_mode(a):
+    """Which mode to use: the saved default, or the question to ask (explained in full the first time only)."""
+    sys.path.insert(0, HERE)
+    import token_counter as tc
+    user, proj = standards_paths()
+    if a.clear:
+        for path in ((os.path.join(os.getcwd(), ".claude", "tbr-standards.json") if a.project else user),):
+            try:
+                with open(path, encoding="utf-8") as f:
+                    cur = json.load(f)
+                cur.pop("mode_default", None)
+                with open(path, "w", encoding="utf-8") as f:
+                    json.dump(cur, f, indent=1, sort_keys=True)
+            except (OSError, ValueError):
+                pass
+        print("Default mode cleared: the next task asks again.")
+        return 0
+    if a.set:
+        target = os.path.join(os.getcwd(), ".claude", "tbr-standards.json") if a.project else user
+        try:
+            with open(target, encoding="utf-8") as f:
+                cur = json.load(f)
+        except (OSError, ValueError):
+            cur = {}
+        cur["mode_default"] = a.set
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        with open(target, "w", encoding="utf-8") as f:
+            json.dump(cur, f, indent=1, sort_keys=True)
+        print("Default mode is now %s for %s. Every later task uses it without asking; change it any time with "
+              "`tbr.py mode interactive|go`, or by telling Claude." % (
+                  {"go": "Make It Go", "interactive": "Interactive"}[a.set], "this project" if a.project else "all projects"))
+        return 0
+    merged, src = standards()
+    mode = merged.get("mode_default")
+    if mode in ("go", "interactive"):
+        print("DEFAULT %s (%s). Use it without asking; say in one line which mode is running and that the user can "
+              "switch (`tbr.py mode interactive|go`)." % (mode, src.get("mode_default")))
+        return 0
+    flag = os.path.join(tc.data_dir(), "mode_explained")
+    if os.path.exists(flag) and not a.explain:
+        print("ASK: " + MODE_SHORT + " Also ask whether to keep the answer as the default for future tasks.")
+        return 0
+    print("ASK the user, showing this once:\n\n" + MODE_TEXT + "\n\nAlso ask whether to keep the answer as the "
+          "default for future tasks; if yes, run `tbr.py mode go` or `tbr.py mode interactive`.")
+    try:
+        os.makedirs(os.path.dirname(flag), exist_ok=True)
+        with open(flag, "w") as f:
+            f.write(now_iso() + "\n")
+    except OSError:
+        pass
     return 0
 
 
@@ -1353,7 +1512,10 @@ def main(argv=None):
     p.add_argument("--turns", help="instead of --next: requests the step will take; the estimate is then measured")
     p.add_argument("--growth")
     p.add_argument("--output")
-    p.add_argument("--unit", choices=("tokens", "weighted"), default="tokens")
+    p.add_argument("--unit", choices=("tokens", "weighted", "usd", "points"), default="tokens",
+                   help="points: a plan-percent budget, converted to dollars with the calibration model")
+    p.add_argument("--window", help="with --unit points: the plan window (default seven_day)")
+    p.add_argument("--no-learned", action="store_true", help="do not apply the learned estimate correction")
     p.add_argument("--step", help="step number: a GO is recorded in the ledger as 'started'")
     p.add_argument("--session", help="session id for auto (default: this session)")
     p.add_argument("--reserve")
@@ -1365,7 +1527,10 @@ def main(argv=None):
     p.add_argument("--usage", action="append", help="usage snapshot (JSON text or file); give two, earlier first")
     p.add_argument("--growth")
     p.add_argument("--output")
+    p.add_argument("--context-chars", help="instead of --context: characters of text in the context (Claude apps)")
+    p.add_argument("--context-file", action="append", help="instead of --context: files whose text is in the context")
     p.add_argument("--factor", default="1.0")
+    p.add_argument("--no-learned", action="store_true", help="do not apply the learned estimate correction")
     p.add_argument("--write-weight", default="2", help="weight of newly cached tokens (default 2)")
     p.add_argument("--read-weight", help="weight of a cache read: 0.1 Haiku 5.5, 0.05 Sonnet 5.5 and Opus 5.5, 0.025 "
                                          "Fable 5.2 (default: this session's model with --from claude, else 0.1)")
@@ -1378,6 +1543,11 @@ def main(argv=None):
     p.add_argument("--note")
     p.add_argument("--probe", action="store_true", help="take a fresh plan reading first (one small request)")
     p.add_argument("--json", action="store_true")
+    p = sub.add_parser("mode", help="the saved default mode, or the question to ask the user")
+    p.add_argument("set", nargs="?", choices=("interactive", "go"), help="save this as the default for every later task")
+    p.add_argument("--project", action="store_true", help="for this project only")
+    p.add_argument("--clear", action="store_true", help="forget the default: ask again next time")
+    p.add_argument("--explain", action="store_true", help="print the full explanation again")
     p = sub.add_parser("standards")
     p.add_argument("--set", action="append", help="key=value; repeat for several")
     p.add_argument("--project", action="store_true", help="write to this project's .claude/tbr-standards.json")
@@ -1405,6 +1575,8 @@ def main(argv=None):
           "complete": cmd_complete, "schedule": cmd_schedule, "plan": cmd_plan, "report": cmd_report}
     if a.cmd == "standards":
         return cmd_standards(a)
+    if a.cmd == "mode":
+        return cmd_mode(a)
     if a.cmd == "permissions":
         return cmd_permissions(a)
     if a.cmd == "check":
