@@ -1,6 +1,6 @@
 {
- "mutations": 36,
- "caught": 36,
+ "mutations": 37,
+ "caught": 37,
  "results": [
   {
    "mutation": "compaction cost spread over every model's compactions",
@@ -52,6 +52,17 @@
     "budget: explains the three units in plain words, with this account's dollars per point",
     "budget 3%: points of the weekly limit, converted at the lowest dollars per point ($15.00) ",
     "gate: a task budget in percent is never read as another unit (tokens refused; usd uses its"
+   ]
+  },
+  {
+   "mutation": "'use the estimate' leaves out the reserve",
+   "file": "tbr.py",
+   "caught": true,
+   "failing_checks": 2,
+   "crashed": false,
+   "first_failing_checks": [
+    "budget: the question offers 'use the estimate', and it sets the plan's high total plus the",
+    "budget: a plan in dollars gives a dollar budget ($9 / 0.9 = $10.00); the estimate cannot b"
    ]
   },
   {

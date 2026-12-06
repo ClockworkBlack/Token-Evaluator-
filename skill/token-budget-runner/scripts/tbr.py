@@ -362,7 +362,10 @@ You can give it in three units:
   - Tokens.
 
 Any amount works, for example %(examples)s. A percent here is how many points of the limit
-this task may use, not the level to stop at: every task already stops when the plan reaches %(stop)s%%."""
+this task may use, not the level to stop at: every task already stops when the plan reaches %(stop)s%%.
+
+Or say "use the estimate": the budget is then what this task is estimated to need (the plan's high
+total, plus the reserve so it fits), the normal amount a task like this runs to."""
 
 
 def parse_budget(text, window=None):
@@ -405,6 +408,44 @@ def budget_figures(value, unit, window):
     return out
 
 
+NORMAL_WORDS = ("estimate", "the estimate", "normal", "usual", "auto", "plan", "use the estimate", "normal amount")
+
+
+def normal_budget(root, reserve_text):
+    """(amount, unit, note): what this task is estimated to need, so it fits with the reserve left over: the plan's
+    high total, else the median of past tasks' measured cost (tasks.jsonl)."""
+    try:
+        r = amount(reserve_text)
+    except SystemExit:
+        r = 10.0
+    frac = r / 100.0 if "%" in str(reserve_text) else 0.10
+    frac = min(max(frac, 0.0), 0.5)
+    if root and os.path.exists(hp(root, "PLAN.md")):
+        est = plan_estimates(root)
+        cells = [st["fields"] for st in plan_steps(root)]
+        if est:
+            total = sum(est.values())
+            dollars = any("$" in c for f in cells for c in f)
+            unit = "usd" if dollars else "tokens"
+            return (total / (1.0 - frac), unit,
+                    "the plan's high total, %s for %d step%s, plus the %s reserve" % (
+                        ("$%.2f" % total) if dollars else fmt(total) + " tokens", len(est), "" if len(est) == 1 else "s",
+                        reserve_text))
+    sys.path.insert(0, HERE)
+    try:
+        import evaluator as ev
+        rows = [r for r in ev.read_jsonl(ev.hpath("tasks.jsonl")) if (r.get("total") or {}).get("usd")]
+    except Exception:
+        rows = []
+    if rows:
+        xs = sorted(r["total"]["usd"] for r in rows)
+        med = xs[len(xs) // 2] if len(xs) % 2 else (xs[len(xs) // 2 - 1] + xs[len(xs) // 2]) / 2.0
+        return (med / (1.0 - frac), "usd", "the median measured cost of your %d past task%s, $%.2f, plus the %s reserve; "
+                "ESTIMATED: write the plan for a figure from this task" % (len(xs), "" if len(xs) == 1 else "s", med, reserve_text))
+    die("Nothing to base the normal amount on yet: write the plan (handoff/PLAN.md, with an 'est high' column) first, "
+        "or give an amount.")
+
+
 def cmd_budget(a):
     try:
         root = find_root(a.root)
@@ -437,10 +478,20 @@ def cmd_budget(a):
         else:
             print("\nNo plan point is calibrated yet, so a percent cannot be converted to spend; give dollars or tokens, "
                   "or calibrate first (`evaluator.py percent --save`, or `evaluator.py calibration add`).")
+        try:
+            nv, nu, nnote = normal_budget(root, merged.get("reserve", "10%"))
+            print("The estimate here: %s (%s)." % ("$%.2f" % nv if nu == "usd" else fmt(nv) + " tokens", nnote))
+        except SystemExit:
+            print("The estimate is not known until the plan is written (`tbr.py budget estimate` then reads it).")
         print("With no answer, the standards' budget applies: %s." % merged.get("budget"))
         print("\nThen run `tbr.py budget \"<their amount>\"` (add --default to keep it for later tasks).")
         return 0
-    value, unit, window = parse_budget(a.amount, a.window)
+    normal = None
+    if a.amount.strip().lower().strip('"\'') in NORMAL_WORDS:
+        value, unit, normal = normal_budget(root, merged.get("reserve", "10%"))
+        window = a.window
+    else:
+        value, unit, window = parse_budget(a.amount, a.window)
     if value <= 0:
         die("A budget must be more than zero.")
     f = budget_figures(value, unit, window)
@@ -450,7 +501,7 @@ def cmd_budget(a):
     name = WINDOW_NAMES.get(f["window"], f["window"])
     shown = {"points": "%s%% of the %s limit" % (fmt(value), name), "usd": "$%.2f" % value,
              "tokens": "%s tokens" % fmt(value), "weighted": "%s weighted tokens" % fmt(value)}[unit]
-    print("BUDGET %s" % shown)
+    print("BUDGET %s%s" % (shown, " (the estimate: %s)" % normal if normal else ""))
     if unit != "weighted":
         if unit != "usd" and f["usd"] is not None:
             print("  = $%.2f at list price (%s)" % (f["usd"], "ESTIMATED at the lowest measured $%.2f a point%s" % (
@@ -467,7 +518,7 @@ def cmd_budget(a):
         print("  The %s reading is %g%% now; this budget ends at about %g%%%s." % (
             name, start, start + value, " (the standards stop every task at %s%%)" % merged.get("stop_at_plan_pct")
             if start + value >= float(merged.get("stop_at_plan_pct") or 100) else ""))
-    row = {"given": shown, "amount": value, "unit": unit, "window": f["window"] if unit == "points" else None,
+    row = {"given": shown + (" (the estimate)" if normal else ""), "amount": value, "unit": unit, "window": f["window"] if unit == "points" else None,
            "usd": f["usd"], "ts": now_iso()}
     if root:
         with open(hp(root, "BUDGET.json"), "w", encoding="utf-8") as fh:
@@ -483,6 +534,8 @@ def cmd_budget(a):
                 cur = json.load(fh)
         except (OSError, ValueError):
             cur = {}
+        if normal:
+            die("The estimate is this task's own figure; keep a fixed amount as the default instead.")
         cur["budget"] = a.amount
         os.makedirs(os.path.dirname(target), exist_ok=True)
         with open(target, "w", encoding="utf-8") as fh:

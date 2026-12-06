@@ -72,7 +72,7 @@ python3 $S/tbr.py init "<task name>" <<'EOF'
 EOF
 ```
 
-Then the budget. If the request names none, run `tbr.py budget`, show the user the explanation it prints (what a budget is, its three units, this account's current plan reading and what one point is worth) and ask for an amount. Any amount in any unit is fine: `tbr.py budget 3%` (points of the weekly limit; `--window five_hour` for the 5-hour one), `tbr.py budget '$20'`, `tbr.py budget 500k tokens`. It prints the amount in the other two units, labelled ESTIMATED, and saves it for the task, so `tbr.py gate` needs no `--budget`. `--default` (with `--project` for one project) keeps it for later tasks. If nobody is there, the standards' budget applies.
+Then the budget. If the request names none, run `tbr.py budget`, show the user the explanation it prints (what a budget is, its three units, this account's current plan reading and what one point is worth) and ask for an amount. Any amount in any unit is fine: `tbr.py budget 3%` (points of the weekly limit; `--window five_hour` for the 5-hour one), `tbr.py budget '$20'`, `tbr.py budget 500k tokens`, or `tbr.py budget estimate` when they say to use the estimate (the normal amount: the plan's high total plus the reserve, so write the plan first; before a plan exists, the median cost of their past tasks). It prints the amount in the other two units, labelled ESTIMATED, and saves it for the task, so `tbr.py gate` needs no `--budget`. `--default` (with `--project` for one project) keeps it for later tasks. If nobody is there, the standards' budget applies.
 
 ## 3. Estimate (arithmetic)
 

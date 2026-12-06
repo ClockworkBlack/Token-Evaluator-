@@ -1362,6 +1362,28 @@ def test_budget(tmp):
     ok("budget: custom amounts in dollars ($10 = 2.00 points) and tokens (2.5M tokens, unquoted); --default keeps it for "
        "later tasks", code == 0 and "BUDGET $10.00" in out and "2.00 points" in out and "BUDGET 2,500,000 tokens" in out2
        and std.get("budget") == "2.5M tokens", (out, out2, std))
+    # "use the estimate": the normal amount for this task
+    root2 = os.path.join(tmp, "bud-task2")
+    os.makedirs(root2)
+    run("tbr.py", ["init", "estimate task"], env, b"do it", cwd=root2)
+    code, out, err = run("tbr.py", ["budget", "use", "the", "estimate"], env, cwd=root2)
+    ok("budget 'use the estimate' with no plan and no past tasks says to write the plan first",
+       code == 2 and "write the plan" in err, (out, err))
+    write(os.path.join(root2, "handoff", "PLAN.md"), ["# | step | tier | model/effort | est high | done when",
+                                                     "1 | a | A | haiku/low | 120k | x", "2 | b | B | sonnet/medium | 60k | y"])
+    code, out, err = run("tbr.py", ["budget", "--ask"], env, cwd=root2)
+    code2, out2, _ = run("tbr.py", ["budget", "estimate"], env, cwd=root2)
+    b2 = json.load(open(os.path.join(root2, "handoff", "BUDGET.json")))
+    ok("budget: the question offers 'use the estimate', and it sets the plan's high total plus the 10% reserve "
+       "(180,000 / 0.9 = 200,000 tokens), so the plan fits exactly",
+       'say "use the estimate"' in out and "The estimate here: 200,000 tokens" in out and code2 == 0
+       and b2["unit"] == "tokens" and abs(b2["amount"] - 200000) < 1e-6, (out, out2, b2))
+    write(os.path.join(root2, "handoff", "PLAN.md"), ["# | step | tier | model/effort | est high | done when",
+                                                     "1 | a | A | haiku/low | $4.50 | x", "2 | b | B | sonnet/medium | $4.50 | y"])
+    code, out, err = run("tbr.py", ["budget", "normal"], env, cwd=root2)
+    code2, out2, err2 = run("tbr.py", ["budget", "normal", "--default"], env, cwd=root2)
+    ok("budget: a plan in dollars gives a dollar budget ($9 / 0.9 = $10.00); the estimate cannot become the default",
+       code == 0 and "BUDGET $10.00 (the estimate" in out and code2 == 2, (out, err, err2))
     code, out, err = run("tbr.py", ["budget", "lots"], env, cwd=root)
     ok("budget: an amount without a number is refused with examples", code == 2 and "e.g. 3%" in err, err)
     code, out, err = run("tbr.py", ["estimate", "--turns", "3", "--from", "claude", "--output", "2500", "--growth", "1k"], env, cwd=root)

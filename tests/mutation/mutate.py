@@ -28,6 +28,8 @@ MUTATIONS = [
      "if earlier and same(earlier[-1]) and not a.idle:", "if False:"),
     ("budget percent converted at the median, not the lowest, dollars per point", "tbr.py",
      'low = float(e["usd_per_point_low"]) if e else None', 'low = float(e["usd_per_point_median"]) if e else None'),
+    ("'use the estimate' leaves out the reserve", "tbr.py",
+     "            return (total / (1.0 - frac), unit,", "            return (total, unit,"),
     ("gate reads a percent task budget as dollars", "tbr.py",
      '            a.budget = str(b["usd"])     # the task', '            a.budget = str(b["amount"])     # the task'),
     ("a given --output ignored when the session is measured", "tbr.py",
