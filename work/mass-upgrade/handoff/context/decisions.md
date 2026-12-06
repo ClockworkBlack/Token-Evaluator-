@@ -21,3 +21,6 @@ Claude's handling: other sessions share the same plan limit, so (1) gate on plan
 Cards answered:
 - Base branch: "Rebuild on the newer branch (Recommended)" -> merge origin/ccr-77afe032-o2v32z into ccr-67329ae2-cwx5pb; fold new parts into its evaluator.py/tbr.py instead of duplicates.
 - Charts owner: "This session does charts (Recommended)" -> charts are part of the mass upgrade, using that session's design choices (dataviz palette, data table, plain-text version); that session stays idle.
+
+--- 2026-12-06T23:16:12+00:00 ---
+Card answered: eval size = "Current models, 1 rep (Recommended)": current models x all 5 efforts x tier1+tier2, 1 rep, 4 in parallel; results in tests/eval-mass/ (to become repo default routing). Pilot runs kept in $TBR_HOME/evals/pilot-*.
