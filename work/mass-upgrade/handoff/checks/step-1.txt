@@ -1,0 +1,4 @@
+$ python3 -c "import json;d=json.load(open('/home/user/Token-Evaluator-/skill/token-budget-runner/scripts/models.json'));print(len(d['models']),'models');assert len(d['models'])==14"
+14 models
+[exit 0] 2026-12-06T22:42:56+00:00
+
