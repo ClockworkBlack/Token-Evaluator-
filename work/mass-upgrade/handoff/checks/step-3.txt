@@ -1,0 +1,12 @@
+$ cd /home/user/Token-Evaluator-/skill/token-budget-runner/scripts && python3 selftest_eval.py | tail -1 && python3 evaluate.py summarize /tmp/claude-0/s/986335939780/scratchpad/evalpilot | head -8
+selftest_eval: 23 passed, 0 failed
+Results in /tmp/claude-0/s/986335939780/scratchpad/evalpilot
+
+Suite tier1
+model                effort  passed (95% range)     typical tokens time      cost     
+claude-haiku-5-5     low     6/6 (61-100%)          51.3k          43s       $0.005   
+Recommendation: claude-haiku-5-5 at low effort (6/6), the cheapest not significantly worse than the best (claude-haiku-5-5 at low, 6/6).
+
+Saved routing.json in the run folder.
+[exit 0] 2026-12-06T22:45:53+00:00
+
