@@ -40,7 +40,7 @@ def claude_dir():
 
 
 def data_dir():
-    return os.environ.get("TBR_DATA_DIR") or os.path.join(claude_dir(), "token-budget-runner")
+    return os.environ.get("TBR_DATA_DIR") or os.environ.get("TBR_HOME") or os.path.join(claude_dir(), "token-budget-runner")
 
 
 def build(data):

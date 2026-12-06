@@ -6,3 +6,4 @@ step | status | spend | files | time
 7 | done | ESTIMATED subagent | /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/report.py, /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/selftest_report.py | 2026-12-06T22:51:01+00:00
 8 | done | ESTIMATED subagent | /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/orchestrate.py, /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/selftest_orch.py | 2026-12-06T23:19:51+00:00
 9 | done | ESTIMATED subagent opus/high | /home/user/Token-Evaluator-/skill/token-budget-runner/SKILL.md | 2026-12-06T23:25:38+00:00
+10 | done | ESTIMATED subagent | /home/user/Token-Evaluator-/README.md, /home/user/Token-Evaluator-/docs/platforms.md, /home/user/Token-Evaluator-/docs/ideas.md, /home/user/Token-Evaluator-/docs/privacy.md | 2026-12-06T23:29:05+00:00

@@ -1,9 +1,13 @@
+f5d976e57148425d98c27052aa73ca1d101055a0ef143a66d49a7572aee6c4fd  /home/user/Token-Evaluator-/README.md
+185ba8c803062e66449412751d2104acaed7cb8886e6cdc4e5d28960a0ec2eea  /home/user/Token-Evaluator-/docs/ideas.md
+c41f2e816ba9f0ea9ab74c7113b82b7668b8e6fff0c8eb427a46d24f77a55593  /home/user/Token-Evaluator-/docs/platforms.md
+eed3ca9fa441df7142d15c7c9eebf467f849043b74f0357432425b72b4bf8128  /home/user/Token-Evaluator-/docs/privacy.md
 ad83bbd32fd293ac2136530398bbe8b7621033f520d02ff0b295e1be090d4882  /home/user/Token-Evaluator-/skill/token-budget-runner/SKILL.md
-657e1bb6d7a59bc39f38491cef39bffbfb9c9f69312ffbb69a75e05012c6841d  /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/charts.py
-9827989c62b913a75f9e0666f107c19576dd59beaa5c6e4ffbb4d2b32a246b98  /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/evaluate.py
+11eceec3fc85850c6072854399a4ee39b9080bbd865a1c801a6388fac9e9d471  /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/charts.py
+d7f39001412a6ac87ac604451595daeed545298d2e2b7346a38c245122adedbe  /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/evaluate.py
 99d28c3cee92d33fadfe01260bf0b66c5be91ddd20be11c072d9ae317a89b83b  /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/models.json
 cd616e5869e6ae47e881969cc25062a2b9af62543e20c3da965ba6bd0deccb74  /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/orchestrate.py
-701ade4985a4df9df8e9f5ba8e653ed525558c7fbabd0570515a021c0c1a2072  /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/prefs.py
+70f31ebd14c92b89e6f2dba393d0a896ec2e6c748eba1c2f762614b7168f7d84  /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/prefs.py
 6c4024bd29b34050ea24a969150119bc2b692678a88b21939038f97e36e1a43f  /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/report.py
 ce1d42d0235c66a3db12633aa3e2159c53eb4cba1a7003a92cd6f03923a4cda9  /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/selftest_charts.py
 e77b83af5f329f8e23cbeb94c87a7af3a385f2ad5f87244387de85617dbc14f6  /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/selftest_core.py
@@ -12,11 +16,12 @@ df7cf065cd70ab213d0adf7910f8a178ed4ba63d12c2e64d441c52a022f5a229  /home/user/Tok
 c4f7095393ad70d44d0c7b2a7fba7a5b6dd9ba8ea153ee7c8b82f8f8bbfa298c  /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/selftest_report.py
 bc7d47e4b07e3dd539b99180136de818bc8475db049a4b2789391c7d3d7a0825  /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/stats.py
 6b78ad849b33775473e1d298de0674eb49041c80a7db2576716c93e8ecc020ba  /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/units.py
-562cd3f110be7046ad006496360c4c3f0fa058ae4cc1af03f616ef5da6cc29af  handoff/ARTIFACTS.txt
-da93fba5e6e8a9164b2ffa149c3060c03378bf587b6745cc70554addf463fa0f  handoff/LEDGER.md
+04da6749eeb14c5fddeb87e71bed06ff0f26df7eadd536d85f5b6a43f1fc8c08  handoff/ARTIFACTS.txt
+3c021a34943b7e5cdcec2cc3c96726f260264c3920dc47a3a6dff2ab18eb3199  handoff/LEDGER.md
 dbbde85bfec98cfe99234501f11a52f01c9342acf24841139d9fa7620ee40735  handoff/PLAN.md
 b6fa8d29dd1db490d7e8ced27eee39cda4d06b9136d0815cfd563562943cbdc2  handoff/ROOT
 50e5026d7dea0fba422c7453bb4c9d5c1166fa2ce1f38e6a42a37709a2599fb2  handoff/checks/step-1.txt
+6d4c8592ef632eaf90eb5f341a8e82b6ae2a36898f739e79a618fe6c57185004  handoff/checks/step-10.txt
 4531fe39a8c45119700169345e7adbb0527fe7465bd955934ab6a5095c86d8c3  handoff/checks/step-2.txt
 b837066fcfa520606772a2ccb461af5b03b22ae79ea3c030885c16ffa40b549f  handoff/checks/step-3.txt
 16cf05efc83cfce0a501d091d1fa2f004a7172d4f9b1e0482bb1586047fb1576  handoff/checks/step-6.txt
@@ -25,4 +30,4 @@ d052723eef74e246d9d0c615c3b98ce5c813a30c119588a40a421ae56799880c  handoff/checks
 001b613cdf834d9a68a38f310d7f6cdbd4b57a40ebd4f08e82f378168742a83e  handoff/checks/step-9.txt
 fbff88f7f67db26655ab631ffcf26646c08554c7efa612a78fc1f7157113d01d  handoff/context/decisions.md
 1b6806c7e26995463c3994fe46300c590609a62f8cee8d26ef8c4dbc23448c20  handoff/context/request.md
-86b4b21d91bcba60a6eeab2c8a0e9345e62b74b5f8abacc16871dcc4c959e664  handoff/metrics.jsonl
+4ed4ef6c9b12607aa3d3e64b372768dd4d6ed76b427385bbf5b728eb9d5a05d3  handoff/metrics.jsonl

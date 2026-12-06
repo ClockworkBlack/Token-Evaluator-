@@ -183,7 +183,7 @@ DEFAULT_READ_WEIGHT = 0.1
 def data_dir(claude_dir=None):
     """Where the skill keeps its own records (readings, rates, history): $TBR_DATA_DIR, else
     <Claude folder>/token-budget-runner."""
-    return os.environ.get("TBR_DATA_DIR") or os.path.join(claude_dir or default_claude_dir(), "token-budget-runner")
+    return os.environ.get("TBR_DATA_DIR") or os.environ.get("TBR_HOME") or os.path.join(claude_dir or default_claude_dir(), "token-budget-runner")
 
 
 def rates_file():

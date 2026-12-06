@@ -1,0 +1,4 @@
+$ cd /home/user/Token-Evaluator- && test -s README.md && test -s docs/platforms.md && test -s docs/ideas.md && test -s docs/privacy.md && echo docs present
+docs present
+[exit 0] 2026-12-06T23:29:05+00:00
+

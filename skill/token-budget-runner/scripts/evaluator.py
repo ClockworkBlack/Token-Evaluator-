@@ -20,7 +20,7 @@ fixed task costs, and whether either changes over time, across models, efforts, 
                                                  copy history and daily usage (numbers only) to a folder or git repo
   evaluator.py platforms                         what can be measured on each Claude platform
 
-Records live in the data folder ($TBR_DATA_DIR, else <Claude folder>/token-budget-runner): statusline.jsonl
+Records live in the data folder ($TBR_DATA_DIR or $TBR_HOME, else <Claude folder>/token-budget-runner): statusline.jsonl
 (every plan reading), history/*.jsonl (account, calibrations, bench, tasks). Nothing personal is written: no
 e-mail, account or organisation id, prompt text or file contents.
 

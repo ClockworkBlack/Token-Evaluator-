@@ -24,7 +24,7 @@ OPEN_PREFIXES = ("visuals.chart.", "x.")
 
 
 def alltime_dir():
-    return os.environ.get("TBR_HOME") or os.path.join(os.path.expanduser("~"), ".claude", "token-budget-runner")
+    return os.environ.get("TBR_HOME") or os.environ.get("TBR_DATA_DIR") or os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(os.path.expanduser("~"), ".claude"), "token-budget-runner")
 
 
 def project_dir(cwd=None):
