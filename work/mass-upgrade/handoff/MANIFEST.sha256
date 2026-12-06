@@ -1,9 +1,10 @@
+ad83bbd32fd293ac2136530398bbe8b7621033f520d02ff0b295e1be090d4882  /home/user/Token-Evaluator-/skill/token-budget-runner/SKILL.md
 657e1bb6d7a59bc39f38491cef39bffbfb9c9f69312ffbb69a75e05012c6841d  /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/charts.py
 9827989c62b913a75f9e0666f107c19576dd59beaa5c6e4ffbb4d2b32a246b98  /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/evaluate.py
 99d28c3cee92d33fadfe01260bf0b66c5be91ddd20be11c072d9ae317a89b83b  /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/models.json
-7d8d93c5aeca92ed35b3305b0490c1dc05c31f8fc5ba8903b6a8a3ce83537a2e  /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/orchestrate.py
+cd616e5869e6ae47e881969cc25062a2b9af62543e20c3da965ba6bd0deccb74  /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/orchestrate.py
 701ade4985a4df9df8e9f5ba8e653ed525558c7fbabd0570515a021c0c1a2072  /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/prefs.py
-b1885bc9edab4312e7317edf21434625c0a779f89e73647770d933e53fad29e2  /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/report.py
+6c4024bd29b34050ea24a969150119bc2b692678a88b21939038f97e36e1a43f  /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/report.py
 ce1d42d0235c66a3db12633aa3e2159c53eb4cba1a7003a92cd6f03923a4cda9  /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/selftest_charts.py
 e77b83af5f329f8e23cbeb94c87a7af3a385f2ad5f87244387de85617dbc14f6  /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/selftest_core.py
 ecd4674ebf69d2540f389a5f8054b4eff32bb6bec4a409c1ea8aa2efafd03d54  /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/selftest_eval.py
@@ -11,8 +12,8 @@ df7cf065cd70ab213d0adf7910f8a178ed4ba63d12c2e64d441c52a022f5a229  /home/user/Tok
 c4f7095393ad70d44d0c7b2a7fba7a5b6dd9ba8ea153ee7c8b82f8f8bbfa298c  /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/selftest_report.py
 bc7d47e4b07e3dd539b99180136de818bc8475db049a4b2789391c7d3d7a0825  /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/stats.py
 6b78ad849b33775473e1d298de0674eb49041c80a7db2576716c93e8ecc020ba  /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/units.py
-3445de6d1853f7205b6a38f215937f3caea93fc2c52fa6bbf4ad30f29cd7304e  handoff/ARTIFACTS.txt
-441c778b7d74409fcd3b5e62fb5801f733ae8eebb8d77fe5548cf7db2e4cfcf8  handoff/LEDGER.md
+562cd3f110be7046ad006496360c4c3f0fa058ae4cc1af03f616ef5da6cc29af  handoff/ARTIFACTS.txt
+da93fba5e6e8a9164b2ffa149c3060c03378bf587b6745cc70554addf463fa0f  handoff/LEDGER.md
 dbbde85bfec98cfe99234501f11a52f01c9342acf24841139d9fa7620ee40735  handoff/PLAN.md
 b6fa8d29dd1db490d7e8ced27eee39cda4d06b9136d0815cfd563562943cbdc2  handoff/ROOT
 50e5026d7dea0fba422c7453bb4c9d5c1166fa2ce1f38e6a42a37709a2599fb2  handoff/checks/step-1.txt
@@ -21,6 +22,7 @@ b837066fcfa520606772a2ccb461af5b03b22ae79ea3c030885c16ffa40b549f  handoff/checks
 16cf05efc83cfce0a501d091d1fa2f004a7172d4f9b1e0482bb1586047fb1576  handoff/checks/step-6.txt
 6b7257edf0896c2bf79e349727a7b44c5ac3bf3abf74f4e021b860496bcf7966  handoff/checks/step-7.txt
 d052723eef74e246d9d0c615c3b98ce5c813a30c119588a40a421ae56799880c  handoff/checks/step-8.txt
+001b613cdf834d9a68a38f310d7f6cdbd4b57a40ebd4f08e82f378168742a83e  handoff/checks/step-9.txt
 fbff88f7f67db26655ab631ffcf26646c08554c7efa612a78fc1f7157113d01d  handoff/context/decisions.md
 1b6806c7e26995463c3994fe46300c590609a62f8cee8d26ef8c4dbc23448c20  handoff/context/request.md
-e75d45618859a0d982bc9fa50da4ba8361b601bbc4b447a22d86b599315de444  handoff/metrics.jsonl
+86b4b21d91bcba60a6eeab2c8a0e9345e62b74b5f8abacc16871dcc4c959e664  handoff/metrics.jsonl

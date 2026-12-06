@@ -1048,7 +1048,7 @@ def build_parser():
     c = sub.add_parser("credits", help="credits to buy to finish a goal")
     c.add_argument("--estimate-tokens", required=True, help="effective tokens the goal needs, e.g. 3M")
     c.add_argument("--model", required=True)
-    c.add_argument("--remaining-percent", type=float, help="plan % left (default: latest status line reading)")
+    c.add_argument("--remaining-percent", type=float, help="plan %% left (default: latest status line reading)")
     common(c)
     e = sub.add_parser("eta", help="time estimate for N requests")
     e.add_argument("--turns", type=int, required=True)

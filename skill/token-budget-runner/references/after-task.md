@@ -1,0 +1,39 @@
+# After the task: what-if, summary and charts
+
+Each of these is optional. Ask once; when the user answers, offer to keep the answer for "this project" or "All Time" (`prefs.py set ... --scope project|alltime`), and do not ask again. In Make It Go mode, ask nothing: use the saved answers.
+
+## What-if comparison (`compare.after_task`)
+
+Question: "Want to see what this task would have used on another model or effort?" Options: yes, just this time / always / never.
+
+- Run `report.py whatif --usage-json '<this task's usage>' --model <id> --effort <level> --duration-ms <time taken>`. Without `--compare` it uses `compare.models` from prefs. The usage comes from `token_counter.py session --json` or the explain-usage totals.
+- It shows, per model and effort: tokens, usage %, credits, energy (rough, always labelled rough: a per-family estimate in `models.json`, not a measurement) and time.
+- Choosing what to compare, two ways:
+  - Typed: the user names it ("sonnet 5.5 at high", "opus-5 max"). Pass it as `--compare claude-sonnet-5-5:high,...`.
+  - Picked: first list the families from `models.json` (`families`: Haiku, Sonnet, Opus, Fable). After a family is picked, list its revisions, newest first, plus "Back to families". Then the efforts (low, medium, high, xhigh, max), plus "Back". Use the question tool where there is one, else a numbered list.
+- Keep it light: one question per level, at most 4 options plus Back; offer "type it instead" on every level.
+- Offer to save the chosen list as `compare.models`.
+- Without evaluation data the what-if falls back to price only and says so. Say how many runs each projection rests on.
+
+## Summary report (`report.summary`, on by default)
+
+`report.py summary --root <task folder>` (add `--less` for 5 lines, `--advanced` for technical columns). It shows spend, time, steps, estimate accuracy, the what-if, a before/after comparison with the user's usage before the skill (history from before first use) and with no-skill baselines, and tips. `tbr.py report` still writes the per-step estimate-against-actual table (gate G5 material).
+
+## Charts (`visuals.mode`)
+
+Ask once, at the end of a task: "Show it as a chart? always / never / just this time". `always` and `never` are saved (`visuals.mode always|off`), with the scope the user picks. Then:
+
+1. Pick the function: spend_over_time, model_whatif, model_effort_eval, budget_status, estimate_vs_actual, usage_by_project, energy_comparison. Each has 1 default and 2 alternates: `charts.py types --function F`.
+2. Draw the saved default (`visuals.chart.<function>`, else the catalog default): `charts.py render --function F --data data.json --out <file>.html --text`. Input shapes: `charts.py shapes`.
+3. Show the preview first: open or link the file, and print the `--text` table and takeaway (terminals, phones). Only after the user has seen it, ask whether to save it.
+4. "Show me the other options": `charts.py preview --function F --data ... --out ...` puts up to 3 charts side by side; `--all` expands "Show more".
+5. A chart the user describes ("a donut of cost by model"): `charts.py custom --spec '<spec>' --data ... --out ...`, show the preview, then ask to save.
+6. "Make that my default for this": `charts.py save-default --function F --chart <id>` (or `--spec` for a custom one) `--scope project|alltime`. The alternates can be made the default the same way. Once saved, do not ask again.
+7. Make It Go with `visuals.mode always`: draw and show the saved default automatically, no questions.
+
+Charts are saved under the user's own folder (`$TBR_HOME/charts/` or `.tbr/`), never in the skill repo. Values follow `display.unit`; plain labels by default, technical detail only with `--advanced`.
+
+## Credits and time
+
+- Credits to buy for a goal: `report.py credits --estimate-tokens N --model ID [--remaining-percent P]`. Credits are billed at API list price. Show the credit figure beside every estimate the user will act on.
+- Time: `report.py eta --turns T --model ID --effort E`, beside every estimate.

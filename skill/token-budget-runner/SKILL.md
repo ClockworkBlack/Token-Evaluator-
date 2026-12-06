@@ -1,70 +1,83 @@
 ---
 name: token-budget-runner
-description: "Run any task inside a token or plan-usage budget in Claude Code (or Claude): measure usage, estimate cost, pick model and effort for itself and every subagent, stop before the limit with a checked handoff, resume after a reset, and report estimates against actual usage. Interactive mode plans and waits for a go-ahead; Make It Go mode runs by saved standards. Includes a baseline evaluator for what a plan's 5-hour and weekly limits are worth and whether task costs change month to month. Use whenever a budget, usage limit, token count, plan percentage, handoff, resume, model/effort choice, 'make it go', or token evaluation comes up."
+description: "Run any task inside a token or plan-usage budget in Claude Code or the Claude apps: measure usage and show it as usage % (or tokens or credits), estimate cost and time, pick model and effort for itself and every subagent, stop before the limit with a checked handoff, resume after a reset, and run one orchestrator session with named child sessions. After a task: summary report, model comparison on other models and efforts (tokens, usage %, credits, rough energy, time) and charts with previews. Evaluates every model and effort on built-in or custom tasks, with check-ins and calibration (preview). Interactive mode plans and waits for a go-ahead; Make It Go mode runs on saved defaults. Use whenever a budget, usage limit, usage %, token count, credits, handoff, resume, model or effort choice, model comparison, chart, check-in, usage audit, 'make it go', or token evaluation comes up."
 ---
 
 # Token Budget Runner
 
-Scripts do the measuring, arithmetic and checking; you answer one routing question per step. All state lives in files, and every `tbr.py` command checkpoints them, so a stop at any moment, planned or not, loses at most the step in progress.
+Scripts do the measuring, arithmetic and checking; you answer one routing question per step. All state lives in files, and every `tbr.py` command checkpoints them, so a stop at any moment loses at most the step in progress.
 
-`$S` below is the `scripts` folder in this skill's base directory. It is shorthand for this document only: in a command, write the path out in full (`python3 /full/path/scripts/tbr.py ...`). An unattended run refuses any command that sets a shell variable such as `S=...`. The scripts need Python 3.8+ and nothing else.
+`$S` below is the `scripts` folder in this skill's base directory. It is shorthand for this document only: in a command, write the path out in full (`python3 /full/path/scripts/tbr.py ...`). An unattended run refuses any command that sets a shell variable such as `S=...`. The scripts need Python 3.8+ and nothing else. Every script has `--help`; most take `--json`, `--advanced` and `--less`.
 
 | Script | Does |
 |---|---|
-| `tbr.py` | task folder, evidence, ledger, measured budget gate, estimate, checkpoints, handoff seal, resume brief and schedule |
-| `token_counter.py` | measured tokens from Claude Code's logs by span (1m to 1w) and by project, model, effort or session; plan limits; this session's context size |
-| `statusline_logger.py` | Claude Code status line that records plan usage %, reset times and effort |
-| `evaluator.py` | baseline evaluator: what a plan point is worth, fixed benchmark tasks, month-to-month and plan-to-plan comparisons, history, export (see EVALUATOR.md) |
-| `selftest.py` | offline checks of all the scripts; run once after installing |
+| `tbr.py` | task folder, ledger, budget gate, estimate, checks, handoff seal, resume brief and schedule, mode, standards, permissions, report |
+| `token_counter.py` | measured tokens from Claude Code's logs by span, project, model, effort or session; plan readings; context size |
+| `statusline_logger.py` | status line that records plan usage %, reset times and effort |
+| `prefs.py` | saved defaults: this project or All Time |
+| `units.py` | shows any figure as usage %, tokens, credits or dollars |
+| `stats.py` | significance tests: nothing changes without one |
+| `evaluate.py` | runs every model x effort on built-in or custom tasks |
+| `evaluator.py` | what a plan point is worth, monthly benchmarks (EVALUATOR.md) |
+| `report.py` | what-if, summary, tips, credits, time estimate, usage audit |
+| `charts.py` | charts: 1 default + 2 alternates per function, previews, custom charts |
+| `orchestrate.py` | child session names, briefs, auto-open, wait timers, check-ins, live budget |
+| `selftest.py` | offline checks of all the scripts |
 
-## Modes
+Longer detail is in `references/`: setup-and-prefs.md, measuring.md, routing.md, handoff-resume.md, orchestration.md, after-task.md, platforms.md. Read one only when its topic comes up.
 
-At the start of every use, run `tbr.py mode`:
+## Where your data lives
 
-- `DEFAULT go` or `DEFAULT interactive`: the user chose a default; use it unless their words name the other mode.
-- `ASK the user, showing this once:` the first time: show the user the explanation it prints (what each mode does), ask which they want, and whether to keep it as the default. Later it prints a one-line `ASK:` form; ask with that.
-- The user's words always win: "make it go" means Make It Go; "plan it first" means Interactive.
-- When the user says to always use one ("always make it go", "default to interactive"), run `tbr.py mode go` or `tbr.py mode interactive` (add `--project` for this project only). They can change it at any time the same way; `tbr.py mode --clear` goes back to asking.
-- In the Claude apps saved files do not last from one conversation to the next, so suggest the user also writes the default in their project instructions or memory ("Token budget mode: Make It Go"). If that line is present, use it and do not ask.
+Always in the user's own folders, never in the skill folder or the skill repo. All Time data: `$TBR_HOME`, else `~/.claude/token-budget-runner/`. This project's data: `<project>/.tbr/`, which writes its own `.gitignore` so it is never committed or pushed back to anyone's repo (friends who clone the skill keep their data local). `logs.location` picks home, project or a folder the user names. `prefs.py where` prints the folders.
 
-- **Interactive** ("let's plan", "estimate first", describing a project and asking what it would take): `tbr.py init "<name>" --mode interactive --probe`, then estimate and route (sections 3 and 4), write the plan (section 5), and show the user the plan table, the total against their budget and the plan reading. Stop and wait for their go-ahead; record any change they ask for with `tbr.py decision`. Then run the steps (section 6). At the end the report (section 11) is mandatory.
-- **Make It Go** ("make it go", "just do it", "run it"): `tbr.py init "<name>" --mode go --probe`, then run without asking questions, by `tbr.py standards`: its budget when the request names none, its reserve, no tier above `max_tier`, and the gate stops a step when a plan window is at or above `stop_at_plan_pct`. When `apply_permissions` is auto (ask: ask once, at the start), run `tbr.py permissions --apply --project <project folder>` and, if the `fewer-permission-prompts` skill is listed, invoke it too, so the run is not held up by prompts. A question only the user can answer goes under Open questions with the assumption you made, not into a pause. At the end, `tbr.py complete` says whether to ask about the report, show it, or skip it (`report_after_go`).
+## Start: mode and setup cards
 
-Change the standards with `tbr.py standards --set key=value` (user-wide) or `--set key=value --project` (this project, in `.claude/tbr-standards.json`). Keys: `mode_default` (go, interactive, or empty to ask; `tbr.py mode` sets it), `budget`, `reserve`, `max_tier`, `report_after_go` (ask, always, never), `schedule_resume`, `apply_permissions` (ask, auto, never), `stop_at_plan_pct`, `log_to` (a folder or git repository the report exports to).
+1. Run `tbr.py mode` and `prefs.py list`.
+   - `DEFAULT go` or `DEFAULT interactive`: use it unless the user's words name the other mode.
+   - `ASK ...`: show the explanation it prints once, ask which mode, and whether to keep it as the default.
+   - The user's words always win: "make it go" means Make It Go; "plan it first" means Interactive. "Always make it go": `tbr.py mode go` (`--project` for this project) and `prefs.py set make_it_go true --scope project|alltime`.
+2. Setup cards, at first use only, for anything `prefs.py list` shows as "built-in". Ask them as cards: one AskUserQuestion call with up to 4 questions where the surface has it, otherwise a short numbered list answered in one line. The recommended option is first.
+
+| Card | Options, default first | Saved as |
+|---|---|---|
+| Budget | Just use normal amount; a % of my plan; tokens; dollars at list price | `budget.default` |
+| Show numbers as | Usage % of my plan; tokens; credits; dollars (list prices only) | `display.unit` |
+| Auto check-in and calibration (PREVIEW, in testing) | On for All Time; this project only; off | `calibrate.auto` |
+| How much detail | Normal; less verbose | `display.verbosity` |
+
+3. Every default can be kept for "this project" or "All Time" (capital A and T, always): `prefs.py set KEY VALUE --scope project|alltime`. Card wording and every key: references/setup-and-prefs.md.
+4. **Make It Go** skips every question, the cards included, and uses saved defaults, else built-in ones.
+
+- **Interactive**: `tbr.py init "<name>" --mode interactive --probe`, estimate and route (sections 3 and 4), write the plan (5), show the plan table, the total against the budget in the user's unit, the time estimate and the plan reading. Wait for a go-ahead; record changes with `tbr.py decision`. Then run the steps (6). The report (11) is mandatory.
+- **Make It Go**: `tbr.py init "<name>" --mode go --probe`, then run without questions by `tbr.py standards` (budget, reserve, `max_tier`, `stop_at_plan_pct`). When `apply_permissions` is auto, run `tbr.py permissions --apply --project <folder>` (and the `fewer-permission-prompts` skill if listed). A question only the user can answer goes under Open questions with the assumption you made. At the end, `tbr.py complete` says whether to show the report.
+
+Change standards with `tbr.py standards --set key=value` (add `--project` for this project).
 
 ## 0. Size the job first
 
-The procedure costs requests, and each request re-reads the whole context. Measured on one task (three CSV files cleaned, merged and summarised; Sonnet at medium effort; every run graded correct):
+Each request re-reads the whole context. Measured on one task (three CSV files merged; Sonnet medium; all correct):
 
 | How it was run | Requests | Tokens |
 |---|---|---|
 | plainly, no skill | 3 | 81k |
 | light mode | 4 to 5 | 128k to 168k |
 | full mode, no stop | 13 | 474k |
-| full mode, two budget stops, two scheduled resumes | 32 | 1,357k |
+| full mode, two stops, two resumes | 32 | 1,357k |
 
-So:
-
-- **Light mode** (default for small work): the whole task's high estimate is under 25% of the budget left, nothing in it is tier C or D, and no limit reset is near. Run `tbr.py init`, route model and effort (section 4), do the work, run one `tbr.py check`, then `token_counter.py session --spent` and report the line it prints, adding the one further request it names (the reply that reports the figure is not in it yet). No plan, ledger or handoff. On Haiku at low effort the same job took 8 to 13 requests in light mode against 4 plainly (306k to 548k tokens against 116k, about one cent more).
-- **Full mode**: anything larger, anything with a tier C or D step, or any task that may cross a reset. Follow every section.
+- **Light mode** (default for small work): the high estimate is under 25% of the budget left, nothing is tier C or D, and no reset is near. `tbr.py init`, route (section 4), do the work, one `tbr.py check`, then `token_counter.py session --spent`; report its line plus the one further request it names. No plan, ledger or handoff.
+- **Full mode**: anything larger, any tier C or D step, or any task that may cross a reset. Follow every section.
 
 ## 1. Measure, don't guess
 
-Label every figure `MEASURED (source)` or `ESTIMATED`.
+Label every figure `MEASURED (source)` or `ESTIMATED`, whatever unit it is shown in.
 
-| Where | Spend | Plan usage and reset time |
-|---|---|---|
-| Claude Code | `token_counter.py session` (this session; `--spent` prints the spend alone); `token_counter.py --span 1h --since 24h` (any span, `--by project`, `model`, `effort` or `session`) | `token_counter.py limits --probe` (a fresh reading for one small Haiku request; works unattended), or `token_counter.py limits` for the last reading the status line logged |
-| Claude apps, and inside any subagent | the `explain-usage` skill, if listed: its JSON totals are measured (skip its chart) | ask the user to read Settings > Usage |
-| API / Agent SDK | the `usage` block of each response | Console |
+- Claude Code: `token_counter.py session` (spend), `token_counter.py limits --probe` (plan reading and reset). Apps and subagents: the `explain-usage` skill if listed, else ask for a /usage or Settings > Usage reading. Detail: references/measuring.md.
+- Other sessions share the same plan limit. Gate on the plan-wide reading, not this session's spend alone.
+- Weighted tokens of different models do not add up; use `token_counter.py --cost` to compare or total across models.
 
-- A subagent's token figure in its completion notice is its final context size, not its spend. Its spend is roughly requests x context. For a measured figure, have the subagent invoke `explain-usage` as its last step and return the JSON line.
-- Raw tokens overstate cached re-reads. Against one fresh input token of the same model, a cache read counts 0.1 on Haiku 5.5, 0.05 on Sonnet 5.5 and Opus 5.5, and 0.025 on Fable 5.2; a cache write 1.25 (kept 5 minutes) or 2 (kept 1 hour); an output token 5. `token_counter.py --effective` and `tbr.py estimate` give this weighted figure per model. Thinking is output, so effort is a major cost lever.
-- Weighted tokens of different models do not add up: one Opus token costs 40 Haiku tokens. To compare or total across models use `token_counter.py --cost` (list-price dollars; identical to Claude Code's own cost figure on every one of over 300 session totals it was checked against).
-- Budgets come in the user's unit: tokens, plan % or dollars; `tbr.py budget` takes any of them and the gate then uses it. Plans differ in their windows (the account this was tested on reports a weekly window only), and readings move in whole percents, so the reading itself cannot gate a small plan-% budget; `tbr.py budget` and the gate convert it to dollars at the lowest measured value of a point (section 3).
-- Claude Code does not log every request as a row. The request that compacts a conversation, and small side requests of an interactive session, appear only in its own running totals, which it writes to the log when a run ends. The counter adds them from there; for a session still running, `token_counter.py session` prints them as NOT included.
+**Units.** Show usage % of the plan window by default (`display.unit`). `units.py show --tokens N` (or `--usd X`, `--usage-json '{...}'`) gives any figure in the user's unit; tokens or credits on request. Dollars only where it truly is a list price, or when the user picked dollars. Wherever a figure is per plan point (dollars per point), also show tokens per point and % per point. With no calibration yet it shows tokens and says so; `units.py calibrate --percent P --window 5h|week` adds a reading. Credits to buy: `report.py credits --estimate-tokens N --model ID`. Advanced stats (raw tokens, cache split, weights, ranges) only with `--advanced` or `display.advanced true`.
 
-## 2. Start (one call)
+## 2. Start and the budget gate
 
 ```
 python3 $S/tbr.py init "<task name>" <<'EOF'
@@ -72,32 +85,28 @@ python3 $S/tbr.py init "<task name>" <<'EOF'
 EOF
 ```
 
-Then the budget. If the request names none, run `tbr.py budget`, show the user the explanation it prints (what a budget is, its three units, this account's current plan reading and what one point is worth) and ask for an amount. Any amount in any unit is fine: `tbr.py budget 3%` (points of the weekly limit; `--window five_hour` for the 5-hour one), `tbr.py budget 20 usd`, `tbr.py budget 500k tokens`, or `tbr.py budget estimate` when they say to use the estimate (the normal amount: the plan's high total plus the reserve, so write the plan first; before a plan exists, the median cost of their past tasks). It prints the amount in the other two units, labelled ESTIMATED, and saves it for the task, so `tbr.py gate` needs no `--budget`. `--default` (with `--project` for one project) keeps it for later tasks. If nobody is there, the standards' budget applies.
+The budget is chosen before any work. If the request names none and `budget.default` is not saved, run `tbr.py budget`, show its explanation and ask. "Just use normal amount" is listed first and is the default: `tbr.py budget normal` (the plan's high total plus the reserve; before a plan, the median of past tasks). Any amount in any unit: `tbr.py budget 3%`, `tbr.py budget 20 usd`, `tbr.py budget 500k tokens`. It prints the other units, labelled ESTIMATED, and the gate uses it. `--default` (with `--project`) keeps it for later tasks.
+
+Change it any time, mid-task: `tbr.py budget <amount>` or `orchestrate.py budget-live --root R --amount X` (or `--normal`), which also says whether the next step still fits.
 
 ## 3. Estimate (arithmetic)
 
-Each request re-reads the whole context, so cost follows the number of requests and the context size:
+`cost = T x C + G x T(T+1)/2 + T x O`: T requests, C context now, G growth per request, O output per request.
 
-`cost = T x C + G x T(T+1)/2 + T x O`. T is requests (tool calls + 1; parallel calls in one turn are one request), C the context now, G its growth per request, O output per request.
+- Claude Code: `tbr.py estimate --turns T --from claude` (MEASURED inputs). Elsewhere `--usage` with two explain-usage snapshots, `--context C`, or `--context-chars`.
+- A step that will read or write a lot: add `--growth` and `--output` (references/measuring.md).
+- T is the one judgment: predict it with Sonnet or stronger; a Haiku session doubles its figure.
+- Show the time beside every estimate: `report.py eta --turns T --model ID --effort E`. Show credits where the user will act on it.
+- The estimate learns from 3 or more finished steps and says so.
 
-- Claude Code: `python3 $S/tbr.py estimate --turns T --from claude` takes C, G and O from this session's log (MEASURED).
-- Claude apps or a subagent: `python3 $S/tbr.py estimate --turns T --usage '<earlier explain-usage JSON>' --usage '<later one>'` derives C, G and O from two snapshots (MEASURED).
-- The estimate assumes the next requests resemble the last ones. When a step will read material the earlier ones did not (files, long tool output), add it: `--growth <usual growth + bytes to be read / 3 / T>`; likewise `--output <bytes to be written / 3 / T>` when it will write a lot. In testing, a switch from light commands to reading 20 KB files came out 36% low without this and 7% high with it.
-- Otherwise pass `--context C`: this session's measured context if known; for a fresh subagent, the first-request context of an earlier one; with nothing measured, 40000 (ESTIMATED).
-- T is the one input that is a judgment. Predict it with Sonnet or a stronger model; a Haiku session doubles its own figure (measured accuracy in section 10). Count the requests you will really make: a step chained into one Bash call is 2, not one per command in the chain.
-- Claude Code: `tbr.py gate --budget B --spent auto --turns T --step N` measures the spend and C, G and O from this session's log, estimates the step and gates it, in one command. Add `--growth` or `--output` when the step will read or write more than the last ones, `--unit weighted` for weighted budgets. Elsewhere, calibrate once after step 1 (`--factor measured/estimated`) and re-estimate only when a step exceeds its high figure.
-- Plan % budgets: one percent is far more than a step, so the reading will not move during one. Gate in points: `tbr.py gate --unit points --window seven_day --budget 5 --spent auto --turns T --step N` converts the budget at the lowest measured dollars per point for that window (the safe side) and gates on measured dollars. The figures come from `evaluator.py model`, which is rebuilt after every measurement. With none measured yet, `evaluator.py calibration add --window seven_day --usd-per-point <figure>` enters one, or `evaluator.py percent --save` derives them free from readings already taken.
-- The estimate learns: once 3 or more finished steps exist, `tbr.py estimate` and `tbr.py gate` multiply by the median of measured ÷ estimated from past steps (bounded 0.5 to 3) and say so. `--no-learned` turns it off; an explicit `--factor` replaces it.
-- With no logs (Claude apps): `tbr.py estimate --turns T --context-chars <characters in the conversation and files>` converts characters at the measured characters per token (`token_counter.py textrate`; 2.78 built in).
+## 4. Route each step: model and effort
 
-## 4. Route each step
+Every recommendation names both model and effort. Take the first rule that fits; if two fit, take the higher tier.
 
-Take the first rule that fits, from 1 down; if two fit, take the higher tier.
-
-1. **D**: a mistake would be irreversible or costly and nothing later would catch it: deleting or overwriting data without a backup; sending, publishing or deploying outside the team; payments; live systems; legal, medical or financial conclusions someone will act on. Also the final independent check of such output.
-2. **C**: later steps build on it and no test can confirm it: plans, architecture, schemas and other design choices; a root cause without a reproducing test; analysis conclusions that nothing later re-derives.
-3. **B**: writing or judgment that a test, a review step or the user will check: code covered by tests; fixing a bug a test reproduces; drafts, summaries, translations, documentation; research (finding and choosing sources); the handoff (the scripts hold its data and `seal` checks it).
-4. **A**: mechanical work a script or comparison verifies: searching, extracting, converting, renaming, counting; copying or moving files you already have; running tests or checks.
+1. **D**: a mistake would be irreversible or costly and nothing later would catch it: deleting or overwriting data without a backup; publishing or deploying outside the team; payments; live systems; legal, medical or financial conclusions. Also the final check of such output.
+2. **C**: later steps build on it and no test can confirm it: plans, architecture, schemas; a root cause without a reproducing test; conclusions nothing later re-derives.
+3. **B**: work a test, review or the user will check: code with tests; drafts, summaries, documentation; research; the handoff.
+4. **A**: mechanical work a script verifies: searching, extracting, converting, counting; running tests.
 
 | Tier | Model (Claude Code alias) | Effort |
 |---|---|---|
@@ -106,89 +115,54 @@ Take the first rule that fits, from 1 down; if two fit, take the higher tier.
 | C | opus | high |
 | D | the strongest available: fable, else opus | xhigh |
 
-- Subagents: pass `model` and `effort` on every Agent call, or set them in the subagent definition's frontmatter. A subagent on another model does not take the session's effort: in a logged session at low effort, Haiku and Opus subagents started without an effort ran at medium. Check once that `CLAUDE_CODE_EFFORT_LEVEL`, a `maxEffortLevel` setting or `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` isn't overriding them; if one is, say so. Confirm what actually ran with `token_counter.py --since 15m --by model` and `--by effort`: both are recorded on every request, subagents included.
-- Yourself: a running session can't change its own model or effort. It needs at least the highest tier it does itself; steps handed to subagents don't count. If you are below it, ask the user to switch (`/model`, `/effort`) before starting. Nobody there: do only steps at or below your tier, leave the rest under Remaining steps and note the mismatch.
-- A step that fails its check goes up one tier, once.
-- Tier B work that an automated test fully checks may start at haiku/low: a wrong result fails the test and goes up a tier. In testing, Haiku at low effort passed 22 of 22 attempts at hidden-test coding and reasoning tasks, the same score as Opus at high effort, and followed a ten-rule data specification exactly in 3 of 3 runs. Work that only a person reviews (drafts, summaries, documentation) stays at sonnet.
-- Before computing anything from data or configuration, read the documentation beside it (README, data dictionary, schema, decision records) and use the definitions and rules it gives. Do this at every tier and in light mode, and put that sentence in every subagent brief. What the cheaper settings get wrong is the question, not the mechanics: where the answer depended on a definition the request did not state (a data dictionary beside the data said revenue is paid sales less refunds), Haiku at low effort was right in 2 of 11 runs, Haiku at high effort in 4 of 10, Sonnet at medium in 7 of 11 and Opus at high in 10 of 10. With that one sentence added to the prompt, Haiku at low effort was right in 8 of 8, Haiku at high in 8 of 8 and Sonnet at medium in 8 of 8, for one more request, at about 0.4 cents a run on Haiku against 10 cents on Opus. Where nothing written defines the term, ask the user or record the definition you used under Open questions; that case was not tested.
-- A check written from the same reading of the task cannot catch a wrong reading: put the definition used into the step's evidence.
-- The tiers are a margin, not a measured need. Seven kinds of task were tested, each a few requests long. On six of them, without that sentence, Haiku at low effort was right in 30 of 34 runs, and Haiku at high effort, Sonnet at medium and Opus at high in 90 of 90 between them; the seventh is the one above. So none of the seven needed Opus. Fable 5.2 was right in 36 of 36 runs of three of the tasks at low, medium, high and xhigh effort, the definition task included without the sentence; its effort level changed neither score nor price on these short tasks, and a run cost about twice an Opus run. Long design work was not tested. Say so if asked; do not claim the stronger model was required where it was not shown.
-- Subagents write results to files and return the path plus at most 5 lines. Data moves by file or script, never by retyping, so a cheaper model has nothing to lose.
-- Keep full precision in intermediate files. Apply rounding and display formatting the user asks for only in final outputs, rounding once after summing; rounding rows early changes totals. Total money in Python, or in awk with `printf "%.2f"`: awk's plain `print` keeps six significant digits, and two Sonnet runs reported 110,099.50 for 110,099.87 that way.
+| Job | Model / effort |
+|---|---|
+| Planning, architecture | opus / high (C) |
+| Writing the handoff | sonnet / medium (B) |
+| Resumed session | the NEEDS tier of the remaining steps; with subagents, usually sonnet / medium |
+| Orchestrator session | sonnet / medium when children plan; opus / high when it plans |
+| Review of tier B work | sonnet / medium, not the author's session |
+| Final independent review of tier D output | fable / xhigh, else opus / xhigh |
+| Predicting request counts | sonnet / medium or stronger, never haiku |
 
-## 5. Plan (emit once, before any stop decision; save it as handoff/PLAN.md)
+- Defaults come from `skill/token-budget-runner/defaults/routing.json`, which `tbr.py` and `evaluate.py` read. It is built from the full model x effort evaluation in `tests/eval-mass/`, and each result is labelled with its sample size. Quote only what is there; do not invent numbers. With no row for a task type, use the tables above.
+- Change a choice only when `stats.py compare` finds p < 0.05 with n >= 5 per side. Otherwise say "no significant difference yet (n=...)".
+- Subagents: pass `model` and `effort` on every Agent call. Confirm what ran with `token_counter.py --since 15m --by model` and `--by effort`.
+- Yourself: a session can't change its own model or effort. It needs the highest tier it does itself. Below it: ask the user to switch (`/model`, `/effort`), or, with `sessions.auto_switch_model` on, open a fresh session at that tier from a sealed handoff without asking. Nobody there: do only steps at or below your tier.
+- A step that fails its check goes up one tier, once. Tier B work fully checked by a test may start at haiku/low.
+- Before computing from data or configuration, read the documentation beside it and use its definitions. Put that sentence in every subagent brief. Evidence: references/routing.md.
+- Subagents write results to files and return the path plus at most 5 lines. Round only in final outputs.
+
+## 5. Plan (once, before any stop decision; save as handoff/PLAN.md)
 
 ```
 BUDGET <amount + unit> | RESERVE <10% unless the user said otherwise> | SPEND SOURCE <how measured>
 SESSION <model/effort> | NEEDS <highest tier done in-session>
-# | step | tier | model/effort | est high | done when
-0 | setup | - | - | <2 requests> | request.md saved
-1 | ... | A | haiku/low | 140k | row-count check passes
-TOTAL <sum of highs> | FITS yes, or no (handoff after step n)
+# | step | tier | model/effort | est high | time | done when
+0 | setup | - | - | <2 requests> | - | request.md saved
+1 | ... | A | haiku/low | 140k | 2 min | row-count check passes
+TOTAL <sum of highs, also in the user's unit> | FITS yes, or no (handoff after step n)
 ```
 
-Take each `est high` from `tbr.py estimate --turns T --from claude` (elsewhere `--context C`), not from a feel for the step: figures written without it left out the context re-read and were 3 to 6 times below what the gate then measured.
-
-Then run `tbr.py plan` (gate G1); fix anything it lists.
+Take each `est high` from `tbr.py estimate`, not from a feel for the step. Then `tbr.py plan` (gate G1); fix what it lists.
 
 ## 6. Each step
 
-Where the work is a script, chain the whole step in one Bash call (`tbr.py gate ... && <work> && tbr.py check ... && tbr.py log ...`): four calls would cost four requests.
+Where the work is a script, chain the step in one Bash call (`tbr.py gate ... && <work> && tbr.py check ... && tbr.py log ...`).
 
-1. `tbr.py gate --budget B --spent auto --turns T --step N` in Claude Code; elsewhere `--spent S --next <step's high estimate> --step N`. A GO is written to the ledger as "started". Exit 3 means STOP: go to 7.
-2. Do the step, or spawn its subagent.
-3. `tbr.py check N -- <done-when command>` (or `--sh "<cmd>"`). Its output is kept as evidence; never retype results. The check must be able to fail on a wrong result: compare with an independent count or a second method, not just "the file exists". Keep check scripts inside the task folder, as Python files where you can.
-4. `tbr.py log N done "MEASURED|ESTIMATED <spend>" <files produced>`. This also checkpoints every recorded file.
-5. Anything the user says mid-task that changes the work: `tbr.py decision <<'EOF' ... EOF`, verbatim, then follow it.
-
-Spent so far: MEASURED by the gate's `--spent auto`, `token_counter.py session` or explain-usage; otherwise ESTIMATED with the formula and the requests actually made.
+1. `tbr.py gate --budget B --spent auto --turns T --step N` (elsewhere `--spent S --next <high> --step N`). Exit 3 means STOP: go to 7.
+2. Do the step, or spawn its subagent or child session (section 10).
+3. `tbr.py check N -- <done-when command>`. The check must be able to fail on a wrong result.
+4. `tbr.py log N done "MEASURED|ESTIMATED <spend>" <files>`.
+5. Anything the user says mid-task that changes the work: `tbr.py decision`, verbatim, then follow it.
 
 ## 7. Handoff
 
-Write `handoff/HANDOFF.md` with each section's text on the lines under its heading (a heading with nothing under it is refused), then run `tbr.py seal` (exit 0 = sealed; otherwise fix what it lists). Seal refuses a handoff that disagrees with the records: every step logged done must be named under Done ("Step 1: ..."), every other plan step under Remaining steps or In progress, a started step must have its state described, recorded decisions must be pointed to, and the spend must be labelled.
-
-```
-# HANDOFF <task> <time> | ROOT <absolute task folder>
-## Original request
-handoff/context/request.md (verbatim)
-## Decisions and constraints
-handoff/context/decisions.md, plus your own decisions with reasons
-## Done
-step, files, evidence (handoff/checks/step-N.txt)
-## In progress
-exact state of anything half-done
-## Remaining steps
-plan rows not done: tier, model/effort, estimate, done-when
-## Next action
-one concrete first action
-## Open questions
-what only the user can answer, or "none"
-## Budget
-spent (labelled), plan reading and reset time with source
-## Resume prompt
-Use the token-budget-runner skill. Resume the task in <ROOT>: run python3 <S>/tbr.py status and continue from what it prints. Budget: <amount>.
-```
-
-In the resume prompt, `<S>` is the absolute path of `$S`, so a fresh session can run the scripts straight away.
+Write `handoff/HANDOFF.md` (template: references/handoff-resume.md; sections Original request, Decisions and constraints, Done, In progress, Remaining steps, Next action, Open questions, Budget, Resume prompt). Next action and Remaining steps name model and effort. Then `tbr.py seal` (exit 0 = sealed; else fix what it lists).
 
 ## 8. Resume after a reset or at a set time
 
-Schedule one resume at reset + 5 minutes. Waiting costs nothing; never poll or sleep.
-
-- Claude Code: `python3 $S/tbr.py schedule --tool claude --at auto --model <alias> --effort <level>` takes the time from the measured reset (or use `--at <time>`; it says so when the window is far from used up and the reset is not what you are waiting for), and prints the resume prompt with ready commands for `at`, cron and Windows Task Scheduler. Use the NEEDS tier of the remaining steps; with subagents, sonnet/medium is usually enough. Run the command only with the user's OK.
-- An unattended run cannot ask permission. A command that needs approval is refused at once and the session carries on another way; it does not hang (30 one-command cases and 4 real resumes). With the flags `schedule` prints, python3, ls, grep, wc, head, tail, mkdir, rm and writing files inside the folder ran; setting a shell variable, bash, awk, git, curl, node, pip, chmod and a shell redirect to a file outside the folder were refused. `schedule` adds these rules to the resume prompt, which took a real resume from 4 refused commands to 0 or 1. Anything else the task needs must be allowed in advance. python3 itself is allowed in full, so a Python command can still write outside the folder or start another program: the flags prevent accidents, they are not a sandbox.
-- Claude apps: a send-later reminder into the same conversation keeps its files. A scheduled task starts a new session, which only sees files in a repo or a connected folder.
-- Neither available: give the user the resume prompt and reset time, and say it won't continue on its own.
-- A long task likely to hit the limit: schedule the resume at the start and cancel it at the end.
-
-On resume, run `tbr.py status`. It prints the request and the user's decisions verbatim, each plan step's state from the ledger, the next step, whether every recorded file still matches its checkpoint, and any unrecorded file changed since the last ledger row. Then:
-
-- COMPLETE: stop.
-- Exit 1: a recorded file is missing or changed. Redo the step it names before anything else.
-- "Handoff: sealed ... and current": read HANDOFF.md and continue from its Next action.
-- No current handoff (the session was cut off mid-step, or steps were logged after the seal): the brief is the handoff. Redo the step marked STARTED from its start, and rebuild any file listed as possibly half-written rather than trusting it.
-
-The resume prompt's budget is new and counts only this session's spend, which `--spent auto` measures; with plan % readings, use the change since the resume. When all is done: `tbr.py complete` (it refuses while a plan step is not logged done), then cancel any scheduled resume.
+Schedule one resume at reset + 5 minutes; never poll or sleep. Claude Code: `tbr.py schedule --tool claude --at auto --model <alias> --effort <level>`, run with the user's OK. Apps: a send-later reminder. Neither: give the user the resume prompt and reset time. On resume, `tbr.py status` and follow it. Detail: references/handoff-resume.md.
 
 ## 9. Gates (scripts, not opinions)
 
@@ -200,57 +174,49 @@ The resume prompt's budget is new and counts only this session's spend, which `-
 | G4 | resume | `tbr.py status` exits 0 |
 | G5 | end | final checks pass and `tbr.py complete` exits 0 |
 
-For high-stakes output, one tier-D subagent checks the result against request.md without seeing how it was made. Gates make loss detectable and choices repeatable. They confirm that files are intact and that the handoff agrees with the plan, ledger and decisions; they cannot confirm that a step's result is right beyond its own check, or that free text in the handoff is accurate. Never claim 100%.
+Gates make loss detectable and choices repeatable. They cannot confirm a result is right beyond its own check. Never claim 100%.
 
-## 10. Token discipline
+## 10. One orchestrator session
+
+One session plans, opens and tracks the others. Detail: references/orchestration.md.
+
+- `orchestrate.py spawn-plan --root R`: a brief per remaining step in `handoff/sessions.json`. Names from `orchestrate.py name` (`<project> · step N <title> · <model>/<effort>`).
+- `orchestrate.py permissions-carry --root R` carries this session's permissions into every brief.
+- `orchestrate.py decide-open --root R --step N`: OPEN_NOW opens the session with its model and effort without asking; ASK asks once and offers "always" for this project or All Time (`orchestrate.py set-auto --on --scope ...`). Tell the user Claude can do this for them.
+- `orchestrate.py link --root R --step N --session-id ID`: links session, branch, handoff and step.
+- `orchestrate.py wait-plan --root R`: one timer per batch at the estimated finish time. Set a scheduled message; never poll.
+- On check-back, read the other sessions' status and files to track the project, then `tbr.py status`.
+- Every session draws on the same plan limit: gate on plan-wide usage.
+
+## 11. After the task
+
+Each is optional. Ask once, then keep the answer with prefs (this project or All Time). Make It Go asks nothing. Detail: references/after-task.md.
+
+- **Report**: `tbr.py report` (estimates against actual per step; ask for a verdict in Interactive). Summary with a before/after comparison: `report.py summary --root R` (`report.summary`, on by default).
+- **Model comparison** (`compare.after_task`): `report.py whatif` shows tokens, usage %, credits, energy (rough, labelled) and time on other models and efforts. The user types the choice, or picks a family, then a revision from `models.json`, then an effort, with Back at each level.
+- **Chart** (`visuals.mode`): ask "Show it as a chart? always / never / just this time". Draw the default for that function (`charts.py render ... --text`), show the preview, and only then ask whether to save. `charts.py preview` shows up to 3 side by side (`--all` expands). Custom: `charts.py custom`. "Make it my default": `charts.py save-default --function F --chart C --scope ...`. Make It Go with `always`: show the saved default automatically.
+
+## 12. Check-ins, calibration, audit and tips
+
+- **Auto check-in and calibration** (PREVIEW, in testing; `calibrate.auto`, default All Time): `orchestrate.py checkin --run --root R` reports steps done, spend against the estimate, and a calibration that proposes a model or effort change only on a significant difference. Ask about it on the setup card; say it is a preview.
+- **Scheduled check-ins**: `orchestrate.py checkin --interval <N>m|h|d|w|mo|off (for example 45m, 6h, 3d, 1mo) --scope project|alltime`, then one scheduled message per interval that runs `checkin --run` and reports.
+- **Usage audit** across projects: `report.py audit --since 7d` (by project; flags plan % that disagrees with tokens, duplicate rows, odd sessions, a model that differs from the one asked for).
+- **Tips**: `report.py tips` (on by default; `prefs.py set tips off` turns them off). Show them especially when calibration or a check-in finds a difference.
+
+## 13. Evaluating models and efforts
+
+`evaluate.py run --suite tier1|tier2 --models all|current|id,id --efforts all|low,high`, or a custom task: `--suite custom --task "<text>"` with `--check`, `--expect` or `--judge`. Future model ids pass straight through. Cost first with `evaluate.py estimate`; results with `evaluate.py summarize <dir>`. Keep parallelism moderate: other sessions share the plan. `tests.auto` on lets you run useful tests without asking. Detail: references/routing.md.
+
+## 14. Platforms
+
+Same commands in Claude Code (CLI, desktop, web, IDE) and the Claude apps (desktop, web, mobile) wherever Python runs. Without a shell: no log reading, so ask for a /usage or Settings > Usage reading and label every figure ESTIMATED; defaults go in project instructions or memory; charts become plain-text tables. Files (handoff, ledger, charts) need a project, repo or connected folder. Detail and setup: references/platforms.md.
+
+## Less verbose mode
+
+`display.verbosity less` (or "less verbose"): pass `--less` where a script takes it. Drop explanations, advanced columns, the takeaway sentence and all but one tip; the summary is 5 lines. Never drop MEASURED/ESTIMATED labels, a STOP, a question only the user can answer, or the handoff.
+
+## Token discipline
 
 - Batch independent tool calls into one turn; every turn re-reads everything.
-- Avoid idle gaps mid-task. When the cached conversation has to be written again (after a pause longer than the cache lifetime, or after the context is compacted), that one request costs many times a normal one: about 10 times in one measured case. After a long pause, resuming in a fresh session from the handoff is cheaper.
-- Gate on `high`, not `expected`. Measured accuracy of the formula when T is known: on four independent sessions of steady work, `expected` was within 4% of the real raw tokens and within 11% weighted. On one long, varied conversation, raw tokens were off by 10% on average (at most 32%) and `high` always covered them, but the weighted figure missed by 4 to 7 times in the worst of five forecasts, because large writes and one context re-write dominate weighted cost (the cheaper the model's cache reads, the more). So for dollar, plan % and other weighted budgets: set `--output` (bytes to be written / 3 / T) and `--growth` from what the step will actually do, keep steps small, re-measure after every step, and hold in reserve at least the context re-write figure that `estimate` prints.
-- Measured accuracy of T itself, on 8 small tasks (2 to 7 requests each, 38 executions): with Sonnet or Opus predicting, the real count went above 1.5 times the prediction in 1 of 38 executions (at most 1.67 times), and Opus tended to predict high. With Haiku predicting it did so in 14 of 38 (at most 3.5 times). In a full-mode run, a step predicted at 6 requests took 1 once it was chained into one call: that error is on the safe side but stops a task early. Tasks of dozens of requests per step were not tested.
-- Size files before reading (`wc`, `grep`, `head`); never re-read what you read or wrote.
-- Send heavy reading to subagents: their context starts small and is thrown away.
-- No narration between steps; the ledger is the progress report.
-
-## 11. After the task: estimate against actual
-
-`tbr.py report [--verdict accepted|partial|rejected] [--note "..."]` puts every estimate beside what was measured:
-
-- per step: the plan's high estimate, the gate's expected and high figures, the actual spend (the session's spend at `log` minus its spend at `gate`, read from the log), whether it stayed under high, and the step's check result;
-- precision: mean and worst estimate error, steps within their high figure;
-- the task total, the plan readings at start and end, and the points that implies (from your calibrations);
-- accuracy: checks passed, and the user's verdict on the result. Ask the user for it in interactive mode; in Make It Go mode, ask only if they want the report.
-
-It writes handoff/REPORT.md and files a summary in the evaluator's history, so estimate accuracy can be tracked across tasks. Show the user the table it prints. Interactive mode: always. Make It Go: as `tbr.py complete` says.
-
-## 12. Plan limits and the baseline evaluator
-
-`evaluator.py` measures the account rather than one task. Use it when asked what a plan's limits are worth, whether tasks got more expensive, or how plans and models compare; EVALUATOR.md beside this file has the details.
-
-- `evaluator.py account --plan <label> --probe`: label the plan (free, pro, max-5x, max-20x, ultra, team...; nothing local says which plan an account has), take a reading, list the windows, limit status, model context and output capacities, and how far back the logs go.
-- `evaluator.py percent`: what one point of each window was worth, from readings already taken. Costs nothing.
-- `evaluator.py calibrate --points 1`: runs a fixed workload until each window has moved a full point between two readings, then measures it; about 1 to 2 points of usage. Run it with the other Claude platforms idle.
-- `evaluator.py sessions`: each session's share of the usage and of the plan points since `--since` (default 5h), with `--session current` (or an ID) for one session: its spend per hour, and how long until the plan reaches `stop_at_plan_pct` at its recent pace. Works mid-session: it reads the logs as they are now.
-- Usage from elsewhere (another computer, the Claude apps, a cloud session whose total you can see): `evaluator.py external add --source <name> --usd <cumulative dollars> [--as-of <time>]`, or `--json -` with a session record pasted in. Take one before and one after, each when the totals have just moved (an unchanged total is refused unless `--idle`); `percent` and `calibrate` then account for it, and a point not covered by the snapshots is marked a lower bound.
-- `evaluator.py calibration add --window W --usd-per-point X` (or `calibration import <csv or json>`) enters figures measured elsewhere; `evaluator.py model` shows what the gate and estimate will use. Every measurement updates it automatically: no command to run, no permission needed.
-- `evaluator.py bench` monthly (same tasks, same settings), then `evaluator.py compare`: flags a task whose cost changed, and plans side by side with `--by plan`.
-
-## 13. Claude apps (web, desktop, mobile) and other platforms
-
-The scripts run wherever code execution is on. In the apps there are no Claude Code logs, no `claude` command, and nothing saved lasts past the conversation, so:
-
-- Mode: as in Modes; the default belongs in project instructions or memory.
-- Spend: the `explain-usage` skill's JSON totals where listed (MEASURED), passed to `--usage`; otherwise characters with `--context-chars` (ESTIMATED).
-- Plan reading: ask the user for Settings > Usage, then `evaluator.py reading <percent> --window five_hour --platform claude.ai`.
-- Dollars per point: from a Claude Code calibration on the same account, entered with `calibration add`.
-- Gate with `--spent <figure>` and `--unit usd` or `points`.
-- `evaluator.py platforms` lists what each platform can measure.
-
-## Setup in Claude Code (once)
-
-1. Put this folder at `~/.claude/skills/token-budget-runner/` (all projects) or `.claude/skills/token-budget-runner/` (one project).
-2. Plan limits work without setup through `limits --probe`. For free readings on every refresh, in `~/.claude/settings.json` set `"statusLine": {"type": "command", "command": "python3 ~/.claude/skills/token-budget-runner/scripts/statusline_logger.py", "refreshInterval": 60}`. Already have a status line? The top of statusline_logger.py shows how to chain it.
-3. Run `python3 ~/.claude/skills/token-budget-runner/scripts/selftest.py`; it must end with "0 failed".
-4. Run the same script with `--live`. It sends one small request through Claude Code and compares the usage Claude Code reports with what the counter reads from the log. `LIVE CHECK PASSED` means the counter read that request exactly on this machine; `FAILED` names the columns this Claude Code version under-records, and the counter is then a lower bound for those.
-
-Counter options: `--span 1m|30m|1h|1d|1w` (or any N plus m/h/d/w), `--since 30m|6h|7d|30d|all`, `--until`, `--by project|model|effort|session`, `--project NAME`, `--effective`, `--cost`, `--csv`, `--anchor <reset time>`; subcommands `limits [--probe]` and `session [--spent]`. The weights and prices are one table at the top of the weighting code in `token_counter.py` (`RATES`); a model that is not in it is weighted like Haiku and gets no dollar figure. It also reads OpenAI Codex logs if present; `--tool claude` leaves them out.
+- Avoid idle gaps: a cache re-write after a long pause cost about 10 normal requests once. After a long pause, resume in a fresh session from the handoff.
+- Gate on `high`, not `expected`. Size files before reading; never re-read. Send heavy reading to subagents. No narration between steps: the ledger is the progress report.

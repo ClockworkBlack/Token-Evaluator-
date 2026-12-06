@@ -7,7 +7,7 @@
   orchestrate.py decide-open --root R --step N  OPEN_NOW | ASK | NO (prefs sessions.auto_open)
   orchestrate.py set-auto --on|--off|--ask [--scope project|alltime]
   orchestrate.py wait-plan --root R             when to check back (one timer per batch, never polling)
-  orchestrate.py checkin --interval 30m|2h|1d|1w|1mo|off [--scope S]   |   checkin --run --root R
+  orchestrate.py checkin --interval <N>m|h|d|w|mo|off [--scope S]   |   checkin --run --root R
   orchestrate.py budget-live --root R (--amount X | --normal)
   orchestrate.py permissions-carry --root R
 
@@ -27,7 +27,15 @@ import prefs  # noqa: E402
 
 TBR = os.path.join(HERE, "tbr.py")
 TERSE = ("terse", "less", "brief", "short", "minimal")
-INTERVALS = {"30m": 30 * 60, "2h": 2 * 3600, "1d": 86400, "1w": 7 * 86400, "1mo": 30 * 86400}
+UNIT_SECONDS = {"m": 60, "h": 3600, "d": 86400, "w": 7 * 86400, "mo": 30 * 86400}
+
+
+def interval_seconds(text):
+    """'45m', '2h', '3d', '1w', '2mo' -> seconds; None if not a valid interval."""
+    m = re.match(r"^(\d+)(mo|m|h|d|w)$", text.strip().lower())
+    if not m or int(m.group(1)) < 1:
+        return None
+    return int(m.group(1)) * UNIT_SECONDS[m.group(2)]
 
 
 def die(msg, code=2):
@@ -321,10 +329,10 @@ def cmd_checkin(a):
     if a.run:
         return checkin_run(a)
     if not a.interval:
-        die("Give --interval 30m|2h|1d|1w|1mo|off, or --run --root R.")
+        die("Give --interval (for example 45m, 6h, 3d, 1w, 1mo, or off), or --run --root R.")
     iv = a.interval.lower()
-    if iv != "off" and iv not in INTERVALS:
-        die("Interval must be one of 30m, 2h, 1d, 1w, 1mo, off (got %r)." % a.interval)
+    if iv != "off" and interval_seconds(iv) is None:
+        die("Interval must be a number plus m, h, d, w or mo (for example 45m, 6h, 3d, 2w, 1mo), or off (got %r)." % a.interval)
     scope = prefs.normalize_scope(a.scope)
     cwd = os.path.abspath(a.root) if a.root else None
     prefs.set_("checkin.interval", iv, scope, cwd)
@@ -332,7 +340,7 @@ def cmd_checkin(a):
     if iv == "off":
         msg, due = "Check-ins are off for %s." % label, None
     else:
-        d = datetime.datetime.now().astimezone() + datetime.timedelta(seconds=INTERVALS[iv])
+        d = datetime.datetime.now().astimezone() + datetime.timedelta(seconds=interval_seconds(iv))
         due = d.isoformat(timespec="minutes")
         msg = "Check-in every %s saved for %s. Next due %s." % (iv, label, d.strftime("%Y-%m-%d %H:%M"))
     emit(a, {"interval": iv, "scope": label, "next_due": due}, [msg])
