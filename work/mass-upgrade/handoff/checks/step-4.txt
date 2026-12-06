@@ -1,0 +1,5 @@
+$ ls /home/user/Token-Evaluator-/tests/eval-mass >/dev/null; ls $HOME/.claude/token-budget-runner/evals/pilot-tier1/runs.jsonl && wc -l $HOME/.claude/token-budget-runner/evals/pilot-tier*/runs.jsonl | tail -1
+/root/.claude/token-budget-runner/evals/pilot-tier1/runs.jsonl
+  12 total
+[exit 0] 2026-12-06T23:56:22+00:00
+

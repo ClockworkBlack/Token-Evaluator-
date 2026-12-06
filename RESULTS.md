@@ -310,6 +310,20 @@ What it means for the figures:
 
 **Self-test.** 165 checks, all passing on Python 3.8, 3.9, 3.11, 3.12 and 3.13; 38 of 38 planted bugs caught (section 10 adds 12 checks and 5 bugs).
 
+## 11. Every current model at every effort: `tests/eval-mass/`
+
+Run on 6 December 2026 with `evaluate.py run --models current --efforts all --reps 1` on both task suites (6 tasks in `tests/tier-round1`, 5 in `tests/tier-round2`), each call made with `claude -p` and tools off. 40 runs: Haiku 5.5, Sonnet 5.5, Opus 5.5 and Fable 5.2, each at low, medium, high, xhigh and max. Costs are the list price Claude Code reported, not plan usage. A pilot of older models (`$TBR_HOME/evals/pilot-*`, 12 runs of Sonnet 4.6, Opus 4.6 and Fable 5.2 at low and max) came first and is not in the table below.
+
+| Result | Number |
+|---|---|
+| Runs that passed every task | 35 of 40 |
+| Runs that missed one task | 5 (Haiku low, medium and xhigh; Opus 5.5 low and high), with no pattern by model or effort |
+| Cost of max effort against low effort, same model | about 5 to 10 times |
+| Cost of Fable 5.2 against Haiku 5.5, same effort | about 25 to 50 times |
+| Fable 5.2 at max, one pass over a suite | about $0.88 and $1.78 (3 to 7 minutes); Haiku 5.5 at low about $0.003 and $0.007 |
+
+What this shows: on these self-contained tasks, no model or effort was significantly better, so the cheapest setting that passed is the sensible default and the higher tiers are a margin, not a measured need. What it does not show: one run per setting and 11 tasks cannot separate close results (95% ranges run from about 44% to 100%), and long, ambiguous, large-context and person-judged work was not tested. The defaults, with the full table, are in `skill/token-budget-runner/defaults/routing.json`; `evaluate.py route` reads them, and `evaluate.py run` with `--reps` or a `--task` of your own firms them up. The first pilot also found that Sonnet 4.6 at max effort can run past 15 minutes on a hard suite (one run timed out at 900 s), so the per-run timeout is now 25 minutes.
+
 ## 10. Using the skill on its own next change
 
 The skill was installed from this repository and used to run the next change (charts), in Interactive mode, which the user then saved as this project's default. It found two faults before any work started:

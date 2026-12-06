@@ -415,6 +415,44 @@ def fmt_secs(s):
     return "%.0fs" % s if s < 90 else "%.1f min" % (s / 60)
 
 
+# ---------------------------------------------------------------- route (default model + effort)
+def routing_defaults():
+    """Your own routing.json in the All Time folder wins over the packaged defaults/routing.json."""
+    mine = os.path.join(home_dir(), "routing.json")
+    packaged = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "defaults", "routing.json")
+    for path, who in ((mine, "your saved routing"), (packaged, "built-in defaults")):
+        if os.path.exists(path):
+            with open(path) as f:
+                return json.load(f), who
+    return {}, "none found"
+
+
+def cmd_route(a):
+    data, who = routing_defaults()
+    tiers, roles = data.get("tiers", {}), data.get("handoff_planning", {})
+    if a.tier:
+        t = tiers.get(a.tier.upper())
+        if not t:
+            print("Unknown tier %r. Tiers: %s." % (a.tier, ", ".join(sorted(tiers)) or "none"))
+            return 2
+        print("Tier %s (%s): %s at %s effort  [%s]" % (a.tier.upper(), t["for"], t["model"], t["effort"], who))
+    elif a.role:
+        v = roles.get(a.role)
+        if not v:
+            print("Unknown role %r. Roles: %s." % (a.role, ", ".join(sorted(roles)) or "none"))
+            return 2
+        print("%s: %s  [%s]" % (a.role, v, who))
+    else:
+        for k, t in sorted(tiers.items()):
+            print("Tier %s: %-7s %-7s %s" % (k, t["model"], t["effort"], t["for"]))
+        for k, v in roles.items():
+            print("%-13s %s" % (k + ":", v))
+        for line in data.get("findings", []):
+            print("- " + line)
+        print("[%s]" % who)
+    return 0
+
+
 # ---------------------------------------------------------------- summarize
 def med(xs):
     xs = [x for x in xs if x is not None]
@@ -565,6 +603,9 @@ def build_parser():
     s.add_argument("dir", nargs="?")
     s.add_argument("--advanced", action="store_true")
     s.add_argument("--json", action="store_true")
+    rt = sub.add_parser("route", help="which model and effort to use for a tier or role")
+    rt.add_argument("--tier", help="A, B, C or D")
+    rt.add_argument("--role", help="planning, handoff, orchestrator or review")
     e = sub.add_parser("estimate", help="cost/time of a planned matrix")
     matrix_args(e)
     e.add_argument("--json", action="store_true")
@@ -573,6 +614,8 @@ def build_parser():
 
 def main(argv=None, runner=None):
     a = build_parser().parse_args(argv)
+    if a.cmd == "route":
+        return cmd_route(a)
     if a.cmd == "summarize":
         summarize(a)
         return 0

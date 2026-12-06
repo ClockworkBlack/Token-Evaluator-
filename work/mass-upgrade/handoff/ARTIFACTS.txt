@@ -16,3 +16,8 @@
 /home/user/Token-Evaluator-/docs/platforms.md
 /home/user/Token-Evaluator-/docs/ideas.md
 /home/user/Token-Evaluator-/docs/privacy.md
+/home/user/Token-Evaluator-/tests/eval-mass/tier1/runs.jsonl
+/home/user/Token-Evaluator-/tests/eval-mass/tier2/runs.jsonl
+/home/user/Token-Evaluator-/skill/token-budget-runner/defaults/routing.json
+/home/user/Token-Evaluator-/dist/token-budget-runner.skill
+/home/user/Token-Evaluator-/RESULTS.md

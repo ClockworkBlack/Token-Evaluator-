@@ -1,0 +1,5 @@
+$ cd /home/user/Token-Evaluator- && wc -l tests/eval-mass/tier*/runs.jsonl | tail -1 && python3 skill/token-budget-runner/scripts/evaluate.py route --tier B
+   40 total
+Tier B (drafting and code that a test or reviewer checks): sonnet at medium effort  [built-in defaults]
+[exit 0] 2026-12-06T23:56:22+00:00
+

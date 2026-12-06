@@ -1,0 +1,10 @@
+$ cd /home/user/Token-Evaluator-/skill/token-budget-runner/scripts && for t in selftest selftest_core selftest_eval selftest_charts selftest_report selftest_orch; do echo $t $(python3 $t.py 2>&1 | tail -1); done; cd /home/user/Token-Evaluator- && python3 tests/apps/apps_sim.py | tail -1
+selftest 165 checks, 165 passed, 0 failed (Python 3.13.18)
+selftest_core 42 checks, 42 passed, 0 failed
+selftest_eval selftest_eval: 25 passed, 0 failed
+selftest_charts 163 passed, 0 failed
+selftest_report 34 checks, 34 passed, 0 failed
+selftest_orch ALL PASSED
+24 of 24 steps passed
+[exit 0] 2026-12-06T23:57:01+00:00
+

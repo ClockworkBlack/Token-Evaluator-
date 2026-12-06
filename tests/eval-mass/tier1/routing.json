@@ -1,0 +1,22 @@
+{
+  "tier1": {
+    "recommended": {
+      "model": "claude-haiku-5-5",
+      "effort": "low",
+      "passed": 5,
+      "of": 6,
+      "median_cost_usd": 0.00292232,
+      "median_effective_tokens": 29223.2
+    },
+    "best": {
+      "model": "claude-haiku-5-5",
+      "effort": "high",
+      "passed": 6,
+      "of": 6,
+      "median_cost_usd": 0.0056373199999999995,
+      "median_effective_tokens": 56373.2
+    },
+    "p_vs_best": 1.0,
+    "note": "No config is significantly worse than the best here; pick the cheapest. Small samples: add reps for firmer routing."
+  }
+}

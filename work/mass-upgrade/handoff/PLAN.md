@@ -3,7 +3,7 @@ SESSION opus/medium (CLAUDE_EFFORT=medium) | NEEDS C (design + SKILL.md done in-
 # | step | tier | model/effort | est high | done when
 0 | setup | - | - | 2 requests | request.md saved
 1 | models.json catalog | B | sonnet/medium | 1.5M raw | json valid, 14 models
-2 | prefs.py (scoped defaults: project / All Time) + display units ($ -> usage %, tokens, credits) | B | sonnet/medium (test-checked) | 3M raw | selftest prefs checks pass
+2 | prefs.py (scoped defaults: project / All Time) + display units (dollars to usage %, tokens, credits) | B | sonnet/medium (test-checked) | 3M raw | selftest prefs checks pass
 3 | evaluate.py model x effort harness (claude -p runner, API runner, suites, custom task, stats) | B | sonnet/medium | 3M raw | dry-run + 1 live run graded
 4 | pilot eval (3 configs) -> cost per run -> user card on full matrix | A | haiku/low (scripted) | 1M raw | pilot results.json
 5 | full eval matrix -> defaults/routing.json | A | haiku/low (scripted) | per user choice | grade files + routing.json

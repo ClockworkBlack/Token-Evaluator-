@@ -457,6 +457,25 @@ def normal_budget(root, reserve_text):
         "or give an amount.")
 
 
+def saved_budget_default(root, merged):
+    """The budget saved with prefs.py (key budget.default, this project or All Time), if it can be used
+    right now: '' means ask. 'normal' needs a written plan, so without one the user is asked."""
+    try:
+        import prefs
+        value = str(prefs.get("budget.default", root) or "").strip()
+    except Exception:
+        return ""
+    if not value or value.lower() == "ask":
+        return ""
+    if value.lower().strip('"\'') in NORMAL_WORDS:
+        try:
+            normal_budget(root, merged.get("reserve", "10%"))
+        except SystemExit:
+            return ""
+    print("Using your saved default budget: %s (change it with `prefs.py set budget.default ...`)." % value)
+    return value
+
+
 def cmd_budget(a):
     try:
         root = find_root(a.root)
@@ -466,6 +485,8 @@ def cmd_budget(a):
     reading = plan_reading(a.probe)
     reading.pop("_read_at", None)
     a.amount = " ".join(a.amount or [])
+    if not a.amount and not a.ask and not (root and os.path.exists(hp(root, "BUDGET.json"))):
+        a.amount = saved_budget_default(root, merged)
     if not a.amount:
         saved = None
         if root and os.path.exists(hp(root, "BUDGET.json")) and not a.ask:

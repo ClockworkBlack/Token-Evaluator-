@@ -90,5 +90,17 @@ n = len(calls); out = io.StringIO()
 with contextlib.redirect_stdout(out):
     ev.main(["run", "--models", "current", "--efforts", "all", "--dry-run"], runner=runner)
 check("dry run", len(calls) == n and "Estimated total" in out.getvalue())
+# route: packaged defaults, and a user's own routing.json wins
+out = io.StringIO()
+with contextlib.redirect_stdout(out):
+    rc = ev.main(["route", "--tier", "C"])
+check("route tier C built-in", rc in (0, None) and "opus at high effort" in out.getvalue() and "built-in" in out.getvalue())
+home = tempfile.mkdtemp(); os.environ["TBR_HOME"] = home
+json.dump({"tiers": {"C": {"model": "sonnet", "effort": "high", "for": "x"}}}, open(os.path.join(home, "routing.json"), "w"))
+out = io.StringIO()
+with contextlib.redirect_stdout(out):
+    ev.main(["route", "--tier", "C"])
+check("route user override", "sonnet at high effort" in out.getvalue() and "your saved routing" in out.getvalue())
+del os.environ["TBR_HOME"]
 print("selftest_eval: %d passed, %d failed" % (PASS, FAIL))
 sys.exit(1 if FAIL else 0)
