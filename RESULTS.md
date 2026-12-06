@@ -9,9 +9,18 @@ Run on 6 December 2026, in Claude's cloud workspace, where Claude Code is instal
 - Six deliberate bugs planted in copies of the scripts were all caught (2 to 6 failing checks each).
 - The synthetic logs reproduce published Claude Code log problems: streaming duplicates, rows with zeroed counters, replayed history, subagent logs and a daylight-saving change.
 
-## Token counter against real logs: not yet run
+## Token counter against a real request: `selftest.py --live`
 
-This machine has no real Claude Code usage logs. `selftest.py --live` compares the counter with Claude Code's own figures on a real request; it has only run here against a stand-in for Claude Code.
+Run later on 6 December 2026, in a cloud workspace where Claude Code 2.1.337 was signed in. The check sent one real request (on Haiku; session `5f733095-1ed8-4398-93eb-0bd6ec1f8882`) and compared the counter's totals from the session log with the usage Claude Code reported for it.
+
+| Field | Claude Code | Counter |
+|---|---|---|
+| input | 2 | 2 |
+| cache_write | 10,943 | 10,943 |
+| cache_read | 13,918 | 13,918 |
+| output | 4 | 4 |
+
+Result: **LIVE CHECK PASSED** (exit 0). All four fields match. This is one short request, not a test across long sessions.
 
 ## Model and effort routing: `tests/routing/`
 

@@ -8,7 +8,7 @@ A Claude Code skill that runs a task inside a token or plan-usage budget. It mea
 2. For plan-limit readings, set the status line in `~/.claude/settings.json`:
    `"statusLine": {"type": "command", "command": "python3 ~/.claude/skills/token-budget-runner/scripts/statusline_logger.py", "refreshInterval": 60}`
 3. Run `python3 ~/.claude/skills/token-budget-runner/scripts/selftest.py`. It must end with "0 failed".
-4. Run the same script with `--live` in a signed-in Claude Code. It sends one small request and compares the counter with Claude Code's own figures. This check has not yet been run against a real Claude Code.
+4. Run the same script with `--live` in a signed-in Claude Code. It sends one small request and compares the counter with Claude Code's own figures. It passed on its first real run, on Claude Code 2.1.337 (see `RESULTS.md`).
 
 The scripts need Python 3.8 or later and nothing else.
 
