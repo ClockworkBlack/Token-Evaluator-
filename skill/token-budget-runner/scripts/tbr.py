@@ -380,7 +380,9 @@ def estimate_cost(context, growth, output, turns, write_weight=2.0, read_weight=
 
 
 def cmd_estimate(a):
-    context, growth, output, ratio = None, a.growth, a.output, None
+    context, ratio = None, None
+    growth = None if a.growth is None else float(amount(a.growth))     # given figures replace measured ones
+    output = None if a.output is None else float(amount(a.output))
     read_weight = None if a.read_weight is None else float(a.read_weight)
     if a.usage:
         if len(a.usage) > 2:
