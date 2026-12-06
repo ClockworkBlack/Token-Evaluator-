@@ -1,6 +1,6 @@
 {
- "mutations": 17,
- "caught": 17,
+ "mutations": 26,
+ "caught": 26,
  "results": [
   {
    "mutation": "cache reads on Sonnet weighted 0.1 instead of 0.05",
@@ -28,7 +28,7 @@
    "mutation": "output weighted 4 instead of 5",
    "file": "token_counter.py",
    "caught": true,
-   "failing_checks": 5,
+   "failing_checks": 6,
    "crashed": false,
    "first_failing_checks": [
     "claude: streaming rows merged to final values; effective = 8,253",
@@ -74,7 +74,7 @@
    "mutation": "probe records the fraction, not the percent",
    "file": "token_counter.py",
    "caught": true,
-   "failing_checks": 5,
+   "failing_checks": 6,
    "crashed": false,
    "first_failing_checks": [
     "limits --probe: a weekly-only plan (as measured live) is read without a status line",
@@ -187,6 +187,100 @@
    "crashed": false,
    "first_failing_checks": [
     "status line: the effort level is shown and recorded"
+   ]
+  },
+  {
+   "mutation": "a point's certain usage starts at the earlier tick's first sighting",
+   "file": "evaluator.py",
+   "caught": true,
+   "failing_checks": 3,
+   "crashed": false,
+   "first_failing_checks": [
+    "percent: one point is the usage between two ticks; certain and possible ranges; a reset st",
+    "percent: a stretch with nothing certainly inside it is flagged coarse, not reported as a m",
+    "percent: a stretch whose possible usage is over 1.25 times its certain usage is flagged co"
+   ]
+  },
+  {
+   "mutation": "a point may span a window reset",
+   "file": "evaluator.py",
+   "caught": true,
+   "failing_checks": 1,
+   "crashed": false,
+   "first_failing_checks": [
+    "percent: one point is the usage between two ticks; certain and possible ranges; a reset st"
+   ]
+  },
+  {
+   "mutation": "coarse ticks reported as measurements",
+   "file": "evaluator.py",
+   "caught": true,
+   "failing_checks": 2,
+   "crashed": false,
+   "first_failing_checks": [
+    "percent: a stretch whose possible usage is over 1.25 times its certain usage is flagged co",
+    "calibrate: runs until the slow window has moved a full point between two ticks, measures i"
+   ]
+  },
+  {
+   "mutation": "month-to-month test on medians again",
+   "file": "evaluator.py",
+   "caught": true,
+   "failing_checks": 1,
+   "crashed": false,
+   "first_failing_checks": [
+    "compare: a task whose tokens rose 30% month on month is flagged CHANGED; a steady one is n"
+   ]
+  },
+  {
+   "mutation": "definition grader takes paid-only revenue",
+   "file": "evaluator.py",
+   "caught": true,
+   "failing_checks": 1,
+   "crashed": false,
+   "first_failing_checks": [
+    "bench graders: definition passes revenue net of refunds and fails paid-only"
+   ]
+  },
+  {
+   "mutation": "report counts a step's spend from the task start",
+   "file": "tbr.py",
+   "caught": true,
+   "failing_checks": 1,
+   "crashed": false,
+   "first_failing_checks": [
+    "report: per step, actual = spend at log minus spend at gate, against the gate's estimate a"
+   ]
+  },
+  {
+   "mutation": "gate ignores stop_at_plan_pct",
+   "file": "tbr.py",
+   "caught": true,
+   "failing_checks": 1,
+   "crashed": false,
+   "first_failing_checks": [
+    "gate: Make It Go's stop_at_plan_pct (default 90) stops a step when a recent reading is abo"
+   ]
+  },
+  {
+   "mutation": "Make It Go never asks about the report",
+   "file": "tbr.py",
+   "caught": true,
+   "failing_checks": 1,
+   "crashed": false,
+   "first_failing_checks": [
+    "complete: in Make It Go mode it says to ask whether the user wants the report"
+   ]
+  },
+  {
+   "mutation": "rates fit ignores cache reads",
+   "file": "token_counter.py",
+   "caught": true,
+   "failing_checks": 2,
+   "crashed": false,
+   "first_failing_checks": [
+    "rates: a new model's price and cache-read weight are learned from Claude Code's cost figur",
+    "rates --save: saved prices take precedence over the built-in table"
    ]
   }
  ]
