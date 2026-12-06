@@ -1,0 +1,16 @@
+{
+  "note": "Measured usage of the build conversation (explain-usage readings), used to score rolling forecasts. Subagent usage is not included.",
+  "snapshots": [
+    {"requests": 41, "tokens": {"input": 86, "cacheWrite": 289701, "cacheRead": 8104803, "output": 88308}},
+    {"requests": 48, "tokens": {"input": 104, "cacheWrite": 419673, "cacheRead": 10458496, "output": 198158}},
+    {"requests": 56, "tokens": {"input": 124, "cacheWrite": 473197, "cacheRead": 13854929, "output": 243198}},
+    {"requests": 60, "tokens": {"input": 134, "cacheWrite": 486892, "cacheRead": 15688916, "output": 256509}},
+    {"requests": 62, "tokens": {"input": 138, "cacheWrite": 748586, "cacheRead": 16161636, "output": 260435}},
+    {"requests": 66, "tokens": {"input": 148, "cacheWrite": 756296, "cacheRead": 17654716, "output": 264812}},
+    {"requests": 74, "tokens": {"input": 168, "cacheWrite": 833493, "cacheRead": 20937866, "output": 322234}}
+  ],
+  "subagent_final_context_probes": {
+    "note": "Haiku/low general-purpose agents; the completion notice reports final context size, not spend.",
+    "0_tool_calls": 40967, "2_tool_calls": 44021, "5_tool_calls": 45032
+  }
+}

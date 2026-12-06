@@ -1,0 +1,9 @@
+$ python3 -c "
+import csv
+t=list(csv.DictReader(open('out/top_skus.csv')));m=list(csv.DictReader(open('out/monthly.csv')));g=list(csv.DictReader(open('out/merged.csv')))
+assert len(t)==10
+assert sum(int(x['revenue']) for x in m)==sum(int(x['revenue']) for x in g)
+print('ok',len(t),len(m))"
+ok 10 11
+[exit 0] 2026-12-06T10:38:42-05:00
+

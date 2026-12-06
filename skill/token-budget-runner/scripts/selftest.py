@@ -1,0 +1,706 @@
+#!/usr/bin/env python3
+"""Offline self-test for the token-budget-runner scripts.
+
+Builds synthetic Claude Code logs, Codex logs and a status line log in a
+temporary folder, runs every script against them, and compares the results with
+answers worked out independently here. Touches nothing outside the temp folder.
+
+  python3 selftest.py          run all checks (exit 0 = all passed)
+  python3 selftest.py -v       also list the checks that passed
+  python3 selftest.py --perf   add a speed test on a 100,000-request log
+  python3 selftest.py --live   send ONE small real request through Claude Code (signed in) and
+                               check that the counter matches the usage Claude Code itself reports
+"""
+import csv
+import io
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from datetime import datetime, timedelta, timezone
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+VERBOSE = "-v" in sys.argv
+RESULTS = []
+NOW = datetime.now(timezone.utc).replace(microsecond=0)
+UTC = timezone.utc
+
+
+def ok(name, cond, detail=""):
+    RESULTS.append((name, bool(cond)))
+    if VERBOSE or not cond:
+        print(("PASS  " if cond else "FAIL  ") + name + ("" if cond else "  -> " + str(detail)[:600]))
+
+
+def run(script, args, env=None, stdin=None, cwd=None):
+    e = dict(os.environ)
+    e.update(env or {})
+    r = subprocess.run([sys.executable, os.path.join(HERE, script)] + list(args), input=stdin,
+                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=e, cwd=cwd)
+    return r.returncode, r.stdout.decode("utf-8", "replace"), r.stderr.decode("utf-8", "replace")
+
+
+def z(dt):
+    return dt.strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
+
+
+def T(s):
+    return datetime.strptime(s, "%Y-%m-%dT%H:%M:%S").replace(tzinfo=UTC)
+
+
+def write(path, lines, mode="w"):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, mode, encoding="utf-8") as f:
+        for line in lines:
+            f.write(line + "\n")
+
+
+def csv_rows(out):
+    return list(csv.DictReader(io.StringIO(out)))
+
+
+def sums(rows, cols=("input", "cache_write", "cache_read", "output", "requests")):
+    return dict((c, sum(int(r[c]) for r in rows)) for c in cols)
+
+
+# ------------------------------------------------------------------ Claude data
+
+def crow(mid, ts, cwd, sid, model, v, cc=None, extra=None):
+    u = {"input_tokens": v[0], "cache_creation_input_tokens": v[1], "cache_read_input_tokens": v[2],
+         "output_tokens": v[3]}
+    if cc is not None:
+        u["cache_creation"] = {"ephemeral_5m_input_tokens": cc[0], "ephemeral_1h_input_tokens": cc[1]}
+    d = {"type": "assistant", "timestamp": ts, "cwd": cwd, "sessionId": sid, "requestId": "req_" + mid,
+         "message": {"id": mid, "model": model, "role": "assistant", "usage": u}}
+    d.update(extra or {})
+    return json.dumps(d)
+
+
+def build_claude(cdir):
+    """Returns the ground truth: message id -> (aware ts, project, session, model, [in, cw, cr, out, w5, w1])."""
+    P = os.path.join(cdir, "projects")
+    A, B, C, D = "/work/app", "/other/app", "/work/site two", "/work/proj-d"
+    S, O, H = "claude-sonnet-5-5", "claude-opus-5-5", "claude-haiku-5-5"
+    truth = {}
+
+    def t(mid, ts, proj, sid, model, v):
+        truth[mid] = (ts, proj, sid, model, v)
+
+    lines_a = [
+        crow("m1", "2026-11-02T14:05:10.5Z", A, "s-a", S, [3, 0, 50000, 10]),                    # streaming partial
+        crow("m1", "2026-11-02T14:05:11.2Z", A, "s-a", S, [3, 1200, 50000, 850], (1200, 0)),     # final
+        crow("m2", "2026-11-02T14:35:00Z", A, "s-a", S, [2, 977, 316685, 5175], (0, 977)),
+        crow("m9", "2026-11-01T05:30:00Z", A, "s-a", S, [1, 0, 100, 10]),   # 01:30 EDT
+        crow("m10", "2026-11-01T06:30:00Z", A, "s-a", S, [1, 0, 100, 10]),  # 01:30 EST (repeated hour)
+        crow("m11", "2026-11-01T07:10:00Z", A, "s-a", S, [1, 0, 100, 10]),  # 02:10 EST
+        crow("syn", "2026-11-02T14:06:00Z", A, "s-a", "<synthetic>", [999, 999, 999, 999],
+             extra={"isApiErrorMessage": True}),
+        '{"type":"assistant","message":{"usage": {"input_tokens": 5',                              # broken line
+        json.dumps({"type": "user", "timestamp": "2026-11-02T14:00:00Z",
+                    "message": {"role": "user", "content": "how is my \"usage\" today?"}}),
+        json.dumps({"type": "assistant", "message": {"id": "m8", "model": S,                     # no timestamp
+                                                     "usage": {"input_tokens": 50, "output_tokens": 50}}}),
+    ]
+    write(os.path.join(P, "-work-app", "s-a.jsonl"), lines_a)
+    # Replay copy written on resume: zeroed counters, later timestamp (GitHub issue #95555 pattern).
+    write(os.path.join(P, "-work-app", "s-a-replay.jsonl"), [
+        crow("m2", "2026-11-03T09:00:00Z", A, "s-a", S, [0, 0, 0, 0], (0, 977)),
+        crow("m3", "2026-11-02T15:10:00Z", A, "s-a", S, [0, 0, 0, 0], (0, 4000)),  # only a zeroed row exists
+    ])
+    write(os.path.join(P, "-other-app", "s-b.jsonl"), [
+        crow("m4", "2026-11-02T15:59:59.999999Z", B, "s-b", O, [10, 0, 20000, 100]),
+        crow("m5", "2026-11-02T16:00:00+00:00", B, "s-b", O, [5, 500, 0, 50], (500, 0)),
+    ])
+    write(os.path.join(P, "-work-site-two", "s-c.jsonl"), [
+        crow("m6", "2026-11-03T00:00:00.1234567Z", C, "s-c", H, [1, 0, 1000, 1]),
+    ])
+    write(os.path.join(P, "-work-site-two", "s-c", "subagents", "agent-1.jsonl"), [
+        crow("m7", "2026-11-03T00:20:00Z", C, "s-c", H, [7, 300, 9000, 70], (300, 0), {"isSidechain": True}),
+    ])
+    sess = [("r1", NOW - timedelta(minutes=40), [2, 39998, 0, 300]),
+            ("r2", NOW - timedelta(minutes=31), [1, 999, 40000, 400]),
+            ("r3", NOW - timedelta(minutes=20), [2, 1498, 41000, 500]),
+            ("r4", NOW - timedelta(minutes=10), [3, 1497, 42500, 600])]
+    write(os.path.join(P, "-work-proj-d", "s-sess.jsonl"),
+          [crow(mid, z(ts), D, "s-sess", S, v) for mid, ts, v in sess])
+
+    t("m1", T("2026-11-02T14:05:10"), A, "s-a", S, [3, 1200, 50000, 850, 1200, 0])
+    t("m2", T("2026-11-02T14:35:00"), A, "s-a", S, [2, 977, 316685, 5175, 0, 977])
+    t("m3", T("2026-11-02T15:10:00"), A, "s-a", S, [0, 4000, 0, 0, 0, 4000])
+    t("m4", T("2026-11-02T15:59:59"), B, "s-b", O, [10, 0, 20000, 100, 0, 0])
+    t("m5", T("2026-11-02T16:00:00"), B, "s-b", O, [5, 500, 0, 50, 500, 0])
+    t("m6", T("2026-11-03T00:00:00"), C, "s-c", H, [1, 0, 1000, 1, 0, 0])
+    t("m7", T("2026-11-03T00:20:00"), C, "s-c", H, [7, 300, 9000, 70, 300, 0])
+    for mid, ts in (("m9", "2026-11-01T05:30:00"), ("m10", "2026-11-01T06:30:00"), ("m11", "2026-11-01T07:10:00")):
+        t(mid, T(ts), A, "s-a", S, [1, 0, 100, 10, 0, 0])
+    for mid, ts, v in sess:
+        t(mid, ts, D, "s-sess", S, v + [0, 0])
+    return truth
+
+
+# ------------------------------------------------------------------ Codex data
+
+def tc_line(ts, tot=None, last=None, rl=None):
+    def u(x):
+        return None if x is None else dict(zip(("input_tokens", "cached_input_tokens", "output_tokens",
+                                                "reasoning_output_tokens", "total_tokens"), x))
+    info = None if tot is None and last is None else {"total_token_usage": u(tot), "last_token_usage": u(last),
+                                                      "model_context_window": 272000}
+    if info is not None:
+        info = dict((k, v) for k, v in info.items() if v is not None)
+    p = {"type": "token_count", "info": info}
+    if rl:
+        p["rate_limits"] = rl
+    return json.dumps({"timestamp": ts, "type": "event_msg", "payload": p})
+
+
+def build_codex(xdir, compress):
+    e1, e2 = int((NOW + timedelta(hours=1)).timestamp()), int((NOW + timedelta(days=2)).timestamp())
+    f1, f2 = int((NOW + timedelta(hours=2)).timestamp()), int((NOW + timedelta(days=3)).timestamp())
+    meta = lambda sid: json.dumps({"timestamp": "2026-11-02T15:00:00Z", "type": "session_meta",
+                                   "payload": {"id": sid, "cwd": "/work/app", "cli_version": "0.130.0"}})
+    ctx = json.dumps({"timestamp": "2026-11-02T15:00:00Z", "type": "turn_context",
+                      "payload": {"model": "gpt-5.4", "cwd": "/work/app", "effort": "medium"}})
+    base = [
+        tc_line("2026-11-02T15:00:01Z", rl={"primary": {"used_percent": 12.5, "window_minutes": 300, "resets_at": e1},
+                                            "secondary": {"used_percent": 40, "window_minutes": 10080, "resets_at": e2},
+                                            "plan_type": "plus"}),
+        tc_line("2026-11-02T15:01:00Z", (16293, 0, 368, 100, 16661), (16293, 0, 368, 100, 16661)),
+        tc_line("2026-11-02T15:01:00.500Z", (16293, 0, 368, 100, 16661), (16293, 0, 368, 100, 16661)),  # repeat
+        tc_line("2026-11-02T15:02:00Z", (36293, 15000, 868, 200, 37161), (20000, 15000, 500, 100, 20500)),
+        tc_line("2026-11-02T15:03:00Z", (60000, 30000, 1000, 250, 61000)),   # no last_token_usage: use the delta
+    ]
+    write(os.path.join(xdir, "sessions", "2026", "11", "02", "rollout-2026-11-02T10-00-00-aaa.jsonl"),
+          [meta("cx-1"), ctx] + base)
+    # A fork copied into the archive: replays the same events, then adds one of its own.
+    write(os.path.join(xdir, "archived_sessions", "rollout-2026-11-02T10-05-00-bbb.jsonl"),
+          [meta("cx-1-fork"), ctx] + base[1:] + [
+              tc_line("2026-11-02T15:10:00Z", (70000, 40000, 1100, 300, 71100), (10000, 10000, 100, 50, 10100),
+                      rl={"primary": {"used_percent": 20.0, "window_minutes": 300, "resets_at": f1},
+                          "secondary": {"used_percent": 41, "window_minutes": 10080, "resets_at": f2},
+                          "plan_type": "plus"})])
+    truth = {"input": 16293 + 5000 + 8707 + 0, "cache_read": 0 + 15000 + 15000 + 10000,
+             "output": 368 + 500 + 132 + 100, "requests": 4, "limits": (20.0, 41, f1, f2)}
+    zst = os.path.join(xdir, "sessions", "2026", "11", "03", "rollout-2026-11-03T01-00-00-ccc.jsonl.zst")
+    os.makedirs(os.path.dirname(zst), exist_ok=True)
+    raw = ("\n".join([meta("cx-z"), ctx, tc_line("2026-11-03T01:00:00Z", (1500, 500, 50, 0, 1550),
+                                                 (1500, 500, 50, 0, 1550))]) + "\n").encode()
+    data = compress(raw) if compress else None
+    with open(zst, "wb") as f:
+        f.write(data if data else b"not really zstd")
+    if data:
+        truth["input"] += 1000
+        truth["cache_read"] += 500
+        truth["output"] += 50
+        truth["requests"] += 1
+    truth["zst_readable"] = bool(data)
+    return truth
+
+
+def zstd_compressor():
+    try:
+        from compression import zstd
+        return zstd.compress
+    except ImportError:
+        pass
+    try:
+        import zstandard
+        return zstandard.ZstdCompressor().compress
+    except ImportError:
+        pass
+    exe = shutil.which("zstd")
+    if exe:
+        return lambda b: subprocess.run([exe, "-c"], input=b, stdout=subprocess.PIPE).stdout
+    return None
+
+
+def zstd_reader_available():
+    """Mirror of what token_counter can read in this Python."""
+    try:
+        from compression import zstd  # noqa: F401
+        return True
+    except ImportError:
+        pass
+    try:
+        import zstandard  # noqa: F401
+        return True
+    except ImportError:
+        return bool(shutil.which("zstd"))
+
+
+# ------------------------------------------------------------------ tests
+
+def test_counter(tmp):
+    cdir, xdir = os.path.join(tmp, "claude"), os.path.join(tmp, "codex")
+    truth = build_claude(cdir)
+    comp = zstd_compressor() if zstd_reader_available() else None
+    xt = build_codex(xdir, comp)
+    env = {"CLAUDE_CONFIG_DIR": cdir, "CODEX_HOME": xdir, "TZ": "America/New_York",
+           "CLAUDE_CODE_SESSION_ID": "s-sess"}
+    tc = lambda *a: run("token_counter.py", a, env)
+
+    # Totals, all Claude data.
+    code, out, err = tc("--tool", "claude", "--since", "all", "--utc", "--csv")
+    rows = csv_rows(out)
+    exp = dict((c, sum(v[4][i] for v in truth.values())) for i, c in enumerate(("input", "cache_write", "cache_read", "output")))
+    exp["requests"] = len(truth)
+    ok("claude: totals across all logs match ground truth", code == 0 and sums(rows) == exp, (code, sums(rows), exp, err))
+
+    # One message: streaming duplicate kept at its final value, effective weighting.
+    code, out, _ = tc("--tool", "claude", "--project", "/work/app", "--since", "2026-11-02T14:00Z",
+                      "--until", "2026-11-02T14:30Z", "--utc", "--effective", "--csv")
+    r = csv_rows(out)
+    want = {"input": "3", "cache_write": "1200", "cache_read": "50000", "output": "850", "effective": "10753", "requests": "1"}
+    ok("claude: streaming rows merged to final values; effective = 10,753", len(r) == 1 and all(r[0][k] == v for k, v in want.items()), r)
+
+    # Zeroed replay rows (GitHub #95555): real values win, cache_creation split recovers a lone zeroed row.
+    code, out, _ = tc("--tool", "claude", "--project", "/work/app", "--since", "2026-11-02T14:30Z",
+                      "--until", "2026-11-04", "--utc", "--csv")
+    r = dict((x["span_start"], x) for x in csv_rows(out))
+    ok("claude: zeroed replay row does not erase the real one (m2)",
+       r.get("2026-11-02 14:00", {}).get("cache_read") == "316685" and r["2026-11-02 14:00"]["output"] == "5175", r)
+    ok("claude: lone zeroed row recovered from cache_creation (m3 = 4,000)",
+       r.get("2026-11-02 15:00", {}).get("cache_write") == "4000", r)
+    ok("claude: replay timestamp ignored, original time kept", "2026-11-03 09:00" not in r, sorted(r))
+
+    # Skipped lines are reported.
+    code, out, _ = tc("--tool", "claude", "--since", "all")
+    ok("claude: synthetic rows excluded, broken and undated lines reported",
+       "2 unreadable lines skipped" in out and "999" not in out.split("TOTAL")[1].split("\n")[0], out[-400:])
+    total_line = [line for line in out.splitlines() if line.startswith("TOTAL")][0]
+    ok("table TOTAL row equals CSV sums", total_line.split()[1:5] == [format(exp[c], ",") for c in
+                                                                     ("input", "cache_write", "cache_read", "output")],
+       total_line)
+
+    # Local hours across the end of daylight saving time (America/New_York, 2026-11-01).
+    code, out, _ = tc("--tool", "claude", "--since", "2026-11-01T00:00Z", "--until", "2026-11-01T12:00Z", "--csv")
+    r = dict((x["span_start"], x["requests"]) for x in csv_rows(out))
+    tz_ok = r == {"2026-11-01 01:00": "2", "2026-11-01 02:00": "1"}
+    ok("1h local spans through the DST change (01:30 EDT and 01:30 EST share 01:00)", tz_ok, r)
+    code, out, _ = tc("--tool", "claude", "--since", "2026-11-01T00:00Z", "--until", "2026-11-01T12:00Z", "--csv", "--utc")
+    r = dict((x["span_start"], x["requests"]) for x in csv_rows(out))
+    ok("1h UTC spans keep the three requests apart",
+       r == {"2026-11-01 05:00": "1", "2026-11-01 06:00": "1", "2026-11-01 07:00": "1"}, r)
+
+    win = ("--since", "2026-10-31T00:00Z", "--until", "2026-11-04T00:00Z", "--tool", "claude", "--csv")
+    code, out, _ = tc("--span", "1d", *win)
+    r = dict((x["span_start"], x["requests"]) for x in csv_rows(out))
+    ok("1d local spans start at local midnight", r == {"2026-11-01": "3", "2026-11-02": "7"}, r)
+    code, out, _ = tc("--span", "1d", "--utc", *win)
+    r = dict((x["span_start"], x["requests"]) for x in csv_rows(out))
+    ok("1d UTC spans", r == {"2026-11-01": "3", "2026-11-02": "5", "2026-11-03": "2"}, r)
+    code, out, _ = tc("--span", "1w", *win)
+    r = dict((x["span_start"], x["requests"]) for x in csv_rows(out))
+    ok("1w spans start on Monday (Sunday 1 Nov belongs to the week of 26 Oct)",
+       r == {"2026-10-26": "3", "2026-11-02": "7"}, r)
+    code, out, _ = tc("--span", "30m", "--since", "2026-11-02T13:00Z", "--until", "2026-11-03T01:00Z", "--tool", "claude", "--csv")
+    r = dict((x["span_start"], x["requests"]) for x in csv_rows(out))
+    ok("30m spans", r == {"2026-11-02 09:00": "1", "2026-11-02 09:30": "1", "2026-11-02 10:00": "1",
+                          "2026-11-02 10:30": "1", "2026-11-02 11:00": "1", "2026-11-02 19:00": "2"}, r)
+    code, out, _ = tc("--span", "1m", "--since", "2026-11-02T15:59Z", "--until", "2026-11-02T16:01Z", "--tool", "claude", "--csv")
+    r = dict((x["span_start"], x["requests"]) for x in csv_rows(out))
+    ok("1m spans split 10:59:59.999 from 11:00:00", r == {"2026-11-02 10:59": "1", "2026-11-02 11:00": "1"}, r)
+    code, out, _ = tc("--span", "5h", "--anchor", "2026-11-02T09:00", *win)
+    r = dict((x["span_start"], x["requests"]) for x in csv_rows(out))
+    ok("5h spans aligned to an anchor (e.g. a reset time), including before it",
+       r == {"2026-10-31 22:00": "3", "2026-11-02 09:00": "5", "2026-11-02 19:00": "2"}, r)
+    code, out, _ = tc("--span", "7m", "--since", "2026-11-02T13:00Z", "--until", "2026-11-03T01:00Z", "--tool", "claude", "--csv")
+    anchor = datetime(2000, 1, 3)
+    good = True
+    for x in csv_rows(out):
+        s = datetime.strptime(x["span_start"], "%Y-%m-%d %H:%M")
+        good = good and ((s - anchor).total_seconds() % 420 == 0)
+    m1_local = datetime(2026, 11, 2, 9, 5, 10)
+    mins = int((m1_local - anchor).total_seconds() // 60)
+    m1_start = (anchor + timedelta(minutes=mins - mins % 7)).strftime("%Y-%m-%d %H:%M")
+    ok("7m spans run on continuously from the anchor", good and m1_start in [x["span_start"] for x in csv_rows(out)],
+       (m1_start, out[:300]))
+
+    # Grouping.
+    code, out, _ = tc("--tool", "claude", "--since", "all", "--utc", "--csv", "--by", "project")
+    r = dict((x["project"], int(x["requests"])) for x in csv_rows(out) if x)
+    agg = {}
+    for x in csv_rows(out):
+        agg[x["project"]] = agg.get(x["project"], 0) + int(x["requests"])
+    ok("by project: same folder name in two places stays separate",
+       agg == {"/work/app": 6, "/other/app": 2, "/work/site two": 2, "/work/proj-d": 4}, agg)
+    code, out, _ = tc("--tool", "claude", "--since", "all", "--utc", "--csv", "--by", "session")
+    agg = {}
+    for x in csv_rows(out):
+        agg[x["session"]] = agg.get(x["session"], 0) + int(x["requests"])
+    ok("by session: subagent log counted in its parent session", agg.get("s-c") == 2, agg)
+    code, out, _ = tc("--tool", "claude", "--since", "all", "--utc", "--csv", "--by", "model")
+    ok("by model: no synthetic model", "<synthetic>" not in out and "claude-opus-5-5" in out, out[:300])
+    code, out, _ = tc("--tool", "claude", "--since", "30m", "--csv")
+    ok("relative window --since 30m", sums(csv_rows(out))["requests"] == 2, out)
+
+    # Codex.
+    code, out, err = tc("--tool", "codex", "--since", "all", "--utc", "--csv")
+    s = sums(csv_rows(out))
+    want = {"input": xt["input"], "cache_write": 0, "cache_read": xt["cache_read"], "output": xt["output"],
+            "requests": xt["requests"]}
+    ok("codex: totals (cached split out, repeats and replayed fork counted once)", s == want, (s, want, err))
+    ok("codex: totals agree with the final running total of the fork (70,000 in, 1,100 out)",
+       s["input"] - (1000 if xt["zst_readable"] else 0) + s["cache_read"] - (500 if xt["zst_readable"] else 0) == 70000
+       and s["output"] - (50 if xt["zst_readable"] else 0) == 1100, s)
+    code, out, _ = tc("--tool", "codex", "--since", "all", "--utc", "--csv", "--by", "session")
+    agg = {}
+    for x in csv_rows(out):
+        agg[x["session"]] = agg.get(x["session"], 0) + int(x["requests"])
+    ok("codex: replayed events stay with the original session", agg.get("cx-1") == 3 and agg.get("cx-1-fork") == 1, agg)
+    code, out, _ = tc("--tool", "codex", "--since", "all")
+    if xt["zst_readable"]:
+        ok("codex: compressed .jsonl.zst log read", "compressed" not in out, out[-300:])
+    else:
+        ok("codex: unreadable compressed log reported, not silently dropped", "1 compressed Codex logs skipped" in out, out[-300:])
+    code, out, _ = tc("--since", "all", "--utc", "--csv", "--by", "tool")
+    agg = {}
+    for x in csv_rows(out):
+        agg[x["tool"]] = agg.get(x["tool"], 0) + int(x["requests"])
+    ok("both tools together, by tool", agg == {"claude": len(truth), "codex": xt["requests"]}, agg)
+
+    # Plan limits.
+    sl = os.path.join(cdir, "token-budget-runner", "statusline.jsonl")
+    r5, r7 = int((NOW + timedelta(hours=3)).timestamp()), int((NOW + timedelta(days=4)).timestamp())
+    write(sl, [json.dumps({"ts": z(NOW - timedelta(hours=1)), "five_hour_pct": 10, "five_hour_resets_at": r5}),
+               json.dumps({"ts": z(NOW - timedelta(minutes=2)), "five_hour_pct": 23.5, "five_hour_resets_at": r5,
+                           "seven_day_pct": 41.2, "seven_day_resets_at": r7, "cost_usd": 1.23})])
+    code, out, _ = tc("limits", "--json")
+    try:
+        lim = json.loads(out)
+        cw = dict((w["window"], w) for w in lim["claude"]["windows"])
+        xw = dict((w["window"], w) for w in lim["codex"]["windows"])
+        good = (cw["five_hour"]["used_pct"] == 23.5 and cw["five_hour"]["resets_at"] == r5 and
+                cw["seven_day"]["used_pct"] == 41.2 and xw["primary"]["used_pct"] == xt["limits"][0] and
+                xw["secondary"]["used_pct"] == xt["limits"][1] and xw["primary"]["resets_at"] == xt["limits"][2] and
+                lim["codex"]["plan_type"] == "plus" and cw["five_hour"]["reset_passed"] is False)
+    except Exception as e:
+        good, out = False, "%s %s" % (e, out)
+    ok("limits: latest Claude status line reading and latest Codex rate limits", good, out)
+    code, out, _ = tc("limits")
+    ok("limits: readable report", "5-hour window" in out and "23.5% used" in out and "primary (300 min)" in out, out)
+
+    # Session analysis.
+    code, out, _ = tc("session", "--json")
+    try:
+        s = json.loads(out)
+        good = (s["session"] == "s-sess" and s["requests"] == 4 and s["context_first"] == 40000 and
+                s["context_now"] == 44000 and abs(s["growth_per_request"] - 1333.3) < 0.1 and
+                s["output_per_request"] == 450.0 and s["spent_tokens"] == 169300 and
+                abs(s["next"]["5"] - 242250) <= 1)
+    except Exception as e:
+        good, out = False, "%s %s" % (e, out)
+    ok("session: context, growth, spend and 5-request projection", good, out)
+    code, out, _ = tc("session", "--tool", "codex", "--id", "cx-1", "--json")
+    try:
+        s = json.loads(out)
+        good = s["requests"] == 3 and s["context_now"] == 23707 and s["context_first"] == 16293
+    except Exception as e:
+        good, out = False, "%s %s" % (e, out)
+    ok("session: Codex context = input tokens of the latest request", good, out)
+    code, out, err = run("token_counter.py", ["--since", "all"], {"CLAUDE_CONFIG_DIR": os.path.join(tmp, "none"),
+                                                                  "CODEX_HOME": os.path.join(tmp, "none")})
+    ok("no logs at all: clear message and exit code 2", code == 2 and "No Claude Code logs" in err, (code, err))
+    return env
+
+
+def test_statusline(tmp, env):
+    cdir = os.path.join(tmp, "claude2")
+    e = {"CLAUDE_CONFIG_DIR": cdir}
+    r5 = int((NOW + timedelta(hours=2)).timestamp())
+    data = {"session_id": "abc", "model": {"id": "claude-opus-5-5", "display_name": "Opus 5.5"},
+            "workspace": {"current_dir": "/work/app"}, "cost": {"total_cost_usd": 0.5},
+            "context_window": {"total_input_tokens": 50000, "used_percentage": 25},
+            "rate_limits": {"five_hour": {"used_percentage": 23.5, "resets_at": r5},
+                            "seven_day": {"used_percentage": 41.2, "resets_at": r5 + 86400}}}
+    log = os.path.join(cdir, "token-budget-runner", "statusline.jsonl")
+    code, out, _ = run("statusline_logger.py", [], e, json.dumps(data).encode())
+    ok("status line: prints model, context, plan usage and cost",
+       code == 0 and "Opus 5.5" in out and "5h 24%" in out and "week 41%" in out and "$0.50" in out, out)
+    n1 = len(open(log).read().splitlines()) if os.path.exists(log) else 0
+    run("statusline_logger.py", [], e, json.dumps(data).encode())
+    n2 = len(open(log).read().splitlines())
+    data["cost"]["total_cost_usd"] = 0.75
+    run("statusline_logger.py", [], e, json.dumps(data).encode())
+    n3 = len(open(log).read().splitlines())
+    ok("status line: logs a reading only when something changes", (n1, n2, n3) == (1, 1, 2), (n1, n2, n3))
+    code, out, _ = run("statusline_logger.py", ["--quiet"], e, json.dumps(data).encode())
+    ok("status line: --quiet prints nothing", code == 0 and out == "", out)
+    code, out, _ = run("statusline_logger.py", [], e, b"not json")
+    ok("status line: bad input never breaks it", code == 0 and out.strip() != "", (code, out))
+    code, out, _ = run("token_counter.py", ["limits", "--json", "--tool", "claude"], {"CLAUDE_CONFIG_DIR": cdir,
+                                                                                     "CODEX_HOME": os.path.join(tmp, "none")})
+    try:
+        good = json.loads(out)["claude"]["windows"][0]["used_pct"] == 23.5
+    except Exception:
+        good = False
+    ok("status line log is what `limits` reads", good, out)
+    return cdir
+
+
+def test_tbr(tmp, counter_env, sl_dir):
+    root = os.path.join(tmp, "my task é")
+    os.makedirs(os.path.join(root, "out", "sub"))
+    t = lambda *a, **k: run("tbr.py", a, k.get("env"), k.get("stdin"), k.get("cwd", root))
+    request = "Clean the data.\nKeep  double  spaces, unicode é, tabs\there, and no final newline".encode("utf-8")
+    code, out, err = t("init", "Sales cleanup", stdin=request)
+    with open(os.path.join(root, "handoff", "context", "request.md"), "rb") as f:
+        saved = f.read()
+    ok("tbr init: request saved byte-for-byte", code == 0 and saved == request, (code, err))
+    code, _, err = t("init", "again", stdin=b"x")
+    ok("tbr init: refuses to overwrite an existing task", code == 2 and "already exists" in err, (code, err))
+    code, _, _ = t("decision", stdin="Report revenue in EUR, not USD.".encode())
+    with open(os.path.join(root, "handoff", "context", "decisions.md"), encoding="utf-8") as f:
+        ok("tbr decision: appended verbatim", code == 0 and "Report revenue in EUR, not USD." in f.read())
+    plan = ("BUDGET 1,000,000 tokens | RESERVE 100,000 | SPEND SOURCE token_counter\n"
+            "SESSION sonnet/medium | NEEDS B\n# | step | tier | model/effort | est high | done when\n"
+            "0 | setup | - | - | 2 requests | request.md saved\n"
+            "1 | clean and merge | A | haiku/low | 140k | 1176 rows\n"
+            "2 | summary | B | sonnet/medium | 90k | totals match\nTOTAL 230k | FITS yes\n")
+    with open(os.path.join(root, "handoff", "PLAN.md"), "w", encoding="utf-8") as f:
+        f.write(plan)
+    code, out, _ = t("plan")
+    ok("tbr plan: a complete plan passes gate G1", code == 0 and "PLAN OK: 2 steps" in out, out)
+    with open(os.path.join(root, "handoff", "PLAN.md"), "w", encoding="utf-8") as f:
+        f.write(plan.replace("| 90k | totals match", "| 90k | ").replace("| A | haiku/low", "| X | haiku/low"))
+    code, out, _ = t("plan")
+    ok("tbr plan: an empty column and a bad tier are named", code == 1 and "step 2: fill all 6 columns" in out
+       and "step 1: tier must be A, B, C or D" in out, out)
+    with open(os.path.join(root, "handoff", "PLAN.md"), "w", encoding="utf-8") as f:
+        f.write(plan)
+    code, out, _ = t("check", "1", "--", sys.executable, "-c", "print('rows ok 1176')")
+    ev = open(os.path.join(root, "handoff", "checks", "step-1.txt"), encoding="utf-8").read()
+    ok("tbr check: output saved as evidence with exit code", code == 0 and "rows ok 1176" in ev and "[exit 0]" in ev, ev)
+    code, out, _ = t("check", "2", "--sh", "echo failing; exit 3")
+    ev = open(os.path.join(root, "handoff", "checks", "step-2.txt"), encoding="utf-8").read()
+    ok("tbr check: failing check returns its exit code", code == 3 and "[exit 3]" in ev, (code, ev))
+    for name in ("out/a b.csv", "out/é.csv", "-lead.csv", "out/sub/x.txt"):
+        with open(os.path.join(root, *name.split("/")), "w", encoding="utf-8") as f:
+            f.write("data " + name)
+    code, _, err = t("log", "1", "done", "12k tokens", "out/a b.csv")
+    ok("tbr log: refuses an unlabelled spend figure", code == 2 and "MEASURED or ESTIMATED" in err, err)
+    code, _, err = t("log", "1", "done", "ESTIMATED 12k", "out/missing.csv")
+    ok("tbr log: refuses a file that does not exist", code == 2 and "not found" in err, err)
+    code, _, err = t("log", "1", "done", "MEASURED 12,000 tokens", "out/a b.csv", "out/é.csv", "./-lead.csv")
+    code2, _, _ = t("log", "2", "done", "ESTIMATED 3k", "out/a b.csv", "sub/x.txt", cwd=os.path.join(root, "out"))
+    arts = open(os.path.join(root, "handoff", "ARTIFACTS.txt"), encoding="utf-8").read().splitlines()
+    ok("tbr log: paths recorded relative to the task folder, no duplicates, works from a subfolder",
+       code == 0 and code2 == 0 and arts == ["out/a b.csv", "out/é.csv", "-lead.csv", "out/sub/x.txt"], (code, code2, arts, err))
+
+    g = lambda *a: t("gate", *a)[0]
+    ok("tbr gate: exactly at the limit is GO", g("--budget", "100000", "--spent", "50000", "--next", "40000") == 0)
+    ok("tbr gate: one token over is STOP", g("--budget", "100000", "--spent", "50000", "--next", "40001") == 3)
+    ok("tbr gate: k/M suffixes", g("--budget", "120k", "--spent", "1.5M", "--next", "1") == 3)
+    ok("tbr gate: percent budgets", g("--budget", "100%", "--spent", "80%", "--next", "15%", "--reserve", "5%") == 0)
+    ok("tbr gate: dollar budgets", g("--budget", "$10", "--spent", "$8.50", "--next", "$0.60") == 3)
+    code, out, _ = t("estimate", "--turns", "5", "--context", "40000", "--growth", "1000", "--output", "400")
+    ok("tbr estimate: formula (5x40,000 + 1,000x15 + 5x400 = 217,000; high 325,500)",
+       "expected 217,000" in out and "high 325,500" in out and "expected 41,000, high 82,000" in out and "about 90,000 weighted" in out, out)
+    snap_a = json.dumps({"requests": 4, "tokens": {"input": 8, "cacheWrite": 45992, "cacheRead": 120000, "output": 400}})
+    snap_b = json.dumps({"requests": 8, "tokens": {"input": 16, "cacheWrite": 53984, "cacheRead": 294000, "output": 1200}})
+    code, out, err = t("estimate", "--turns", "4", "--usage", snap_a, "--usage", snap_b)
+    ok("tbr estimate --usage: two snapshots give context 47,000, growth 1,000, and 198,800 for 4 requests",
+       code == 0 and "context 47,000" in out and "growth 1,000" in out and "expected 198,800" in out, (out, err))
+    code, out, err = t("estimate", "--turns", "5", "--from", "claude", env=counter_env)
+    ok("tbr estimate --from claude: uses the measured session", code == 0 and "MEASURED" in out and "44,000" in out
+       and "expected 242,250" in out, (out, err))
+
+    code, out, _ = t("seal")
+    ok("tbr seal: refuses without HANDOFF.md", code == 1 and "does not exist" in out, out)
+    body = dict((h, "x") for h in ("Original request", "Decisions and constraints", "Done", "In progress",
+                                   "Remaining steps", "Next action", "Open questions", "Budget", "Resume prompt"))
+    body["Resume prompt"] = "Use the token-budget-runner skill. Resume from handoff/HANDOFF.md; run tbr.py verify first."
+
+    def handoff(skip=None, empty=None):
+        text = "# HANDOFF Sales cleanup\n"
+        for h, v in body.items():
+            if h == skip:
+                continue
+            text += "\n## %s\n%s\n" % (h, "" if h == empty else v)
+        with open(os.path.join(root, "handoff", "HANDOFF.md"), "w", encoding="utf-8") as f:
+            f.write(text)
+    handoff(skip="Open questions")
+    code, out, _ = t("seal")
+    ok("tbr seal: missing section named", code == 1 and "missing section '## Open questions'" in out, out)
+    handoff(empty="Budget")
+    code, out, _ = t("seal")
+    ok("tbr seal: empty section named", code == 1 and "'## Budget' is empty" in out, out)
+    handoff()
+    code, out, _ = t("seal")
+    ok("tbr seal: complete handoff sealed and verified", code == 0 and "SEALED" in out, out)
+    if shutil.which("sha256sum"):
+        r = subprocess.run(["sha256sum", "-c", "--quiet", "handoff/MANIFEST.sha256"], cwd=root,
+                           stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        ok("manifest readable by the system sha256sum -c", r.returncode == 0, r.stderr)
+    code, out, _ = t("verify", cwd=os.path.join(root, "out", "sub"))
+    ok("tbr verify: passes, from any subfolder", code == 0 and "VERIFIED" in out, out)
+    p = os.path.join(root, "out", "a b.csv")
+    keep = open(p, "rb").read()
+    with open(p, "ab") as f:
+        f.write(b"x")
+    code, out, _ = t("verify")
+    ok("tbr verify: a changed file is caught", code == 1 and "CHANGED  out/a b.csv" in out, out)
+    with open(p, "wb") as f:
+        f.write(keep)
+    os.rename(os.path.join(root, "out", "é.csv"), os.path.join(tmp, "moved.csv"))
+    code, out, _ = t("verify")
+    ok("tbr verify: a missing file is caught", code == 1 and "MISSING  out/é.csv" in out, out)
+    os.rename(os.path.join(tmp, "moved.csv"), os.path.join(root, "out", "é.csv"))
+    with open(os.path.join(root, "handoff", "context", "decisions.md"), "a", encoding="utf-8") as f:
+        f.write("tampered")
+    code, out, _ = t("verify")
+    ok("tbr verify: a changed decision record is caught", code == 1 and "decisions.md" in out, out)
+
+    later = (datetime.now().astimezone() + timedelta(hours=2)).replace(second=0, microsecond=0)
+    code, out, err = t("schedule", "--tool", "claude", "--at", later.strftime("%Y-%m-%dT%H:%M"),
+                       "--model", "sonnet", "--effort", "medium")
+    line = next((x.strip() for x in out.splitlines() if x.strip().startswith("echo ")), "")
+    good = code == 0 and ("at -t %s" % later.strftime("%Y%m%d%H%M")) in line and body["Resume prompt"] in out
+    if good and shutil.which("bash"):
+        r = subprocess.run(["bash", "-c", line.rsplit(" | at ", 1)[0]], stdout=subprocess.PIPE)
+        rebuilt = r.stdout.decode().strip()
+        good = (rebuilt.startswith("cd '%s' && claude -p '" % root) and body["Resume prompt"] in rebuilt and
+                " --model sonnet --effort medium " in rebuilt and "--allowedTools 'Bash(python3 *) Read Edit Write'" in rebuilt)
+        r2 = subprocess.run(["bash", "-n", "-c", rebuilt])
+        good = good and r2.returncode == 0
+    ok("tbr schedule: exact time, tier flags, prompt from the handoff, shell quoting survives", good, (out, err))
+    code, _, err = t("schedule", "--tool", "claude", "--at", later.strftime("%Y-%m-%dT%H:%M"), "--model", "x; rm -rf ~")
+    ok("tbr schedule: refuses a model name that could inject a command", code == 2, err)
+    code, out, err = t("schedule", "--tool", "codex", "--at", "2020-01-01T00:00")
+    ok("tbr schedule: refuses a time in the past", code == 2 and "already passed" in err, err)
+    code, out, err = t("schedule", "--tool", "claude", "--at", "auto", env={"CLAUDE_CONFIG_DIR": sl_dir,
+                                                                           "CODEX_HOME": os.path.join(tmp, "none")})
+    r5 = datetime.fromtimestamp(int((NOW + timedelta(hours=2)).timestamp()), UTC) + timedelta(minutes=5)
+    ok("tbr schedule --at auto: measured reset time + 5 minutes",
+       code == 0 and r5.astimezone().strftime("%Y-%m-%dT%H:%M") in out and "MEASURED" in out, (out, err))
+    code, out, _ = t("complete")
+    code, out, _ = t("status")
+    ok("tbr status: reports COMPLETE", "COMPLETE" in out, out)
+
+
+def test_perf(tmp):
+    cdir = os.path.join(tmp, "perf")
+    path = os.path.join(cdir, "projects", "-p", "big.jsonl")
+    os.makedirs(os.path.dirname(path))
+    with open(path, "w") as f:
+        for i in range(100000):
+            ts = z(NOW - timedelta(seconds=i * 30))
+            f.write(crow("p%d" % i, ts, "/p", "big", "claude-sonnet-5-5", [1, 10, 1000, 20], (10, 0)) + "\n")
+            if i % 3 == 0:  # streaming duplicate
+                f.write(crow("p%d" % i, ts, "/p", "big", "claude-sonnet-5-5", [1, 10, 1000, 5]) + "\n")
+    size = os.path.getsize(path) / 1e6
+    t0 = time.time()
+    code, out, _ = run("token_counter.py", ["--since", "all", "--span", "1d", "--tool", "claude", "--csv"],
+                       {"CLAUDE_CONFIG_DIR": cdir})
+    dt = time.time() - t0
+    s = sums(csv_rows(out))
+    ok("perf: 100,000 requests (%.0f MB) counted exactly in %.1fs" % (size, dt),
+       code == 0 and s["requests"] == 100000 and s["output"] == 2000000 and dt < 60, (s, dt))
+
+
+def live_check():
+    """Send one real request through Claude Code and compare its own usage figures with the counter's."""
+    exe = shutil.which("claude")
+    if not exe:
+        print("LIVE CHECK NOT RUN: the `claude` command is not on PATH.")
+        return 2
+    work = tempfile.mkdtemp(prefix="tbr-live-")
+    try:
+        r = subprocess.run([exe, "-p", "Reply with exactly: OK", "--output-format", "json", "--model", "haiku"],
+                           cwd=work, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=300)
+        d = json.loads(r.stdout.decode("utf-8", "replace"))
+        if isinstance(d, list):
+            d = [x for x in d if isinstance(x, dict) and x.get("type") == "result"][-1]
+    except Exception as e:
+        print("LIVE CHECK NOT RUN: could not run Claude Code (%s)." % e)
+        return 2
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    if d.get("is_error") or not d.get("session_id"):
+        print("LIVE CHECK NOT RUN: Claude Code returned an error: %s" % str(d.get("result"))[:200])
+        return 2
+    u = d.get("usage") or {}
+    api = [int(u.get(k) or 0) for k in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens",
+                                        "output_tokens")]
+    sys.path.insert(0, HERE)
+    import token_counter as tc
+    recs = tc.read_claude(os.path.join(tc.default_claude_dir(), "projects"), tc.new_stats())
+    mine = [x for x in recs.values() if x["session"] == d["session_id"]]
+    log = [sum(x["v"][i] for x in mine) for i in range(4)]
+    print("Session %s: %d request(s) in the log, %s turn(s) reported." % (d["session_id"], len(mine), d.get("num_turns")))
+    print("%-12s %14s %14s" % ("", "Claude Code", "counter"))
+    wrong = []
+    for name, x, y in zip(("input", "cache_write", "cache_read", "output"), api, log):
+        print("%-12s %14s %14s  %s" % (name, format(x, ","), format(y, ","), "match" if x == y else "DIFFERENT"))
+        if x != y:
+            wrong.append(name)
+    if not mine:
+        print("LIVE CHECK FAILED: no log found for this session under %s." % tc.default_claude_dir())
+        return 1
+    if wrong:
+        print("LIVE CHECK FAILED for: %s. On this Claude Code version the session log records different figures "
+              "than Claude Code reports. Treat the counter as a lower bound for those columns and rely on "
+              "`token_counter.py limits` and /usage for plan usage." % ", ".join(wrong))
+        return 1
+    print("LIVE CHECK PASSED: the counter matches Claude Code's own figures for a real request.")
+    return 0
+
+
+def test_live_stub(tmp):
+    """Exercise live_check against a stand-in `claude` command (not on Windows)."""
+    if os.name == "nt":
+        return
+    bindir, cdir = os.path.join(tmp, "bin"), os.path.join(tmp, "claude-live")
+    os.makedirs(bindir)
+    stub = os.path.join(bindir, "claude")
+    with open(stub, "w") as f:
+        f.write("#!%s\n" % sys.executable + '''import json, os
+api = json.loads(os.environ["STUB_API"]); log = json.loads(os.environ["STUB_LOG"])
+if os.environ.get("STUB_ERR"):
+    print(json.dumps({"type": "result", "is_error": True, "result": "Authentication error", "session_id": "x"})); raise SystemExit(1)
+k = ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens")
+d = os.path.join(os.environ["CLAUDE_CONFIG_DIR"], "projects", "-tmp-live"); os.makedirs(d, exist_ok=True)
+row = {"type": "assistant", "timestamp": "2026-12-06T16:00:00Z", "cwd": os.getcwd(), "sessionId": "live-1",
+       "message": {"id": "msg_live", "model": "claude-haiku-5-5", "usage": dict(zip(k, log))}}
+open(os.path.join(d, "live-1.jsonl"), "w").write(json.dumps(row) + "\\n")
+print(json.dumps({"type": "result", "is_error": False, "session_id": "live-1", "num_turns": 1, "result": "OK",
+                  "usage": dict(zip(k, api))}))
+''')
+    os.chmod(stub, 0o755)
+    env = {"PATH": bindir + os.pathsep + os.environ.get("PATH", ""), "CLAUDE_CONFIG_DIR": cdir,
+           "STUB_API": "[4, 1200, 41000, 250]", "STUB_LOG": "[4, 1200, 41000, 250]"}
+    code, out, _ = run("selftest.py", ["--live"], env)
+    ok("live check: passes when the log matches Claude Code's figures", code == 0 and "LIVE CHECK PASSED" in out, out)
+    env["STUB_LOG"] = "[1, 1200, 41000, 8]"
+    code, out, _ = run("selftest.py", ["--live"], env)
+    ok("live check: an under-recording log is caught and named", code == 1 and "FAILED for: input, output" in out, out)
+    env["STUB_ERR"] = "1"
+    code, out, _ = run("selftest.py", ["--live"], env)
+    ok("live check: a signed-out Claude Code is reported, not counted as a pass", code == 2 and "NOT RUN" in out, out)
+
+
+def main():
+    if "--live" in sys.argv:
+        return live_check()
+    tmp = tempfile.mkdtemp(prefix="tbr-selftest-")
+    try:
+        env = test_counter(tmp)
+        sl = test_statusline(tmp, env)
+        test_tbr(tmp, env, sl)
+        test_live_stub(tmp)
+        if "--perf" in sys.argv:
+            test_perf(tmp)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    failed = [n for n, good in RESULTS if not good]
+    print("\n%d checks, %d passed, %d failed (Python %s)" % (len(RESULTS), len(RESULTS) - len(failed), len(failed),
+                                                           sys.version.split()[0]))
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

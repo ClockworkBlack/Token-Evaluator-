@@ -1,0 +1,11 @@
+$ python3 scripts_work/clean.py
+1176
+[exit 0] 2026-12-06T10:37:42-05:00
+
+$ test $(wc -l < out/merged.csv) -gt 1 && cut -d, -f6 out/merged.csv | sort | uniq -c
+    392 North
+    392 South
+    392 West
+      1 region
+[exit 0] 2026-12-06T10:37:43-05:00
+

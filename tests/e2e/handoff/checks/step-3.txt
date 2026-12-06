@@ -1,0 +1,11 @@
+$ python3 -c "
+import csv,re
+g=list(csv.DictReader(open('out/merged.csv')));s=open('out/summary.md').read()
+for r in ['North','South','West']:
+    v=sum(int(x['revenue']) for x in g if x['region']==r); assert re.search(r+r' \| '+str(v)+' \|',s),r
+tot=sum(int(x['revenue']) for x in g); assert '| Total | '+str(tot) in s
+print('ok')"
+<string>:5: SyntaxWarning: invalid escape sequence '\|'
+ok
+[exit 0] 2026-12-06T10:38:48-05:00
+

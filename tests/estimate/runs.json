@@ -1,0 +1,176 @@
+{
+ "W1 light commands (haiku)": [
+  {
+   "requests": 4,
+   "tokens": {
+    "input": 8,
+    "cacheWrite": 11966,
+    "cacheRead": 161556,
+    "output": 335
+   }
+  },
+  {
+   "requests": 9,
+   "tokens": {
+    "input": 18,
+    "cacheWrite": 13318,
+    "cacheRead": 386675,
+    "output": 797
+   }
+  },
+  {
+   "requests": 18,
+   "tokens": {
+    "input": 36,
+    "cacheWrite": 15140,
+    "cacheRead": 807658,
+    "output": 1539
+   }
+  }
+ ],
+ "W2 reading 6 KB files (haiku)": [
+  {
+   "requests": 4,
+   "tokens": {
+    "input": 8,
+    "cacheWrite": 20601,
+    "cacheRead": 170444,
+    "output": 488
+   }
+  },
+  {
+   "requests": 9,
+   "tokens": {
+    "input": 18,
+    "cacheWrite": 33435,
+    "cacheRead": 458793,
+    "output": 1186
+   }
+  },
+  {
+   "requests": 18,
+   "tokens": {
+    "input": 36,
+    "cacheWrite": 57992,
+    "cacheRead": 1143118,
+    "output": 2056
+   }
+  }
+ ],
+ "W3 writing files (sonnet)": [
+  {
+   "requests": 3,
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 44840,
+    "cacheRead": 85206,
+    "output": 1198
+   }
+  },
+  {
+   "requests": 7,
+   "tokens": {
+    "input": 16,
+    "cacheWrite": 47055,
+    "cacheRead": 268073,
+    "output": 2506
+   }
+  },
+  {
+   "requests": 14,
+   "tokens": {
+    "input": 32,
+    "cacheWrite": 50700,
+    "cacheRead": 609045,
+    "output": 5078
+   }
+  }
+ ],
+ "W5 reading 20 KB files (sonnet)": [
+  {
+   "requests": 3,
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 62888,
+    "cacheRead": 94228,
+    "output": 195
+   }
+  },
+  {
+   "requests": 7,
+   "tokens": {
+    "input": 16,
+    "cacheWrite": 92076,
+    "cacheRead": 385168,
+    "output": 482
+   }
+  },
+  {
+   "requests": 14,
+   "tokens": {
+    "input": 32,
+    "cacheWrite": 149609,
+    "cacheRead": 1185140,
+    "output": 957
+   }
+  }
+ ],
+ "W4 work changes mid-run (haiku)": [
+  {
+   "requests": 4,
+   "tokens": {
+    "input": 8,
+    "cacheWrite": 11996,
+    "cacheRead": 161634,
+    "output": 347
+   }
+  },
+  {
+   "requests": 9,
+   "tokens": {
+    "input": 18,
+    "cacheWrite": 13346,
+    "cacheRead": 386899,
+    "output": 807
+   }
+  },
+  {
+   "requests": 18,
+   "tokens": {
+    "input": 36,
+    "cacheWrite": 80764,
+    "cacheRead": 1004721,
+    "output": 1616
+   }
+  }
+ ],
+ "W4 work changes, planned input given": [
+  {
+   "requests": 4,
+   "tokens": {
+    "input": 8,
+    "cacheWrite": 11996,
+    "cacheRead": 161634,
+    "output": 347
+   }
+  },
+  {
+   "requests": 9,
+   "tokens": {
+    "input": 18,
+    "cacheWrite": 13346,
+    "cacheRead": 386899,
+    "output": 807
+   }
+  },
+  {
+   "requests": 18,
+   "tokens": {
+    "input": 36,
+    "cacheWrite": 80764,
+    "cacheRead": 1004721,
+    "output": 1616
+   }
+  }
+ ]
+}

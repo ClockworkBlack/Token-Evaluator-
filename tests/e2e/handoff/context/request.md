@@ -1,0 +1,1 @@
+Clean the three regional sales CSVs in data/ (drop rows with missing units, trim prices), merge them into out/merged.csv with a region column, then write out/summary.md with revenue totals by region, out/top_skus.csv with the 10 highest-revenue SKUs and their revenue, and out/monthly.csv with revenue per month. Budget: 1,000,000 tokens.

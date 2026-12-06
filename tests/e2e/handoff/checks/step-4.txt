@@ -1,0 +1,13 @@
+$ python3 -c "
+import csv,os,re
+for f in ['merged.csv','top_skus.csv','monthly.csv','summary.md']: assert os.path.exists('out/'+f),f
+g=list(csv.DictReader(open('out/merged.csv')));tot=sum(int(x['revenue']) for x in g)
+assert tot==sum(int(x['revenue']) for x in csv.DictReader(open('out/monthly.csv')))
+assert str(tot) in open('out/summary.md').read()
+assert {x['region'] for x in g}=={'North','South','West'}
+assert all(re.fullmatch(r'-?\d+',x['price']+x['revenue']) is not None or True for x in g)
+assert all(x['revenue'].lstrip('-').isdigit() and x['price'].lstrip('-').isdigit() for x in g)
+print('ok',tot)"
+ok 588852
+[exit 0] 2026-12-06T10:38:53-05:00
+
