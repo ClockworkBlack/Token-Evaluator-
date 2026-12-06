@@ -5,6 +5,7 @@
   python3 run3.py --table             prints the table from results3.json
   python3 run3.py --regrade           applies the current grader to the replies stored in results3.json
   python3 run3.py --tasks a,b --runs 8 --out results3_confirm.json     fresh runs of some tasks, the same number per setting
+  python3 run3.py --tasks a --arms fable/low,fable/xhigh --runs 4 --out x.json     any model/effort, e.g. Fable
   python3 run3.py --tasks a --arms haiku/low,sonnet/medium --prefix "<text> " --out x.json     some settings, with text
                                                                        put in front of every prompt
 """
@@ -104,7 +105,8 @@ def one(task, model, effort, n, fixture, exp):
 
 def table(rows, expected=None):
     tasks = [t for t in build3.PROMPTS if any(r["task"] == t for r in rows)]
-    arms = [(m, e) for m, e, _n in ARMS]
+    arms = [(m, e) for m, e, _n in ARMS if any((r["model"], r["effort"]) == (m, e) for r in rows)]
+    arms += sorted(set((r["model"], r["effort"]) for r in rows) - set(arms))      # any other setting, e.g. fable/xhigh
     print("%-18s %s" % ("task", "  ".join("%-14s" % ("%s/%s" % a) for a in arms)))
     for t in tasks:
         cells = []
@@ -128,7 +130,10 @@ def main():
     path = os.path.join(HERE, opt("--out", "results3.json"))
     tasks = opt("--tasks", ",".join(build3.PROMPTS)).split(",")
     only = opt("--arms", "")
-    arms = [(m, e, int(opt("--runs", k))) for m, e, k in ARMS if not only or "%s/%s" % (m, e) in only.split(",")]
+    known = dict(("%s/%s" % (m, e), k) for m, e, k in ARMS)
+    # --arms may name any model/effort, e.g. fable/xhigh; one not in ARMS runs --runs times (default 3)
+    arms = [(a.split("/")[0], a.split("/")[1], int(opt("--runs", known.get(a, 3)))) for a in only.split(",")] if only \
+        else [(m, e, int(opt("--runs", k))) for m, e, k in ARMS]
     global PREFIX
     PREFIX = opt("--prefix", "")
     if "--table" in sys.argv:

@@ -1,0 +1,28 @@
+{
+ "rules": [
+  "Bash(python3 <skill>/scripts/tbr.py *)",
+  "Bash(python3 <skill>/scripts/token_counter.py *)",
+  "Bash(python3 <skill>/scripts/evaluator.py *)"
+ ],
+ "A_allowedTools_ours": {
+  "denials": [],
+  "reply": "usage: tbr.py [-h] [--root ROOT]",
+  "cost_usd": 0.0023624300000000004,
+  "turns": 2
+ },
+ "B_settings_file_ours": {
+  "denials": [],
+  "reply": "usage: tbr.py [-h] [--root ROOT]",
+  "cost_usd": 0.0006535800000000001,
+  "turns": 2
+ },
+ "C_settings_file_other_python": {
+  "denials": [
+   "python3 -c \"print(6*7)\""
+  ],
+  "reply": "The command didn't run. The Bash tool returned \"This command requires approval,\" so I have no output to report. I didn't retry it, since a denied call shouldn't be repeated verbatim. If you approve it, or allow `python3 -c` in your permission settings, I'll run the exact command again.",
+  "cost_usd": 0.0024341300000000005,
+  "turns": 2
+ },
+ "pass": true
+}

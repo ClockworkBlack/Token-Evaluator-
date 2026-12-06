@@ -1,0 +1,10 @@
+Plan label        ultra
+Claude Code       2.1.337; sign-in oauth_token, provider firstParty
+Plan window       seven_day      22% used, resets 2026-12-13T11:00+00:00
+Limit status      allowed; extra usage (overage) rejected, not in use
+Model capacity    claude-fable-5-2       context 1,000,000 tokens, output up to 128,000 per request
+Model capacity    claude-haiku-5-5       context 1,000,000 tokens, output up to 128,000 per request
+Model capacity    claude-opus-5-5        context 1,000,000 tokens, output up to 128,000 per request
+Model capacity    claude-sonnet-5-5      context 1,000,000 tokens, output up to 128,000 per request
+Local logs        oldest request 2026-12-06 16:30; Claude Code keeps logs 30 (default) days (setting cleanupPeriodDays)
+Calibrations      2 for this plan; `evaluator.py compare --by plan` shows them

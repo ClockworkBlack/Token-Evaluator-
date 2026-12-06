@@ -953,9 +953,346 @@ print(json.dumps({"type": "result", "is_error": False, "session_id": "live-1", "
     ok("live check: a signed-out Claude Code is reported, not counted as a pass", code == 2 and "NOT RUN" in out, out)
 
 
+# ------------------------------------------------------------------ evaluator and the task report
+
+STUB_CLAUDE = r"""#!%(py)s
+# Stand-in for `claude -p`: each call raises the plan reading by STUB_STEP_<window> percent, writes one request to a
+# session log and reports Claude Code's own figures, like the real stream-json output.
+import fcntl, json, os, sys, time, uuid
+from datetime import datetime, timezone
+if "-p" not in sys.argv:
+    print("9.9.9 (Claude Code)")
+    sys.exit(0)
+state = os.environ["STUB_STATE"]
+with open(state + ".lock", "a") as lk:
+    fcntl.flock(lk, fcntl.LOCK_EX)
+    try:
+        n = int(open(state).read() or 0)
+    except (OSError, ValueError):
+        n = 0
+    open(state, "w").write(str(n + 1))
+sid = str(uuid.uuid4())
+windows = {}
+for w in ("five_hour", "seven_day"):
+    step = float(os.environ.get("STUB_STEP_" + w, "0"))
+    if step:
+        windows[w] = {"utilization": (10.0 + n * step) / 100.0, "resetsAt": 1999999999, "status": "allowed"}
+print(json.dumps({"type": "system", "subtype": "init", "session_id": sid, "model": "claude-haiku-5-5"}), flush=True)
+print(json.dumps({"type": "rate_limit_event", "rate_limit_info": {"status": "allowed", "unifiedWindows": windows,
+                  "overageStatus": "rejected", "isUsingOverage": False}}), flush=True)
+time.sleep(float(os.environ.get("STUB_SLEEP", "0.15")))
+v = [10, 1000, 20000, 200]
+proj = os.path.join(os.environ["CLAUDE_CONFIG_DIR"], "projects", "-stub")
+os.makedirs(proj, exist_ok=True)
+ts = datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+row = {"type": "assistant", "timestamp": ts, "cwd": os.getcwd(), "sessionId": sid,
+       "message": {"id": "msg_" + sid, "model": "claude-haiku-5-5", "role": "assistant",
+                   "usage": {"input_tokens": v[0], "cache_creation_input_tokens": v[1], "cache_read_input_tokens": v[2],
+                             "output_tokens": v[3], "cache_creation": {"ephemeral_5m_input_tokens": 0,
+                                                                      "ephemeral_1h_input_tokens": v[1]}}}}
+open(os.path.join(proj, sid + ".jsonl"), "a").write(json.dumps(row) + "\n")
+mu = {"claude-haiku-5-5": {"inputTokens": v[0], "cacheCreationInputTokens": v[1], "cacheReadInputTokens": v[2],
+                           "outputTokens": v[3], "costUSD": 0.0004, "contextWindow": 1000000, "maxOutputTokens": 128000}}
+print(json.dumps({"type": "result", "subtype": "success", "is_error": False, "session_id": sid, "num_turns": 1,
+                  "total_cost_usd": 0.0004, "result": os.environ.get("STUB_TEXT", "OK"), "modelUsage": mu,
+                  "permission_denials": []}), flush=True)
+"""
+
+
+def ev_env(tmp, name, **extra):
+    base = os.path.join(tmp, name)
+    bindir = os.path.join(base, "bin")
+    os.makedirs(bindir)
+    stub = os.path.join(bindir, "claude")
+    with open(stub, "w") as f:
+        f.write(STUB_CLAUDE % {"py": sys.executable})
+    os.chmod(stub, 0o755)
+    env = {"PATH": bindir + os.pathsep + os.environ.get("PATH", ""), "CLAUDE_CONFIG_DIR": os.path.join(base, "claude"),
+           "TBR_DATA_DIR": os.path.join(base, "data"), "CODEX_HOME": os.path.join(base, "none"),
+           "STUB_STATE": os.path.join(base, "calls")}
+    os.makedirs(env["CLAUDE_CONFIG_DIR"])
+    env.update(extra)
+    return env
+
+
+def test_rates(tmp):
+    cdir = os.path.join(tmp, "claude-rates")
+    proj = os.path.join(cdir, "projects", "-r")
+    os.makedirs(proj)
+    # A model the table does not know (price 3, cache read 0.08) and Sonnet billed at 2.5 instead of 2.
+    for i, (inp, w1, cr, out) in enumerate([(100, 2000, 50000, 900), (5, 30000, 900000, 4000), (2000, 500, 1000, 50)]):
+        for model, p, r in (("claude-newmodel-9", 3.0, 0.08), ("claude-sonnet-5-5", 2.5, 0.05)):
+            usd = p * (inp + 2.0 * w1 + r * cr + 5.0 * out) / 1e6
+            mu = {model: {"inputTokens": inp, "cacheCreationInputTokens": w1, "cacheReadInputTokens": cr,
+                          "outputTokens": out, "cacheCreationEphemeral5mInputTokens": 0,
+                          "cacheCreationEphemeral1hInputTokens": w1, "costUSD": usd}}
+            write(os.path.join(proj, "%s-%d.jsonl" % (model, i)), [json.dumps({"type": "cost-state", "modelUsage": mu})])
+    env = {"CLAUDE_CONFIG_DIR": cdir, "TBR_DATA_DIR": os.path.join(tmp, "data-rates"), "CODEX_HOME": os.path.join(tmp, "none")}
+    code, out, err = run("token_counter.py", ["rates", "--json"], env)
+    try:
+        rep = dict((r["model"], r) for r in json.loads(out)["models"])
+        new, son = rep["claude-newmodel-9"], rep["claude-sonnet-5-5"]
+        good = (new["status"] == "NOT IN TABLE" and new["fitted"]["usd_per_million_input"] == 3.0
+                and new["fitted"]["cache_read_weight"] == 0.08 and son["status"] == "PRICE DIFFERS"
+                and son["fitted"]["usd_per_million_input"] == 2.5)
+    except Exception as e:
+        good, out = False, "%s %s %s" % (e, out, err)
+    ok("rates: a new model's price and cache-read weight are learned from Claude Code's cost figures; a changed "
+       "price is flagged", good, out)
+    code, out, err = run("token_counter.py", ["rates", "--save"], env)
+    code2, out2, _ = run("token_counter.py", ["rates", "--json"], env)
+    try:
+        st = dict((r["model"], r["status"]) for r in json.loads(out2)["models"])
+        good = st == {"claude-newmodel-9": "matches", "claude-sonnet-5-5": "matches"}
+    except Exception:
+        good = False
+    ok("rates --save: saved prices take precedence over the built-in table", good, (out, out2))
+
+
+def test_intervals():
+    sys.path.insert(0, HERE)
+    import evaluator as ev
+    t0 = NOW - timedelta(hours=2)
+    m = lambda x: t0 + timedelta(minutes=x)
+    rows = [(m(0), "seven_day", 10.0, 1, None), (m(10), "seven_day", 10.6, 1, None), (m(10.5), "seven_day", 11.0, 1, None),
+            (m(30), "seven_day", 11.8, 1, None), (m(30.4), "seven_day", 12.0, 1, None), (m(40), "seven_day", 12.0, 1, None),
+            # after a reset (new period) the reading starts again; no interval may span the two periods
+            # after a reset the new period climbs past the old level; it has one tick only, so no full point
+            (m(50), "seven_day", 13.0, 2, None), (m(51), "seven_day", 13.5, 2, None), (m(52), "seven_day", 14.0, 2, None)]
+    rec = lambda x, v: {"ts": m(x), "v": v, "model": "claude-haiku-5-5", "tool": "claude"}
+    recs = [rec(5, [0, 0, 0, 100, 0, 0]), rec(10.2, [0, 0, 0, 100, 0, 0]), rec(15, [0, 0, 0, 1000, 0, 0]), rec(20, [0, 0, 0, 2000, 0, 0]),
+            rec(30.2, [0, 0, 0, 400, 0, 0]), rec(35, [0, 0, 0, 8000, 0, 0])]
+    ivs = ev.point_intervals(rows, recs)
+    good = (len(ivs) == 1 and ivs[0]["from_pct"] == 11 and ivs[0]["to_pct"] == 12 and ivs[0]["certain"]["output"] == 3000
+            and ivs[0]["possible"]["output"] == 3500 and not ivs[0]["coarse"])
+    ok("percent: one point is the usage between two ticks; certain and possible ranges; a reset starts a new period",
+       good, ivs)
+    rows2 = [(m(0), "w", 1.0, 1, None), (m(30), "w", 1.0, 1, None), (m(31), "w", 2.0, 1, None), (m(32), "w", 3.0, 1, None)]
+    ivs = ev.point_intervals(rows2, recs)
+    ok("percent: a stretch with nothing certainly inside it is flagged coarse, not reported as a measurement",
+       len(ivs) == 1 and ivs[0]["coarse"], ivs)
+    rows3 = [(m(0), "w", 1.0, 1, None), (m(14), "w", 1.0, 1, None), (m(16), "w", 2.0, 1, None), (m(29), "w", 2.0, 1, None),
+             (m(36), "w", 3.0, 1, None)]
+    ivs = ev.point_intervals(rows3, recs)
+    ok("percent: a stretch whose possible usage is over 1.25 times its certain usage is flagged coarse",
+       len(ivs) == 1 and ivs[0]["certain"]["output"] == 2000 and ivs[0]["possible"]["output"] == 11400 and ivs[0]["coarse"], ivs)
+
+
+def test_graders(tmp):
+    sys.path.insert(0, HERE)
+    import evaluator as ev
+    tasks = ev.bench_tasks()
+    ok("bench: task hashes are stable, so runs months apart are compared only on identical tasks",
+       [t["hash"] for t in tasks.values()] == [t["hash"] for t in ev.bench_tasks().values()] and len(tasks) == 4, "")
+    root = os.path.join(tmp, "grade", "task")
+    os.makedirs(root)
+    ev.write_files(root, tasks["csv-merge"]["files"])
+    truth = {}
+    for reg in ("north", "south", "west"):
+        tot = 0
+        for line in open(os.path.join(root, "data", reg + ".csv")).read().splitlines()[1:]:
+            d, sku, units, price = line.split(",")
+            if units.strip():
+                tot += int(units) * round(float(price) * 100)
+        truth[reg] = tot / 100.0
+    os.makedirs(os.path.join(root, "out"))
+    with open(os.path.join(root, "out", "summary.json"), "w") as f:
+        json.dump(truth, f)
+    right = tasks["csv-merge"]["grade"](root, "DONE")
+    truth["west"] += 1
+    with open(os.path.join(root, "out", "summary.json"), "w") as f:
+        json.dump(truth, f)
+    ok("bench graders: csv-merge passes the right totals and fails a wrong one", right and not tasks["csv-merge"]["grade"](root, ""), "")
+    ev.write_files(root, tasks["definition"]["files"])
+    rev = 0
+    wrong = 0
+    for line in open(os.path.join(root, "data", "orders.csv")).read().splitlines()[1:]:
+        _i, d, st, amt = line.split(",")
+        if int(d[5:7]) <= 3:
+            if st in ("paid", "refund"):
+                rev += round(float(amt) * 100)
+            if st == "paid":
+                wrong += round(float(amt) * 100)
+    g = tasks["definition"]["grade"]
+    ok("bench graders: definition passes revenue net of refunds and fails paid-only",
+       g(root, "%.2f" % (rev / 100.0)) and g(root, "**%s**" % format(rev / 100.0, ",.2f")) and not g(root, "%.2f" % (wrong / 100.0)), "")
+    ev.write_files(root, tasks["bugfix"]["files"])
+    before = tasks["bugfix"]["grade"](root, "")
+    with open(os.path.join(root, "stats.py"), "w") as f:
+        f.write("import re\n\ndef median(xs):\n    s = sorted(xs)\n    n = len(s)\n    return s[n // 2] if n % 2 else (s[n // 2 - 1] + s[n // 2]) / 2\n\n"
+                "def parse_duration(text):\n    u = {'h': 3600, 'm': 60, 's': 1}\n    return sum(int(a) * u[b] for a, b in re.findall(r'(\\d+)([hms])', text))\n")
+    ok("bench graders: bugfix fails the shipped code and passes a correct fix (hidden cases)", not before and tasks["bugfix"]["grade"](root, ""), "")
+    g = tasks["explain"]["grade"]
+    ok("bench graders: explain accepts about 400 words and rejects 50", g(root, "word " * 400) and not g(root, "word " * 50), "")
+
+
+def test_evaluator(tmp):
+    if os.name == "nt":
+        return
+    env = ev_env(tmp, "ev-cal", STUB_STEP_seven_day="0.1", STUB_STEP_five_hour="0.5", STUB_SLEEP="0.12")
+    code, out, err = run("evaluator.py", ["account", "--plan", "Pro"], env)
+    ok("account: the plan label is stored", code == 0 and "Plan label        pro" in out, (out, err))
+    code, out, err = run("evaluator.py", ["calibrate", "--points", "1", "--model", "haiku", "--workers", "1",
+                                          "--max-minutes", "1.5", "--max-usd", "1"], env)
+    try:
+        rows = [json.loads(x) for x in open(os.path.join(env["TBR_DATA_DIR"], "history", "calibrations.jsonl"))]
+        cal = rows[-1]
+        week = [iv for iv in cal["intervals"] if iv["window"] == "seven_day" and not iv["coarse"]]
+        five = [iv for iv in cal["intervals"] if iv["window"] == "five_hour"]
+        n_calls = int(open(env["STUB_STATE"]).read())
+        # 0.1 points a call: a full point is 10 calls, each one request of known cost.
+        per = week[0]["certain"]["requests"] / float(week[0]["points"]) if week else None
+        good = (code == 0 and cal["stop"] == "done" and cal["plan"] == "pro" and week and 8 <= per <= 11
+                and five and all(iv["coarse"] for iv in five) and 20 <= n_calls <= 30
+                and cal["capacity"]["claude-haiku-5-5"]["context_window"] == 1000000)
+    except Exception as e:
+        good, cal = False, "%s %s %s" % (e, out, err)
+    ok("calibrate: runs until the slow window has moved a full point between two ticks, measures it (about 10 "
+       "requests a point here), and flags the fast window's 2-call points as too coarse", good, (out[-1500:], err[-500:]))
+    ok("calibrate: says how much of the measured usage was its own workload",
+       "calibration units finished inside it" in out, out[-800:])
+    code, out, err = run("evaluator.py", ["percent", "--save"], env)
+    ok("percent: the same readings give the figure again at no cost, and --save files it once",
+       code == 0 and "seven_day" in out and "Saved 0 new" in out, (out, err))
+    env2 = ev_env(tmp, "ev-bench", STUB_TEXT=" ".join(["word"] * 400))
+    code, out, err = run("evaluator.py", ["bench", "--tasks", "explain", "--models", "haiku", "--repeat", "2", "--workers", "1"], env2)
+    try:
+        rows = [json.loads(x) for x in open(os.path.join(env2["TBR_DATA_DIR"], "history", "bench.jsonl"))]
+        good = (code == 0 and len(rows) == 2 and all(r["passed"] and r["requests"] == 1 and r["tokens"] == 21210
+                                                    and r["task"] == "explain" and r["plan"] == "unlabelled" for r in rows))
+    except Exception as e:
+        good, rows = False, "%s %s %s" % (e, out, err)
+    ok("bench: each run is graded and its requests and tokens are read from the session log", good, rows)
+    # compare: four runs a month; a 30% rise is flagged, a steady task is not.
+    hist = os.path.join(tmp, "ev-cmp")
+    os.makedirs(hist)
+    lines = []
+    for month, toks in (("2026-10", [100, 102, 98, 101]), ("2026-11", [130, 128, 131, 133])):
+        for i, t in enumerate(toks):
+            lines.append(json.dumps({"ts": "%s-1%dT12:00:00+00:00" % (month, i), "task": "a", "task_hash": "h1",
+                                     "model_asked": "haiku", "effort_asked": None, "passed": True, "tokens": t * 1000,
+                                     "requests": 3, "weighted": t * 100, "usd": t / 1e4, "id": "a%s%d" % (month, i)}))
+            lines.append(json.dumps({"ts": "%s-1%dT12:00:00+00:00" % (month, i), "task": "b", "task_hash": "h2",
+                                     "model_asked": "haiku", "effort_asked": None, "passed": True, "tokens": 50000 + i * 100,
+                                     "requests": 2, "weighted": 5000, "usd": 0.005, "id": "b%s%d" % (month, i)}))
+    write(os.path.join(hist, "m1", "bench.jsonl"), lines)
+    cal = [{"ts": "2026-10-05T00:00:00+00:00", "plan": "pro", "workload": "agentic", "id": "c1", "intervals": [
+               {"window": "five_hour", "points": 1, "minutes": 3, "coarse": False, "from_pct": 1, "to_pct": 2,
+                "certain": {"usd": 0.2, "weighted": 1000, "tokens": 9000, "requests": 4, "output": 1},
+                "possible": {"usd": 0.22, "weighted": 1100, "tokens": 9500, "requests": 5, "output": 1}}]},
+           {"ts": "2026-10-05T00:00:00+00:00", "plan": "ultra", "workload": "agentic", "id": "c2", "intervals": [
+               {"window": "seven_day", "points": 1, "minutes": 14, "coarse": False, "from_pct": 1, "to_pct": 2,
+                "certain": {"usd": 10.0, "weighted": 3e6, "tokens": 2e7, "requests": 400, "output": 1},
+                "possible": {"usd": 10.4, "weighted": 3.1e6, "tokens": 2.1e7, "requests": 410, "output": 1}}]}]
+    write(os.path.join(hist, "m2", "calibrations.jsonl"), [json.dumps(c) for c in cal])
+    code, out, err = run("evaluator.py", ["compare", "--data", hist], ev_env(tmp, "ev-cmp-env"))
+    ok("compare: a task whose tokens rose 30% month on month is flagged CHANGED; a steady one is not",
+       code == 0 and "CHANGED +30%" in out and out.count("no clear change") >= 1, out)
+    ok("compare --by plan: each plan's windows side by side, and a benchmark run as a share of each window",
+       "plan pro, window five_hour" in out and "plan ultra, window seven_day" in out and "$0.2100" in out
+       and "runs fill it" in out, out)
+    code, out, err = run("evaluator.py", ["reading", "37", "--window", "five_hour", "--platform", "mobile"], env2)
+    sys.path.insert(0, HERE)
+    os.environ["TBR_DATA_DIR"] = env2["TBR_DATA_DIR"]
+    try:
+        import evaluator as ev
+        got = [r for r in ev.readings() if r[1] == "five_hour" and r[2] == 37.0]
+    finally:
+        del os.environ["TBR_DATA_DIR"]
+    ok("reading: a percentage seen in the Claude apps is recorded like any other reading", code == 0 and len(got) == 1, out)
+    dest = os.path.join(tmp, "ev-export")
+    code, out, err = run("evaluator.py", ["export", "--to", dest, "--label", "laptop"], env2)
+    files = sorted(os.listdir(os.path.join(dest, "laptop"))) if os.path.isdir(os.path.join(dest, "laptop")) else []
+    body = "".join(open(os.path.join(dest, "laptop", f)).read() for f in files)
+    usage = list(csv.DictReader(io.StringIO(open(os.path.join(dest, "laptop", "usage_daily.csv")).read()))) if files else []
+    ok("export: usage by day, readings and history are written; no session id, folder or prompt goes with them",
+       code == 0 and {"usage_daily.csv", "readings.jsonl", "bench.jsonl", "README.md"} <= set(files)
+       and sum(int(r["requests"]) for r in usage) == 2 and "session_id" not in body and env2["CLAUDE_CONFIG_DIR"] not in body
+       and "word word" not in body, (out, err, files))
+
+
+def test_task_report(tmp):
+    root = os.path.join(tmp, "report-task")
+    os.makedirs(root)
+    env = {"CLAUDE_CONFIG_DIR": os.path.join(tmp, "report-claude"), "TBR_DATA_DIR": os.path.join(tmp, "report-data"),
+           "CODEX_HOME": os.path.join(tmp, "none")}
+    code, out, _ = run("tbr.py", ["init", "t", "--mode", "go"], env, b"do it", root)
+    ok("init --mode go: the mode is recorded and Make It Go's rules are stated", code == 0 and "Mode: go" in out
+       and "Make It Go" in out and open(os.path.join(root, "handoff", "MODE")).read().strip() == "go", out)
+    write(os.path.join(root, "handoff", "PLAN.md"), [
+        "BUDGET 100k tokens | RESERVE 10% | SPEND SOURCE MEASURED", "SESSION sonnet/medium | NEEDS B",
+        "# | step | tier | model/effort | est high | done when", "1 | a | A | haiku/low | 5k | x", "2 | b | B | sonnet/medium | 12k | y",
+        "TOTAL 17k | FITS yes"])
+    m = [{"event": "init", "session": "s1", "spent_tokens": 1000, "plan_pct": {"seven_day": 20.0}},
+         {"event": "gate", "step": "1", "unit": "tokens", "session": "s1", "spent_tokens": 1000, "est_expected_tokens": 5000, "est_high": 7500, "turns": "3", "requests": 2},
+         {"event": "log", "step": "1", "status": "done", "session": "s1", "spent_tokens": 7000, "requests": 5},
+         {"event": "gate", "step": "2", "unit": "tokens", "session": "s1", "spent_tokens": 7000, "est_expected_tokens": 4000, "est_high": 6000, "turns": "2", "requests": 5},
+         {"event": "log", "step": "2", "status": "done", "session": "s1", "spent_tokens": 14000, "requests": 8}]
+    write(os.path.join(root, "handoff", "metrics.jsonl"), [json.dumps(x) for x in m])
+    for n in ("1", "2"):
+        write(os.path.join(root, "handoff", "LEDGER.md"), ["%s | done | MEASURED | - | x" % n], "a")
+        write(os.path.join(root, "handoff", "checks", "step-%s.txt" % n), ["$ check", "[exit %d] x" % (0 if n == "1" else 1)])
+    code, out, err = run("tbr.py", ["report", "--json", "--verdict", "partial"], env, None, root)
+    try:
+        j = json.loads(out)
+        st = dict((s["step"], s) for s in j["steps"])
+        good = (st["1"]["actual"] == 6000 and st["2"]["actual"] == 7000 and st["1"]["plan_high"] == 5000
+                and abs(j["precision"]["mean_abs_error"] - (0.2 + 0.75) / 2) < 1e-9 and j["precision"]["within_high"] == 1
+                and j["total"]["tokens"] == 13000 and j["checks_passed"] == 1 and j["checks"] == 2 and j["verdict"] == "partial"
+                and j["mode"] == "go")
+    except Exception as e:
+        good, out = False, "%s %s %s" % (e, out, err)
+    ok("report: per step, actual = spend at log minus spend at gate, against the gate's estimate and the plan's; "
+       "task total, checks passed and the user's verdict", good, out)
+    hist = os.path.join(env["TBR_DATA_DIR"], "history", "tasks.jsonl")
+    ok("report: filed in the evaluator's history for estimate-accuracy trends", os.path.exists(hist)
+       and json.loads(open(hist).read().splitlines()[-1])["total"]["tokens"] == 13000, "")
+    code, out, _ = run("tbr.py", ["complete", "--force"], env, None, root)
+    ok("complete: in Make It Go mode it says to ask whether the user wants the report", "ask the user whether" in out, out)
+    root2 = os.path.join(tmp, "report-task2")
+    os.makedirs(root2)
+    run("tbr.py", ["init", "t2"], env, b"x", root2)
+    code, out, _ = run("tbr.py", ["complete"], env, None, root2)
+    ok("complete: in interactive mode (the default) the report is mandatory", "mandatory" in out, out)
+    code, out, _ = run("tbr.py", ["standards", "--set", "report_after_go=always", "--set", "budget=$5"], env, None, root2)
+    code, out, _ = run("tbr.py", ["standards"], env, None, root2)
+    ok("standards: Make It Go's defaults are stored and shown with where each comes from",
+       "report_after_go    always" in out and "$5" in out and "(default)" in out, out)
+    code, out, _ = run("tbr.py", ["complete", "--force"], env, None, root)
+    ok("complete: with report_after_go=always, Make It Go mode shows the report without asking", "standards: always" in out, out)
+    os.makedirs(env["TBR_DATA_DIR"], exist_ok=True)
+    reset = int(time.time()) + 86400
+    write(os.path.join(env["TBR_DATA_DIR"], "statusline.jsonl"), [json.dumps(
+        {"ts": datetime.now(timezone.utc).isoformat(), "source": "probe", "seven_day_pct": 93.0, "seven_day_resets_at": reset})])
+    code, out, _ = run("tbr.py", ["gate", "--budget", "100k", "--spent", "1k", "--next", "1k", "--step", "1"], env, None, root2)
+    ok("gate: Make It Go's stop_at_plan_pct (default 90) stops a step when a recent reading is above it, even with "
+       "budget left", code == 3 and "stop_at_plan_pct" in out and "seven_day 93%" in out, out)
+    run("tbr.py", ["standards", "--set", "stop_at_plan_pct=95"], env, None, root2)
+    code, out, _ = run("tbr.py", ["gate", "--budget", "100k", "--spent", "1k", "--next", "1k"], env, None, root2)
+    ok("gate: below the standard's percentage it goes ahead", code == 0 and out.startswith("GO"), out)
+    logdir = os.path.join(tmp, "log-to")
+    run("tbr.py", ["standards", "--set", "log_to=" + logdir], env, None, root2)
+    code, out, err = run("tbr.py", ["report", "--json"], env, None, root)
+    ok("report: with log_to in the standards, the history is exported there after each report",
+       code == 0 and os.path.exists(os.path.join(logdir, "this-machine", "tasks.jsonl")) and "Logged to" in err, (out[-300:], err))
+    proj = os.path.join(tmp, "perm-proj")
+    os.makedirs(os.path.join(proj, ".claude"))
+    write(os.path.join(proj, ".claude", "settings.json"), [json.dumps({"model": "sonnet", "permissions": {"allow": ["Bash(npm test)"]}})])
+    code, out, _ = run("tbr.py", ["permissions", "--apply", "--project", proj], env)
+    code2, out2, _ = run("tbr.py", ["permissions", "--apply", "--project", proj], env)
+    d = json.load(open(os.path.join(proj, ".claude", "settings.json")))
+    allow = d["permissions"]["allow"]
+    ok("permissions --apply: adds exact rules for the skill's three scripts, keeps existing settings, backs up once, "
+       "and adds nothing twice", code == 0 and d["model"] == "sonnet" and "Bash(npm test)" in allow and len(allow) == 4
+       and all(os.path.join(HERE, n) in " ".join(allow) for n in ("tbr.py", "token_counter.py", "evaluator.py"))
+       and os.path.exists(os.path.join(proj, ".claude", "settings.json.bak")) and "0 rule(s) added" in out2, (out, out2, allow))
+
+
 def main():
     if "--live" in sys.argv:
         return live_check()
+    # The checks build their own Claude and data folders; a data folder set for real use must not leak into them.
+    os.environ.pop("TBR_DATA_DIR", None)
     tmp = tempfile.mkdtemp(prefix="tbr-selftest-")
     try:
         env = test_counter(tmp)
@@ -964,6 +1301,11 @@ def main():
         test_real_shapes(tmp)
         test_probe(tmp)
         test_live_stub(tmp)
+        test_rates(tmp)
+        test_intervals()
+        test_graders(tmp)
+        test_evaluator(tmp)
+        test_task_report(tmp)
         if "--perf" in sys.argv:
             test_perf(tmp)
     finally:

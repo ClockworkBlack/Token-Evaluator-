@@ -1,0 +1,12 @@
+1028 readings; plan 'ultra'.
+window       points    minutes  list price per point   weighted per point       tokens per point       requests
+seven_day    10->11%      13.7  $6.81 to $7.06         1,756,577 to 1,865,698   8,483,686 to 9,158,637 105 to 118
+seven_day    11->12%      12.4  $12.27 to $12.64       6,934,251 to 7,055,424   24,059,805 to 24,874,077 768 to 780
+seven_day    12->13%      15.9  $11.45 to $11.61       2,593,667 to 2,643,256   22,981,751 to 23,298,320 285 to 292
+seven_day    13->14%      15.6  $10.20 to $10.20       4,220,765 to 4,221,503   23,402,758 to 23,409,716 452 to 454
+seven_day    14->19%      20.6  $0.0000 to $1.73       0 to 387,832             0 to 3,136,549         0 to 15
+seven_day    19->20%      22.0  $9.91 to $18.56        4,760,615 to 6,699,406   14,112,288 to 29,791,554 451 to 527
+seven_day    20->21%       4.5  $23.85 to $23.98       11,527,334 to 11,592,391 33,487,586 to 33,677,217 1,118 to 1,125
+seven_day    21->22%       9.2  $15.98 to $16.38       3,520,460 to 3,655,873   14,584,398 to 15,682,918 419 to 432
+seven_day_overage_included 8->9%        39.5  $5.95 to $71.85        1,164,798 to 26,732,212  5,113,857 to 114,109,330 153 to 2,578
+Ranges: requests certainly inside the stretch to requests possibly inside. Usage of the same account on other machines or in the Claude apps also moves the reading and is not in these figures, so true figures per point are at least these.

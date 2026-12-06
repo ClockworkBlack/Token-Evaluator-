@@ -39,6 +39,10 @@ def claude_dir():
     return os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(os.path.expanduser("~"), ".claude")
 
 
+def data_dir():
+    return os.environ.get("TBR_DATA_DIR") or os.path.join(claude_dir(), "token-budget-runner")
+
+
 def build(data):
     rl = get(data, "rate_limits") or {}
     rec = {
@@ -59,11 +63,23 @@ def build(data):
         "context_tokens": get(data, "context_window", "total_input_tokens"),
         "context_pct": get(data, "context_window", "used_percentage"),
     }
+    # Any other window a plan reports (e.g. a per-model weekly window), under its own name, so a plan change
+    # needs no code change.
+    for name, w in rl.items():
+        if name in ("five_hour", "seven_day", "spend_limit") or not isinstance(w, dict):
+            continue
+        if w.get("used_percentage") is not None:
+            rec[name + "_pct"] = w.get("used_percentage")
+            rec[name + "_resets_at"] = w.get("resets_at")
+    for name, key in (("context_window_size", "context_window_size"), ("exceeds_200k_tokens", None)):
+        val = get(data, "context_window", name) if key else data.get(name)
+        if val is not None:
+            rec[name] = val
     return dict((k, v) for k, v in rec.items() if v is not None)
 
 
 def record(rec):
-    folder = os.path.join(claude_dir(), "token-budget-runner")
+    folder = data_dir()
     os.makedirs(folder, exist_ok=True)
     state = os.path.join(folder, "statusline.last")
     body = json.dumps(rec, sort_keys=True)
@@ -111,6 +127,9 @@ def render(rec):
         parts.append("5h %s (resets %s)" % (pct(rec["five_hour_pct"]), when(rec.get("five_hour_resets_at"))))
     if rec.get("seven_day_pct") is not None:
         parts.append("week %s (resets %s)" % (pct(rec["seven_day_pct"]), when(rec.get("seven_day_resets_at"))))
+    for k in sorted(rec):
+        if k.endswith("_pct") and k not in ("five_hour_pct", "seven_day_pct", "spend_pct", "context_pct"):
+            parts.append("%s %s" % (k[:-4].replace("_", " "), pct(rec[k])))
     if rec.get("spend_pct") is not None:
         parts.append("spend %s" % pct(rec["spend_pct"]))
     if rec.get("cost_usd") is not None:

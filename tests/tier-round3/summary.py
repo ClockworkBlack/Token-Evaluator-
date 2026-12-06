@@ -4,6 +4,7 @@
   results3.json          first sample, 7 tasks x 4 settings (70 runs)
   results3_confirm.json  second sample, the 3 tasks where anything had gone wrong (96 runs)
   results3_rule.json     the same 3 tasks with one sentence put before the request (72 runs, no Opus)
+  results3_fable.json    Fable 5.2 at low, medium, high and xhigh effort on 3 of the tasks, no sentence (36 runs)
 
   python3 summary.py
 """
@@ -82,6 +83,21 @@ def main():
         if r["task"] == HARD and not r["passed"]:
             wrong[r.get("note") or "other"] = wrong.get(r.get("note") or "other", 0) + 1
     print("wrong answers on the definition task, no sentence: %s" % wrong)
+    fable, _ = rows("results3_fable.json")
+    f = tally(fable, lambda r: True)
+    fh = tally(fable, lambda r: r["task"] == HARD)
+    print("\nFable 5.2, no sentence (trap-revenue, trap-levels, context-port):")
+    for a in sorted(f, key=lambda x: ["low", "medium", "high", "xhigh"].index(x.split("/")[1])):
+        print("  %-14s all 3 tasks %d of %d, definition task %d of %d, $%.4f and %.1f requests a run" % (
+            a, f[a][0], f[a][1], fh[a][0], fh[a][1], f[a][2] / f[a][1], f[a][3] / f[a][1]))
+    right = sum(t[0] for t in fh.values())
+    total = sum(t[1] for t in fh.values())
+    print("definition task, Fable (all efforts) against each setting without the sentence (two-sided Fisher exact):")
+    for a in ARMS:
+        print("  %-14s %d of %d against %d of %d   p = %.4f" % (a, hard[a][0], hard[a][1], right, total,
+                                                             fisher(hard[a][0], hard[a][1], right, total)))
+    same = sum(1 for r in fable if tuple(r.get("efforts_in_log") or []) == (r["effort"],))
+    print("Fable runs whose logged effort equals the effort asked for: %d of %d" % (same, len(fable)))
 
 
 if __name__ == "__main__":

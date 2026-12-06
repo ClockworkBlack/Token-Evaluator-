@@ -21,6 +21,13 @@ the nearest one holding handoff/ROOT, or takes --root. Exit codes: 0 ok,
   tbr.py complete                              mark the task finished
   tbr.py schedule --tool claude|codex [--at <time>|auto] [--model M --effort E]
                                                resume prompt + scheduler commands
+  tbr.py report [--verdict accepted|partial|rejected] [--note TEXT] [--probe]
+                                               estimates against measured spend, per step and in total, checks
+                                               passed and plan % used; filed in the evaluator's history
+  tbr.py standards [--set key=value ...] [--project]
+                                               the defaults Make It Go mode runs by
+  tbr.py permissions [--apply] [--project DIR | --user] [--readonly]
+                                               allow rules so the skill's own commands never ask for approval
 
 Every command that changes the task folder's records also rewrites handoff/MANIFEST.sha256 (a
 checkpoint), so `verify` and `status` work after a stop at any moment, not only after `seal`.
@@ -34,6 +41,7 @@ import os
 import re
 import subprocess
 import sys
+from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -126,8 +134,20 @@ def cmd_init(a):
     for stale in ("SEALED", "COMPLETE"):
         if os.path.exists(hp(root, stale)):
             os.remove(hp(root, stale))
+    mode = a.mode or standards()[0].get("mode_default") or "interactive"
+    with open(hp(root, "MODE"), "w", encoding="utf-8") as f:
+        f.write(mode + "\n")
+    start = {"event": "init", "plan_pct": plan_reading(probe=a.probe)}
+    start.update(quiet_measure())
+    metric(root, start)
     checkpoint(root)
-    print("Started '%s' in %s; request saved verbatim (%d bytes)." % (a.name, root, len(data)))
+    print("Started '%s' in %s; request saved verbatim (%d bytes). Mode: %s." % (a.name, root, len(data), mode))
+    if mode == "interactive":
+        print("Interactive: estimate and plan first, show them, and wait for the user's go-ahead before step 1. "
+              "After the task, `tbr.py report` is mandatory.")
+    else:
+        print("Make It Go: run by the standards (`tbr.py standards`) without stopping to ask. After the task, "
+              "ask whether the user wants the report (`tbr.py report`), unless the standards say always or never.")
     return 0
 
 
@@ -185,6 +205,9 @@ def cmd_log(a):
     if any("\n" in r for r in recorded):
         die("File names with line breaks cannot be recorded.")
     ledger_add(root, a.step, a.status, a.spend.strip(), ", ".join(recorded) or "-")
+    row = {"event": "log", "step": str(a.step), "status": a.status}
+    row.update(quiet_measure())
+    metric(root, row)
     known = set(read_lines(hp(root, "ARTIFACTS.txt")))
     with open(hp(root, "ARTIFACTS.txt"), "a", encoding="utf-8") as f:
         for r in recorded:
@@ -215,7 +238,7 @@ def ledger_add(root, step, status, spend, files):
         f.write(" | ".join([str(step), status, spend, files, now_iso()]) + "\n")
 
 
-def measured_session(session=None):
+def measured_session(session=None, quiet=False):
     """This session's figures from the Claude Code log (token_counter.py), or exit with what to do."""
     sys.path.insert(0, HERE)
     import token_counter as tc
@@ -226,6 +249,8 @@ def measured_session(session=None):
     except SystemExit:
         sel = None
     if not sel:
+        if quiet:
+            raise SystemExit(1)
         die("No Claude Code session log found, so spend cannot be measured here. Pass --spent with a number.")
     return sid, tc.session_stats(sel)
 
@@ -233,7 +258,7 @@ def measured_session(session=None):
 def cmd_gate(a):
     weighted = a.unit == "weighted"
     budget = amount(a.budget)
-    stats = None
+    stats, est = None, None
     if str(a.spent).lower() == "auto" or a.turns is not None:
         sid, stats = measured_session(a.session)
     if str(a.spent).lower() == "auto":
@@ -251,6 +276,7 @@ def cmd_gate(a):
         growth = stats["growth_per_request"] if a.growth is None else amount(a.growth)
         output = stats["output_per_request"] if a.output is None else amount(a.output)
         raw, wtd = estimate_cost(stats["context_now"], growth, output, t, read_weight=stats.get("read_weight", 0.1))
+        est = (raw, wtd)
         nxt = wtd * 2.0 if weighted else raw * 1.5
         print("ESTIMATED next step, %d requests: high %s %s (context %s, growth %s, output %s per request, MEASURED)" % (
             t, fmt(nxt), "weighted tokens" if weighted else "tokens", fmt(stats["context_now"]), fmt(growth), fmt(output)))
@@ -261,11 +287,23 @@ def cmd_gate(a):
     word = "GO" if need <= limit else "STOP"
     print("%s: spent %s + next step (high) %s = %s %s budget %s - reserve %s = %s" % (
         word, fmt(spent), fmt(nxt), fmt(need), "<=" if word == "GO" else ">", fmt(budget), fmt(reserve), fmt(limit)))
+    if word == "GO":
+        high = plan_above_stop()
+        if high:
+            word = "STOP"
+            print("STOP: plan usage %s is at or above stop_at_plan_pct (%s, `tbr.py standards`)." % (high[0], high[1]))
     if word == "STOP":
         print("Do not start the step. Write the handoff, then `tbr.py seal`.")
     elif a.step is not None:
         root = find_root(a.root)
         ledger_add(root, a.step, "started", "-", "-")
+        row = {"event": "gate", "step": str(a.step), "unit": a.unit, "est_high": nxt, "turns": a.turns,
+               "est_expected_tokens": est[0] if est else None, "est_expected_weighted": est[1] if est else None}
+        if stats is not None:
+            row.update(measure_row(sid, stats))
+        else:
+            row["spent_given"] = spent
+        metric(root, row)
         checkpoint(root)
     return 0 if word == "GO" else 3
 
@@ -717,6 +755,7 @@ def cmd_status(a):
     info = read_lines(hp(root, "ROOT"))
     print("Task: %s" % (info[1] if len(info) > 1 else "?"))
     print("Folder: %s" % root)
+    print("Mode: %s" % task_mode(root))
     if os.path.exists(hp(root, "COMPLETE")):
         print("State: COMPLETE (%s). Nothing to resume." % (read_lines(hp(root, "COMPLETE")) or ["?"])[0])
         return 0
@@ -787,6 +826,404 @@ def cmd_complete(a):
         f.write(now_iso() + "\n")
     checkpoint(root)
     print("Marked complete. Cancel any scheduled resume for this task.")
+    if task_mode(root) == "interactive":
+        print("Interactive mode: run `tbr.py report` now and show it to the user (mandatory).")
+    else:
+        rule = standards()[0].get("report_after_go", "ask")
+        print({"always": "Make It Go mode: run `tbr.py report` and show it (standards: always).",
+               "never": "Make It Go mode: no report (standards: never); `tbr.py report` still works if asked."}.get(
+            rule, "Make It Go mode: ask the user whether they want the evaluation report (`tbr.py report`)."))
+    return 0
+
+
+# ------------------------------------------------------------------ metrics, report
+
+def metric(root, row):
+    row = dict(row)
+    row.setdefault("ts", now_iso())
+    with open(hp(root, "metrics.jsonl"), "a", encoding="utf-8") as f:
+        f.write(json.dumps(row, sort_keys=True) + "\n")
+
+
+def metrics(root):
+    out = []
+    for line in read_lines(hp(root, "metrics.jsonl")):
+        try:
+            out.append(json.loads(line))
+        except ValueError:
+            pass
+    return out
+
+
+def measure_row(sid, stats):
+    return {"session": sid, "spent_tokens": stats["spent_tokens"], "spent_weighted": stats.get("spent_effective"),
+            "spent_usd": stats.get("spent_usd"), "requests": stats["requests"]}
+
+
+def quiet_measure():
+    """This session's measured spend, or {} where there is no Claude Code log (other tools, the Claude apps)."""
+    try:
+        sid, stats = measured_session(None, quiet=True)
+    except SystemExit:
+        return {}
+    return measure_row(sid, stats) if stats else {}
+
+
+def plan_reading(probe=False):
+    sys.path.insert(0, HERE)
+    import token_counter as tc
+    if probe:
+        try:
+            tc.probe(tc.default_claude_dir())
+        except SystemExit:
+            pass
+    try:
+        lim = tc.read_limits(tc.default_claude_dir(), tc.default_codex_dir())["claude"]
+    except Exception:
+        return {}
+    out = dict((w["window"], w["used_pct"]) for w in (lim or {}).get("windows", []) if w["used_pct"] is not None)
+    if out and lim.get("read_at"):
+        out["_read_at"] = lim["read_at"]
+    return out
+
+
+def plan_above_stop(max_age_hours=6.0):
+    """(description, limit) when the last plan reading, if recent and its window not yet reset, is at or above the
+    standards' stop_at_plan_pct; else None. No reading, or an old one, stops nothing."""
+    try:
+        limit = float(standards()[0].get("stop_at_plan_pct") or 0)
+    except (TypeError, ValueError):
+        return None
+    if limit <= 0:
+        return None
+    sys.path.insert(0, HERE)
+    import token_counter as tc
+    try:
+        lim = tc.read_limits(tc.default_claude_dir(), tc.default_codex_dir())["claude"] or {}
+        age = (datetime.now(timezone.utc) - datetime.fromisoformat(lim["read_at"])).total_seconds() / 3600.0
+    except Exception:
+        return None
+    if age > max_age_hours:
+        return None
+    hits = ["%s %g%%" % (w["window"], w["used_pct"]) for w in lim.get("windows", [])
+            if w.get("used_pct") is not None and not w.get("reset_passed") and w["used_pct"] >= limit]
+    return (", ".join(hits), "%g%%" % limit) if hits else None
+
+
+def task_mode(root):
+    m = read_lines(hp(root, "MODE"))
+    return m[0].strip() if m else "interactive"
+
+
+def plan_estimates(root):
+    """{step: high estimate in tokens} from the plan's 'est high' column, where it is a number."""
+    head = next((ln for ln in read_lines(hp(root, "PLAN.md")) if re.match(r"^\s*\|?\s*#\s*\|", ln)), None)
+    col = None
+    if head:
+        names = [x.strip().lower() for x in head.strip().strip("|").split("|")]
+        col = next((i for i, n in enumerate(names) if "est" in n), None)
+    out = {}
+    for st in plan_steps(root):
+        f = st["fields"]
+        if col is None or col >= len(f):
+            continue
+        m = re.match(r"^\s*~?\$?([0-9][0-9,.]*)\s*([kKmM]?)\b(?!\s*request)", f[col])
+        if m and "request" not in f[col]:
+            try:
+                out[st["n"]] = float(m.group(1).replace(",", "")) * {"": 1, "k": 1e3, "m": 1e6}[m.group(2).lower()]
+            except ValueError:
+                pass
+    return out
+
+
+def check_result(root, step):
+    codes = re.findall(r"^\[exit (\d+)\]", "\n".join(read_lines(hp(root, "checks", "step-%s.txt" % step))), re.M)
+    return None if not codes else int(codes[-1]) == 0
+
+
+def pct_err(est, actual):
+    return None if not est or actual is None else (actual - est) / est
+
+
+def cmd_report(a):
+    root = find_root(a.root)
+    rows = metrics(root)
+    plan = plan_steps(root)
+    plan_est = plan_estimates(root)
+    state = step_states(root)
+    gates, logs = {}, {}
+    for r in rows:
+        if r.get("event") == "gate":
+            gates[r["step"]] = r
+        elif r.get("event") == "log" and r.get("status") == "done":
+            logs[r["step"]] = r
+    names = [st["n"] for st in plan] or sorted(set(gates) | set(logs), key=lambda x: (len(x), x))
+    steps = []
+    for n in names:
+        g, lg = gates.get(n), logs.get(n)
+        act = {}
+        if g and lg and g.get("session") and g.get("session") == lg.get("session"):
+            for k in ("spent_tokens", "spent_weighted", "spent_usd", "requests"):
+                if g.get(k) is not None and lg.get(k) is not None:
+                    act[k] = lg[k] - g[k]
+        exp = None
+        if g:
+            exp = g.get("est_expected_weighted") if g.get("unit") == "weighted" else g.get("est_expected_tokens")
+        actual = act.get("spent_weighted") if g and g.get("unit") == "weighted" else act.get("spent_tokens")
+        steps.append({"step": n, "state": state.get(n, "not started"), "plan_high": plan_est.get(n),
+                      "gate_expected": exp, "gate_high": g.get("est_high") if g else None, "unit": (g or {}).get("unit", "tokens"),
+                      "actual": actual, "actual_usd": act.get("spent_usd"), "actual_requests": act.get("requests"),
+                      "planned_turns": (g or {}).get("turns"), "check_passed": check_result(root, n)})
+    # Task total: per session, the last measurement minus the first (requests before the first are not counted).
+    per_session = defaultdict(list)
+    for r in rows:
+        if r.get("session") and r.get("spent_tokens") is not None:
+            per_session[r["session"]].append(r)
+    now_m = quiet_measure()
+    now_m["ts"] = now_iso()
+    if now_m.get("session") in per_session:
+        per_session[now_m["session"]].append(now_m)
+    total = {"tokens": 0, "weighted": 0, "usd": 0.0, "requests": 0, "sessions": len(per_session)}
+    for rs in per_session.values():
+        rs.sort(key=lambda r: r.get("ts") or "")
+        for k, key in (("tokens", "spent_tokens"), ("weighted", "spent_weighted"), ("usd", "spent_usd"), ("requests", "requests")):
+            if rs[-1].get(key) is not None and rs[0].get(key) is not None:
+                total[k] += rs[-1][key] - rs[0][key]
+    start = next((r for r in rows if r.get("event") == "init"), {})
+    before, after = dict(start.get("plan_pct") or {}), plan_reading(a.probe)
+    t0, t1 = before.pop("_read_at", None), after.pop("_read_at", None)
+    moved = dict((w, round(after[w] - before[w], 2)) for w in after if w in before)
+    per_point = calibrated_point()
+    est_pct = None
+    if per_point and total["usd"]:
+        est_pct = dict((w, total["usd"] / v) for w, v in per_point.items())
+    measured = [s for s in steps if s["actual"] is not None and s["gate_expected"]]
+    errs = [abs(pct_err(s["gate_expected"], s["actual"])) for s in measured]
+    covered = [s for s in measured if s["gate_high"] is not None and s["actual"] <= s["gate_high"]]
+    plan_pairs = [s for s in steps if s["plan_high"] and s["actual"] is not None and s["unit"] == "tokens"]
+    checks = [s["check_passed"] for s in steps if s["check_passed"] is not None]
+    lines = ["# Evaluation report: %s" % (read_lines(hp(root, "ROOT"))[1:2] or ["task"])[0],
+             "", "Mode: %s. Written %s." % (task_mode(root), now_iso()), "",
+             "| step | state | plan est high | gate expected | gate high | actual | actual / expected | within high | requests (planned) | check |",
+             "|---|---|---|---|---|---|---|---|---|---|"]
+    for s in steps:
+        ratio = None if s["actual"] is None or not s["gate_expected"] else s["actual"] / s["gate_expected"]
+        lines.append("| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |" % (
+            s["step"], s["state"], fmt(s["plan_high"]) if s["plan_high"] else "-",
+            fmt(s["gate_expected"]) if s["gate_expected"] else "-", fmt(s["gate_high"]) if s["gate_high"] else "-",
+            fmt(s["actual"]) if s["actual"] is not None else "not measured",
+            "%.2f" % ratio if ratio is not None else "-",
+            "-" if ratio is None or s["gate_high"] is None else ("yes" if s["actual"] <= s["gate_high"] else "NO"),
+            "%s (%s)" % (s["actual_requests"] if s["actual_requests"] is not None else "?", s["planned_turns"] or "?"),
+            {True: "passed", False: "FAILED", None: "-"}[s["check_passed"]]))
+    lines += ["", "## Precision of the estimates"]
+    if measured:
+        lines.append("- Gate estimates (measured context): mean error %.0f%%, largest %.0f%%; actual within the high "
+                     "figure in %d of %d steps." % (100 * sum(errs) / len(errs), 100 * max(errs), len(covered), len(measured)))
+    else:
+        lines.append("- No step was both gated with --spent auto and logged done in the same session, so no step "
+                     "estimate can be compared with a measurement.")
+    if plan_pairs:
+        rs = [s["actual"] / s["plan_high"] for s in plan_pairs]
+        lines.append("- Plan figures: actual was %s the plan's high estimate (%d step%s)." % (
+            ("%.2f times" % rs[0]) if len(rs) == 1 else ("%.2f to %.2f times" % (min(rs), max(rs))), len(rs), "" if len(rs) == 1 else "s"))
+    lines += ["", "## Measured spend", "- MEASURED from Claude Code's logs: %s tokens (%s weighted), %s at list price, %d requests, "
+              "in %d session(s), from init to now. Requests made before the first measurement in a session are not included." % (
+                  fmt(total["tokens"]), fmt(total["weighted"]), "$%.4f" % total["usd"], total["requests"], total["sessions"])]
+    if moved:
+        lines.append("- Plan readings: %s (start %s read %s, end %s read %s). Readings move in whole points, and "
+                     "usage elsewhere on the account counts too; a reading taken long before the start or end "
+                     "(take fresh ones with `init --probe` and `report --probe`) blurs this." % (
+                         ", ".join("%s %+g points" % (w, v) for w, v in moved.items()),
+                         ", ".join("%s %g%%" % kv for kv in before.items()), (t0 or "?")[:16].replace("T", " "),
+                         ", ".join("%s %g%%" % kv for kv in after.items()), (t1 or "?")[:16].replace("T", " ")))
+    if est_pct:
+        lines.append("- From your calibrations, that spend is about %s of the plan." % ", ".join(
+            "%.2f points of %s" % (v, w) for w, v in est_pct.items()))
+    lines += ["", "## Accuracy of the task",
+              "- Steps done: %d of %d planned." % (sum(1 for s in steps if s["state"] == "done"), len(steps)),
+              "- Checks: %d of %d passed (each step's own check; it cannot prove the result right beyond what it tests)." % (
+                  sum(1 for c in checks if c), len(checks))]
+    if a.verdict:
+        lines.append("- User's verdict: %s%s" % (a.verdict, (": " + a.note) if a.note else ""))
+    else:
+        lines.append("- User's verdict: not given yet (`tbr.py report --verdict accepted|partial|rejected`).")
+    text = "\n".join(lines) + "\n"
+    with open(hp(root, "REPORT.md"), "w", encoding="utf-8") as f:
+        f.write(text)
+    checkpoint(root)
+    summary = {"ts": now_iso(), "kind": "task", "task": (read_lines(hp(root, "ROOT"))[1:2] or ["task"])[0],
+               "mode": task_mode(root), "steps": steps, "total": total, "plan_moved": moved,
+               "precision": {"steps_measured": len(measured), "mean_abs_error": sum(errs) / len(errs) if errs else None,
+                             "max_abs_error": max(errs) if errs else None, "within_high": len(covered)},
+               "checks_passed": sum(1 for c in checks if c), "checks": len(checks), "verdict": a.verdict}
+    file_history("tasks.jsonl", summary)
+    if a.json:
+        print(json.dumps(summary, indent=1))
+    else:
+        print(text)
+        print("Saved to handoff/REPORT.md and the evaluator's history (tasks.jsonl).")
+    dest = str(standards()[0].get("log_to") or "").strip()
+    if dest:
+        # the standards name a folder or git repository: copy the history there now (numbers only, no prompts)
+        cmd = [sys.executable, os.path.join(HERE, "evaluator.py"), "export", "--to", os.path.expanduser(dest)]
+        top = os.path.expanduser(dest)
+        if os.path.isdir(os.path.join(top, ".git")):
+            cmd += ["--git"]
+            remotes = subprocess.run(["git", "-C", top, "remote"], stdout=subprocess.PIPE, stderr=subprocess.PIPE).stdout
+            if remotes.strip():
+                cmd += ["--push"]       # a repository with a remote (e.g. GitHub) gets the data pushed
+        r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        out = r.stdout.decode("utf-8", "replace").strip().splitlines()
+        msg = "Logged to %s (standards: log_to): %s" % (dest, out[-1] if out else "")
+        print(msg, file=sys.stderr if a.json else sys.stdout)
+    return 0
+
+
+def calibrated_point():
+    """{window: list-price dollars per plan point}, median of this plan's calibrations, or {}."""
+    sys.path.insert(0, HERE)
+    try:
+        import evaluator as ev
+    except Exception:
+        return {}
+    vals = defaultdict(list)
+    for row in ev.read_jsonl(ev.hpath("calibrations.jsonl")):
+        if row.get("plan") != ev.plan_label():
+            continue
+        for iv in row.get("intervals") or []:
+            pp = ev.per_point(iv)
+            if pp["usd"][0] is not None and not iv.get("coarse"):
+                vals[iv["window"]].append((pp["usd"][0] + pp["usd"][1]) / 2.0)
+    return dict((w, ev.median(v)) for w, v in vals.items() if v)
+
+
+def file_history(name, row):
+    sys.path.insert(0, HERE)
+    try:
+        import evaluator as ev
+        row["plan"] = ev.plan_label()
+        row["id"] = ev.row_id(row)
+        ev.append(name, row)
+    except Exception:
+        pass
+
+
+# ------------------------------------------------------------------ standards, permissions
+
+DEFAULT_STANDARDS = {
+    "mode_default": "interactive",      # interactive | go
+    "budget": "1,000,000 tokens",       # used by Make It Go when the request names no budget
+    "reserve": "10%",
+    "max_tier": "D",                    # A to D: the strongest tier Make It Go may use without asking
+    "report_after_go": "ask",           # ask | always | never
+    "schedule_resume": "ask",           # ask | auto | never: scheduling a resume when a limit stops the task
+    "apply_permissions": "ask",         # ask | auto | never: `tbr.py permissions --apply` for the project
+    "stop_at_plan_pct": 90,             # do not start a step while any plan window is above this
+    "log_to": "",                       # folder or git repository: `tbr.py report` exports there (commits, and pushes if it has a remote)
+}
+
+
+def standards_paths():
+    sys.path.insert(0, HERE)
+    import token_counter as tc
+    user = os.path.join(tc.data_dir(), "standards.json")
+    proj, d = None, os.getcwd()
+    while True:
+        cand = os.path.join(d, ".claude", "tbr-standards.json")
+        if os.path.exists(cand):
+            proj = cand
+            break
+        up = os.path.dirname(d)
+        if up == d:
+            break
+        d = up
+    return user, proj
+
+
+def standards():
+    """(merged standards, {key: where it came from})."""
+    user, proj = standards_paths()
+    merged, src = dict(DEFAULT_STANDARDS), dict((k, "default") for k in DEFAULT_STANDARDS)
+    for path in (user, proj):
+        if not path:
+            continue
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                d = json.load(f)
+        except (OSError, ValueError):
+            continue
+        for k, v in d.items():
+            merged[k] = v
+            src[k] = path
+    return merged, src
+
+
+def cmd_standards(a):
+    user, proj = standards_paths()
+    target = os.path.join(os.getcwd(), ".claude", "tbr-standards.json") if a.project else user
+    if a.set:
+        try:
+            with open(target, "r", encoding="utf-8") as f:
+                cur = json.load(f)
+        except (OSError, ValueError):
+            cur = {}
+        for kv in a.set:
+            if "=" not in kv:
+                die("Use --set key=value.")
+            k, v = kv.split("=", 1)
+            if k not in DEFAULT_STANDARDS:
+                die("Unknown standard %s. Known: %s." % (k, ", ".join(DEFAULT_STANDARDS)))
+            cur[k] = int(v) if isinstance(DEFAULT_STANDARDS[k], int) and v.isdigit() else v
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        with open(target, "w", encoding="utf-8") as f:
+            json.dump(cur, f, indent=1, sort_keys=True)
+        print("Saved to %s." % target)
+    merged, src = standards()
+    for k in DEFAULT_STANDARDS:
+        print("  %-18s %-22s (%s)" % (k, merged[k], src[k]))
+    return 0
+
+
+READONLY = ("ls", "wc", "head", "tail", "grep", "sort", "uniq", "diff")
+
+
+def cmd_permissions(a):
+    py = "python3"
+    rules = ["Bash(%s %s *)" % (py, os.path.join(HERE, n)) for n in ("tbr.py", "token_counter.py", "evaluator.py")]
+    if a.readonly:
+        rules += ["Bash(%s *)" % c for c in READONLY]
+    if a.user:
+        sys.path.insert(0, HERE)
+        import token_counter as tc
+        target = os.path.join(tc.default_claude_dir(), "settings.json")
+    else:
+        target = os.path.join(os.path.abspath(a.project or os.getcwd()), ".claude", "settings.json")
+    if not a.apply:
+        print("These allow rules let the skill's own commands run without asking (and unattended runs use them too):")
+        print(json.dumps({"permissions": {"allow": rules}}, indent=2))
+        print("Add them with `tbr.py permissions --apply` (to %s)." % target)
+        return 0
+    try:
+        with open(target, "r", encoding="utf-8") as f:
+            cur = json.load(f)
+    except OSError:
+        cur = {}
+    except ValueError:
+        die("%s is not valid JSON; fix it first, nothing was changed." % target, 1)
+    if os.path.exists(target) and not os.path.exists(target + ".bak"):
+        with open(target + ".bak", "w", encoding="utf-8") as f:
+            json.dump(cur, f, indent=2)
+    allow = cur.setdefault("permissions", {}).setdefault("allow", [])
+    added = [r for r in rules if r not in allow]
+    allow.extend(added)
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    with open(target, "w", encoding="utf-8") as f:
+        json.dump(cur, f, indent=2)
+        f.write("\n")
+    print("%d rule(s) added to %s%s." % (len(added), target, "" if added else " (all were there)"))
+    for r in added:
+        print("  " + r)
     return 0
 
 
@@ -898,6 +1335,8 @@ def main(argv=None):
     p = sub.add_parser("init")
     p.add_argument("name")
     p.add_argument("--force", action="store_true")
+    p.add_argument("--mode", choices=("interactive", "go"), help="default: the standards' mode_default (interactive)")
+    p.add_argument("--probe", action="store_true", help="take a fresh plan reading for the report (one small request)")
     sub.add_parser("decision")
     p = sub.add_parser("check")
     p.add_argument("step")
@@ -934,6 +1373,19 @@ def main(argv=None):
         sub.add_parser(name)
     p = sub.add_parser("complete")
     p.add_argument("--force", action="store_true")
+    p = sub.add_parser("report")
+    p.add_argument("--verdict", choices=("accepted", "partial", "rejected"))
+    p.add_argument("--note")
+    p.add_argument("--probe", action="store_true", help="take a fresh plan reading first (one small request)")
+    p.add_argument("--json", action="store_true")
+    p = sub.add_parser("standards")
+    p.add_argument("--set", action="append", help="key=value; repeat for several")
+    p.add_argument("--project", action="store_true", help="write to this project's .claude/tbr-standards.json")
+    p = sub.add_parser("permissions")
+    p.add_argument("--apply", action="store_true")
+    p.add_argument("--project")
+    p.add_argument("--user", action="store_true", help="write to ~/.claude/settings.json instead of the project's")
+    p.add_argument("--readonly", action="store_true", help="also allow ls, wc, head, tail, grep, sort, uniq, diff")
     p = sub.add_parser("schedule")
     p.add_argument("--tool", choices=("claude", "codex"), required=True)
     p.add_argument("--at")
@@ -950,7 +1402,11 @@ def main(argv=None):
         die("'--' is only used with check.")
     fn = {"init": cmd_init, "decision": cmd_decision, "log": cmd_log, "gate": cmd_gate,
           "estimate": cmd_estimate, "seal": cmd_seal, "verify": cmd_verify, "status": cmd_status,
-          "complete": cmd_complete, "schedule": cmd_schedule, "plan": cmd_plan}
+          "complete": cmd_complete, "schedule": cmd_schedule, "plan": cmd_plan, "report": cmd_report}
+    if a.cmd == "standards":
+        return cmd_standards(a)
+    if a.cmd == "permissions":
+        return cmd_permissions(a)
     if a.cmd == "check":
         return cmd_check(a, extra)
     return fn[a.cmd](a)
