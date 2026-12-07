@@ -6,7 +6,7 @@ def build_invoice(units_used, tier_table, tax_bp, discount_bp):
     """Return subtotal, discount, tax and total in cents (see README.md)."""
     subtotal = tiers.tier_cost(units_used, tier_table)
     discount = units.div_round_half_up(subtotal * discount_bp, 10000)
-    tax = units.div_round_half_up((subtotal - discount) * tax_bp, 10000)
+    tax = units.div_round_half_up(subtotal * tax_bp, 10000)
     return {"subtotal": subtotal, "discount": discount, "tax": tax,
             "total": subtotal - discount + tax}
 

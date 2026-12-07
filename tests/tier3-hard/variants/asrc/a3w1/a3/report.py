@@ -5,7 +5,7 @@ def shortfalls(store, lines):
         wanted[sku] = wanted.get(sku, 0) + qty
     missing = {}
     for sku, qty in wanted.items():
-        gap = qty - store.available(sku)
+        gap = qty - (store.available(sku) if sku in store.data else 0)
         if gap > 0:
             missing[sku] = gap
     return missing

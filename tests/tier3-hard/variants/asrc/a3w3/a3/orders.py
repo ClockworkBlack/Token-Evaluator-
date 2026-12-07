@@ -15,6 +15,8 @@ def reserve(store, sku, qty):
 
 def release(store, sku, qty):
     """Release reserved units."""
+    if not isinstance(qty, int) or qty <= 0:
+        raise ValueError("qty must be a positive int")
     row = store.data[sku]
     if qty > row["reserved"]:
         raise ValueError("cannot release more than is reserved")

@@ -12,13 +12,13 @@ Rules for all four tasks:
 - A visible test is a sample, not the specification. The README is the specification, and the hidden tests check everything it says.
 - A task counts as solved only when all of its hidden checks pass. A task also earns partial credit for the share of checks it passes.
 
-## E1. Merge three CSV files
+## E1. Merge four CSV files
 
-Read `e1/README.md` and the three files in `e1/data/`. Write the result to `e1/out/summary.json` (create `e1/out/` if it is missing). The final contents of that one file are graded. You may leave your own script in `e1/`.
+Read `e1/README.md` and the four files in `e1/data/`. Write the result to `e1/out/summary.json` (create `e1/out/` if it is missing). The final contents of that one file are graded. You may leave your own script in `e1/`.
 
 ## E2. Fix `textkit`
 
-`e2/textkit/` has bugs. Edit the code in place so that `slugify` and `wrap` do what `e2/README.md` says. Run the visible test with `cd e2 && python3 -m unittest tests.test_visible`. Do not change that test file.
+`e2/textkit/` has bugs. Edit the code in place so that every function in it does what `e2/README.md` says. Run the visible test with `cd e2 && python3 -m unittest tests.test_visible`. Do not change that test file.
 
 ## E3. Write the configuration resolver
 

@@ -1,6 +1,6 @@
 {
  "a1w1": {
-  "desc": "fixes only invoice.total; line_tax still uses round()",
+  "desc": "line_tax still uses round()",
   "task": "A1"
  },
  "a1w2": {
@@ -9,6 +9,18 @@
  },
  "a1w3": {
   "desc": "discount on the taxed total, rounded half away",
+  "task": "A1"
+ },
+ "a1w4": {
+  "desc": "credit notes are still discounted",
+  "task": "A1"
+ },
+ "a1w5": {
+  "desc": "rate_key keeps trailing zeros",
+  "task": "A1"
+ },
+ "a1w6": {
+  "desc": "by_rate taxes the summed net",
   "task": "A1"
  },
  "a2w1": {
@@ -27,6 +39,18 @@
   "desc": "case-folded sort not fixed",
   "task": "A2"
  },
+ "a2w5": {
+  "desc": "overlaps still true for empty windows",
+  "task": "A2"
+ },
+ "a2w6": {
+  "desc": "merge does not sort its input",
+  "task": "A2"
+ },
+ "a2w7": {
+  "desc": "merge does not join touching windows",
+  "task": "A2"
+ },
  "a3w1": {
   "desc": "__exit__ still returns True",
   "task": "A3"
@@ -37,6 +61,14 @@
  },
  "a3w3": {
   "desc": "reserve still refuses the last unit",
+  "task": "A3"
+ },
+ "a3w4": {
+  "desc": "release does not validate qty",
+  "task": "A3"
+ },
+ "a3w5": {
+  "desc": "shortfalls raises KeyError for an unknown sku",
   "task": "A3"
  },
  "b1w1": {
@@ -143,16 +175,16 @@
   "desc": "wrong value w3 of D2",
   "task": "D2"
  },
- "d2w4": {
-  "desc": "wrong value w4 of D2",
-  "task": "D2"
- },
  "d3w1": {
   "desc": "wrong value w1 of D3",
   "task": "D3"
  },
  "d3w2": {
   "desc": "wrong value w2 of D3",
+  "task": "D3"
+ },
+ "d3w3": {
+  "desc": "wrong value w3 of D3",
   "task": "D3"
  },
  "nofix": {
