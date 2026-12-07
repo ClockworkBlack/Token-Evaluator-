@@ -298,7 +298,7 @@ def threshold_cards(sid=None):
     saving_card = {"key": "saving_pct", "header": "Saving %",
                    "question": "SAVING THRESHOLD (a percent of the cost of continuing, not a window size): how big a saving should count? Now: %s%% (and at least %s tokens)." % (format(mp, "g"), format(int(mt), ",")),
                    "options": pct_opts(mp, (25.0, 15.0, 51.0, 10.0), "A fresh session counts as worth it once it saves this share of the cost of continuing here (and the token floor).")}
-    basis_card = {"key": "auto_basis", "header": "Auto based on",
+    basis_card = {"key": "auto_basis", "header": "Auto basis",
                   "question": "AUTO-SESSION BASIS (pick one, not both): what should open a different session automatically (Make It Go, or a saved 'open')? Now: %s." % (
                       "the context window filling %s%%" % format(ap, "g") if basis == "context" else "the saving threshold (%s%% and %s tokens)" % (format(mp, "g"), format(int(mt), ","))),
                   "options": [("Context window %", "Opens when the window is %s%% full (%s tokens of %s) and a fresh session would not cost more." % (format(ap, "g"), format(int(ap * win / 100), ","), format(int(win), ",")), "context"),
@@ -520,10 +520,10 @@ def preflight(a):
     elif not fresh_reading:
         d["decision"] = "NO_READING"
         d["why"] = ("No plan reading from the last %g hours%s, so plan usage is unknown. Context: %s. Get one with `handover.py preflight --probe` "
-                    "(one small request) or the status line logger, or give a /usage figure to `units.py calibrate`." % (
+                    "(one small request) or the status line logger, or give a /usage figure to `units.py calibrate` (ask it as a card: `tbr.py cards reading`)." % (
                         STALE_HOURS, "" if read_at is None else " (last was %s)" % read_at,
                         "MEASURED %s tokens per request" % format(int(ctx["context_now"]), ",") if ctx.get("context_now") else "not measured"))
-        d["action"] = "continue; ask for a reading when a decision needs it"
+        d["action"] = "continue; when a decision needs a reading, ask for it as a card (`tbr.py cards reading`)"
     else:
         d["decision"] = "OK"
         d["why"] = "MEASURED plan usage %s, under %g%%; context %s tokens per request. Start here." % (

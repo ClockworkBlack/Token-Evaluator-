@@ -340,7 +340,7 @@ def cmd_gate(a):
             with open(hp(find_root(a.root), "BUDGET.json"), encoding="utf-8") as f:
                 b = json.load(f)
         except (OSError, ValueError):
-            die("No --budget, and no budget set for this task. Run `tbr.py budget` to ask the user, then "
+            die("No --budget, and no budget set for this task. Run `tbr.py budget` and ask the user as a card, then "
                 "`tbr.py budget \"<amount>\"`, or pass --budget.")
         a.budget = str(b["amount"])
         if a.unit is None or a.unit == b["unit"]:
@@ -574,7 +574,7 @@ def cmd_budget(a):
         w = a.window or ("seven_day" if "seven_day" in reading or not reading else sorted(reading)[0])
         f = budget_figures(1, "points", w)
         name = WINDOW_NAMES.get(w, w)
-        print("ASK the user, showing this:\n")
+        print("ASK the user as a card (AskUserQuestion, recommended option first, Other for a typed amount), showing this:\n")
         print(BUDGET_TEXT % {
             "window_name": name,
             "reading": " (your plan reading is at %g%% now)" % reading[w] if w in reading else "",
@@ -1206,7 +1206,7 @@ def cmd_complete(a):
         name = MODE_NAMES.get(mode, "Make It Go")
         print({"always": "%s mode: run `tbr.py report` and show it (standards: always)." % name,
                "never": "%s mode: no report (standards: never); `tbr.py report` still works if asked." % name}.get(
-            rule, "%s mode: ask the user whether they want the evaluation report (`tbr.py report`)." % name))
+            rule, "%s mode: ask the user as a card (AskUserQuestion) whether they want the evaluation report (`tbr.py report`)." % name))
     return 0
 
 
@@ -2102,6 +2102,62 @@ def cmd_begin(a):
     return 0
 
 
+# Every other question the skill can put to the user, as cards too (`tbr.py cards TOPIC`): data it needs, a scope, a verdict,
+# a chart, a model switch, a plan name. Nothing is asked as free text: the typed answer is the card's Other.
+CARD_TOPICS = {
+    "reading": {"question": "I have no fresh plan usage reading. How should I get one?", "header": "Plan reading", "options": [
+        ("Take a reading now (Recommended)", "Runs `handover.py preflight --probe`: one tiny Haiku request that reports your weekly and 5-hour usage %.", "probe"),
+        ("I will type the %", "Pick Other and type the figure from claude.ai/settings/usage, for example 59% weekly; I enter it with `units.py calibrate`.", "type"),
+        ("Continue in tokens", "No reading: every figure stays in tokens and is labelled ESTIMATED.", "skip")]},
+    "import": {"question": "Do you have usage data from another place (another computer, the apps, Console) to add?", "header": "Usage data", "options": [
+        ("No, use what is readable here (Recommended)", "Only the logs on this machine count.", "no"),
+        ("Yes, a CSV export", "Pick Other and type the file path; I import it with `token_counter.py import FILE.csv` (add --map KIND=HEADER if the headers differ).", "csv"),
+        ("Yes, a figure from /usage or Settings > Usage", "Pick Other and type it, for example 12% weekly; I enter it with `units.py calibrate`.", "figure")]},
+    "scope": {"question": "How long should that last?", "header": "Keep it for", "options": [
+        ("This project (Recommended)", "Every session in this project: `--scope project`.", "project"),
+        ("All Time", "Every project and session: `--scope alltime`.", "alltime"),
+        ("Just this session", "Nothing is saved.", "session")]},
+    "verdict": {"question": "Was the result right?", "header": "Verdict", "options": [
+        ("Yes, it is right (Recommended)", "Recorded as the human check for this task.", "yes"),
+        ("Partly", "Pick Other and say what was wrong; it goes into the report.", "partly"),
+        ("No", "Recorded as a failure; the step is routed up one tier on a retry.", "no")]},
+    "chart": {"question": "Show it as a chart?", "header": "Chart", "options": [
+        ("Just this time (Recommended)", "Draw the default chart for this function once.", "once"),
+        ("Always", "Saves visuals.mode always (this project or All Time, asked next).", "always"),
+        ("Never", "Saves visuals.mode never.", "never")]},
+    "switch": {"question": "This step needs a different model or effort than this session. How should it run?", "header": "Model switch", "options": [
+        ("Open a session at that tier (Recommended)", "A new named session at the model and effort the step needs, from a sealed handoff.", "open"),
+        ("I will switch here", "You run `/model` and `/effort` in this session, then I continue.", "manual"),
+        ("Run it here anyway", "Stay at this session's tier; the report notes it.", "here")]},
+    "plan": {"question": "Which plan are you on?", "header": "Plan", "options": [
+        ("Pro", "Saved as plan.name pro.", "pro"),
+        ("Max (5x or 20x)", "Pick Other and type max5 or max20 if you know it.", "max"),
+        ("Team or Enterprise", "Saved as plan.name team or enterprise.", "team"),
+        ("API key or not sure", "Saved as plan.name api or unknown; there is no plan window to read.", "unknown")]},
+    "keep": KEEP_CARD,
+}
+
+
+def cmd_cards(a):
+    """Print the cards for one question the skill needs to ask, in the format every other card list uses."""
+    if not a.topic:
+        print("Topics (each is asked as cards, never as free text): " + ", ".join(sorted(CARD_TOPICS)))
+        print("Run `tbr.py cards TOPIC [--json]` for one.")
+        return 0
+    c = CARD_TOPICS.get(a.topic)
+    if not c:
+        die("Unknown topic %r. Topics: %s." % (a.topic, ", ".join(sorted(CARD_TOPICS))))
+    if a.json:
+        print(json.dumps({"ask": [{"question": c["question"], "header": c["header"], "options": [
+            {"label": o[0], "description": o[1], "value": o[2] if len(o) > 2 else None} for o in c["options"]]}]}, indent=1))
+        return 0
+    print("ASK this as a card now (one AskUserQuestion call, never answer for the user; the typed answer is Other):\n")
+    print("1. %s  [%s]" % (c["question"], c["header"]))
+    for o in c["options"]:
+        print("     - %s: %s" % (o[0], o[1]))
+    return 0
+
+
 def cmd_setup(a):
     """The session-setup cards: asked at EVERY session load unless the user saved an answer or chose never to be asked."""
     sys.path.insert(0, HERE)
@@ -2494,6 +2550,9 @@ def main(argv=None):
     p.add_argument("--buffer", type=int, default=5)
     p.add_argument("--model", help="model alias for the resumed session, e.g. sonnet")
     p.add_argument("--effort", help="effort for the resumed session, e.g. medium")
+    p = sub.add_parser("cards", help="the cards for any other question the skill must ask (reading, import, scope, verdict, chart, switch, plan, keep)")
+    p.add_argument("topic", nargs="?")
+    p.add_argument("--json", action="store_true")
     for s in sub.choices.values():
         s.add_argument("--root", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
     a = ap.parse_args(argv)
@@ -2511,6 +2570,8 @@ def main(argv=None):
         return cmd_setup(a)
     if a.cmd == "begin":
         return cmd_begin(a)
+    if a.cmd == "cards":
+        return cmd_cards(a)
     if a.cmd == "mode":
         return cmd_mode(a)
     if a.cmd == "switch":

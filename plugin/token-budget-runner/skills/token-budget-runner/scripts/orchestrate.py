@@ -276,7 +276,7 @@ def cmd_decide_open(a):
     elif v in ("off", "false", "no"):
         res, why = "NO", "Opening is set to off, so step %s stays in this session." % a.step
     else:
-        res, why = "ASK", "Opening is not set to automatic, so ask the user before opening step %s." % a.step
+        res, why = "ASK", "Opening is not set to automatic, so ask the user as a card (AskUserQuestion) before opening step %s." % a.step
     where = "built-in default" if oo == "built-in" else oo
     model_auto = str(mv).lower() in ("on", "true", "yes")
     lines = [res, "%s Setting from: %s." % (why, where)]

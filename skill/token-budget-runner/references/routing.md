@@ -19,7 +19,7 @@ Change a model or effort choice only when `stats.py compare` finds a significant
 - A custom task: `evaluate.py run --suite custom --task "<text>"` (or `--task-file F`), graded by `--check "<shell command reading answer.txt>"`, `--expect "<exact text>"` or `--judge <id:effort> --rubric "<text>"`.
 - Future or unlisted models: pass the id (`--models claude-new-model-1`); it goes straight through.
 - Older models run on the subscription through `claude -p --model <id> --effort <level>`; `--runner api` uses an API key instead. A requested id that runs a different model is flagged (opus-4-1 silently runs opus-5-5; sonnet-4-5 errors).
-- Cost first: `evaluate.py estimate --models ... --efforts ... --suite ...` before any big matrix. Other sessions share the same plan, so size the matrix as a share of what is left and ask for a /usage reading first.
+- Cost first: `evaluate.py estimate --models ... --efforts ... --suite ...` before any big matrix. Other sessions share the same plan, so size the matrix as a share of what is left and ask for a /usage reading first, as a card (`tbr.py cards reading`).
 - Results: `evaluate.py summarize <run folder>` prints pass rate with its range, median tokens, time and list price per setting, and writes `routing.json` in the run folder. Chart it with `charts.py render --function model_effort_eval`.
 - `tests.auto` on: run the evaluation tests you judge useful without asking. Ask, or off: ask first, or do not run.
 

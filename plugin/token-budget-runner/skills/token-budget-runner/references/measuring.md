@@ -7,7 +7,7 @@ SKILL.md sections 1 and 3 give the rules. This file gives the reasons and the me
 | Where | Spend | Plan usage and reset time |
 |---|---|---|
 | Claude Code | `token_counter.py session` (this session; `--spent` prints the spend alone); `token_counter.py --span 1h --since 24h` (any span, `--by project`, `model`, `effort` or `session`) | `token_counter.py limits --probe` (a fresh reading for one small Haiku request; works unattended), or `token_counter.py limits` for the last reading the status line logged |
-| Claude apps, and inside any subagent | the `explain-usage` skill, if listed: its JSON totals are measured (skip its chart) | ask the user to read Settings > Usage (or `/usage` in Claude Code) |
+| Claude apps, and inside any subagent | the `explain-usage` skill, if listed: its JSON totals are measured (skip its chart) | ask the user, as a card (`tbr.py cards reading`), to read Settings > Usage (or `/usage` in Claude Code) |
 | API / Agent SDK | the `usage` block of each response | Console |
 
 - A subagent's token figure in its completion notice is its final context size, not its spend. Its spend is roughly requests x context. For a measured figure, have the subagent invoke `explain-usage` as its last step and return the JSON line.

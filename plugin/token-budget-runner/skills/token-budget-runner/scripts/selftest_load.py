@@ -103,7 +103,7 @@ def main():
         out = run(env, proj, tbr + ["begin"])
         check("big context: preflight shows the context as a percent of the window", re.search(r"context [\d.]+% of your window", out), out)
         check("big context: the fresh-session cards ask the suggest %, window size, auto % and how long, each with a custom option",
-              all(h in out for h in ("[Suggest at %]", "[Window size]", "[Saving %]", "[Auto based on]", "[Auto at %]", "[Keep it for]", "Custom percentage", "Custom amount")), out)
+              all(h in out for h in ("[Suggest at %]", "[Window size]", "[Saving %]", "[Auto basis]", "[Auto at %]", "[Keep it for]", "Custom percentage", "Custom amount")), out)
         check("big context: defaults are 30% suggest, 25% auto, 1,000,000-token window",
               "30% of the window" in out and "when the window is 25% full" in out and "1,000,000" in out, out)
 

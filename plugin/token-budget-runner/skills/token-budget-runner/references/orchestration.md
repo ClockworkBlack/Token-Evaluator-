@@ -23,7 +23,7 @@ Other sessions, the user's own included, draw on the same plan limit. Gate on pl
 
 ## Model and effort for the orchestrator
 
-The orchestrator itself runs at sonnet/medium when children do the planning and design; at opus/high when it writes the plan itself. It cannot change its own model: if it needs a higher tier, ask the user to switch (or, with `sessions.auto_switch_model` on, open a fresh session at the needed tier from a sealed handoff).
+The orchestrator itself runs at sonnet/medium when children do the planning and design; at opus/high when it writes the plan itself. It cannot change its own model: if it needs a higher tier, ask the user to switch as a card (`tbr.py cards switch`) (or, with `sessions.auto_switch_model` on, open a fresh session at the needed tier from a sealed handoff).
 
 ## Live budget
 
