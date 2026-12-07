@@ -167,6 +167,23 @@ def main():
         rc, out = sh(env2, proj, H, "alert", "--force", "--turns", "2")
         check("mid context: a soft WATCH alert, no cards yet", out.startswith("ALERT (watch)") and "cards" not in out, out)
 
+        # custom threshold
+        rc, out = sh(env, proj, H, "threshold")
+        check("threshold with no options shows the defaults 15% and 50,000", "15%" in out and "50,000" in out, out)
+        rc, out = sh(env, proj, H, "check", "--json", "--turns", "4")
+        base = json.loads(out)
+        check("a 3% saving is NO at the default threshold", base["decision"] == "NO", out)
+        rc, out = sh(env, proj, H, "threshold", "--percent", "2", "--tokens", "1000", "--scope", "project")
+        check("threshold --percent 2 --tokens 1000 saves for the project", "2%" in out and "1,000" in out, out)
+        rc, out = sh(env, proj, H, "check", "--json", "--turns", "4")
+        d2 = json.loads(out)
+        check("a lower threshold makes a smaller saving SUGGEST, and the text names the threshold",
+              d2["decision"] == "SUGGEST" and d2["saving_percent"] >= 2 and d2["threshold"]["percent"] == 2 and "Threshold: at least 2%" in d2["why"], out)
+        rc, out = sh(env, proj, H, "threshold", "--percent", "150")
+        check("percent over 100 is refused", rc != 0, out)
+        sh(env, proj, os.path.join(HERE, "prefs.py"), "reset", "handover.min_percent", "--scope", "project")
+        sh(env, proj, os.path.join(HERE, "prefs.py"), "reset", "handover.min_tokens", "--scope", "project")
+
         # turning suggestions off
         sh(env, proj, os.path.join(HERE, "prefs.py"), "set", "handover.suggest", "off", "--scope", "alltime")
         rc, out = sh(env, proj, H, "check", "--turns", "15")
