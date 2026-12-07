@@ -228,7 +228,7 @@ Each is optional. Ask once, then keep the answer with prefs (this project or All
 
 ## 13. Evaluating models and efforts
 
-`evaluate.py run --suite tier1|tier2 --models all|current|id,id --efforts all|low,high`, or a custom task: `--suite custom --task "<text>"` with `--check`, `--expect` or `--judge`. Future model ids pass straight through. Cost first with `evaluate.py estimate`; results with `evaluate.py summarize <dir>`. Keep parallelism moderate: other sessions share the plan. `tests.auto` on lets you run useful tests without asking. Detail: references/routing.md.
+`evaluate.py run --suite tier1|tier2 --models all|current|id,id --efforts all|low,high`, or a custom task: `--suite custom --task "<text>"` with `--check`, `--expect` or `--judge`. Future model ids pass straight through. Cost first with `evaluate.py estimate`; results with `evaluate.py summarize <dir>`. Keep parallelism moderate: other sessions share the plan. To leave an effort out of every `--efforts all` run (for example Max, which cost 5-10x more with no gain so far): `prefs.py set x.eval.exclude_efforts max --scope project|alltime`; naming it explicitly (`--efforts max`) still runs it. `tests.auto` on lets you run useful tests without asking. Detail: references/routing.md.
 
 ## 14. Platforms
 

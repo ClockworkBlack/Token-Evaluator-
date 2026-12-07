@@ -119,9 +119,24 @@ def efforts_for(model, spec):
     if spec != "all":
         return resolve_efforts(spec)
     info = load_models().get("models", {}).get(model)
-    if info is None:
-        return list(EFFORTS)
-    return list(info.get("efforts") or []) or ["default"]
+    effs = list(EFFORTS) if info is None else (list(info.get("efforts") or []) or ["default"])
+    skip = excluded_efforts()
+    kept = [e for e in effs if e not in skip]
+    return kept or effs
+
+
+def excluded_efforts():
+    """Efforts the user asked to leave out of 'all' (pref x.eval.exclude_efforts, for example "max"). Naming an effort
+    explicitly (--efforts max) still runs it."""
+    try:
+        import prefs
+        v = prefs.get("x.eval.exclude_efforts")
+    except Exception:
+        return set()
+    if not v:
+        return set()
+    items = v if isinstance(v, list) else str(v).replace(";", ",").split(",")
+    return set(x.strip().lower() for x in items if x.strip())
 
 
 def home_dir():

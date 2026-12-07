@@ -1,0 +1,2 @@
+{"event": "init", "plan_pct": {"_read_at": "2026-12-07T01:38:46.027000+00:00", "seven_day": 42.0}, "requests": 469, "session": "3431579a-b042-562e-ab78-e3372e74e6cd", "spent_tokens": 82527839, "spent_usd": 24.8631, "spent_weighted": 9885340, "ts": "2026-12-07T01:38:46+00:00"}
+{"event": "log", "requests": 489, "session": "3431579a-b042-562e-ab78-e3372e74e6cd", "spent_tokens": 86612916, "spent_usd": 26.0576, "spent_weighted": 10305038, "status": "started", "step": "1", "ts": "2026-12-07T01:43:30+00:00"}

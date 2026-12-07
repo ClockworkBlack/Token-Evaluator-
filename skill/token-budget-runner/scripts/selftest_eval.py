@@ -102,9 +102,22 @@ with contextlib.redirect_stdout(out):
     ev.main(["route", "--tier", "C"])
 check("route user override", "sonnet at high effort" in out.getvalue() and "your saved routing" in out.getvalue())
 del os.environ["TBR_HOME"]
-# efforts_for: 'all' respects each model's supported efforts
+# efforts_for: 'all' respects each model's supported efforts (isolated from any real saved prefs)
+import tempfile as _tf
+_iso = _tf.mkdtemp()
+_old_cwd = os.getcwd()
+os.environ["TBR_HOME"] = os.path.join(_iso, "home")
+os.chdir(_iso)
 check("efforts_for catalog", ev.efforts_for("claude-opus-4-5", "all") == ["low", "medium", "high"]
       and ev.efforts_for("claude-haiku-4-5", "all") == ["default"]
       and ev.efforts_for("claude-future-9", "all") == ev.EFFORTS and ev.efforts_for("claude-opus-5-5", "low,high") == ["low", "high"])
+# the saved exclusion (x.eval.exclude_efforts) drops an effort from "all" but not from a named list
+import prefs as _prefs
+_prefs.set_("x.eval.exclude_efforts", "max", "alltime", _iso)
+check("exclude_efforts max: 'all' leaves max out, a named effort still runs",
+      "max" not in ev.efforts_for("claude-future-9", "all") and ev.efforts_for("claude-future-9", "all") == ["low", "medium", "high", "xhigh"]
+      and ev.efforts_for("claude-sonnet-5-5", "max") == ["max"])
+os.chdir(_old_cwd)
+del os.environ["TBR_HOME"]
 print("selftest_eval: %d passed, %d failed" % (PASS, FAIL))
 sys.exit(1 if FAIL else 0)
