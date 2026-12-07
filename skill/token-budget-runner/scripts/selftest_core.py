@@ -2,6 +2,7 @@
 """Offline tests for prefs.py, units.py, stats.py. Uses a temp $TBR_HOME and temp project dirs."""
 import contextlib
 import io
+import json
 import os
 import sys
 import tempfile
@@ -107,12 +108,34 @@ def test_stats():
     check("same samples not significant", not ok and "no significant difference yet" in msg)
 
 
+def test_sources(home):
+    import subprocess
+    cd = os.path.join(home, "claude")
+    os.makedirs(os.path.join(cd, "projects", "p1", "sess1", "subagents"))
+    for rel in ("projects/p1/a.jsonl", "projects/p1/sess1/subagents/agent-x.jsonl"):
+        with open(os.path.join(cd, rel), "w") as f:
+            f.write("{}\n")
+    env = dict(os.environ, TBR_HOME=home)
+    out = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "token_counter.py"),
+                          "sources", "--claude-dir", cd, "--codex-dir", os.path.join(home, "nocodex"), "--json"],
+                         capture_output=True, text=True, env=env).stdout
+    d = json.loads(out)
+    by = {f["name"]: f for f in d["found"]}
+    check("sources: counts session and helper logs separately",
+          by["Claude Code session logs"]["ok"] and by["Subagent logs (model and effort of every helper)"]["ok"]
+          and "1 session logs" in by["Claude Code session logs"]["detail"] and "1 helper logs" in by["Subagent logs (model and effort of every helper)"]["detail"])
+    check("sources: says Codex is missing and names what it cannot reach",
+          not by["Codex session logs"]["ok"] and len(d["not_reachable"]) >= 4
+          and any("other computers" in m["name"].lower() for m in d["not_reachable"]))
+
+
 def main():
     with tempfile.TemporaryDirectory() as home, tempfile.TemporaryDirectory() as proj:
         os.environ["TBR_HOME"] = home
         test_prefs(home, proj)
         test_units(home)
         test_stats()
+        test_sources(home)
     n, ok = len(RESULTS), sum(RESULTS)
     print("%d checks, %d passed, %d failed" % (n, ok, n - ok))
     return 0 if ok == n else 1

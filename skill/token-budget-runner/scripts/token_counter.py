@@ -20,6 +20,7 @@ Usage
   token_counter.py --span 1d --by effort            also --by model, project, session, tool
   token_counter.py session [--tool codex] [--id ID] [--json]
   token_counter.py session --spent                  the measured spend alone, on the last line
+  token_counter.py sources [--json]                 every data source it can read here, and what it cannot reach
   token_counter.py rates [--save]                   price table against Claude Code's own cost figures;
                                                     learns the price of a model that is not in the table
 
@@ -1175,6 +1176,89 @@ def cmd_rates(argv):
     return 0
 
 
+# ---------------------------------------------------------------- sources: everything the skill can reach
+
+def _span(files):
+    ts = []
+    for f in files:
+        try:
+            ts.append(os.path.getmtime(f))
+        except OSError:
+            pass
+    if not ts:
+        return None
+    fmt = lambda t: datetime.fromtimestamp(t).strftime("%Y-%m-%d")
+    return "%s to %s" % (fmt(min(ts)), fmt(max(ts)))
+
+
+def collect_sources(claude_dir, codex_dir, cwd=None):
+    """Every data source this skill can read here, and what it cannot reach, with how to get it."""
+    cwd = cwd or os.getcwd()
+    try:
+        top = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=cwd, capture_output=True, text=True, timeout=10)
+        if top.returncode == 0 and top.stdout.strip():
+            cwd = top.stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        pass
+    proj = os.path.join(claude_dir, "projects")
+    allf = glob.glob(os.path.join(glob.escape(proj), "**", "*.jsonl"), recursive=True) if os.path.isdir(proj) else []
+    sub = [f for f in allf if os.sep + "subagents" + os.sep in f]
+    main = [f for f in allf if f not in set(sub)]
+    projects = sorted({os.path.relpath(f, proj).split(os.sep)[0] for f in allf})
+    cdx = codex_files(codex_dir) if os.path.isdir(codex_dir) else []
+    dd = data_dir(claude_dir)
+    status = os.path.join(dd, "statusline.jsonl")
+    tasks = os.path.join(dd, "tasks.jsonl")
+    found = [
+        {"name": "Claude Code session logs", "where": show_path(proj), "ok": bool(main),
+         "detail": "%d session logs in %d projects, %s" % (len(main), len(projects), _span(main) or "none")},
+        {"name": "Subagent logs (model and effort of every helper)", "where": show_path(proj), "ok": bool(sub),
+         "detail": "%d helper logs, %s" % (len(sub), _span(sub) or "none")},
+        {"name": "Codex session logs", "where": show_path(codex_dir), "ok": bool(cdx),
+         "detail": "%d logs, %s" % (len(cdx), _span(cdx) or "none found; set $CODEX_HOME if Codex is on this computer")},
+        {"name": "Plan-usage readings (weekly and 5-hour)", "where": show_path(status), "ok": os.path.isfile(status),
+         "detail": ("%d readings, %s" % (sum(1 for _ in open(status, encoding="utf-8", errors="replace")), _span([status]))
+                    if os.path.isfile(status) else "none yet: `token_counter.py limits --probe` takes one")},
+        {"name": "Estimate history (tasks.jsonl)", "where": show_path(tasks), "ok": os.path.isfile(tasks),
+         "detail": "present" if os.path.isfile(tasks) else "none yet: it fills as tasks finish"},
+    ]
+    for label, path in (("Your All Time data folder", dd), ("This project's data folder", os.path.join(cwd, ".tbr"))):
+        found.append({"name": label, "where": show_path(path), "ok": os.path.isdir(path),
+                      "detail": ("%d files" % sum(len(fs) for _d, _s, fs in os.walk(path))) if os.path.isdir(path) else "not created yet"})
+    evals = sorted(glob.glob(os.path.join(glob.escape(cwd), "tests", "**", "runs.jsonl"), recursive=True)
+                   + glob.glob(os.path.join(glob.escape(dd), "evals", "**", "runs.jsonl"), recursive=True))
+    found.append({"name": "Evaluation results (runs.jsonl)", "where": ", ".join(show_path(e) for e in evals[:3]) or "none found",
+                  "ok": bool(evals), "detail": "%d result files" % len(evals)})
+    missing = [
+        {"name": "Other sessions that are running or closed", "why": "scripts cannot list them",
+         "how": "Ask Claude to use its session tools (list sessions, read events, send a message); their logs above already count their usage."},
+        {"name": "Usage from other computers", "why": "logs live on the computer that ran them",
+         "how": "Run `token_counter.py` there, or copy that .claude folder and pass --claude-dir."},
+        {"name": "Usage in the Claude apps and claude.ai chats", "why": "not written to Claude Code logs",
+         "how": "Give a /usage or Settings > Usage reading (or the explain-usage skill); figures are then labelled ESTIMATED."},
+        {"name": "API or Console billing and other people's usage", "why": "needs your organization's own export",
+         "how": "Export usage from the Console or your admin and give the file; the skill does not log in for you."},
+    ]
+    return {"found": found, "not_reachable": missing, "claude_dir": show_path(claude_dir)}
+
+
+def cmd_sources(argv):
+    ap = common_parser("Every data source this skill can read here, and what it cannot reach.")
+    ap.add_argument("--json", action="store_true")
+    a = ap.parse_args(argv)
+    d = collect_sources(a.claude_dir, a.codex_dir)
+    if a.json:
+        print(json.dumps(d, indent=1))
+        return 0
+    print("Data this skill can read (read-only; nothing here is uploaded or copied into a repo):")
+    for f in d["found"]:
+        print("  %-3s %-52s %s\n      %s" % ("yes" if f["ok"] else "no", f["name"], f["detail"], f["where"]))
+    print("\nNot reachable from a script, and how to get it:")
+    for m in d["not_reachable"]:
+        print("  - %s (%s)\n      %s" % (m["name"], m["why"], m["how"]))
+    return 0
+
+
 # ---------------------------------------------------------------- main
 
 def common_parser(desc):
@@ -1190,9 +1274,9 @@ def main(argv=None):
     if argv and argv[0] in ("-h", "--help"):
         print(__doc__)
         return 0
-    cmd = argv.pop(0) if argv and argv[0] in ("usage", "limits", "session", "rates", "textrate") else "usage"
+    cmd = argv.pop(0) if argv and argv[0] in ("usage", "limits", "session", "rates", "textrate", "sources") else "usage"
     return {"usage": cmd_usage, "limits": cmd_limits, "session": cmd_session, "rates": cmd_rates,
-            "textrate": cmd_textrate}[cmd](argv)
+            "textrate": cmd_textrate, "sources": cmd_sources}[cmd](argv)
 
 
 load_rates()
