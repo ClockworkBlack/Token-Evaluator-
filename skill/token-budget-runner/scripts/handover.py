@@ -277,6 +277,44 @@ def depth_info(sid=None, a=None):
     return info
 
 
+def depth_from_json(obj, own_id=None):
+    """Find a session's depth in whatever get_session (or list_sessions) returned, so a renamed or moved field does not break the skill.
+    1. any integer field whose name holds 'depth' (depth, session_depth, spawn_depth, nesting_depth, ...), at any level, the shallowest first;
+    2. else the length of the parent chain, following parent_session_id through a list of sessions (list_sessions rows);
+    else None (unknown)."""
+    best = None
+
+    def walk(o, level):
+        nonlocal best
+        if isinstance(o, dict):
+            for k, v in o.items():
+                if "depth" in str(k).lower() and isinstance(v, int) and not isinstance(v, bool) and v >= 0:
+                    if best is None or level < best[0]:
+                        best = (level, v)
+            for v in o.values():
+                walk(v, level + 1)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v, level + 1)
+    walk(obj, 0)
+    if best is not None:
+        return best[1]
+    rows = obj if isinstance(obj, list) else (obj.get("sessions") if isinstance(obj, dict) and isinstance(obj.get("sessions"), list) else None)
+    if rows:
+        parent = {str(r.get("session_id") or r.get("id")): r.get("parent_session_id") for r in rows if isinstance(r, dict)}
+        cur = own_id or (obj.get("session_id") if isinstance(obj, dict) else None)
+        if cur and str(cur) in parent:
+            n, seen = 0, set()
+            while parent.get(str(cur)) and str(cur) not in seen:
+                seen.add(str(cur))
+                cur = parent[str(cur)]
+                n += 1
+            return n
+    if isinstance(obj, dict) and "parent_session_id" in obj and not obj.get("parent_session_id"):
+        return 0        # no parent: started by hand
+    return None
+
+
 def depth_text(info):
     """One plain sentence about the depth, for the preflight line, the handover prompt and the cards."""
     d, lim, mode = info.get("depth"), info["limit"], info["mode"]
@@ -987,6 +1025,35 @@ def cmd_depth(a):
         if a.limit < 1:
             die("--limit must be 1 or more.")
         prefs.set_("handover.depth_limit", int(a.limit), a.scope, os.getcwd())
+    if a.from_json:
+        try:
+            with open(a.from_json, encoding="utf-8") if a.from_json != "-" else sys.stdin as f:
+                found = depth_from_json(json.load(f), sid)
+        except (OSError, ValueError) as e:
+            die("Could not read the get_session result (%s)." % e)
+        if found is None:
+            print("No depth field and no parent chain in that result: depth stays unknown. If it has parent_session_id, pass list_sessions "
+                  "rows too (a list), or run `handover.py depth --set N` once you know it.")
+        else:
+            a.set = found
+    if a.refused:
+        # create_session was refused at the depth this session is at: the platform's limit is lower than assumed, so learn it
+        cur = depth_info(sid, a)
+        at = a.set if a.set is not None else cur["depth"]
+        if at is None:
+            die("Say the depth that was refused: `handover.py depth --refused --set N` (N is this session's depth).")
+        prefs.set_("handover.depth_limit", int(at), "alltime", os.getcwd())
+        try:      # a project value would win over the All Time one, so keep it in step
+            if "project" in str(prefs.sources(os.getcwd())["handover.depth_limit"][1]).lower():
+                prefs.set_("handover.depth_limit", int(at), "project", os.getcwd())
+        except (KeyError, OSError):
+            pass
+        st = load_alert_state()
+        st.setdefault("_depth", {})[sid or ""] = {"depth": int(at), "time": datetime.datetime.now().isoformat(timespec="seconds"), "refused": True}
+        save_alert_state(st)
+        print("Learned: the platform refused a new session at depth %d, so the limit is now %d (saved as handover.depth_limit, All Time). "
+              "From here this skill treats depth %d as the limit." % (at, at, at))
+        a.set = None
     if a.set is not None:
         if a.set < 0:
             die("--set must be 0 or more (a session you start yourself is 0).")
@@ -1002,6 +1069,8 @@ def cmd_depth(a):
     print(depth_text(info))
     if info["mode"] == "fanout":
         print("FAN OUT: " + FANOUT_ACTION + ".")
+    if info["mode"] == "manual":
+        print("No automatic way past this depth: start the next session yourself; the handover is a file, so it resumes at depth 0.")
     return 0
 
 
@@ -1562,6 +1631,8 @@ def main(argv=None):
     p = add("depth", cmd_depth)
     p.add_argument("--set", type=int, help="record this session's depth, as read from get_session (MEASURED)")
     p.add_argument("--limit", type=int, help="change the depth limit assumed (default 8)")
+    p.add_argument("--from-json", metavar="FILE", help="read the depth out of a get_session result (or list_sessions rows) from FILE or - for stdin; any field with 'depth' in its name, else the parent chain")
+    p.add_argument("--refused", action="store_true", help="create_session was refused at this depth: learn that as the limit (saved, All Time)")
     p.add_argument("--scope", choices=("project", "alltime"), default="alltime", help="with --limit: where to keep it")
     p.add_argument("--session-id")
     p = add("link", cmd_link)
