@@ -24,3 +24,15 @@ Cards answered:
 
 --- 2026-12-06T23:16:12+00:00 ---
 Card answered: eval size = "Current models, 1 rep (Recommended)": current models x all 5 efforts x tier1+tier2, 1 rep, 4 in parallel; results in tests/eval-mass/ (to become repo default routing). Pilot runs kept in $TBR_HOME/evals/pilot-*.
+
+--- 2026-12-07T00:53:58+00:00 ---
+User (verbatim): "If we do a different task in a session or command a different task ask us via vard if we want to enable Interactive Project mode where an evaluation summary and report like usual is always generated and we are always given options via ask on our build based on evaluation and corresponding models and Efforts are deployed automatically in different sessions if need be and named etc like usual
+
+Each project and task given while using this skill shoukd have those steps report, usage, time estimation, % Usage in Weekly, 5 Hour (if applicable) Usage, etc
+
+Allow us to in same ask window enable skip mode where evaluation is run and models are chosen by default best choice decided, All permissions and updates are approved and all sessions can be read or communicated with from our orchestrator session
+
+If there is an evaluated error rate or lack of accuracy and precision, generate Ways to close gap to 0% error rate even if this includes making scripts or setting up a repo or human verification or golden sets etc use expert beyond 1% best practices etc
+
+Make aure All these have options to default save choices in each session"
+Claude: two Sonnet/medium helpers: (A) modes project + skip, new-task mode card, per-task report fields (weekly/5-hour %, time) in tbr.py/orchestrate.py; (B) report.py gaps + golden-set kit. Skip mode cannot change Claude Code's own permission mode; it applies the skill's permission rules and says so.
