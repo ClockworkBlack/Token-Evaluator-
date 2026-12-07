@@ -164,7 +164,7 @@ Where the work is a script, chain the step in one Bash call (`tbr.py gate ... &&
 3. `tbr.py check N -- <done-when command>`. The check must be able to fail on a wrong result.
 4. `tbr.py log N done "MEASURED|ESTIMATED <spend>" <files>`.
 5. Anything the user says mid-task that changes the work: `tbr.py decision`, verbatim, then follow it.
-6. After each step (and whenever a long pause or a very large context shows), run `handover.py check`. It compares MEASURED context size and ESTIMATED requests ahead, and says SUGGEST only when a fresh session saves real tokens (section 7b). NO: carry on.
+6. Fresh-session alerts come on their own: `tbr.py gate` and `tbr.py log` print one `ALERT` line when the context is large or a fresh session would pay, and Make It Go init installs a prompt hook that does the same before every prompt (Interactive: offer it once, `handover.py hook --apply`; `--remove` undoes it). Levels: WATCH (context 100k+), SUGGEST (saving at least 50k weighted tokens and 15%), URGENT (context 200k+, or a 40%+ saving). A level is said once, again only when it rises or the context grows 30k more. Act on an ALERT at the next step boundary (section 7b); the user saying "continue here" is `handover.py snooze`. `handover.py check` gives the full numbers any time.
 
 ## 7b. A fresh session to save tokens
 

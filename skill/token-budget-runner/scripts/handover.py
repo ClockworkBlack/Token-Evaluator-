@@ -3,6 +3,11 @@
 
   handover.py check [--root R] [--turns T] [--json]     would a fresh session save tokens? Prints SUGGEST or NO
                                                         with the numbers, and the cards to ask when it is SUGGEST
+  handover.py alert [--root R] [--force] [--hook]       one-line ALERT when context is getting large or a fresh session
+                                                        would pay (levels WATCH, SUGGEST, URGENT); silent otherwise
+  handover.py snooze [--root R]                         "no, continue here": no alert again until context grows 30k more
+  handover.py hook --apply|--remove|--status [--user]   run `alert` before every prompt (a UserPromptSubmit hook), so the
+                                                        alert shows even when nobody remembers to run `check`
   handover.py cards [--json]                            the cards still to ask (what is not saved yet)
   handover.py write --format document|memory|artifact --where task|project|alltime|memory|PATH
                     [--root R] [--notes FILE|-] [--model M --effort E] [--keep project|alltime] [--json]
@@ -33,6 +38,9 @@ WRITE_WEIGHT, READ_WEIGHT = 2.0, 0.1       # a cache write costs 2x a fresh toke
 FRESH_BASE = 22000                          # tool and system prompt of a new session, before the handover is read
 DOC_TOKENS = 3000                           # output tokens to write the handover (the one request that writes it)
 CACHE_MINUTES = 5                           # a pause this long can cool the prompt cache
+WATCH_CTX = 100000                          # context per request at which a first, soft alert appears
+URGENT_CTX = 200000                         # context per request at which the alert is urgent whatever the estimate says
+ALERT_STEP = 30000                          # after an alert, say nothing more until the context has grown this much (or the level rises)
 MIN_SAVING = 50000                          # weighted tokens; below this a fresh session is not worth the switch
 
 CARDS = [
@@ -477,6 +485,164 @@ def cmd_check(a):
     return 0
 
 
+# ------------------------------------------------------------------ alerts: when to say it, without nagging
+
+LEVELS = ("none", "watch", "suggest", "urgent")
+
+
+def alert_level(d):
+    """none, watch, suggest or urgent, from check()'s numbers. Urgent: the context is huge, or a fresh session saves 40%+."""
+    ctx = d.get("context_now")
+    if ctx is None:
+        return "none"
+    if ctx >= URGENT_CTX or (d["decision"] == "SUGGEST" and d.get("saving_percent", 0) >= 40):
+        return "urgent"
+    if d["decision"] == "SUGGEST":
+        return "suggest"
+    return "watch" if ctx >= WATCH_CTX else "none"
+
+
+def alert_state_path():
+    return os.path.join(prefs.alltime_dir(), "handover-alerts.json")
+
+
+def load_alert_state():
+    try:
+        with open(alert_state_path(), encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def save_alert_state(st):
+    try:
+        os.makedirs(os.path.dirname(alert_state_path()), exist_ok=True)
+        with open(alert_state_path(), "w", encoding="utf-8") as f:
+            json.dump(st, f)
+    except OSError:
+        pass
+
+
+def alert_text(d, level, act):
+    head = {"watch": "ALERT (watch)", "suggest": "ALERT (a fresh session would save tokens)",
+            "urgent": "ALERT (URGENT: start a fresh session)"}[level]
+    if level == "watch":
+        return ("%s: %s. Not worth switching yet; you will be told again when it is, or when the context grows %s more tokens."
+                % (head, d["why"].split(" Continuing")[0].rstrip("."), format(ALERT_STEP, ",")))
+    line = "%s: %s" % (head, d["why"])
+    if act in ("open", "write"):
+        line += " Saved choice: %s. Run `handover.py write` now%s." % (act, " and open the new session" if act == "open" else "")
+    else:
+        line += " Ask the cards (`handover.py cards`) at the next step boundary, or `handover.py snooze` if the user says continue here."
+    return line
+
+
+def cmd_alert(a):
+    root = task_root(a)
+    if pref("handover.suggest") == "off" or pref("handover.action") == "off":
+        return 0
+    d = check(a)
+    level = alert_level(d)
+    if level == "none":
+        return 0
+    sid = d.get("session") or "unknown"
+    st = load_alert_state()
+    last = st.get(sid, {})
+    ctx = d["context_now"]
+    rank = LEVELS.index
+    quiet = (not a.force and last and rank(level) <= rank(last.get("level", "none"))
+             and ctx < last.get("context", 0) + ALERT_STEP)
+    if quiet:
+        return 0
+    act = saved("handover.action", root or os.getcwd())
+    text = alert_text(d, level, act)
+    if a.hook:
+        print("<handover-alert>%s</handover-alert>" % text)
+    else:
+        print(text)
+    st[sid] = {"level": level, "context": ctx, "time": datetime.datetime.now().isoformat(timespec="seconds")}
+    save_alert_state(st)
+    return 0
+
+
+def cmd_snooze(a):
+    d = check(a)
+    sid = d.get("session") or "unknown"
+    st = load_alert_state()
+    st[sid] = {"level": "urgent", "context": d.get("context_now", 0), "time": datetime.datetime.now().isoformat(timespec="seconds")}
+    save_alert_state(st)
+    print("Snoozed: no alert again for this session until its context grows by %s tokens." % format(ALERT_STEP, ","))
+    return 0
+
+
+def settings_path(user):
+    if user:
+        return os.path.join(os.path.expanduser("~"), ".claude", "settings.json")
+    return os.path.join(project_root(os.getcwd()), ".claude", "settings.json")
+
+
+def project_root(path):
+    cur = os.path.abspath(path)
+    while True:
+        if os.path.isdir(os.path.join(cur, ".git")):
+            return cur
+        nxt = os.path.dirname(cur)
+        if nxt == cur:
+            return os.path.abspath(path)
+        cur = nxt
+
+
+def hook_command():
+    return "python3 %s alert --hook" % os.path.join(HERE, "handover.py")
+
+
+def hook_entries(cfg):
+    out = []
+    for grp in (cfg.get("hooks", {}) or {}).get("UserPromptSubmit", []) or []:
+        for h in grp.get("hooks", []) or []:
+            if "handover.py" in str(h.get("command", "")) and " alert" in str(h.get("command", "")):
+                out.append((grp, h))
+    return out
+
+
+def cmd_hook(a):
+    path = settings_path(a.user)
+    try:
+        with open(path, encoding="utf-8") as f:
+            cfg = json.load(f)
+    except OSError:
+        cfg = {}
+    except ValueError:
+        die("%s is not valid JSON; fix it first, nothing was changed." % path)
+    have = hook_entries(cfg)
+    if a.status or not (a.apply or a.remove):
+        print("INSTALLED in %s" % path if have else "NOT installed in %s" % path)
+        return 0
+    if a.apply:
+        if have:
+            print("Already installed in %s" % path)
+            return 0
+        cfg.setdefault("hooks", {}).setdefault("UserPromptSubmit", []).append(
+            {"hooks": [{"type": "command", "command": hook_command(), "timeout": 20}]})
+        verb = "Installed"
+    else:
+        for grp, h in have:
+            grp["hooks"] = [x for x in grp["hooks"] if x is not h]
+        cfg["hooks"]["UserPromptSubmit"] = [g for g in cfg["hooks"]["UserPromptSubmit"] if g.get("hooks")]
+        if not cfg["hooks"]["UserPromptSubmit"]:
+            del cfg["hooks"]["UserPromptSubmit"]
+        if not cfg["hooks"]:
+            del cfg["hooks"]
+        verb = "Removed"
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(cfg, f, indent=2)
+        f.write("\n")
+    print("%s the fresh-session alert hook in %s. It prints one line before a prompt only when the context is large or a "
+          "fresh session would pay, and stays silent otherwise." % (verb, path))
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -489,6 +655,16 @@ def main(argv=None):
         return p
     p = add("check", cmd_check)
     p.add_argument("--turns", type=int)
+    p = add("alert", cmd_alert)
+    p.add_argument("--force", action="store_true", help="print even if this level was already said")
+    p.add_argument("--hook", action="store_true", help="wrap the line for a prompt hook")
+    p.add_argument("--turns", type=int, help="requests still ahead (default: from the plan, else 15)")
+    add("snooze", cmd_snooze).set_defaults(turns=None)
+    p = add("hook", cmd_hook)
+    p.add_argument("--apply", action="store_true")
+    p.add_argument("--remove", action="store_true")
+    p.add_argument("--status", action="store_true")
+    p.add_argument("--user", action="store_true", help="user-level ~/.claude/settings.json instead of the project's")
     add("cards", cmd_cards)
     add("where", cmd_where)
     p = add("write", cmd_write)
