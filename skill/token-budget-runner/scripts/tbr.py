@@ -925,10 +925,19 @@ def handoff_problems(root):
     if not re.search(r"\b(MEASURED|ESTIMATED)\b", section_text(found, "Budget")):
         problems.append("'## Budget' must label the spend MEASURED or ESTIMATED")
     prompt = " ".join(section_text(found, "Resume prompt").split())
-    if root not in prompt:
-        problems.append("'## Resume prompt' must contain the task folder: %s" % root)
-    if not re.search(r"(?:/|[A-Za-z]:[\\/])\S*tbr\.py", prompt):
-        problems.append("'## Resume prompt' must give the absolute path of tbr.py: %s" % os.path.join(HERE, "tbr.py"))
+    # The task folder: its absolute path, or the same folder relative to the project (git) root, so a public repo's
+    # handoff need not carry a home folder, account or organisation ID.
+    rel_root = os.path.relpath(root, project_root_of(root)).replace(os.sep, "/")
+    if root not in prompt and not (rel_root != "." and re.search(r"(?<![\w./-])(?:\./)?%s(?![\w-])" % re.escape(rel_root), prompt)):
+        problems.append("'## Resume prompt' must contain the task folder: %s (or, relative to the project, %s)" % (root, rel_root))
+    # tbr.py: an absolute path, a project-relative one (skill/token-budget-runner/scripts/tbr.py), or ${CLAUDE_SKILL_DIR}/scripts/tbr.py.
+    # The portable forms exist because an installed skill's real path can hold an organisation or account ID that must not be
+    # written into a public repository.
+    if not re.search(r"(?:/|[A-Za-z]:[\\/]|\$\{?CLAUDE_SKILL_DIR\}?/|\b[\w.-]+/)\S*?scripts/tbr\.py|(?:/|[A-Za-z]:[\\/])\S*tbr\.py", prompt):
+        problems.append("'## Resume prompt' must give the path of tbr.py: the absolute path %s, a project-relative one such as "
+                        "skill/token-budget-runner/scripts/tbr.py, or ${CLAUDE_SKILL_DIR}/scripts/tbr.py (use a relative or "
+                        "${CLAUDE_SKILL_DIR} form in a public repository, where the real path may hold an organisation ID)"
+                        % os.path.join(HERE, "tbr.py"))
     return problems
 
 
@@ -1062,6 +1071,14 @@ def cmd_seal(a):
         print("Manifest written but does not verify:\n  " + "\n  ".join(bad))
         return 1
     print("SEALED: %d files recorded in handoff/%s and verified. HANDOFF.md agrees with the plan and ledger." % (n, MANIFEST))
+    try:
+        with open(hp(root, "HANDOFF.md"), encoding="utf-8", errors="replace") as f:
+            if re.search(r"skills/synced/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", f.read()):
+                print("NOTE: HANDOFF.md holds an installed-skill path with an account or organisation ID in it. If this repository is public, "
+                      "replace it with ${CLAUDE_SKILL_DIR}/scripts/tbr.py (or skill/token-budget-runner/scripts/tbr.py) and seal again; "
+                      "the seal accepts both.")
+    except OSError:
+        pass
     return 0
 
 

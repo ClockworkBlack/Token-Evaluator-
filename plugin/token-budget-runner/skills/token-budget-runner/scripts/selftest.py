@@ -598,7 +598,7 @@ def test_tbr(tmp, counter_env, sl_dir):
                ("unlabelled spend", {"Budget": "Spent about 15,000"}, "MEASURED or ESTIMATED"),
                ("resume prompt without the task folder", {"Resume": "Resume with python3 %s status" % tool}, "must contain the task folder"),
                ("resume prompt without the script path", {"Resume": "Resume the task in %s: run tbr.py status" % root},
-                "absolute path of tbr.py")]
+                "must give the path of tbr.py")]
     caught = []
     for name, change, expect in planted:
         handoff(**change)
@@ -622,6 +622,30 @@ def test_tbr(tmp, counter_env, sl_dir):
         f.write("half a rep")
     code, out, _ = t("seal")
     ok("tbr seal: complete handoff sealed and verified (a 'Steps 1-2' range counts)", code == 0 and "SEALED" in out, out)
+    # A public repository must never need an organisation or account ID in its handoff: a project-relative or ${CLAUDE_SKILL_DIR}
+    # path to tbr.py seals just as the absolute one does.
+    for label, portable_path in (("${CLAUDE_SKILL_DIR}", "${CLAUDE_SKILL_DIR}/scripts/tbr.py"),
+                                 ("project-relative", "skill/token-budget-runner/scripts/tbr.py")):
+        handoff(Done="Steps 1-2: cleaned and summarised", In="Step 3: report half written in out/report.md; rebuild it",
+                Resume="Use the token-budget-runner skill. Resume the task in %s: run python3 %s status and continue from what it prints. "
+                       "Budget: 1,000,000 tokens." % (root, portable_path))
+        code, out, _ = t("seal")
+        ok("tbr seal: a %s path to tbr.py (no organisation or account ID in the file) seals" % label, code == 0 and "SEALED" in out, out)
+    handoff(Done="Steps 1-2: cleaned and summarised", In="Step 3: report half written in out/report.md; rebuild it",
+            Resume="Resume the task in %s: run tbr.py status" % root)
+    code, out, _ = t("seal")
+    ok("tbr seal: a bare 'tbr.py' with no path is still refused, and the message names the portable forms",
+       code == 1 and "${CLAUDE_SKILL_DIR}/scripts/tbr.py" in out and "organisation ID" in out, out)
+    handoff(Done="Steps 1-2: cleaned and summarised", In="Step 3: report half written in out/report.md; rebuild it")
+    code, out, _ = t("seal")
+    ok("tbr seal: sealed again with the absolute path", code == 0 and "SEALED" in out, out)
+    handoff(Done="Steps 1-2: cleaned and summarised", In="Step 3: report half written in out/report.md; rebuild it",
+            Resume="Resume the task in %s: run python3 /root/.claude/skills/synced/00000000-0000-4000-8000-000000000000_11111111-1111-4111-8111-111111111111/token-budget-runner/scripts/tbr.py status" % root)
+    code, out, _ = t("seal")
+    ok("tbr seal: an installed-skill path holding an ID seals but warns it is not for a public repo",
+       code == 0 and "SEALED" in out and "NOTE:" in out and "${CLAUDE_SKILL_DIR}" in out, out)
+    handoff(Done="Steps 1-2: cleaned and summarised", In="Step 3: report half written in out/report.md; rebuild it")
+    code, out, _ = t("seal")
     code, out, _ = t("status")
     ok("tbr status: the resume brief is built from the records, not from HANDOFF.md",
        code == 0 and "Keep  double  spaces, unicode é, tabs\there" in out and "Report revenue in EUR, not USD." in out

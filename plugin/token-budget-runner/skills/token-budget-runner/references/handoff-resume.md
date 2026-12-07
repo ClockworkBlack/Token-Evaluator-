@@ -32,7 +32,7 @@ spent (labelled), plan reading and reset time with source
 Use the token-budget-runner skill. Resume the task in <ROOT>: run python3 <S>/tbr.py status and continue from what it prints. Budget: <amount>. Model/effort: <alias>/<level>.
 ```
 
-`<S>` is the absolute path of the scripts folder, so a fresh session can run the scripts straight away. Seal refuses a handoff that disagrees with the records: every step logged done must be named under Done ("Step 1: ..."), every other plan step under Remaining steps or In progress, a started step must have its state described, recorded decisions must be pointed to, and the spend must be labelled.
+`<S>` is the path of the scripts folder, so a fresh session can run the scripts straight away: the absolute path, or in a public repository a form with no home, account or organisation ID in it: project-relative (`skill/token-budget-runner/scripts`) or `${CLAUDE_SKILL_DIR}/scripts`. `<ROOT>` may likewise be relative to the project (git) root. `tbr.py seal` accepts all of these, so a handoff in a public repo never has to hold an ID. Seal refuses a handoff that disagrees with the records: every step logged done must be named under Done ("Step 1: ..."), every other plan step under Remaining steps or In progress, a started step must have its state described, recorded decisions must be pointed to, and the spend must be labelled.
 
 ## Scheduling a resume
 
