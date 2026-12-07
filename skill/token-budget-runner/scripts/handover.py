@@ -166,10 +166,10 @@ def session_thresholds(sid):
 
 def thresholds(sid=None):
     """(percent, tokens): a fresh session is suggested when it saves at least this share of the cost of continuing
-    AND at least this many weighted tokens. Order: this session only, this project, All Time, built-in 51% and 50,000."""
+    AND at least this many weighted tokens. Order: this session only, this project, All Time, built-in 25% and 50,000."""
     own = session_thresholds(sid)
     out = []
-    for key, short, default in (("handover.min_percent", "percent", 51.0), ("handover.min_tokens", "tokens", float(MIN_SAVING))):
+    for key, short, default in (("handover.min_percent", "percent", 25.0), ("handover.min_tokens", "tokens", float(MIN_SAVING))):
         try:
             v = float(own[short]) if short in own else float(pref(key))
             out.append(v if v >= 0 else default)
@@ -200,8 +200,8 @@ AUTO_BASES = ("context", "saving")
 
 def auto_basis(sid=None):
     """What opens a different session by itself: 'context' (the window fills auto %) or 'saving' (the saving threshold is met).
-    One or the other, never both. Order: this session, this project, All Time, built-in context."""
-    v = str(session_thresholds(sid).get("auto_basis") or pref("handover.auto_basis") or "context").lower()
+    One or the other, never both. Order: this session, this project, All Time, built-in saving."""
+    v = str(session_thresholds(sid).get("auto_basis") or pref("handover.auto_basis") or "saving").lower()
     return v if v in AUTO_BASES else "context"
 
 
@@ -279,7 +279,7 @@ def threshold_cards(sid=None):
                     opts.append(("Keep %s%% (current, set by %s) (Recommended)" % (format(cur, "g"), src), what, v))
                 else:
                     opts.append(("%s%%" % format(v, "g"), "Sooner" if v < cur else "Later", v))
-        opts.append(("Custom percentage", "Pick Other and type any percent of the window, for example 35.", None))
+        opts.append(("Custom percentage", "Pick Other and type any percent, for example 35.", None))
         return opts
     first = {"key": "threshold", "header": "Suggest at %",
              "question": "SUGGEST THRESHOLD (a percent, not a size): at what share of the context window should a fresh session be suggested? Now: %s%% of %s tokens, set by %s. (Other: type any percent, 1 to 100.)" % (format(fp, "g"), format(int(win), ","), src),
@@ -295,15 +295,19 @@ def threshold_cards(sid=None):
                    "options": wopts[:3] + [("Custom amount", "Pick Other and type any token count, for example 350000.", None)]}
     basis = auto_basis(sid)
     mp, mt = thresholds(sid)
+    saving_card = {"key": "saving_pct", "header": "Saving %",
+                   "question": "SAVING THRESHOLD (a percent of the cost of continuing, not a window size): how big a saving should count? Now: %s%% (and at least %s tokens)." % (format(mp, "g"), format(int(mt), ",")),
+                   "options": pct_opts(mp, (25.0, 15.0, 51.0, 10.0), "A fresh session counts as worth it once it saves this share of the cost of continuing here (and the token floor).")}
     basis_card = {"key": "auto_basis", "header": "Auto based on",
                   "question": "AUTO-SESSION BASIS (pick one, not both): what should open a different session automatically (Make It Go, or a saved 'open')? Now: %s." % (
                       "the context window filling %s%%" % format(ap, "g") if basis == "context" else "the saving threshold (%s%% and %s tokens)" % (format(mp, "g"), format(int(mt), ","))),
-                  "options": [("Context window %% (Recommended)", "Opens when the window is %s%% full (%s tokens of %s) and a fresh session would not cost more." % (format(ap, "g"), format(int(ap * win / 100), ","), format(int(win), ",")), "context"),
-                              ("Saving threshold", "Opens when a fresh session saves at least %s%% of the cost of continuing and %s tokens, whatever the window fill." % (format(mp, "g"), format(int(mt), ",")), "saving")]}
-    if basis == "saving":
+                  "options": [("Context window %", "Opens when the window is %s%% full (%s tokens of %s) and a fresh session would not cost more." % (format(ap, "g"), format(int(ap * win / 100), ","), format(int(win), ",")), "context"),
+                              ("Saving threshold (Recommended)", "Opens when a fresh session saves at least %s%% of the cost of continuing and %s tokens, whatever the window fill." % (format(mp, "g"), format(int(mt), ",")), "saving")]}
+    if basis == "saving":      # the saved or default basis is listed first and marked
         basis_card["options"].reverse()
-        basis_card["options"][0] = (basis_card["options"][0][0] + " (Recommended)", basis_card["options"][0][1], "saving")
-        basis_card["options"][1] = ("Context window %", basis_card["options"][1][1], "context")
+    else:
+        basis_card["options"][0] = ("Context window % (Recommended)", basis_card["options"][0][1], "context")
+        basis_card["options"][1] = ("Saving threshold", basis_card["options"][1][1], "saving")
     auto_card = {"key": "auto_pct", "header": "Auto at %",
                  "question": "AUTO-SESSION THRESHOLD (a percent, not a size; used only when the basis is the context window): at what share of the window should a different session open automatically? Now: %s%%. (Other: type any percent.)" % format(ap, "g"),
                  "options": pct_opts(ap, (25.0, 20.0, 30.0, 50.0), "A new named session opens by itself at this fill, with the handover written.")}
@@ -312,7 +316,7 @@ def threshold_cards(sid=None):
               "options": [("Just this session (Recommended)", "Only this session; the saved defaults stay as they are.", "session"),
                           ("This project, all related sessions", "Every session in this project, including the ones this skill opens: `--scope project`.", "project"),
                           ("All Time", "Every project and session: `--scope alltime`.", "alltime")]}
-    return [first, window_card, basis_card, auto_card, second]
+    return [first, window_card, saving_card, basis_card, auto_card, second]
 
 
 def is_go(root):
@@ -1359,7 +1363,7 @@ def main(argv=None):
     p.add_argument("--hook", action="store_true", help="wrap the line for a prompt hook")
     p.add_argument("--turns", type=int, help="requests still ahead (default: from the plan, else 15)")
     p = add("threshold", cmd_threshold)
-    p.add_argument("--percent", type=float, help="minimum saving as %% of the cost of continuing (default 51)")
+    p.add_argument("--percent", type=float, help="minimum saving as %% of the cost of continuing (default 25)")
     p.add_argument("--tokens", type=float, help="minimum saving in weighted tokens (default 50000)")
     p.add_argument("--context-pct", type=float, help="suggest a fresh session when the context fills this %% of the window (default 30)")
     p.add_argument("--window", type=float, help="context window size in tokens (default 200000; 1000000 for the [1m] models)")
