@@ -315,6 +315,58 @@ def depth_from_json(obj, own_id=None):
     return None
 
 
+def limit_from_json(obj):
+    """The platform's real depth limit, as get_session reports it: lineage.limit, else any integer field named like depth_limit / max_depth."""
+    if isinstance(obj, dict):
+        lin = obj.get("lineage")
+        if isinstance(lin, dict) and isinstance(lin.get("limit"), int) and not isinstance(lin.get("limit"), bool) and lin["limit"] >= 1:
+            return lin["limit"]
+        found = []
+
+        def walk(o):
+            if isinstance(o, dict):
+                for k, v in o.items():
+                    kl = str(k).lower()
+                    if ("depth_limit" in kl or "max_depth" in kl or "max_session_depth" in kl) and isinstance(v, int) and not isinstance(v, bool) and v >= 1:
+                        found.append(v)
+                    walk(v)
+            elif isinstance(o, list):
+                for v in o:
+                    walk(v)
+        walk(obj)
+        return min(found) if found else None
+    return None
+
+
+def save_limit(n, sid, measured):
+    """Keep the platform's depth limit: handover.depth_limit All Time (and the project value when one overrides it) and the session's state."""
+    prefs.set_("handover.depth_limit", int(n), "alltime", os.getcwd())
+    try:      # a project value would win over the All Time one, so keep it in step
+        if "project" in str(prefs.sources(os.getcwd())["handover.depth_limit"][1]).lower():
+            prefs.set_("handover.depth_limit", int(n), "project", os.getcwd())
+    except (KeyError, OSError):
+        pass
+    if sid:
+        st = load_alert_state()
+        cur = st.setdefault("_depth", {}).setdefault(sid, {})
+        cur["limit"] = int(n)
+        cur["limit_source"] = "MEASURED (get_session lineage.limit)" if measured else "learned from a refusal"
+        save_alert_state(st)
+
+
+def trigger_idea():
+    """Scheduled tasks that start a fresh session each time might start at depth 0. Untested: only said as an idea until the user's own account shows it."""
+    v = str(pref("handover.trigger_fresh") or "unknown")
+    if v == "works":
+        return (" A scheduled task that starts a fresh session (create_trigger with create_new_session_on_fire) WORKS here: use it, "
+                "the session it starts is not nested under this one.")
+    if v == "refused":
+        return " (A scheduled task that starts a fresh session was tried and is refused here: do not try it.)"
+    return (" Untested idea, not a fix: a scheduled task that starts a fresh session (create_trigger with create_new_session_on_fire) might "
+            "start at depth 0. It is refused from a deep session, so only try it from a NEW session, then record the result with "
+            "`handover.py depth --trigger-result works|refused`.")
+
+
 def depth_text(info):
     """One plain sentence about the depth, for the preflight line, the handover prompt and the cards."""
     d, lim, mode = info.get("depth"), info["limit"], info["mode"]
@@ -324,7 +376,7 @@ def depth_text(info):
     base = "Session depth %d of %d (%s)." % (d, lim, info["source"])
     if mode == "manual":
         return (base + " DEPTH LIMIT: the platform refuses create_session, scheduled tasks and reminders from here (a platform rule, not a setting). "
-                "You must start the next session yourself, before any work; a session you start yourself has depth 0.")
+                "You must start the next session yourself, before any work; a session you start yourself has depth 0." + trigger_idea())
     if mode == "fanout":
         return (base + " Within two levels of the limit: stop chaining. One orchestrator session opens every later session itself, so each "
                 "child stays one level below it.")
@@ -587,6 +639,7 @@ def cmd_auto(a):
         print("FAN OUT, do not chain: %s. %s" % (depth_text(dep), FANOUT_ACTION))
     print("Open it now, without asking:")
     print(json.dumps(call, indent=1))
+    print("After create_session, run get_session on the new id and `handover.py verify-open --session-id ID --from-json -`; do not stop work here until it prints OPEN.")
     print("Then `mcp__claude-code-remote__get_session` to confirm the model, `handover.py link --session-id NEW --from-session-id THIS`, tell the user the "
           "name, and stop work in this session. Sub-agents cannot open sessions: a sub-agent that sees this returns the handover "
           "path and name in its reply, and its parent or the orchestrator opens the session with this call.")
@@ -629,7 +682,10 @@ def stop_pct():
 
 
 FANOUT_ACTION = ("become an orchestrator: `orchestrate.py spawn-plan`, then open every remaining step yourself with `orchestrate.py session-call` "
-                 "(children do one step each and open nothing), so no session is opened by a session that is itself near the limit")
+                 "(children do one step each and open nothing, each recorded in handoff/sessions.json as a child of the orchestrator), so no session is "
+                 "opened by a session that is itself near the limit. The best orchestrator is a session the USER started (depth 0): say so. "
+                 "Heavy reading goes to subagents (the Agent tool): they are not sessions and add no depth; the lead stays small, agents read and "
+                 "propose, each returns a file path plus at most 5 lines")
 
 
 def preflight(a):
@@ -1012,7 +1068,7 @@ def cmd_write(a):
     print("    A new cloud session starts from a fresh clone, so the file is not there unless it is pushed: use the embedded prompt (--json: prompt_embedded).")
     print("  - Terminal: `claude --model %s --effort %s \"<prompt>\"` in the project folder; the file is on this machine." % (model, effort))
     print("  - Any app: open a new chat or session named as above, pick the model and effort, paste the prompt.")
-    print("After it is open: `handover.py link --session-id ID`.")
+    print("After it is open: `handover.py link --session-id ID`. " + "After create_session, run get_session on the new id and `handover.py verify-open --session-id ID --from-json -`; do not stop work here until it prints OPEN.")
     print("\nPrompt:\n" + prompt)
     return 0
 
@@ -1025,12 +1081,20 @@ def cmd_depth(a):
         if a.limit < 1:
             die("--limit must be 1 or more.")
         prefs.set_("handover.depth_limit", int(a.limit), a.scope, os.getcwd())
+    if a.trigger_result:
+        prefs.set_("handover.trigger_fresh", a.trigger_result, "alltime", os.getcwd())
+        print("Recorded: a scheduled task that starts a fresh session %s here (handover.trigger_fresh, All Time)." % a.trigger_result)
     if a.from_json:
         try:
             with open(a.from_json, encoding="utf-8") if a.from_json != "-" else sys.stdin as f:
-                found = depth_from_json(json.load(f), sid)
+                obj = json.load(f)
         except (OSError, ValueError) as e:
             die("Could not read the get_session result (%s)." % e)
+        found = depth_from_json(obj, sid)
+        lim = limit_from_json(obj)
+        if lim is not None:
+            save_limit(lim, sid, True)
+            print("Platform depth limit %d read from get_session (MEASURED); saved as handover.depth_limit." % lim)
         if found is None:
             print("No depth field and no parent chain in that result: depth stays unknown. If it has parent_session_id, pass list_sessions "
                   "rows too (a list), or run `handover.py depth --set N` once you know it.")
@@ -1042,14 +1106,9 @@ def cmd_depth(a):
         at = a.set if a.set is not None else cur["depth"]
         if at is None:
             die("Say the depth that was refused: `handover.py depth --refused --set N` (N is this session's depth).")
-        prefs.set_("handover.depth_limit", int(at), "alltime", os.getcwd())
-        try:      # a project value would win over the All Time one, so keep it in step
-            if "project" in str(prefs.sources(os.getcwd())["handover.depth_limit"][1]).lower():
-                prefs.set_("handover.depth_limit", int(at), "project", os.getcwd())
-        except (KeyError, OSError):
-            pass
+        save_limit(at, sid, False)
         st = load_alert_state()
-        st.setdefault("_depth", {})[sid or ""] = {"depth": int(at), "time": datetime.datetime.now().isoformat(timespec="seconds"), "refused": True}
+        st.setdefault("_depth", {}).setdefault(sid or "", {}).update({"depth": int(at), "time": datetime.datetime.now().isoformat(timespec="seconds"), "refused": True})
         save_alert_state(st)
         print("Learned: the platform refused a new session at depth %d, so the limit is now %d (saved as handover.depth_limit, All Time). "
               "From here this skill treats depth %d as the limit." % (at, at, at))
@@ -1060,7 +1119,7 @@ def cmd_depth(a):
         if not sid:
             die("No session id found here; pass --session-id.")
         st = load_alert_state()
-        st.setdefault("_depth", {})[sid] = {"depth": int(a.set), "time": datetime.datetime.now().isoformat(timespec="seconds")}
+        st.setdefault("_depth", {}).setdefault(sid, {}).update({"depth": int(a.set), "time": datetime.datetime.now().isoformat(timespec="seconds")})
         save_alert_state(st)
     info = depth_info(sid, a)
     if a.json:
@@ -1083,6 +1142,11 @@ def cmd_link(a):
     if not a.session_id and not a.from_session_id:
         die("Give --session-id (the new session) and/or --from-session-id (the session you are leaving).")
     if a.session_id:
+        if log[-1].get("session_id") and log[-1].get("session_id") != a.session_id and log[-1].get("opened_status") == "NOT_OPEN":
+            log[-1].setdefault("failed_ids", []).append(log[-1]["session_id"])     # a retry: remember the one that never opened
+        if log[-1].get("session_id") != a.session_id:
+            for k in ("opened_status", "opened_checked_at", "opened_why"):
+                log[-1].pop(k, None)
         log[-1]["session_id"] = a.session_id
     if a.from_session_id:
         log[-1]["from_session_id"] = a.from_session_id
@@ -1092,6 +1156,182 @@ def cmd_link(a):
     print("Linked %s to %s." % (" and ".join(x for x in ("new session " + a.session_id if a.session_id else "",
                                                           "old session " + a.from_session_id if a.from_session_id else "") if x),
                                 log[-1]["name"]))
+    return 0
+
+
+# ------------------------------------------------------------------ track sessions and check that they open
+
+OPEN_STATES = ("running", "idle", "completed", "active", "working", "review_ready", "done", "archived")
+NOT_OPEN_STATES = ("pending", "failed", "error", "errored", "starting", "queued", "provisioning", "creating", "cancelled", "canceled")
+STALE_MIN = 30.0
+
+
+def session_status(obj):
+    """(status, bucket) of one get_session / list_sessions row, whatever the field names. Lower case, '' when absent."""
+    if not isinstance(obj, dict):
+        return "", ""
+    st = obj.get("session_status") or obj.get("status") or ""
+    bucket = obj.get("status_bucket") or ""
+    return str(st).strip().lower(), str(bucket).strip().lower()
+
+
+def judge_open(obj):
+    """OPEN, NOT_OPEN or UNKNOWN for a get_session result of a session that was just created. A session that is running, idle or completed
+    with no error is open; pending, failed (also status_bucket failed) or an empty / error result is not."""
+    if not isinstance(obj, dict) or not obj or obj.get("error"):
+        return "NOT_OPEN", "no session came back from get_session"
+    st, bucket = session_status(obj)
+    if bucket == "failed" or st in NOT_OPEN_STATES:
+        return "NOT_OPEN", "status %s%s" % (st or "?", " / " + bucket if bucket else "")
+    if st in OPEN_STATES or bucket in ("working", "blocked", "review_ready", "completed"):
+        return "OPEN", "status %s%s" % (st or "?", " / " + bucket if bucket else "")
+    return "UNKNOWN", "status %r is not one this skill knows: treat as not yet open, check again once" % st
+
+
+def tracked_records(a):
+    """Every tracked session as a dict with where it lives: the handovers log entries and the orchestrator's handoff/sessions.json.
+    Each is (kind, container_list, index, path, record)."""
+    out = []
+    for p in log_paths(a):
+        lst = load_log(p)
+        for i, e in enumerate(lst):
+            out.append(("handover", p, i, e))
+    root = task_root(a)
+    if root:
+        sp = os.path.join(root, "handoff", "sessions.json")
+        lst = load_log(sp)
+        for i, e in enumerate(lst):
+            out.append(("child", sp, i, e))
+    return out
+
+
+def save_list(path, lst):
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(lst, f, indent=2)
+        f.write("\n")
+
+
+def ladder(failures, dep):
+    """What to do after a session did not open, by how many tries have failed and where in the depth we are."""
+    mode = dep.get("mode")
+    if mode == "manual":
+        return ("AT THE DEPTH LIMIT: do not retry create_session. Write the handover (`handover.py write --auto --notes -`) and tell the user "
+                "plainly, before any other work, to start the session themselves with that name and prompt (a session they start has depth 0).")
+    if failures <= 1:
+        return ("RETRY ONCE: call create_session again with the same title and prompt, then `get_session` on the new id and "
+                "`handover.py verify-open --session-id NEW --from-json -` again. Link the new id with `handover.py link --session-id NEW`.")
+    return ("TWO FAILURES: stop retrying. Fall back: (1) FAN OUT: %s; if that fails too, (2) write the handover and tell the user plainly, "
+            "before any other work, to start the session themselves (depth 0). Do the work in this session meanwhile, do not stop." % FANOUT_ACTION)
+
+
+def cmd_verify_open(a):
+    """Read the get_session result of a NEW session (--from-json) and say OPEN or NOT_OPEN; record it; print the fallback ladder when it did not open."""
+    obj = None
+    if a.missing:
+        obj = {}
+    else:
+        try:
+            with open(a.from_json, encoding="utf-8") if a.from_json not in (None, "-") else sys.stdin as f:
+                raw = f.read()
+            obj = json.loads(raw) if raw.strip() else {}
+        except (OSError, ValueError) as e:
+            obj = {"error": str(e)}
+    verdict, why = judge_open(obj)
+    if verdict == "UNKNOWN":
+        verdict_rec = "UNKNOWN"
+    else:
+        verdict_rec = verdict
+    now = datetime.datetime.now().isoformat(timespec="seconds")
+    sid = a.session_id
+    recs = [r for r in tracked_records(a) if r[3].get("session_id") == sid or r[3].get("id") == sid]
+    failures = 0
+    for kind, path, i, e in recs:
+        lst = load_log(path)
+        rec = lst[i]
+        rec["opened_status"], rec["opened_checked_at"], rec["opened_why"] = verdict_rec, now, why
+        if verdict_rec == "NOT_OPEN":
+            rec["open_failures"] = int(rec.get("open_failures", 0)) + 1
+        failures = max(failures, len(rec.get("failed_ids", [])) + (1 if verdict_rec == "NOT_OPEN" else 0))
+        if kind == "child":
+            rec["status"] = "opened" if verdict_rec == "OPEN" else rec.get("status", "planned")
+        save_list(path, lst)
+    if a.json:
+        print(json.dumps({"session_id": sid, "result": verdict, "why": why, "recorded": len(recs)}, indent=1))
+        return 0 if verdict == "OPEN" else 6
+    if verdict == "OPEN":
+        print("OPEN: session %s is up (%s)%s." % (sid, why, "" if recs else "; not in the handovers log yet, run `handover.py link --session-id %s` first" % sid))
+        print("Now it is safe to stop work here; archive the old chat only after a card and the user's yes (`handover.py cleanup`).")
+        return 0
+    dep = depth_info(a=a)
+    print("%s: session %s did not open (%s). Do NOT stop work here." % (verdict, sid, why))
+    print(ladder(failures if failures else 1, dep))
+    return 6
+
+
+def row_time(r):
+    for k in ("updated_at", "last_event_at", "last_activity_at", "created_at"):
+        t = _parse_time(r.get(k))
+        if t:
+            return t
+    return None
+
+
+def cmd_track(a):
+    """Every session this project opened (handovers and orchestrator children), what was recorded for it, and with list_sessions rows what it is now."""
+    rows = {}
+    if a.from_json:
+        try:
+            with open(a.from_json, encoding="utf-8") if a.from_json != "-" else sys.stdin as f:
+                data = json.load(f)
+            lst = data if isinstance(data, list) else (data.get("sessions") if isinstance(data, dict) else None) or []
+            rows = {str(r.get("session_id") or r.get("id")): r for r in lst if isinstance(r, dict)}
+        except (OSError, ValueError) as e:
+            die("Could not read the list_sessions rows (%s)." % e)
+    now = datetime.datetime.now(datetime.timezone.utc)
+    items, flags = [], 0
+    for kind, path, i, e in tracked_records(a):
+        sid = e.get("session_id")
+        if not sid:
+            if kind == "handover" and not e.get("session_id"):
+                items.append({"name": e.get("name"), "session_id": None, "kind": kind, "recorded": "never opened", "flags": ["NOT_OPENED"]})
+            continue
+        row = rows.get(str(sid))
+        cur = session_status(row)[0] if row else ""
+        rec = e.get("opened_status") or "unchecked"
+        fl = []
+        if rec == "NOT_OPEN" or cur in NOT_OPEN_STATES or (row and session_status(row)[1] == "failed"):
+            fl.append("NOT_OPEN")
+        if row:
+            t = row_time(row)
+            if t is not None:
+                tt = t if t.tzinfo else t.replace(tzinfo=datetime.timezone.utc)
+                if (now - tt).total_seconds() / 60.0 > a.stale_min and cur not in ("completed", "archived"):
+                    fl.append("STALE (no activity for %d min)" % ((now - tt).total_seconds() / 60.0))
+            if row.get("foreground_active") or session_status(row)[1] == "working":
+                fl.append("RUNNING (agents or tasks active: do not archive)")
+        elif rows:
+            fl.append("NOT_IN_LIST")
+        items.append({"name": e.get("name"), "session_id": sid, "kind": kind, "recorded": rec, "current": cur or None, "flags": fl})
+    bad = [it for it in items if any(f.startswith("NOT_OPEN") or f == "NOT_OPENED" for f in it["flags"])]
+    if a.brief:
+        bad = [it for it in bad if it["session_id"]]       # a handover not opened yet is not a failure; one that was opened and is not up is
+        if bad:
+            print("SESSION NOT OPEN: %s. Run `handover.py track` (with list_sessions rows via --from-json -) and follow its fallback ladder." %
+                  "; ".join("%s (%s)" % (b["name"], b["session_id"]) for b in bad[:3]))
+        return 0
+    if a.json:
+        print(json.dumps(items, indent=1))
+        return 0
+    if not items:
+        print("No handover or child session has been recorded here yet.")
+        return 0
+    for it in items:
+        print("%s | %s | recorded %s%s%s" % (it["name"], it["session_id"] or "-", it["recorded"],
+                                            " | now %s" % it["current"] if it.get("current") else "",
+                                            " | " + "; ".join(it["flags"]) if it["flags"] else ""))
+    if bad:
+        print("\n%d session(s) not open. After each: `get_session` on it, `handover.py verify-open --session-id ID --from-json -`; the ladder is retry once, "
+              "then fan out, then tell the user to start it (depth 0)." % len(bad))
     return 0
 
 
@@ -1632,12 +1872,21 @@ def main(argv=None):
     p.add_argument("--set", type=int, help="record this session's depth, as read from get_session (MEASURED)")
     p.add_argument("--limit", type=int, help="change the depth limit assumed (default 8)")
     p.add_argument("--from-json", metavar="FILE", help="read the depth out of a get_session result (or list_sessions rows) from FILE or - for stdin; any field with 'depth' in its name, else the parent chain")
+    p.add_argument("--trigger-result", choices=("works", "refused"), help="record whether a scheduled task that starts a fresh session was accepted (opt-in experiment, untested until you try it from a new session)")
     p.add_argument("--refused", action="store_true", help="create_session was refused at this depth: learn that as the limit (saved, All Time)")
     p.add_argument("--scope", choices=("project", "alltime"), default="alltime", help="with --limit: where to keep it")
     p.add_argument("--session-id")
     p = add("link", cmd_link)
     p.add_argument("--session-id", help="the new session that was opened")
     p.add_argument("--from-session-id", help="the session you are leaving (its chat can be archived later)")
+    p = add("verify-open", cmd_verify_open)
+    p.add_argument("--session-id", required=True, help="the NEW session create_session returned")
+    p.add_argument("--from-json", metavar="FILE", help="get_session result of the new session, from FILE or - for stdin")
+    p.add_argument("--missing", action="store_true", help="get_session found no such session after waiting")
+    p = add("track", cmd_track)
+    p.add_argument("--from-json", metavar="FILE", help="list_sessions rows (JSON) from FILE or - for stdin: adds the current status")
+    p.add_argument("--stale-min", type=float, default=STALE_MIN, help="minutes without activity before a session is flagged stale (default 30)")
+    p.add_argument("--brief", action="store_true", help="one line only when a tracked session is NOT_OPEN (used at load)")
     p = add("cleanup", cmd_cleanup)
     p.add_argument("--cards", action="store_true", help="print the cards to ask as JSON")
     p.add_argument("--brief", action="store_true", help="one line only when something is waiting (used at load)")

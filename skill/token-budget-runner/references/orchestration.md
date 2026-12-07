@@ -36,3 +36,5 @@ The orchestrator itself runs at sonnet/medium when children do the planning and 
 ## Depth
 
 One orchestrator opening every child keeps each at depth 1 below it; chained handovers add a level each and stop at depth 8, where `create_session`, scheduled tasks and reminders are refused by the platform. Prefer fan-out whenever more than a few sessions are planned. `handover.py depth` reports where this session stands; at the limit only the user can start the next session.
+
+The best orchestrator is a session the user started (depth 0). `spawn-plan` records every child in `handoff/sessions.json` with `parent_session_id` set to the orchestrator; children open no session, scheduled task or reminder. Heavy reading goes to subagents (Agent tool): they are not sessions and add no depth; the lead stays small, agents read and propose, each returns a path plus at most 5 lines. After each `create_session`, `get_session` then `handover.py verify-open --session-id ID --from-json -`; on NOT_OPEN retry once, then fall back (see handoff-resume.md). `handover.py track` shows all children and their status.

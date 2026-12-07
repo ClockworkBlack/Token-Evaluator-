@@ -2115,6 +2115,9 @@ def cmd_begin(a):
              "(`handover.py cleanup --cards --json`) or automatically when the user chose that; a chat with an agent, task or child session "
              "running is never archived, and one must be idle first (`--safe-check`).")
     out += ["", "3b. " + (clean + " " if clean else "CLEANUP: no old chat is waiting. ") + avail]
+    trk = run_part(ho, "track", "--brief", *root_args)
+    if trk:
+        out += ["", "3c. " + trk]
     out += ["", "4. THEN: `token_counter.py sources` once per session (3 lines to the user), and only then start the task "
                 "(`tbr.py init`, mode from the cards). Make It Go: no cards; follow the lines above that say so."]
     print("\n".join(out))
