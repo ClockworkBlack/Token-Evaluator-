@@ -32,3 +32,7 @@ The orchestrator itself runs at sonnet/medium when children do the planning and 
 ## Switching to Make It Go partway
 
 `tbr.py switch go [--scope project|alltime]` at any point: it writes the task's MODE, records the change in decisions.md, applies the allow rules and prompt hook, then runs spawn-plan and permissions-carry and prints `decide-open` per remaining step. Open each OPEN_NOW step with `create_session` at its plan row's model and effort, link, set one wait timer per batch, and read the children. Steps already done or open are skipped. A saved `sessions.auto_open off` still wins: those steps print NO or ASK. No plan yet means estimate and write it, then `orchestrate.py spawn-plan`.
+
+## Depth
+
+One orchestrator opening every child keeps each at depth 1 below it; chained handovers add a level each and stop at depth 8, where `create_session`, scheduled tasks and reminders are refused by the platform. Prefer fan-out whenever more than a few sessions are planned. `handover.py depth` reports where this session stands; at the limit only the user can start the next session.

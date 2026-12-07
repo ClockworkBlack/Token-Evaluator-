@@ -11,6 +11,7 @@
                                                         5-hour) plus context size -> OK, PLAN_TIGHT, FRESH_NOW or WAIT_FOR_RESET, with the action
   handover.py alert [--root R] [--force] [--hook]       one-line ALERT when context is getting large or a fresh session
                                                         would pay (levels WATCH, SUGGEST, URGENT); silent otherwise
+  handover.py depth [--set N] [--limit N]               this session's depth (the platform refuses create_session at depth 8); record it from get_session
   handover.py threshold [--percent P] [--tokens N] [--scope session|project|alltime]
                                                         show or set how big a saving triggers SUGGEST (default 15% and 50,000)
   handover.py snooze [--root R]                         "no, continue here": no alert again until context grows 30k more
@@ -217,6 +218,81 @@ def threshold_source(sid=None):
     return "the built-in default"
 
 
+# ------------------------------------------------------------------ session depth: the platform refuses create_session,
+# scheduled tasks and reminders from a session opened by a chain of 8 sessions (depth 8). It is a platform rule, not a setting,
+# and archiving old sessions does not lower it. A session you start yourself has depth 0.
+
+DEPTH_LIMIT = 8
+DEPTH_NEAR = 2            # within this many levels of the limit, stop chaining and fan out from one orchestrator
+
+
+def depth_limit():
+    try:
+        v = int(float(pref("handover.depth_limit") or DEPTH_LIMIT))
+        return v if v > 0 else DEPTH_LIMIT
+    except (TypeError, ValueError):
+        return DEPTH_LIMIT
+
+
+def current_session_id():
+    sid = os.environ.get("CLAUDE_CODE_SESSION_ID")
+    if sid:
+        return sid
+    try:
+        s = session_numbers()
+        return (s or {}).get("session")
+    except Exception:
+        return None
+
+
+def depth_info(sid=None, a=None):
+    """What is known about this session's depth. MEASURED when it was read from get_session (`handover.py depth --set N`) or told to this
+    session in its starting prompt; ESTIMATED from the handovers opened so far otherwise; unknown when nothing says.
+    mode: chain (plenty of room), fanout (within two levels of the limit: one orchestrator opens every later session itself) or
+    manual (at the limit: create_session, scheduled tasks and reminders are refused, so the user starts the next session)."""
+    limit = depth_limit()
+    sid = sid or current_session_id()
+    stored = ((load_alert_state().get("_depth", {}) or {}).get(sid or "", {}) if sid else {})
+    depth, source = None, "unknown"
+    if isinstance(stored.get("depth"), int):
+        depth, source = stored["depth"], "MEASURED (get_session)"
+    else:
+        try:
+            n = 0
+            for p in log_paths(a or argparse.Namespace(root=None)):
+                n = max(n, len([e for e in load_log(p) if e.get("session_id")]))
+            if n:
+                depth, source = n, "ESTIMATED (handovers opened from this project)"
+        except Exception:
+            pass
+    info = {"depth": depth, "source": source, "limit": limit, "remaining": None if depth is None else max(limit - depth, 0)}
+    if depth is None:
+        info["mode"] = "unknown"
+    elif depth >= limit:
+        info["mode"] = "manual"
+    elif limit - depth <= DEPTH_NEAR:
+        info["mode"] = "fanout"
+    else:
+        info["mode"] = "chain"
+    return info
+
+
+def depth_text(info):
+    """One plain sentence about the depth, for the preflight line, the handover prompt and the cards."""
+    d, lim, mode = info.get("depth"), info["limit"], info["mode"]
+    if mode == "unknown":
+        return ("Session depth is unknown: read it with `get_session` (no id) and record it with `handover.py depth --set N`. The platform "
+                "refuses create_session, scheduled tasks and reminders at depth %d, and archiving old sessions does not lower it." % lim)
+    base = "Session depth %d of %d (%s)." % (d, lim, info["source"])
+    if mode == "manual":
+        return (base + " DEPTH LIMIT: the platform refuses create_session, scheduled tasks and reminders from here (a platform rule, not a setting). "
+                "You must start the next session yourself, before any work; a session you start yourself has depth 0.")
+    if mode == "fanout":
+        return (base + " Within two levels of the limit: stop chaining. One orchestrator session opens every later session itself, so each "
+                "child stays one level below it.")
+    return base
+
+
 def check(a):
     root = task_root(a)
     if pref("handover.suggest") == "off":
@@ -250,6 +326,7 @@ def check(a):
          "saving_percent": round(100.0 * saving / keep_going, 1) if keep_going else 0.0, "session": s.get("session"),
          "model": s.get("model")}
     d["threshold"] = {"percent": min_pct, "tokens": int(min_tok), "context_pct": fill_pct, "context_window": int(window), "auto_pct": auto_pct, "auto_basis": basis}
+    d["depth"] = depth_info(s.get("session"), a)
     d["why"] = ("MEASURED context %s%% of your window (%s tokens) per request now; about %d requests ahead (ESTIMATED). Continuing here ~%s weighted "
                 "tokens, a fresh session ~%s%s: %s %s tokens (%.0f%%)." % (
                     format(round(fill, 1), "g"), format(int(ctx), ","), turns, format(int(keep_going), ","), format(int(fresh), ","),
@@ -341,6 +418,19 @@ def start_action_card(level, d):
             c["options"][0]["label"] = c["options"][0]["label"].replace(" (Recommended)", "") + " (your saved default, Recommended)"
         c["question"] = "A fresh session would save tokens now. " + d["why"].split(" Threshold:")[0] + " What do you want to do?"
         c["key"], c["header"] = "start_action", "Fresh session"
+        dep = d.get("depth") or {}
+        if dep.get("mode") == "manual":      # create_session is refused here: only "write the handover" is possible
+            c["options"] = [o for o in c["options"] if o["value"] != "open"]
+            c["question"] = depth_text(dep) + " " + c["question"]
+            for o in c["options"]:
+                if o["value"] == "write":
+                    o["label"] = "Write the handover now; I will start the session (Recommended)"
+                    o["description"] = "Writes the handover and gives you its name and prompt. Start the session yourself: it will have depth 0."
+        elif dep.get("mode") == "fanout":
+            c["question"] += " (" + depth_text(dep) + ")"
+            for o in c["options"]:
+                if o["value"] == "open":
+                    o["description"] = "Opens the next session as an ORCHESTRATOR that opens every later session itself instead of chaining."
         return c
     ctx = d.get("context_now")
     return {"key": "start_action", "header": "Fresh session",
@@ -368,6 +458,10 @@ def cmd_start(a):
     todo = "none"
     if go:
         todo = "auto" if d["decision"] == "SUGGEST" and d.get("auto_ready") and not off else "none"
+        if todo == "auto" and (d.get("depth") or {}).get("mode") == "manual":
+            todo = "manual"
+            out["then"] = ("DEPTH LIMIT: " + depth_text(d["depth"]) + " Run `handover.py auto` to write the handover, then tell the user plainly, "
+                           "before any other work, its name and that they must start it.")
         if todo == "auto":
             out["then"] = ("MAKE IT GO: ask nothing. Run `handover.py auto` now: it writes the handover with the saved answers and prints "
                            "the create_session call. Open the new session, tell the user its name, stop work here.")
@@ -426,6 +520,17 @@ def cmd_auto(a):
     except ValueError:
         print(buf.getvalue())
         return rc or 1
+    dep = d.get("depth") or depth_info(a=a)
+    if dep["mode"] == "manual":       # create_session is refused at the depth limit: no call, the user starts it
+        if a.json_out:
+            print(json.dumps({"handover": w["path"], "name": w["name"], "call": None, "manual": True, "depth": dep, "level": level}, indent=1))
+            return 0
+        print("DEPTH LIMIT: %s" % depth_text(dep))
+        print("Handover written: %s" % w["path"])
+        print("NEW SESSION NAME: %s" % w["name"])
+        print("Tell the user now, before any other work: start a new session yourself, named exactly that, and paste this prompt:\n\n%s" % (w["prompt_embedded"] or w["prompt"]))
+        print("Do NOT call create_session, set a reminder or schedule a task: the platform refuses all three at this depth.")
+        return 0
     call = {"tool": "mcp__claude-code-remote__create_session",
             "arguments": {"title": w["name"], "prompt": w["prompt_embedded"] or w["prompt"], "model": w["model"], "effort": w["effort"],
                           "tags": ["token-budget-runner", "handover"]}}
@@ -440,6 +545,8 @@ def cmd_auto(a):
     print("%s: a fresh session is worth it (%s)." % (level.upper(), d["why"]))
     print("Handover written: %s" % w["path"])
     print("NEW SESSION NAME: %s" % w["name"])
+    if dep["mode"] == "fanout":
+        print("FAN OUT, do not chain: %s. %s" % (depth_text(dep), FANOUT_ACTION))
     print("Open it now, without asking:")
     print(json.dumps(call, indent=1))
     print("Then `mcp__claude-code-remote__get_session` to confirm the model, `handover.py link --session-id NEW --from-session-id THIS`, tell the user the "
@@ -483,6 +590,10 @@ def stop_pct():
         return 90.0
 
 
+FANOUT_ACTION = ("become an orchestrator: `orchestrate.py spawn-plan`, then open every remaining step yourself with `orchestrate.py session-call` "
+                 "(children do one step each and open nothing), so no session is opened by a session that is itself near the limit")
+
+
 def preflight(a):
     """Decide before anything else: is this session the right place to start, or should work wait or move?"""
     root = task_root(a)
@@ -499,8 +610,14 @@ def preflight(a):
         warn = PLAN_WARN_DEFAULT
     worst = max(rows, key=lambda w: w["used_pct"]) if fresh_reading else None
     used = [("%s %g%%" % (w["window"], round(w["used_pct"], 1))) for w in rows] if fresh_reading else []
+    dep = ctx.get("depth") or depth_info(a=a)
     d = {"windows": rows if fresh_reading else [], "read_at": read_at, "reading_age_hours": None if age is None else round(age, 1),
-         "plan_warn_pct": warn, "plan_stop_pct": stop, "context": ctx.get("context_now"), "context_level": level}
+         "plan_warn_pct": warn, "plan_stop_pct": stop, "context": ctx.get("context_now"), "context_level": level, "depth": dep}
+    if dep["mode"] == "manual":
+        d["decision"] = "DEPTH_LIMIT"
+        d["why"] = depth_text(dep) + " Nothing can be opened or scheduled from this session, so write the handover now and give the user its name and prompt."
+        d["action"] = "handover.py write --auto --notes -   then tell the user to start the session themselves (it will have depth 0); do no other work first"
+        return d
     if worst and worst["used_pct"] >= stop:
         d["decision"] = "WAIT_FOR_RESET"
         d["resets_at_local"] = worst.get("resets_at_local")
@@ -529,6 +646,10 @@ def preflight(a):
         d["why"] = "MEASURED plan usage %s, under %g%%; context %s tokens per request. Start here." % (
             ", ".join(used), warn, format(int(ctx["context_now"]), ",") if ctx.get("context_now") else "not yet measured")
         d["action"] = "continue here"
+    if dep["mode"] != "chain":
+        d["why"] += " " + depth_text(dep)
+    if dep["mode"] == "fanout":
+        d["action"] += "; FAN OUT, do not chain: " + FANOUT_ACTION
     return d
 
 
@@ -539,6 +660,11 @@ def cmd_preflight(a):
         return 0
     print("Preflight: %s. %s" % (d["decision"], d["why"]))
     dec = d["decision"]
+    if dec == "DEPTH_LIMIT":
+        print("Tell the user plainly, BEFORE any work: this session cannot open or schedule another one. Run: %s." % d["action"])
+        return 0
+    if d.get("depth", {}).get("mode") == "unknown":
+        print("Depth: run `get_session` with no id, read its depth, and record it: `handover.py depth --set N` (a one-time step per session).")
     if dec in ("FRESH_NOW", "WAIT_FOR_RESET"):
         print("Make It Go (or a saved choice): do it now without asking: %s." % d["action"])
         print("Interactive: before the setup cards, ask ONE card: \"%s\" with options: %s (Recommended), Continue here anyway, Continue and "
@@ -788,16 +914,29 @@ def cmd_write(a):
         with open(index, "a", encoding="utf-8") as f:
             f.write(line)
     prompt = resume_prompt(root, path, name)
+    dep = depth_info(a=a)
+    depth_tail = ""
+    if dep["depth"] is not None and dep["mode"] != "manual":
+        depth_tail = (" Your session depth is %d of %d: record it with `python3 %s depth --set %d`. The platform refuses create_session, scheduled "
+                      "tasks and reminders at depth %d, and archiving old sessions does not lower it." % (
+                          dep["depth"] + 1, dep["limit"], os.path.join(HERE, "handover.py"), dep["depth"] + 1, dep["limit"]))
+    else:
+        depth_tail = (" Read your session depth with `get_session` (no id) and record it: `python3 %s depth --set N`. The platform refuses "
+                      "create_session, scheduled tasks and reminders at depth %d." % (os.path.join(HERE, "handover.py"), dep["limit"]))
+    if dep["mode"] == "fanout":
+        depth_tail += (" ORCHESTRATOR: the chain is within two levels of the depth limit, so do not hand over to another chained session. Instead %s." % FANOUT_ACTION)
+    prompt += depth_tail
     embedded = ("You are the fresh session '%s', started to save tokens. Say that name to the user first. The handover is below "
                 "(its file may not exist on this machine). Do not redo finished work; continue from the Next action; keep the same "
-                "budget and mode.\n\n%s" % (name, body)) if len(body) <= 24000 else None
+                "budget and mode.\n\n%s" % (name, body + "\n\n" + depth_tail.strip())) if len(body) <= 24000 else None
     entry = {"n": n, "name": name, "path": path, "format": fmt, "model": model, "effort": effort,
              "time": datetime.datetime.now().isoformat(timespec="seconds"), "session_id": None}
     old_id = getattr(a, "from_session_id", None)
     if old_id:
         entry["from_session_id"] = old_id
         tail = (" The chat you replace is session %s. Once you are running, run `python3 %s cleanup --auto --old-session %s`; it archives that "
-                "old chat only if the user turned on auto-archive in setup." % (old_id, os.path.join(HERE, "handover.py"), old_id))
+                "old chat only if the user turned on auto-archive in setup. If `handover.py cleanup` is not a command on this machine, it has an older "
+                "copy of the skill: tell the user to upload the latest download." % (old_id, os.path.join(HERE, "handover.py"), old_id))
         prompt += tail
         if embedded:
             embedded += "\n\n" + tail.strip()
@@ -810,7 +949,7 @@ def cmd_write(a):
         for k, v in (("handover.format", fmt), ("handover.location", where)):
             prefs.set_(k, v, sc, cwd)
     out = {"name": name, "path": path, "format": fmt, "where": where, "model": model, "effort": effort,
-           "prompt": prompt, "prompt_embedded": embedded, "warning": warn, "memory_index": index,
+           "prompt": prompt, "prompt_embedded": embedded, "warning": warn, "memory_index": index, "depth": dep, "can_open": dep["mode"] != "manual",
            "kept": a.keep or None,
            "open": {"title": name, "model": model, "effort": effort, "prompt": prompt},
            "terminal": "claude --model %s --effort %s \"<prompt>\"" % (model, effort)}
@@ -826,13 +965,43 @@ def cmd_write(a):
     if a.keep:
         print("Format and location kept for %s (change with `prefs.py set handover.format|handover.location VALUE`)." %
               ("All Time" if prefs.normalize_scope(a.keep) == "alltime" else "this project"))
-    print("\nTell the user the name above. To open it:")
+    if dep["mode"] == "manual":
+        print("\nDEPTH LIMIT: %s Do not call create_session or schedule anything." % depth_text(dep))
+    elif dep["mode"] == "fanout":
+        print("\n%s Then: %s." % (depth_text(dep), FANOUT_ACTION))
+    print("\nTell the user the name above. To open it:" if dep["mode"] != "manual" else "\nTell the user the name above and that they must start the session themselves (a session they start has depth 0):")
     print("  - Claude Code on the web or the desktop app with session tools: create_session with title = the name, model %s, effort %s, prompt below." % (model, effort))
     print("    A new cloud session starts from a fresh clone, so the file is not there unless it is pushed: use the embedded prompt (--json: prompt_embedded).")
     print("  - Terminal: `claude --model %s --effort %s \"<prompt>\"` in the project folder; the file is on this machine." % (model, effort))
     print("  - Any app: open a new chat or session named as above, pick the model and effort, paste the prompt.")
     print("After it is open: `handover.py link --session-id ID`.")
     print("\nPrompt:\n" + prompt)
+    return 0
+
+
+def cmd_depth(a):
+    """Show or record how deep this session is. `--set N` records what get_session reported (MEASURED); `--limit N` changes the platform limit
+    this skill assumes (default 8, saved as handover.depth_limit)."""
+    sid = a.session_id or current_session_id()
+    if a.limit is not None:
+        if a.limit < 1:
+            die("--limit must be 1 or more.")
+        prefs.set_("handover.depth_limit", int(a.limit), a.scope, os.getcwd())
+    if a.set is not None:
+        if a.set < 0:
+            die("--set must be 0 or more (a session you start yourself is 0).")
+        if not sid:
+            die("No session id found here; pass --session-id.")
+        st = load_alert_state()
+        st.setdefault("_depth", {})[sid] = {"depth": int(a.set), "time": datetime.datetime.now().isoformat(timespec="seconds")}
+        save_alert_state(st)
+    info = depth_info(sid, a)
+    if a.json:
+        print(json.dumps(info, indent=1))
+        return 0
+    print(depth_text(info))
+    if info["mode"] == "fanout":
+        print("FAN OUT: " + FANOUT_ACTION + ".")
     return 0
 
 
@@ -1390,6 +1559,11 @@ def main(argv=None):
     p.add_argument("--ascii", action="store_true")
     p.add_argument("--from-session-id", help="the session you are leaving (get_session with no id gives it); the new session can archive it")
     p.add_argument("--auto", action="store_true", help="Make It Go: use saved answers, else document in the task folder; ask nothing")
+    p = add("depth", cmd_depth)
+    p.add_argument("--set", type=int, help="record this session's depth, as read from get_session (MEASURED)")
+    p.add_argument("--limit", type=int, help="change the depth limit assumed (default 8)")
+    p.add_argument("--scope", choices=("project", "alltime"), default="alltime", help="with --limit: where to keep it")
+    p.add_argument("--session-id")
     p = add("link", cmd_link)
     p.add_argument("--session-id", help="the new session that was opened")
     p.add_argument("--from-session-id", help="the session you are leaving (its chat can be archived later)")
