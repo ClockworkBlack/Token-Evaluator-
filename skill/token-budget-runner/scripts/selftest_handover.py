@@ -188,12 +188,19 @@ def main():
         sh(env, proj, os.path.join(HERE, "prefs.py"), "reset", "handover.suggest", "--scope", "alltime")
         rc, out = sh(env, proj, H, "start", "--json", "--turns", "15")
         j = json.loads(out)
-        keys = [c["key"] for c in j["threshold_cards"]]
-        labels = " ".join(o["label"] for o in j["threshold_cards"][0]["options"])
-        check("start (SUGGEST): asks the threshold card and the keep-for card", keys == ["threshold", "threshold_scope"], out)
-        check("start: the card shows the current default and where it comes from", "15%" in labels and "built-in default" in j["threshold_cards"][0]["question"], out)
+        cards = j["cards"]
+        keys = [c["key"] for c in cards]
+        labels = " ".join(o["label"] for o in cards[1]["options"])
+        check("start (SUGGEST): asks the fresh-session action card, the threshold card and the keep-for card",
+              keys == ["start_action", "threshold", "threshold_scope"] and j["todo"] == "cards", out)
+        check("start: the card shows the current default and where it comes from", "15%" in labels and "built-in default" in cards[1]["question"], out)
         check("start: keep-for offers this session, this project (all related sessions) and All Time",
-              [o["value"] for o in j["threshold_cards"][1]["options"]] == ["session", "project", "alltime"], out)
+              [o["value"] for o in cards[2]["options"]] == ["session", "project", "alltime"], out)
+        sh(env, proj, os.path.join(HERE, "prefs.py"), "set", "handover.action", "write", "--scope", "alltime")
+        rc, out = sh(env, proj, H, "start", "--json", "--turns", "15")
+        first = json.loads(out)["cards"][0]["options"][0]
+        check("start asks the action card even when an answer is saved, and lists the saved one first", first["value"] == "write" and "saved default" in first["label"], out)
+        sh(env, proj, os.path.join(HERE, "prefs.py"), "reset", "handover.action", "--scope", "alltime")
         rc, out = sh(env, proj, H, "threshold", "--percent", "7", "--tokens", "2000", "--scope", "session")
         check("threshold --scope session saves for this session only", "this session only" in out and "7%" in out, out)
         rc, out = sh(env, proj, H, "threshold")
@@ -203,12 +210,35 @@ def main():
         rc, out = sh(env, proj, H, "threshold", "--percent", "9", "--scope", "alltime")
         rc, out = sh(env, proj, H, "threshold")
         check("session beats All Time while it lasts", "7%" in out, out)
-        rc, out = sh(env2, proj, H, "start", "--turns", "1")
-        check("start with nothing worth switching for: one line, no cards", out.startswith("Fresh-session check: NO") and "ASK" not in out, out)
+        rc, out = sh(env2, proj, H, "start", "--json", "--turns", "1")
+        j = json.loads(out)
+        check("start with nothing worth switching for still asks one card, continue first",
+              j["todo"] == "cards" and len(j["cards"]) == 1 and j["cards"][0]["options"][0]["value"] == "no"
+              and [o["value"] for o in j["cards"][0]["options"]] == ["no", "open", "threshold", "off_card"], out)
+        sh(env2, proj, os.path.join(HERE, "prefs.py"), "set", "handover.always_card", "off", "--scope", "alltime")
+        rc, out = sh(env2, proj, H, "start", "--json", "--turns", "1")
+        check("handover.always_card off: no card when nothing is worth switching for", json.loads(out)["todo"] == "none", out)
+        sh(env2, proj, os.path.join(HERE, "prefs.py"), "reset", "handover.always_card", "--scope", "alltime")
         sh(env, proj, os.path.join(HERE, "prefs.py"), "reset", "handover.min_percent", "--scope", "alltime")
         st = os.path.join(home, "handover-alerts.json")
         if os.path.exists(st):
             os.remove(st)
+
+        # Make It Go: no cards, auto writes the handover and prints the create_session call
+        task = os.path.join(tmp, "gotask")
+        rc, out = sh(env, proj, TBR, "init", "go task", "--mode", "go", "--root", task, stdin="build it\n")
+        rc, out = sh(env, proj, H, "start", "--json", "--root", task, "--turns", "15")
+        j = json.loads(out)
+        check("Make It Go start: asks nothing, names handover.py auto", j["mode"] == "go" and j["todo"] == "auto" and "cards" not in j and "auto" in j["then"], out)
+        rc, out = sh(env, proj, H, "auto", "--root", task, "--turns", "15", "--json-out")
+        j = json.loads(out)
+        call = j["call"]["arguments"]
+        check("Make It Go auto: writes the handover and gives the create_session call with the session name, model and effort",
+              os.path.exists(j["handover"]) and call["title"] == j["name"] and call["model"] and call["effort"] and call["prompt"], out)
+        rc, out = sh(env, proj, H, "auto", "--root", task, "--turns", "1")
+        check("Make It Go auto: below the threshold it does nothing", out.startswith("NO"), out)
+        rc, out = sh(env, proj, os.path.join(HERE, "orchestrate.py"), "checkin", "--run", "--root", task)
+        check("orchestrator check-in lists a handover that was written but never opened", "no session opened" in out, out)
 
         # turning suggestions off
         sh(env, proj, os.path.join(HERE, "prefs.py"), "set", "handover.suggest", "off", "--scope", "alltime")

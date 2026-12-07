@@ -181,14 +181,21 @@ def cmd_name(a):
 
 # ------------------------------------------------------------------ 2. spawn-plan, link
 
+FRESH_RULE = ("Fresh-session rule: at the start and after every step run `python3 %s alert`. In Make It Go, when it says SUGGEST or "
+              "URGENT, run `python3 %s auto`, open the session it describes (create_session), tell the user its name and stop. "
+              "If you cannot open sessions (a sub-agent cannot), write the handover with `handover.py write --auto` and put its "
+              "path and name first in your reply so the orchestrator opens it. In Interactive, ask the user by card instead."
+              % (os.path.join(HERE, "handover.py"), os.path.join(HERE, "handover.py")))
+
+
 def first_prompt(root, row, branch):
     gate = "python3 %s --root %s gate --spent auto --turns <T> --step %s" % (TBR, root, row["n"])
     return ("You are the child session for step %s (%s) of the task in %s, on branch %s. "
             "Read handoff/HANDOFF.md (if it exists) and handoff/PLAN.md first; do only step %s. "
             "Before the step run the budget gate: %s . If it says STOP, stop and report. "
             "Done when: %s. Write results to files in the task folder, log them with `tbr.py log %s done ...`, "
-            "then report the path and 5 lines, nothing more."
-            % (row["n"], row["title"], root, branch, row["n"], gate, row["done_when"] or "see PLAN.md", row["n"]))
+            "then report the path and 5 lines, nothing more. %s"
+            % (row["n"], row["title"], root, branch, row["n"], gate, row["done_when"] or "see PLAN.md", row["n"], FRESH_RULE))
 
 
 def cmd_spawn_plan(a):
@@ -465,6 +472,18 @@ def checkin_run(a):
     tot = sum(est_tokens(r["est"]) or 0 for r in rows)
     if tot:
         lines.append("Estimate vs actual: plan total about %s tokens (high); actual is the line above." % format(int(tot), ","))
+    # fresh-session check for this (orchestrator) session, and any handover written but never opened
+    rc, out = run([sys.executable, os.path.join(HERE, "handover.py"), "alert", "--root", root, "--force"], 60)
+    if rc == 0 and out.strip():
+        lines.append(out.strip())
+    try:
+        with open(os.path.join(root, "handoff", "handovers.json"), encoding="utf-8") as f:
+            waiting = [h for h in json.load(f) if not h.get("session_id")]
+    except (OSError, ValueError):
+        waiting = []
+    for h in waiting:
+        lines.append("Handover written but no session opened for it: %s (%s). In Make It Go open it now with create_session "
+                     "(`handover.py auto --force` prints the call); in Interactive ask by card." % (h.get("name"), h.get("path")))
     calib = []
     if not terse(a, root):
         try:

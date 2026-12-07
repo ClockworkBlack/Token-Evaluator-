@@ -5,6 +5,8 @@
                                                         with the numbers, and the cards to ask when it is SUGGEST
   handover.py start [--root R] [--json]                 the check at every activation of the skill, even the first prompt;
                                                         when a fresh session is worth a look it names the threshold cards
+  handover.py auto [--root R] [--force]                 Make It Go, any session (orchestrator, child, sub-agent parent): writes the
+                                                        handover with saved answers and prints the create_session call; asks nothing
   handover.py alert [--root R] [--force] [--hook]       one-line ALERT when context is getting large or a fresh session
                                                         would pay (levels WATCH, SUGGEST, URGENT); silent otherwise
   handover.py threshold [--percent P] [--tokens N] [--scope session|project|alltime]
@@ -241,29 +243,132 @@ def threshold_cards(sid=None):
     return [first, second]
 
 
+def is_go(root):
+    """Make It Go for this task: its handoff/MODE says so, else the saved make_it_go preference."""
+    if root:
+        try:
+            with open(os.path.join(root, "handoff", "MODE"), encoding="utf-8") as f:
+                if f.read().strip().lower() in ("go", "skip"):
+                    return True
+        except OSError:
+            pass
+    return str(pref("make_it_go", root)).lower() == "true"
+
+
+def start_action_card(level, d):
+    """The question asked at every activation: what to do about a fresh session. Saved action is listed first and marked."""
+    if level in ("suggest", "urgent"):
+        c = card_json(CARDS[0])
+        saved_act = saved("handover.action")
+        if saved_act in ("open", "write"):
+            c["options"].sort(key=lambda o: 0 if o["value"] == saved_act else 1)
+            c["options"][0]["label"] = c["options"][0]["label"].replace(" (Recommended)", "") + " (your saved default, Recommended)"
+        c["question"] = "A fresh session would save tokens now. " + d["why"].split(" Threshold:")[0] + " What do you want to do?"
+        c["key"], c["header"] = "start_action", "Fresh session"
+        return c
+    ctx = d.get("context_now")
+    return {"key": "start_action", "header": "Fresh session",
+            "question": "Fresh-session check: %s. What do you want to do?" % (
+                d["why"].split(" Threshold:")[0] if ctx is not None else d["why"]),
+            "options": [
+                {"label": "Continue here (Recommended)", "description": "Not worth switching now; the check runs again at the next activation.", "value": "no"},
+                {"label": "Start a fresh session anyway", "description": "Write a handover and open a new named session now.", "value": "open"},
+                {"label": "Change the saving threshold", "description": "Then I ask the threshold cards (this session, this project or All Time).", "value": "threshold"},
+                {"label": "Stop asking at every start", "description": "Sets handover.always_card off; the check still prints one line and alerts you when it matters.", "value": "off_card"}]}
+
+
 def cmd_start(a):
-    """Run at every activation of the skill, even the first prompt: the check, one line, and the threshold cards when it is worth a look."""
+    """Run at every activation of the skill, even the first prompt: the check, and a card about starting a fresh session.
+    Make It Go asks nothing: it names `handover.py auto`."""
+    root = task_root(a)
     d = check(a)
     level = alert_level(d) if d.get("context_now") is not None else "none"
     sid = d.get("session")
-    out = {"decision": d["decision"], "level": level, "why": d["why"], "threshold": d.get("threshold")}
-    ask = level in ("suggest", "urgent")
-    if ask:
-        out["threshold_cards"] = [card_json(c) for c in threshold_cards(sid)]
-        out["then"] = ("After the answers run `handover.py threshold --percent P --scope session|project|alltime`, then "
-                       "`handover.py start` again; if it still says SUGGEST, ask `handover.py cards`. In Make It Go ask nothing: "
-                       "use the saved threshold and `handover.py write --auto` when it says SUGGEST.")
+    go = is_go(root)
+    out = {"decision": d["decision"], "level": level, "mode": "go" if go else "interactive", "why": d["why"],
+           "threshold": d.get("threshold")}
+    off = pref("handover.suggest", root) == "off" or pref("handover.action", root) == "off"
+    always = str(pref("handover.always_card", root)).lower() != "off"
+    todo = "none"
+    if go:
+        todo = "auto" if d["decision"] == "SUGGEST" and not off else "none"
+        if todo == "auto":
+            out["then"] = ("MAKE IT GO: ask nothing. Run `handover.py auto` now: it writes the handover with the saved answers and prints "
+                           "the create_session call. Open the new session, tell the user its name, stop work here.")
+    elif not off and (level in ("suggest", "urgent") or (always and d.get("context_now") is not None)):
+        todo = "cards"
+        cards = [start_action_card(level, d)]
+        if level in ("suggest", "urgent"):
+            cards += [card_json(c) for c in threshold_cards(sid)]
+        out["cards"] = cards
+        out["then"] = ("Ask these in ONE AskUserQuestion call (never answer for the user). Then: open/write -> `handover.py cards` for "
+                       "the format and location questions that are not saved, then `handover.py write`; threshold -> "
+                       "`handover.py threshold --percent P --scope session|project|alltime`, then `handover.py start` again; "
+                       "off_card -> `prefs.py set handover.always_card off --scope project|alltime` (ask which, as a card); "
+                       "no -> carry on.")
+    out["todo"] = todo
     if a.json:
         print(json.dumps(out, indent=1, default=str))
         return 0
     print("Fresh-session check: %s (%s). %s" % (d["decision"], level, d["why"]))
-    if ask:
-        print("ASK the threshold cards now (one AskUserQuestion call, never answer for the user; Make It Go: skip the cards):")
-        for c in threshold_cards(sid):
+    if todo == "cards":
+        print("ASK these cards now (one AskUserQuestion call; recommended first):")
+        for c in out["cards"]:
             print("  - %s [%s]" % (c["question"], c["header"]))
             for o in c["options"]:
-                print("       * %s: %s" % (o[0], o[1]))
+                lab, desc = (o["label"], o["description"]) if isinstance(o, dict) else (o[0], o[1])
+                print("       * %s: %s" % (lab, desc))
+    if "then" in out:
         print(out["then"])
+    return 0
+
+
+def cmd_auto(a):
+    """Make It Go, any session (the orchestrator, a child, or one that runs sub-agents): when the saving is worth it, write the
+    handover with saved answers and print the create_session call. Asks nothing."""
+    root = task_root(a)
+    d = check(a)
+    level = alert_level(d) if d.get("context_now") is not None else "none"
+    if pref("handover.suggest", root) == "off" or pref("handover.action", root) == "off":
+        print("NO: fresh-session suggestions are turned off (handover.suggest or handover.action off).")
+        return 0
+    if d["decision"] != "SUGGEST" and not a.force:
+        print("NO: %s" % d["why"])
+        return 0
+    a.auto = True
+    a.format = a.where = a.keep = a.model = a.effort = a.task = a.numbers = None
+    a.notes = a.notes or None
+    a.ascii = False
+    import io
+    import contextlib
+    buf = io.StringIO()
+    a.json = True
+    with contextlib.redirect_stdout(buf):
+        rc = cmd_write(a)
+    try:
+        w = json.loads(buf.getvalue())
+    except ValueError:
+        print(buf.getvalue())
+        return rc or 1
+    call = {"tool": "mcp__claude-code-remote__create_session",
+            "arguments": {"title": w["name"], "prompt": w["prompt_embedded"] or w["prompt"], "model": w["model"], "effort": w["effort"],
+                          "tags": ["token-budget-runner", "handover"]}}
+    branch = run(["git", "rev-parse", "--abbrev-ref", "HEAD"], 10)[1].strip()
+    if branch and branch != "HEAD":
+        call["arguments"]["source_revision"] = branch
+        call["arguments"]["outcome_branch"] = branch
+        call["note"] = "Push the branch first so the new session's fresh clone has the work (unless it only needs the embedded prompt)."
+    if a.json_out:
+        print(json.dumps({"handover": w["path"], "name": w["name"], "call": call, "level": level}, indent=1))
+        return 0
+    print("%s: a fresh session is worth it (%s)." % (level.upper(), d["why"]))
+    print("Handover written: %s" % w["path"])
+    print("NEW SESSION NAME: %s" % w["name"])
+    print("Open it now, without asking:")
+    print(json.dumps(call, indent=1))
+    print("Then `mcp__claude-code-remote__get_session` to confirm the model, `handover.py link --session-id ID`, tell the user the "
+          "name, and stop work in this session. Sub-agents cannot open sessions: a sub-agent that sees this returns the handover "
+          "path and name in its reply, and its parent or the orchestrator opens the session with this call.")
     return 0
 
 
@@ -585,7 +690,7 @@ def alert_level(d):
     ctx = d.get("context_now")
     if ctx is None:
         return "none"
-    if ctx >= URGENT_CTX or (d["decision"] == "SUGGEST" and d.get("saving_percent", 0) >= 40):
+    if (ctx >= URGENT_CTX and d.get("saving_weighted", 0) > 0) or (d["decision"] == "SUGGEST" and d.get("saving_percent", 0) >= 40):
         return "urgent"
     if d["decision"] == "SUGGEST":
         return "suggest"
@@ -785,6 +890,11 @@ def main(argv=None):
     p.add_argument("--turns", type=int)
     p = add("start", cmd_start)
     p.add_argument("--turns", type=int)
+    p = add("auto", cmd_auto)
+    p.add_argument("--turns", type=int)
+    p.add_argument("--notes", help="file with notes, or - for stdin (default: the task's own status)")
+    p.add_argument("--force", action="store_true", help="write even when the saving is below the threshold")
+    p.add_argument("--json-out", action="store_true", help="print the result as JSON")
     p = add("alert", cmd_alert)
     p.add_argument("--force", action="store_true", help="print even if this level was already said")
     p.add_argument("--hook", action="store_true", help="wrap the line for a prompt hook")

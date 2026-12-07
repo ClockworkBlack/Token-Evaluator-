@@ -1936,7 +1936,7 @@ def session_rules(level):
 
 def cmd_permissions(a):
     py = "python3"
-    rules = ["Bash(%s %s *)" % (py, os.path.join(HERE, n)) for n in ("tbr.py", "token_counter.py", "evaluator.py")]
+    rules = ["Bash(%s %s *)" % (py, os.path.join(HERE, n)) for n in ("tbr.py", "token_counter.py", "evaluator.py", "handover.py", "orchestrate.py")]
     if a.readonly:
         rules += ["Bash(%s *)" % c for c in READONLY]
     if getattr(a, "sessions", None):
