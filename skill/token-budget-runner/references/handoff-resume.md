@@ -74,7 +74,15 @@ The SUGGEST threshold is yours to set: `handover.py threshold --percent 5 --toke
 
 ## The check at every activation
 
-`handover.py start` runs when the skill loads, including on the first prompt of a session. It always prints one line. When the answer is SUGGEST or URGENT it names two cards: the saving threshold (current value and where it was set; 10%, 5%, or any percent via Other) and how long it lasts (just this session, this project with all related sessions, or All Time). `handover.py threshold --scope session|project|alltime` stores it: session in `handover-alerts.json` (gone with the session), project and All Time as `handover.min_percent` and `handover.min_tokens`. Precedence: this session, then this project, then All Time, then the built-in 15% and 50,000 tokens. Make It Go skips the cards and uses what is saved.
+`handover.py start` runs when the skill loads, including on the first prompt of a session, and again at every later activation. It prints one line, then (Interactive) the cards, all in one AskUserQuestion call:
+
+- **What to do** about a fresh session. When it would save tokens: write the handover and open a fresh session, write only, continue here, or stop suggesting; a saved answer is listed first as "your saved default" but is still asked. When it would not pay: continue here (first), start a fresh session anyway, change the threshold, or stop asking at every start (`handover.always_card off`).
+- **The saving threshold**, only when a fresh session is worth a look: the current value and where it was set, 10%, 5%, or Other for any percent.
+- **How long it lasts**: just this session, this project with all related sessions, or All Time. `handover.py threshold --scope session|project|alltime` stores it: session in `handover-alerts.json` (gone with the session), project and All Time as `handover.min_percent` and `handover.min_tokens`. Precedence: this session, this project, All Time, then the built-in 15% and 50,000 tokens.
+
+### Make It Go: sessions open by themselves, in every instance
+
+Make It Go asks none of these. When the check says SUGGEST, `handover.py auto` writes the handover with the saved answers (else a document in the task folder) and prints the `create_session` call (name, model, effort, prompt, branch). The session that sees it opens it, tells the user the name, and stops. This applies to the orchestrator, every child session (each child brief carries the fresh-session rule), and any session that runs sub-agents. A sub-agent cannot open sessions: it writes the handover (`handover.py write --auto`) and returns the path and name first, and its parent or the orchestrator opens the session. `orchestrate.py checkin --run` checks the orchestrator itself and lists any handover written but never opened. Make It Go init allows `handover.py` and `orchestrate.py` without a permission prompt and installs the prompt hook. Respect for explicit choices stays: `handover.suggest off` or `handover.action off` turns it all off.
 
 ## Preflight at every load
 

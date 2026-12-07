@@ -19,7 +19,7 @@ def check(name, ok):
 
 def tbr(env, cwd, *args):
     p = subprocess.run([sys.executable, os.path.join(HERE, "tbr.py")] + list(args), cwd=cwd, env=env,
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, input="a task\n")
     return p.returncode, p.stdout + p.stderr
 
 
@@ -98,6 +98,87 @@ check("new-task: never ask prints NONE with the mode", o.startswith("NONE") and 
 rc, o = tbr(env, other, "setup", "--new-task", "--json")
 check("new-task json: never ask is valid json", json.loads(o)["mode"] == "interactive")
 tbr(env, proj, "setup", "--ask-again")
+
+# the cards must run when due: due until recorded, hook line, init warning, hook card
+env2 = dict(env, CLAUDE_CODE_SESSION_ID="sess-A", HOME=home)
+fresh = tempfile.mkdtemp(); subprocess.run(["git", "init", "-q"], cwd=fresh)
+rc, o = tbr(env2, fresh, "setup", "--due")
+check("due: a fresh session with nothing asked is DUE (exit 4)", rc == 4 and o.startswith("DUE"))
+rc, o = tbr(env2, fresh, "setup", "--due", "--hook")
+check("due --hook: prints a prompt-hook reminder naming the command to run", "<setup-cards-due>" in o and "setup" in o and "AskUserQuestion" in o)
+rc, o = tbr(env2, fresh, "setup")
+check("the card set includes the reminder-hook card while no hook is installed", "[Reminders]" in o and "Yes, in this project (Recommended)" in o)
+rc, o = tbr(env2, fresh, "init", "t1", "--mode", "interactive")
+check("init before the cards were recorded warns that they were not asked", "WARNING: the setup cards were not recorded as asked" in o)
+tbr(env2, fresh, "setup", "--done")
+rc, o = tbr(env2, fresh, "setup", "--due")
+check("after --done: NOT_DUE, and the hook line is silent", o.startswith("NOT_DUE") and tbr(env2, fresh, "setup", "--due", "--hook")[1].strip() == "")
+rc, o = tbr(dict(env2, CLAUDE_CODE_SESSION_ID="sess-B"), fresh, "setup", "--due")
+check("a different session is due again (asked at every load)", rc == 4)
+rc, o = tbr(env2, fresh, "setup", "--apply", "--hook-choice", "project")
+settings = os.path.join(fresh, ".claude", "settings.json")
+check("--hook-choice project installs the prompt hook", os.path.exists(settings) and "alert --hook" in open(settings).read())
+rc, o = tbr(dict(env2, CLAUDE_CODE_SESSION_ID="sess-C"), fresh, "setup")
+check("once the hook is installed its card is no longer asked", "[Reminders]" not in o)
+rc, o = tbr(dict(env2, CLAUDE_CODE_SESSION_ID="sess-D"), proj, "setup", "--ask-again")
+tbr(dict(env2, CLAUDE_CODE_SESSION_ID="sess-D"), proj, "setup", "--apply", "--hook-choice", "no")
+rc, o = tbr(dict(env2, CLAUDE_CODE_SESSION_ID="sess-E"), proj, "setup")
+check("'no, and do not ask again' stops the reminder card", "[Reminders]" not in o)
+
+# shipped hooks: frontmatter hook in SKILL.md, plugin hooks.json, marketplace, installer
+skill_md = open(os.path.join(HERE, "..", "SKILL.md"), encoding="utf-8").read().split("\n---\n")[0]
+check("SKILL.md frontmatter ships a UserPromptSubmit hook that never errors and finds user, synced and project installs",
+      "UserPromptSubmit:" in skill_md and "alert --hook" in skill_md and "; true" in skill_md
+      and "$HOME\"/.claude/skills/token-budget-runner" in skill_md and "synced/*/token-budget-runner" in skill_md and "$CLAUDE_PROJECT_DIR" in skill_md)
+import re as _re
+cmdline = _re.search(r"command: '(.*)'\s*$", skill_md).group(1)
+fake = tempfile.mkdtemp()
+def run_hook(home_dir, extra=None):
+    e = {"PATH": os.environ["PATH"], "HOME": home_dir, "CLAUDE_PROJECT_DIR": os.path.join(home_dir, "proj")}
+    e.update(extra or {})
+    return subprocess.run(["sh", "-c", cmdline], capture_output=True, text=True, env=e, timeout=30)
+r = run_hook(fake)
+check("hook command with no skill installed: silent and exit 0", r.returncode == 0 and r.stdout == "" and r.stderr == "")
+for where in ("user", "synced", "project"):
+    h = tempfile.mkdtemp()
+    sub = {"user": ".claude/skills/token-budget-runner", "synced": ".claude/skills/synced/abc_123/token-budget-runner",
+           "project": "proj/.claude/skills/token-budget-runner"}[where]
+    d = os.path.join(h, sub, "scripts"); os.makedirs(d)
+    open(os.path.join(d, "handover.py"), "w").write("print('FOUND-%s')\n" % where)
+    r = run_hook(h)
+    check("hook command finds the %s install without CLAUDE_SKILL_DIR (empty in cloud sessions)" % where, r.returncode == 0 and r.stdout.strip() == "FOUND-" + where)
+build = os.path.join(HERE, "..", "..", "..", "tools", "build_dist.py")
+if os.path.exists(build):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("build_dist", build)
+    bd = importlib.util.module_from_spec(spec); spec.loader.exec_module(bd)
+    md = open(os.path.join(HERE, "..", "SKILL.md"), encoding="utf-8").read()
+    stripped = bd.strip_frontmatter_hooks(md)
+    check("plugin copy of SKILL.md drops the frontmatter hook (the plugin hook is always on) and keeps the rest",
+          "hooks:" not in stripped.split("\n---\n")[0] and stripped.split("\n---\n", 1)[1] == md.split("\n---\n", 1)[1] and "description:" in stripped.split("\n---\n")[0])
+    hj = json.load(open(os.path.join(bd.PLUGIN, "hooks", "hooks.json")))
+    h0 = hj["hooks"]["UserPromptSubmit"][0]["hooks"][0]
+    check("plugin hooks.json runs handover.py alert --hook from the plugin root",
+          h0["command"] == "python3" and h0["args"][0].startswith("${CLAUDE_PLUGIN_ROOT}/skills/token-budget-runner/scripts/handover.py") and h0["args"][1:] == ["alert", "--hook"])
+    pj = json.load(open(os.path.join(bd.PLUGIN, ".claude-plugin", "plugin.json")))
+    mk = json.load(open(bd.MARKET))
+    check("marketplace lists the plugin at the directory that holds it", pj["name"] == "token-budget-runner" and mk["plugins"][0]["source"] == "./plugin/token-budget-runner"
+          and os.path.isdir(os.path.join(bd.ROOT, "plugin", "token-budget-runner", "skills", "token-budget-runner", "scripts")))
+    same = all(open(os.path.join(bd.PLUGIN, "skills", "token-budget-runner", "scripts", n), "rb").read() == open(os.path.join(bd.SRC, "scripts", n), "rb").read()
+               for n in ("handover.py", "tbr.py", "prefs.py"))
+    check("the plugin's scripts match skill/ (rebuild with tools/build_dist.py when they differ)", same)
+    plug_env = dict(env2, TBR_HOME=tempfile.mkdtemp())
+    p = subprocess.run([sys.executable, os.path.join(bd.PLUGIN, "skills", "token-budget-runner", "scripts", "tbr.py"), "setup"], cwd=fresh, env=plug_env, capture_output=True, text=True)
+    check("installed as a plugin, the Reminders card is not asked (its hook is already on)", "[Reminders]" not in p.stdout and "[Mode]" in p.stdout)
+inst = tempfile.mkdtemp()
+ip = os.path.join(HERE, "..", "..", "..", "install.py")
+if os.path.exists(ip):
+    r = subprocess.run([sys.executable, ip, "--project", inst], capture_output=True, text=True, env=dict(env2, CLAUDE_CONFIG_DIR=os.path.join(inst, "cfg")), timeout=300)
+    cfgp = os.path.join(inst, ".claude", "settings.json")
+    check("install.py installs the prompt hook by default", os.path.exists(cfgp) and "alert --hook" in open(cfgp).read())
+    inst2 = tempfile.mkdtemp()
+    subprocess.run([sys.executable, ip, "--project", inst2, "--no-hook"], capture_output=True, text=True, env=dict(env2, CLAUDE_CONFIG_DIR=os.path.join(inst2, "cfg")), timeout=300)
+    check("install.py --no-hook leaves settings alone", not os.path.exists(os.path.join(inst2, ".claude", "settings.json")))
 
 print("selftest_setup: %d passed, %d failed" % (PASS, FAIL))
 sys.exit(1 if FAIL else 0)

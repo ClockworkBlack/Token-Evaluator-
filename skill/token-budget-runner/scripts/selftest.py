@@ -1355,9 +1355,9 @@ def test_task_report(tmp):
     code2, out2, _ = run("tbr.py", ["permissions", "--apply", "--project", proj], env)
     d = json.load(open(os.path.join(proj, ".claude", "settings.json")))
     allow = d["permissions"]["allow"]
-    ok("permissions --apply: adds exact rules for the skill's three scripts, keeps existing settings, backs up once, "
-       "and adds nothing twice", code == 0 and d["model"] == "sonnet" and "Bash(npm test)" in allow and len(allow) == 4
-       and all(os.path.join(HERE, n) in " ".join(allow) for n in ("tbr.py", "token_counter.py", "evaluator.py"))
+    ok("permissions --apply: adds exact rules for the skill's five scripts, keeps existing settings, backs up once, "
+       "and adds nothing twice", code == 0 and d["model"] == "sonnet" and "Bash(npm test)" in allow and len(allow) == 6
+       and all(os.path.join(HERE, n) in " ".join(allow) for n in ("tbr.py", "token_counter.py", "evaluator.py", "handover.py", "orchestrate.py"))
        and os.path.exists(os.path.join(proj, ".claude", "settings.json.bak")) and "0 rule(s) added" in out2, (out, out2, allow))
 
 

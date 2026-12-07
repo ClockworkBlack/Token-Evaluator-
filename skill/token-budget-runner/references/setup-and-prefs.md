@@ -72,3 +72,7 @@ Questions asked later, the first time they come up (each also offers this projec
 ## Switching mode at any point
 
 `tbr.py switch go|interactive [--scope session|project|alltime]`. Session scope (default) changes only the running task; project and All Time also save the default mode (and `make_it_go`) so later tasks start in it without cards. Nothing is re-asked: saved budget, unit, reserve, max_tier and stop_at_plan_pct are used.
+
+## Making sure the cards run
+
+`tbr.py setup --due` prints DUE (exit 4) or NOT_DUE. It is DUE when this session has not recorded the cards as asked (`tbr.py setup --done`, or any `--apply`), something is unanswered, and the user did not choose "never ask". State is per session id in `setup-asked.json` in the All Time folder, so every new session is due again. With the prompt hook installed (`handover.py hook --apply`, or the Reminders card), `tbr.py setup --due --hook` runs before every prompt and prints a reminder while the cards are due. `tbr.py init` prints a WARNING when they were not recorded, and a NOTE when a second task starts with no saved mode. `session.hook no` (saved by "No, and do not ask again") stops the Reminders card.
