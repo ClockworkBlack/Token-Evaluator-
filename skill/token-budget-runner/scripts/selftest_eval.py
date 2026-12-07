@@ -102,5 +102,9 @@ with contextlib.redirect_stdout(out):
     ev.main(["route", "--tier", "C"])
 check("route user override", "sonnet at high effort" in out.getvalue() and "your saved routing" in out.getvalue())
 del os.environ["TBR_HOME"]
+# efforts_for: 'all' respects each model's supported efforts
+check("efforts_for catalog", ev.efforts_for("claude-opus-4-5", "all") == ["low", "medium", "high"]
+      and ev.efforts_for("claude-haiku-4-5", "all") == ["default"]
+      and ev.efforts_for("claude-future-9", "all") == ev.EFFORTS and ev.efforts_for("claude-opus-5-5", "low,high") == ["low", "high"])
 print("selftest_eval: %d passed, %d failed" % (PASS, FAIL))
 sys.exit(1 if FAIL else 0)

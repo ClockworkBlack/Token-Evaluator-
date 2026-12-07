@@ -113,6 +113,17 @@ def resolve_efforts(spec):
     return [s.strip() for s in spec.split(",") if s.strip()]
 
 
+def efforts_for(model, spec):
+    """'all' means every effort THIS model supports (models.json); a model with none runs once at its default.
+    An id that is not in the catalog (a future model) gets all five."""
+    if spec != "all":
+        return resolve_efforts(spec)
+    info = load_models().get("models", {}).get(model)
+    if info is None:
+        return list(EFFORTS)
+    return list(info.get("efforts") or []) or ["default"]
+
+
 def home_dir():
     return os.environ.get("TBR_HOME") or os.environ.get("TBR_DATA_DIR") or os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(os.path.expanduser("~"), ".claude"), "token-budget-runner")
 
@@ -166,7 +177,7 @@ def parse_cli_json(text, requested):
 
 def cli_runner(prompt, model, effort, cwd, timeout):
     """Default runner: returns (stdout, returncode). Tools disabled; fresh empty cwd."""
-    cmd = ["claude", "-p", prompt, "--model", model, "--effort", effort,
+    cmd = ["claude", "-p", prompt, "--model", model] + ([] if effort == "default" else ["--effort", effort]) + [
            "--output-format", "json", "--tools", ""]
     p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout,
                        stdin=subprocess.DEVNULL)
@@ -328,8 +339,8 @@ def key_of(r):
 
 
 def matrix(a):
-    models, efforts = resolve_models(a.models), resolve_efforts(a.efforts)
-    return [(m, e, a.suite, i + 1) for m in models for e in efforts for i in range(a.reps)]
+    models = resolve_models(a.models)
+    return [(m, e, a.suite, i + 1) for m in models for e in efforts_for(m, a.efforts) for i in range(a.reps)]
 
 
 def run_matrix(a, runner=None):
@@ -377,7 +388,7 @@ def estimate(models, efforts, suite, reps, search_dir=None):
     mult = {"low": 1, "medium": 1.8, "high": 3, "xhigh": 5, "max": 8}
     rows, tc, tt = [], 0.0, 0.0
     for m in models:
-        for e in efforts:
+        for e in (efforts_for(m, efforts) if isinstance(efforts, str) else efforts):
             h = hist.get((m, e))
             if h:
                 cost = statistics.median(x["cost_usd"] for x in h)
@@ -620,7 +631,7 @@ def main(argv=None, runner=None):
         summarize(a)
         return 0
     if a.cmd == "estimate":
-        est = estimate(resolve_models(a.models), resolve_efforts(a.efforts), a.suite, a.reps)
+        est = estimate(resolve_models(a.models), a.efforts, a.suite, a.reps)
         print(json.dumps(est, indent=2)) if a.json else print_estimate(est, a.parallel)
         return 0
     if a.suite == "custom" and not (a.task or a.task_file):
@@ -628,12 +639,12 @@ def main(argv=None, runner=None):
     if a.suite not in SUITES and a.suite != "custom":
         raise SystemExit("unknown suite %r (tier1, tier2, custom)" % a.suite)
     mx = matrix(a)
-    print("Plan: %d run(s) = %d model(s) x %d effort(s) x %d rep(s), suite %s" % (
-        len(mx), len(resolve_models(a.models)), len(resolve_efforts(a.efforts)), a.reps, a.suite))
+    print("Plan: %d run(s) = %d model(s) x their supported effort(s) x %d rep(s), suite %s" % (
+        len(mx), len(resolve_models(a.models)), a.reps, a.suite))
     if a.dry_run:
         for m in mx:
             print("  %-22s %-7s rep %d" % (m[0], m[1], m[3]))
-        print_estimate(estimate(resolve_models(a.models), resolve_efforts(a.efforts), a.suite, a.reps), a.parallel)
+        print_estimate(estimate(resolve_models(a.models), a.efforts, a.suite, a.reps), a.parallel)
         return 0
     rundir, new, skipped = run_matrix(a, runner)
     if skipped:
