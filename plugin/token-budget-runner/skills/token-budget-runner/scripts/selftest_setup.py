@@ -127,8 +127,26 @@ check("'no, and do not ask again' stops the reminder card", "[Reminders]" not in
 
 # shipped hooks: frontmatter hook in SKILL.md, plugin hooks.json, marketplace, installer
 skill_md = open(os.path.join(HERE, "..", "SKILL.md"), encoding="utf-8").read().split("\n---\n")[0]
-check("SKILL.md frontmatter ships a UserPromptSubmit hook that never errors and falls back to the user install",
-      "UserPromptSubmit:" in skill_md and "handover.py\" alert --hook" in skill_md and "|| true" in skill_md and "$HOME/.claude/skills/token-budget-runner" in skill_md)
+check("SKILL.md frontmatter ships a UserPromptSubmit hook that never errors and finds user, synced and project installs",
+      "UserPromptSubmit:" in skill_md and "alert --hook" in skill_md and "; true" in skill_md
+      and "$HOME\"/.claude/skills/token-budget-runner" in skill_md and "synced/*/token-budget-runner" in skill_md and "$CLAUDE_PROJECT_DIR" in skill_md)
+import re as _re
+cmdline = _re.search(r"command: '(.*)'\s*$", skill_md).group(1)
+fake = tempfile.mkdtemp()
+def run_hook(home_dir, extra=None):
+    e = {"PATH": os.environ["PATH"], "HOME": home_dir, "CLAUDE_PROJECT_DIR": os.path.join(home_dir, "proj")}
+    e.update(extra or {})
+    return subprocess.run(["sh", "-c", cmdline], capture_output=True, text=True, env=e, timeout=30)
+r = run_hook(fake)
+check("hook command with no skill installed: silent and exit 0", r.returncode == 0 and r.stdout == "" and r.stderr == "")
+for where in ("user", "synced", "project"):
+    h = tempfile.mkdtemp()
+    sub = {"user": ".claude/skills/token-budget-runner", "synced": ".claude/skills/synced/abc_123/token-budget-runner",
+           "project": "proj/.claude/skills/token-budget-runner"}[where]
+    d = os.path.join(h, sub, "scripts"); os.makedirs(d)
+    open(os.path.join(d, "handover.py"), "w").write("print('FOUND-%s')\n" % where)
+    r = run_hook(h)
+    check("hook command finds the %s install without CLAUDE_SKILL_DIR (empty in cloud sessions)" % where, r.returncode == 0 and r.stdout.strip() == "FOUND-" + where)
 build = os.path.join(HERE, "..", "..", "..", "tools", "build_dist.py")
 if os.path.exists(build):
     import importlib.util

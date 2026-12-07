@@ -5,7 +5,7 @@ hooks:
   UserPromptSubmit:
     - hooks:
         - type: command
-          command: 'python3 "${CLAUDE_SKILL_DIR}/scripts/handover.py" alert --hook 2>/dev/null || python3 "$HOME/.claude/skills/token-budget-runner/scripts/handover.py" alert --hook 2>/dev/null || true'
+          command: 'for d in "$CLAUDE_SKILL_DIR" "$HOME"/.claude/skills/token-budget-runner "$HOME"/.claude/skills/synced/*/token-budget-runner "$CLAUDE_PROJECT_DIR"/.claude/skills/token-budget-runner; do [ -f "$d/scripts/handover.py" ] && { python3 "$d/scripts/handover.py" alert --hook 2>/dev/null; break; }; done; true'
 ---
 
 # Token Budget Runner
