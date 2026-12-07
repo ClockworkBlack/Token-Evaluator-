@@ -23,7 +23,7 @@ Scripts do the measuring, arithmetic and checking; you answer one routing questi
 
 | Script | Does |
 |---|---|
-| `handover.py` | preflight at every load (plan usage % + context), fresh-session handover |
+| `handover.py` | preflight at every load (plan usage % + context), fresh-session handover, and `handover.py cleanup` (archive old chats after a handover, by cards or automatically, only when nothing is running in them and they are idle) |
 | `tbr.py` | task folder, mode switch at any point (`switch go`), ledger, budget gate, estimate, checks, handoff seal, resume brief and schedule, mode, standards, permissions, report |
 | `token_counter.py` | measured tokens from Claude Code's logs by span, project, model, effort or session; plan readings; context size; `sources` lists every data source it can reach and what it cannot |
 | `statusline_logger.py` | status line that records plan usage %, reset times and effort |
