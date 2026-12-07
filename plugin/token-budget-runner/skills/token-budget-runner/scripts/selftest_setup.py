@@ -147,6 +147,19 @@ for where in ("user", "synced", "project"):
     open(os.path.join(d, "handover.py"), "w").write("print('FOUND-%s')\n" % where)
     r = run_hook(h)
     check("hook command finds the %s install without CLAUDE_SKILL_DIR (empty in cloud sessions)" % where, r.returncode == 0 and r.stdout.strip() == "FOUND-" + where)
+skill_body = open(os.path.join(HERE, "..", "SKILL.md"), encoding="utf-8").read().split("\n---\n", 1)[1]
+check("SKILL.md opens with the FIRST ACTION: a load-time command that prints the cards, with a fallback to run it by hand",
+      skill_body.lstrip().startswith("# Token Budget Runner") and "FIRST ACTION" in skill_body[:600]
+      and "!`python3 ${CLAUDE_SKILL_DIR}/scripts/tbr.py begin`" in skill_body[:900] and "run `tbr.py begin`" in skill_body[:1200])
+bz = tempfile.mkdtemp(); subprocess.run(["git", "init", "-q"], cwd=bz)
+benv = dict(env2, CLAUDE_CODE_SESSION_ID="sess-begin", TBR_HOME=tempfile.mkdtemp())
+rc, o = tbr(benv, bz, "begin")
+check("begin: one ordered list: preflight, setup cards (due), fresh-session check, then the task",
+      rc == 0 and o.index("1. PREFLIGHT") < o.index("2. SETUP CARDS (due") < o.index("3. FRESH-SESSION CHECK") < o.index("4. THEN")
+      and "How should this session run?" in o and "never answer for the user" in o)
+tbr(benv, bz, "setup", "--done")
+rc, o = tbr(benv, bz, "begin")
+check("begin after the cards were recorded: setup is reported as not due, the other parts still run", "2. SETUP CARDS: not due" in o and "3. FRESH-SESSION CHECK" in o)
 build = os.path.join(HERE, "..", "..", "..", "tools", "build_dist.py")
 if os.path.exists(build):
     import importlib.util

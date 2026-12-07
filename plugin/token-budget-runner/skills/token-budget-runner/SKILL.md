@@ -5,6 +5,12 @@ description: "Run any task inside a token or plan-usage budget in Claude Code or
 
 # Token Budget Runner
 
+**FIRST ACTION on every load, before anything else, even when the user's message already holds a task:**
+
+!`python3 ${CLAUDE_SKILL_DIR}/scripts/tbr.py begin`
+
+That command prints the preflight, the setup cards (when due) and the fresh-session check as one ordered list. Ask every card it prints, as cards, in that order, and only then work on the task. If the line above did not run or printed nothing, run `tbr.py begin` from this skill's scripts folder yourself. The sections below explain each part.
+
 Scripts do the measuring, arithmetic and checking; you answer one routing question per step. All state lives in files, and every `tbr.py` command checkpoints them, so a stop at any moment loses at most the step in progress.
 
 `$S` below is the `scripts` folder in this skill's base directory. It is shorthand for this document only: in a command, write the path out in full (`python3 /full/path/scripts/tbr.py ...`). An unattended run refuses any command that sets a shell variable such as `S=...`. The scripts need Python 3.8+ and nothing else. Every script has `--help`; most take `--json`, `--advanced` and `--less`.

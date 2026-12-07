@@ -2036,6 +2036,44 @@ def setup_unanswered():
     return todo
 
 
+def cmd_begin(a):
+    """The one command to run when the skill loads: preflight, the setup cards, the fresh-session check and its cards,
+    all printed as one ordered list to ask. It never fails: a part that cannot run says so and the rest still print."""
+    def run_part(*args, timeout=90):
+        try:
+            r = subprocess.run([sys.executable] + list(args), capture_output=True, text=True, timeout=timeout,
+                               cwd=os.getcwd())
+            return (r.stdout or "").strip()
+        except Exception as e:  # never block the load
+            return "(could not run: %s)" % e
+    ho = os.path.join(HERE, "handover.py")
+    root_args = ["--root", a.root] if a.root else []
+    out = ["SKILL LOAD CHECK (token-budget-runner). Do exactly this before anything else, in this order, as cards "
+           "(AskUserQuestion, up to 4 per call, recommended first, never answer for the user):", ""]
+    pre = run_part(ho, "preflight")
+    lines = pre.splitlines()
+    if lines and (lines[0].startswith("Preflight: OK") or lines[0].startswith("Preflight: FRESH_NOW")
+                  or lines[0].startswith("Preflight: NO_READING") or lines[0].startswith("Preflight: OFF")):
+        pre = lines[0]
+    out += ["1. PREFLIGHT: " + (pre or "(no output)"), ""]
+    due, why = setup_due()
+    if due:
+        out += ["2. SETUP CARDS (due: not asked in this session yet). Ask these now:", ""]
+        setup = run_part(os.path.join(HERE, "tbr.py"), "setup")
+        out += ["   " + l for l in setup.splitlines()]
+        out += ["", "   After the answers run `tbr.py setup --apply ...` for what they keep, else `tbr.py setup --done`.", ""]
+    else:
+        out += ["2. SETUP CARDS: not due (%s). If this is a different task in this session and the mode is not saved, run "
+                "`tbr.py setup --new-task`." % why, ""]
+    start = run_part(ho, "start", *root_args)
+    out += ["3. FRESH-SESSION CHECK (also asked every load, on the first prompt too):", ""]
+    out += ["   " + l for l in start.splitlines()]
+    out += ["", "4. THEN: `token_counter.py sources` once per session (3 lines to the user), and only then start the task "
+                "(`tbr.py init`, mode from the cards). Make It Go: no cards; follow the lines above that say so."]
+    print("\n".join(out))
+    return 0
+
+
 def cmd_setup(a):
     """The session-setup cards: asked at EVERY session load unless the user saved an answer or chose never to be asked."""
     sys.path.insert(0, HERE)
@@ -2347,6 +2385,7 @@ def main(argv=None):
     p = sub.add_parser("switch", help="change the mode at any point (e.g. to Make It Go mid-task) using the saved settings")
     p.add_argument("mode", choices=MODE_CHOICES)
     p.add_argument("--scope", choices=("session", "project", "alltime"), help="session = this task only (default); project / alltime also save it for later tasks")
+    p = sub.add_parser("begin", help="run this when the skill loads: preflight, setup cards and fresh-session check as one ordered list of cards")
     p = sub.add_parser("setup", help="the session-setup cards to ask now (at every session load unless saved or turned off)")
     p.add_argument("--apply", action="store_true", help="save answers the user chose to keep")
     p.add_argument("--scope", choices=("project", "alltime"), help="where to keep them (default: this project)")
@@ -2394,6 +2433,8 @@ def main(argv=None):
         return cmd_standards(a)
     if a.cmd == "setup":
         return cmd_setup(a)
+    if a.cmd == "begin":
+        return cmd_begin(a)
     if a.cmd == "mode":
         return cmd_mode(a)
     if a.cmd == "switch":
