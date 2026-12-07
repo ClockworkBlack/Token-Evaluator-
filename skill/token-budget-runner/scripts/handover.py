@@ -20,7 +20,10 @@
   handover.py write --format document|memory|artifact --where task|project|alltime|memory|PATH
                     [--root R] [--notes FILE|-] [--model M --effort E] [--keep project|alltime] [--json]
                                                         writes the handover, names the new session, prints how to open it
-  handover.py link --session-id ID [--root R]           records the id of the session that was opened
+  handover.py link --session-id NEW [--from-session-id OLD] [--root R]
+                                                        records the session that was opened and the one you left
+  handover.py cleanup [--cards] [--mark-session OLD [--delete-file]]
+                                                        old chats with a finished handover: cards to archive them, then record it
   handover.py where [--root R]                          the folders each location means
 
 Saved defaults (prefs.py, this project or All Time): handover.suggest on|off, handover.action ask|open|write|off,
@@ -759,11 +762,106 @@ def cmd_link(a):
     log = load_log(path)
     if not log:
         die("No handover has been written here yet.")
-    log[-1]["session_id"] = a.session_id
+    if not a.session_id and not a.from_session_id:
+        die("Give --session-id (the new session) and/or --from-session-id (the session you are leaving).")
+    if a.session_id:
+        log[-1]["session_id"] = a.session_id
+    if a.from_session_id:
+        log[-1]["from_session_id"] = a.from_session_id
     with open(path, "w", encoding="utf-8") as f:
         json.dump(log, f, indent=2)
         f.write("\n")
-    print("Linked session %s to %s." % (a.session_id, log[-1]["name"]))
+    print("Linked %s to %s." % (" and ".join(x for x in ("new session " + a.session_id if a.session_id else "",
+                                                          "old session " + a.from_session_id if a.from_session_id else "") if x),
+                                log[-1]["name"]))
+    return 0
+
+
+# ------------------------------------------------------------------ clutter: archive old chats after a handover
+
+def log_paths(a):
+    root, cwd = task_root(a), os.path.abspath(a.root or os.getcwd())
+    paths = []
+    if root:
+        paths.append(handovers_log(os.path.join(root, "handoff")))
+    paths.append(handovers_log(os.path.join(prefs.project_dir(cwd), ".tbr")))
+    return [p for i, p in enumerate(paths) if p not in paths[:i] and os.path.exists(p)]
+
+
+def cleanup_candidates(a):
+    """Handovers that were opened in a new session and whose old session is known and not yet archived."""
+    out = []
+    for p in log_paths(a):
+        for e in load_log(p):
+            if e.get("session_id") and e.get("from_session_id") and not e.get("archived"):
+                out.append(dict(e, log=p))
+    return out
+
+
+def cleanup_cards(cands, hours):
+    names = "; ".join("%s (old chat %s)" % (c["name"], c["from_session_id"][-8:]) for c in cands[:4])
+    return [
+        {"key": "cleanup", "header": "Old chats", "question": "%d old chat(s) already have a finished handover and a new session: %s%s. Archive them to cut clutter? (Archiving hides a chat from the active list; it can be unarchived. Deleting a chat is not something this skill can do: use the app for that.)" % (
+            len(cands), names, " and more" if len(cands) > 4 else ""),
+         "options": [
+             {"label": "Archive all of them (Recommended)", "description": "Only those idle for at least %g hours and never this session; each is checked first." % hours, "value": "all"},
+             {"label": "Let me pick which", "description": "I list each old chat as a multi-select card.", "value": "pick"},
+             {"label": "Not now", "description": "Ask again at the next load.", "value": "no"},
+             {"label": "Never ask about this", "description": "Sets handover.cleanup off (prefs.py set handover.cleanup on brings it back).", "value": "off"}]},
+        {"key": "cleanup_files", "header": "Handover files", "question": "Also delete the handover files of the chats you archive?",
+         "options": [
+             {"label": "Keep the files (Recommended)", "description": "The new session may still read them; they are small.", "value": "keep"},
+             {"label": "Delete those files", "description": "Removes only the handover files listed in the log for archived chats.", "value": "delete"}]}]
+
+
+def cmd_cleanup(a):
+    root = task_root(a)
+    hours = 6.0
+    try:
+        hours = float(pref("handover.cleanup_hours") or 6)
+    except ValueError:
+        pass
+    if a.mark_session:
+        n = 0
+        for p in log_paths(a):
+            log = load_log(p)
+            for e in log:
+                if e.get("from_session_id") == a.mark_session and not e.get("archived"):
+                    e["archived"] = datetime.datetime.now().isoformat(timespec="seconds")
+                    n += 1
+                    if a.delete_file and e.get("path") and os.path.isfile(e["path"]):
+                        os.remove(e["path"])
+                        e["file_deleted"] = True
+            with open(p, "w", encoding="utf-8") as f:
+                json.dump(log, f, indent=2)
+                f.write("\n")
+        print("Marked %d handover(s) from session %s as archived%s." % (n, a.mark_session, " and deleted their files" if a.delete_file else ""))
+        return 0
+    if pref("handover.cleanup", root) == "off":
+        if not a.brief:
+            print("NONE: old-chat cleanup is turned off (handover.cleanup off).")
+        return 0
+    cands = cleanup_candidates(a)
+    if a.brief:
+        if cands:
+            print("CLEANUP: %d old chat(s) have a finished handover and a new session. Ask the cleanup cards: `handover.py cleanup --cards --json`." % len(cands))
+        return 0
+    if a.cards or a.json:
+        print(json.dumps({"candidates": [{"old_session": c["from_session_id"], "new_session": c["session_id"], "name": c["name"], "written": c.get("time")} for c in cands],
+                          "cards": cleanup_cards(cands, hours) if cands else [], "idle_hours": hours}, indent=1))
+        return 0
+    if not cands:
+        print("NONE: no old chat has a finished handover waiting to be archived. (Handovers opened with `handover.py link --session-id NEW --from-session-id OLD` are tracked.)")
+        return 0
+    print("%d old chat(s) with a finished handover and a new session:" % len(cands))
+    for c in cands:
+        print("  - old %s -> new %s  %s  (handover written %s)" % (c["from_session_id"], c["session_id"], c["name"], c.get("time", "?")))
+    print("\nAsk the cards (`handover.py cleanup --cards --json`), never archive without the user's yes (an archive is for chats a person has "
+          "finished with, in EVERY mode including Make It Go). For each old chat the user agreed to:\n"
+          "  1. `mcp__claude-code-remote__get_session` on the old id: skip it if it is THIS session, or its updated_at is within %g hours, or it is still working.\n"
+          "  2. `mcp__claude-code-remote__archive_session` with that id.\n"
+          "  3. `handover.py cleanup --mark-session OLD_ID` (add --delete-file only if they chose to delete the handover files).\n"
+          "Deleting a chat itself is not available to this skill; say so if asked." % hours)
     return 0
 
 
@@ -1043,7 +1141,13 @@ def main(argv=None):
     p.add_argument("--ascii", action="store_true")
     p.add_argument("--auto", action="store_true", help="Make It Go: use saved answers, else document in the task folder; ask nothing")
     p = add("link", cmd_link)
-    p.add_argument("--session-id", required=True)
+    p.add_argument("--session-id", help="the new session that was opened")
+    p.add_argument("--from-session-id", help="the session you are leaving (its chat can be archived later)")
+    p = add("cleanup", cmd_cleanup)
+    p.add_argument("--cards", action="store_true", help="print the cards to ask as JSON")
+    p.add_argument("--brief", action="store_true", help="one line only when something is waiting (used at load)")
+    p.add_argument("--mark-session", help="record that this old session was archived")
+    p.add_argument("--delete-file", action="store_true", help="with --mark-session: also delete the handover files for it")
     a = ap.parse_args(argv)
     return a.fn(a) or 0
 

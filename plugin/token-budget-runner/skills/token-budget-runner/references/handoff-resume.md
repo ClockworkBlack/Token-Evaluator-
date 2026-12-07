@@ -87,3 +87,7 @@ Make It Go asks none of these. When the check says SUGGEST, `handover.py auto` w
 ## Preflight at every load
 
 `handover.py preflight [--probe] [--json]` runs before the setup cards. Inputs: the last plan reading (weekly and 5-hour used %, at most 6 hours old) and the measured context. Output: OK, PLAN_TIGHT (>= `handover.plan_warn_pct`, default 75), FRESH_NOW (context saving over the threshold), WAIT_FOR_RESET (>= `stop_at_plan_pct`, default 90; a fresh session does not help because every session shares the plan limit) or NO_READING. Make It Go acts without asking; Interactive asks one card. `prefs.py set handover.preflight off` disables it.
+
+## Archiving old chats
+
+After a handover opens a new session, link both ends: `handover.py link --session-id NEW --from-session-id OLD`. `handover.py cleanup` then lists every old chat that has a finished handover and a new session, `cleanup --cards --json` gives the cards (archive all, pick which, not now, never ask; keep or delete the handover files), and `cleanup --mark-session OLD [--delete-file]` records an archive. The archive itself is the `archive_session` tool, called per chat after `get_session` shows it is not the current session and has been idle for `handover.cleanup_hours` (default 6). An archive is never automatic: it needs the user's yes in every mode, Make It Go included. Archived chats can be unarchived; the skill has no tool to delete a chat, so delete from the app. `handover.cleanup off` turns the load-time mention off.

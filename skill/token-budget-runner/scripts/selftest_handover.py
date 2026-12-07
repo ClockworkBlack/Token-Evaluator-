@@ -240,6 +240,39 @@ def main():
         rc, out = sh(env, proj, os.path.join(HERE, "orchestrate.py"), "checkin", "--run", "--root", task)
         check("orchestrator check-in lists a handover that was written but never opened", "no session opened" in out, out)
 
+        # clutter: old chats with a finished handover
+        task2 = os.path.join(tmp, "cleantask")
+        sh(env, proj, TBR, "init", "clean task", "--mode", "interactive", "--root", task2, stdin="x\n")
+        rc, out = sh(env, proj, H, "cleanup", "--root", task2)
+        check("cleanup with nothing linked: NONE", out.startswith("NONE"), out)
+        sh(env, proj, H, "write", "--root", task2, "--format", "document", "--where", "task", "--task", "clean task", "--notes", "-", stdin="n\n")
+        rc, out = sh(env, proj, H, "link", "--root", task2, "--session-id", "session_NEW")
+        rc, out = sh(env, proj, H, "cleanup", "--root", task2)
+        check("a handover with only the new session linked is not a cleanup candidate", out.startswith("NONE"), out)
+        rc, out = sh(env, proj, H, "link", "--root", task2, "--from-session-id", "session_OLD")
+        rc, out = sh(env, proj, H, "cleanup", "--root", task2)
+        check("linked old and new: listed, with the get_session, archive_session and mark steps and the always-ask rule",
+              "session_OLD" in out and "get_session" in out and "archive_session" in out and "EVERY mode" in out and "cannot" not in out.split("Deleting")[0], out)
+        rc, out = sh(env, proj, H, "cleanup", "--root", task2, "--cards")
+        j = json.loads(out)
+        check("cleanup cards: archive all first, then pick, not now, never; and a keep-or-delete files card",
+              [o["value"] for o in j["cards"][0]["options"]] == ["all", "pick", "no", "off"] and j["cards"][0]["options"][0]["label"].endswith("(Recommended)")
+              and [o["value"] for o in j["cards"][1]["options"]] == ["keep", "delete"] and j["candidates"][0]["old_session"] == "session_OLD", out)
+        rc, out = sh(env, proj, H, "cleanup", "--root", task2, "--brief")
+        check("cleanup --brief prints one CLEANUP line for the load check", out.startswith("CLEANUP: 1 old chat"), out)
+        rc, out = sh(env, proj, TBR, "begin", "--root", task2)
+        check("tbr.py begin mentions the waiting cleanup", "3b. CLEANUP: 1 old chat" in out, out)
+        hand = [e for e in json.load(open(os.path.join(task2, "handoff", "handovers.json")))][-1]["path"]
+        rc, out = sh(env, proj, H, "cleanup", "--root", task2, "--mark-session", "session_OLD", "--delete-file")
+        check("mark-session records the archive and deletes the handover file on request", "Marked 1" in out and not os.path.exists(hand), out)
+        rc, out = sh(env, proj, H, "cleanup", "--root", task2)
+        check("an archived chat is not offered again", out.startswith("NONE"), out)
+        sh(env, proj, os.path.join(HERE, "prefs.py"), "set", "handover.cleanup", "off", "--scope", "alltime")
+        sh(env, proj, H, "link", "--root", task2, "--from-session-id", "session_X")
+        rc, out = sh(env, proj, H, "cleanup", "--root", task2)
+        check("handover.cleanup off: nothing offered", "turned off" in out, out)
+        sh(env, proj, os.path.join(HERE, "prefs.py"), "reset", "handover.cleanup", "--scope", "alltime")
+
         # turning suggestions off
         sh(env, proj, os.path.join(HERE, "prefs.py"), "set", "handover.suggest", "off", "--scope", "alltime")
         rc, out = sh(env, proj, H, "check", "--turns", "15")

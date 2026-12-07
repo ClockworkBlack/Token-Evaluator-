@@ -2068,6 +2068,9 @@ def cmd_begin(a):
     start = run_part(ho, "start", *root_args)
     out += ["3. FRESH-SESSION CHECK (also asked every load, on the first prompt too):", ""]
     out += ["   " + l for l in start.splitlines()]
+    clean = run_part(ho, "cleanup", "--brief", *root_args)
+    if clean:
+        out += ["", "3b. " + clean]
     out += ["", "4. THEN: `token_counter.py sources` once per session (3 lines to the user), and only then start the task "
                 "(`tbr.py init`, mode from the cards). Make It Go: no cards; follow the lines above that say so."]
     print("\n".join(out))
