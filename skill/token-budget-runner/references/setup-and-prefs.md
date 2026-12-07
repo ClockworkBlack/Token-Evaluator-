@@ -68,3 +68,7 @@ Questions asked later, the first time they come up (each also offers this projec
 ## Older settings that still work
 
 `tbr.py mode` and `tbr.py standards` keep their own saved values (mode default, reserve, `max_tier`, `stop_at_plan_pct`, `report_after_go`, `schedule_resume`, `apply_permissions`, `log_to`). When the user says "always make it go", run `tbr.py mode go` (add `--project` for this project only) and `prefs.py set make_it_go true` with the same scope.
+
+## Switching mode at any point
+
+`tbr.py switch go|interactive [--scope session|project|alltime]`. Session scope (default) changes only the running task; project and All Time also save the default mode (and `make_it_go`) so later tasks start in it without cards. Nothing is re-asked: saved budget, unit, reserve, max_tier and stop_at_plan_pct are used.
