@@ -1285,14 +1285,30 @@ def classify_column(h):
     return None
 
 
+IMPORT_EXAMPLE = """usage_date,model,input_tokens,cache_write_tokens,cache_read_tokens,output_tokens
+2026-12-01,claude-sonnet-5-5,1200000,150000,8000000,310000
+2026-12-01,claude-opus-5-5,300000,40000,2500000,90000
+2026-12-02,claude-sonnet-5-5,900000,120000,6100000,250000
+"""
+
+
 def cmd_import(argv):
     ap = argparse.ArgumentParser(description="Totals a usage export (CSV) from the Console or an admin, by model and date. "
                                  "Columns are found by name: a date or day column, a model column, and token columns "
                                  "(input, output, cache read, cache write). Nothing is uploaded; the file is only read.")
-    ap.add_argument("file")
+    ap.add_argument("file", nargs="?")
     ap.add_argument("--by", choices=("model", "date", "both"), default="model")
+    ap.add_argument("--map", action="append", default=[], metavar="KIND=HEADER",
+                    help="name a column yourself when the automatic match is wrong or missing; KIND is date, model, input, "
+                         "output, cache_read, cache_write or cache_write_1h; repeat for several")
+    ap.add_argument("--example", action="store_true", help="print an example of the file format and exit")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
+    if a.example:
+        print(IMPORT_EXAMPLE, end="")
+        return 0
+    if not a.file:
+        die("Give the CSV file, or --example to see the format.", 2)
     try:
         with open(a.file, encoding="utf-8-sig", newline="") as f:
             rows = list(csv.DictReader(f))
@@ -1303,10 +1319,30 @@ def cmd_import(argv):
     heads = list(rows[0].keys())
     kinds = {h: classify_column(h) for h in heads}
     kinds = {h: k for h, k in kinds.items() if k}
-    if not kinds:
-        die("No token columns found in: %s. Expected headers such as input_tokens, output_tokens, cache_read_input_tokens." % ", ".join(heads), 1)
     mcol = next((h for h in heads if "model" in h.lower()), None)
     dcol = next((h for h in heads if any(k in h.lower() for k in ("date", "day", "time", "start"))), None)
+    mapped = {}
+    for m in a.map:
+        kind, _, header = m.partition("=")
+        kind, header = kind.strip().lower(), header.strip()
+        if kind not in ("date", "model", "input", "output", "cache_read", "cache_write", "cache_write_1h") or header not in heads:
+            die("--map %r: KIND must be date, model, input, output, cache_read, cache_write or cache_write_1h, and HEADER "
+                "must be one of: %s" % (m, ", ".join(heads)), 2)
+        mapped[header] = kind
+    if mapped:
+        for h, k in mapped.items():       # a mapped column replaces the automatic guess for that kind
+            if k == "model":
+                mcol = h
+            elif k == "date":
+                dcol = h
+            else:
+                kinds = {x: y for x, y in kinds.items() if y != k or x in mapped}
+                kinds[h] = k
+        kinds = {h: k for h, k in kinds.items() if k not in ("model", "date")}
+    if not kinds:
+        die("No token columns found. The headers in this file are: %s. Say which is which with --map, for example "
+            "--map input=\"<its input column>\" --map output=\"<its output column>\" (see --example for the format it expects)." % (
+                ", ".join(heads)), 1)
     tot = {}
     for r in rows:
         v = {"input": 0.0, "cache_write": 0.0, "cache_write_1h": 0.0, "cache_read": 0.0, "output": 0.0}
@@ -1331,7 +1367,13 @@ def cmd_import(argv):
     if a.json:
         print(json.dumps({"file": a.file, "rows": len(rows), "columns_used": kinds, "totals": out}, indent=1))
         return 0
-    print("Imported %d rows from %s. Columns used: %s." % (len(rows), a.file, ", ".join("%s=%s" % (h, k) for h, k in kinds.items())))
+    ignored = [h for h in heads if h not in kinds and h not in (mcol, dcol)]
+    print("Imported %d rows from %s. Columns used: %s; model=%s; date=%s." % (
+        len(rows), a.file, ", ".join("%s=%s" % (h, k) for h, k in kinds.items()), mcol or "none", dcol or "none"))
+    if ignored:
+        print("Columns not used: %s. If one of them holds tokens, name it with --map." % ", ".join(ignored))
+    if not mcol:
+        print("No model column found, so every row is counted as 'unknown' and no list price can be shown (--map model=HEADER).")
     print("%-28s %-11s %12s %12s %14s %12s %14s %10s" % ("model", "date", "input", "cache_write", "cache_read", "output", "total", "list USD"))
     for o in out:
         print("%-28s %-11s %12s %12s %14s %12s %14s %10s" % (o["model"][:28], o["date"], format(o["input"], ","), format(o["cache_write"], ","),

@@ -149,6 +149,31 @@ def test_import(home):
           abs(sn["list_price_usd"] - (2000000 + 1.25 * 100000 + 0.05 * 2000000 + 5 * 200000) * 2.0 / 1e6) < 0.01)
 
 
+def test_import_map(home):
+    import subprocess
+    tc = os.path.join(os.path.dirname(os.path.abspath(__file__)), "token_counter.py")
+    env = dict(os.environ, TBR_HOME=home)
+    ex = subprocess.run([sys.executable, tc, "import", "--example"], capture_output=True, text=True, env=env).stdout
+    f = os.path.join(home, "example.csv")
+    with open(f, "w") as fh:
+        fh.write(ex)
+    d = json.loads(subprocess.run([sys.executable, tc, "import", f, "--json"], capture_output=True, text=True, env=env).stdout)
+    by = {t["model"]: t for t in d["totals"]}
+    check("import --example prints a file the importer reads without any mapping",
+          by["claude-sonnet-5-5"]["input"] == 2100000 and by["claude-sonnet-5-5"]["cache_read"] == 14100000 and by["claude-opus-5-5"]["output"] == 90000)
+    g = os.path.join(home, "odd.csv")
+    with open(g, "w") as fh:
+        fh.write("Day,Engine,Prompt volume,Reply volume,Notes\n2026-12-01,claude-haiku-5-5,500,40,x\n")
+    r = subprocess.run([sys.executable, tc, "import", g], capture_output=True, text=True, env=env)
+    check("import with unrecognised headers: stops, lists the headers it saw and says to use --map",
+          r.returncode != 0 and "Engine" in r.stderr + r.stdout and "--map" in r.stderr + r.stdout)
+    r = subprocess.run([sys.executable, tc, "import", g, "--map", "model=Engine", "--map", "input=Prompt volume",
+                        "--map", "output=Reply volume", "--json"], capture_output=True, text=True, env=env)
+    d = json.loads(r.stdout)
+    check("import --map names the columns: totals come out right",
+          d["totals"][0]["model"] == "claude-haiku-5-5" and d["totals"][0]["input"] == 500 and d["totals"][0]["output"] == 40)
+
+
 def main():
     with tempfile.TemporaryDirectory() as home, tempfile.TemporaryDirectory() as proj:
         os.environ["TBR_HOME"] = home
@@ -157,6 +182,7 @@ def main():
         test_stats()
         test_sources(home)
         test_import(home)
+        test_import_map(home)
     n, ok = len(RESULTS), sum(RESULTS)
     print("%d checks, %d passed, %d failed" % (n, ok, n - ok))
     return 0 if ok == n else 1

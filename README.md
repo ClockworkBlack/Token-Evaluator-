@@ -61,7 +61,26 @@ Three things are outside what a script can see. Here is how to add each one.
 
 **3. API or Console billing, and other people's usage.** The skill never logs in anywhere, so it cannot fetch these.
 - Export a usage report from your Console (or ask your admin for one) as a CSV file. The menu names differ by account; look for Usage or Cost and an export button.
-- Then run `python3 ~/.claude/skills/token-budget-runner/scripts/token_counter.py import export.csv --by model` (`--by date` or `--by both` also work), or give Claude the file path. It finds the columns by name (date, model, input, output, cache read, cache write), totals them, and shows the list price. The list price is the table price, not what you were billed. It was tested on a made-up file with common column names; if your export uses other names it prints the headers it saw, and Claude can map them.
+- Then run `python3 ~/.claude/skills/token-budget-runner/scripts/token_counter.py import export.csv --by model` (`--by date` or `--by both` also work), or give Claude the file path. It totals the tokens and shows the list price. The list price is the table price, not what you were billed.
+
+  **The format it expects.** A CSV file with a header row, one row per model per day (or per workspace, key or hour; rows are added together). Print an example any time with `token_counter.py import --example`:
+
+  ```
+  usage_date,model,input_tokens,cache_write_tokens,cache_read_tokens,output_tokens
+  2026-12-01,claude-sonnet-5-5,1200000,150000,8000000,310000
+  2026-12-01,claude-opus-5-5,300000,40000,2500000,90000
+  2026-12-02,claude-sonnet-5-5,900000,120000,6100000,250000
+  ```
+
+  It finds columns by the words in the header, so your file does not need these exact names. A header with `date`, `day` or `time` is the date. One with `model` is the model. For tokens: `output` or `completion` means output tokens; `cache` with `read` means cache reads; `cache` with `write` or `creat` means cache writes (add `1h` for one-hour writes); `input` or `prompt` means fresh input. Extra columns (workspace, key, cost) are ignored, and numbers with thousands separators (`"500,000"`) are fine.
+
+  **If the headers are different.** Nothing is guessed silently. The importer prints which columns it used for what, and which it did not use. If it finds no token columns it stops and lists the headers it saw. Then name the columns yourself with `--map KIND=HEADER`, repeating it for each one. KIND is `date`, `model`, `input`, `output`, `cache_read`, `cache_write` or `cache_write_1h`:
+
+  ```
+  token_counter.py import export.csv --map model=Engine --map input="Prompt volume" --map output="Reply volume"
+  ```
+
+  A mapped column replaces the automatic guess for that kind. Or paste the header line to Claude and ask it to work out the command. I have not seen a real Console export: this was tested on files in the format above and on a file with unrelated header names, and the Console menu names in this README are hedged because they differ between accounts. If your export does not import cleanly, send Claude the header line (not your data) and it will give you the exact `--map` command.
 - API usage is billed separately from your plan, so it does not move your plan percent. Someone else's usage is only visible if they or your admin export it.
 
 ## Session tools
