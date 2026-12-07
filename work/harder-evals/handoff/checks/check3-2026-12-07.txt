@@ -6,7 +6,7 @@ PASS C2 each of 39 wrong variants fails exactly its own task
 PASS C2 untouched buggy packages: A1, A2, A3 all below 1.0 (got 9/12, failed ['A1', 'A2', 'A3'])
 PASS C2 tool variants: given 0/4, each of 8 wrong variants fails exactly its own task
 PASS C3 ANSWERS missing: 0/12 first line has k/n, no traceback (MEASURED 0.2 s)
-PASS C3 empty file: 0/12 first line has k/n, no traceback (MEASURED 0.1 s)
+PASS C3 empty file: 0/12 first line has k/n, no traceback (MEASURED 0.0 s)
 PASS C3 endless loop at import: 0/12 first line has k/n, no traceback (MEASURED 30.1 s)
 PASS C3 import error: 0/12 first line has k/n, no traceback (MEASURED 0.1 s)
 PASS C3 syntax error: 0/12 first line has k/n, no traceback (MEASURED 0.1 s)
@@ -28,11 +28,10 @@ PASS C4 python3.13 grades ref, a2w1 and nofix identically to python3 (MEASURED)
 PASS C5 bcd.selfcheck(): all pass (two-way keys for B1-B3, C1-C3, D, generator assertions, December 2026 check)
 PASS C5 A case ids are unique (99 cases)
 PASS C5 A1 expected values agree with an independent Fraction oracle
-PASS C5 tier3tools build3t.py selfcheck exit 0 (11.3 s). selfcheck OK
+PASS C5 tier3tools build3t.py selfcheck exit 0 (11.1 s). selfcheck OK
 PASS C6 every A case carries a spec sentence that occurs in the prompt text
 PASS C6 bcd.py has 35 '# spec:' comments (B, C, D checklist items)
-NOTE C6 7 quoted spec fragments of bcd.py are not verbatim in the prompt (first: 'Answer as a string with two decimals')
-FAIL C6 tool suite scripts carry 0 '# spec:' comments (H3: hidden E1-E4 cases need spec quotes)
+PASS C6 tool suite scripts carry 64 '# spec:' comments
 PASS C7 no line (>= 25 chars, not in pkgs/) of hidden/ or variants/ occurs in the prompt (103 files; prompt via evaluate.tier_prompt)
 PASS C7 no reference value of B, C, D (>= 25 chars) occurs in the prompt
 PASS C7 A code blocks in the prompt match pkgs/ byte for byte (14 blocks, 14 expected)
@@ -46,4 +45,4 @@ PASS C11 harder knobs b2hard,d2hard: knob reference grades 12/12 under BUILD3_KN
 PASS C11 the default reference fails exactly B2 and D2 under the knobs (failed ['B2', 'D2'])
 PASS C11 knob wrong variants of B2 and D2 each fail exactly their task
 PASS C11 building the knob folder left the default folder alone (no knob.json)
-SUMMARY 46 passed, 1 failed
+SUMMARY 47 passed, 0 failed

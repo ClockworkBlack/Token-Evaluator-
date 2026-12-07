@@ -75,7 +75,7 @@ A plan includes 2 GB of data, where 1 GB = 1,000,000,000 bytes. Use above that i
 
 @_safe
 def _grade_b1(v):
-    # spec: "Answer as a string with two decimals" (form is graded by value; family D tests form)
+    # spec: "`ANSWERS[\"b1\"]` is a string with two decimals" (form is graded by value; family D tests form)
     if isinstance(v, bool) or not isinstance(v, (str, int, float)):
         return 0.0, "b1: wrong type"
     s = str(v).strip().replace("$", "")
@@ -247,7 +247,7 @@ How many strings of exactly 9 letters over {A, B, C} contain none of the substri
 
 @_safe
 def _grade_b3(v):
-    # spec: "Answer with an integer."
+    # spec: "`ANSWERS[\"b3\"]` is an integer."
     if not _is_int(v):
         return 0.0, "b3: not an integer"
     return (1.0, "b3 ok") if v == 2969 else (0.0, "b3: wrong value")
@@ -660,7 +660,7 @@ def _make_c2_grade(key):
 
     @_safe
     def grade(v):
-        # spec: "List the IDs of all tickets ... Answer as a sorted list of ID strings" (graded as a set)
+        # spec: "List the IDs of all tickets ... `ANSWERS[\"c2\"]` is a sorted list of ID strings" (graded as a set)
         if not isinstance(v, (list, tuple)) or not all(isinstance(x, str) for x in v):
             return 0.0, "c2: not a list of strings"
         vs = set(x.strip() for x in v)
@@ -678,7 +678,7 @@ _grade_c2 = _make_c2_grade(_C2_KEY)
 
 @_safe
 def _grade_c3(v):
-    # spec: "dict of region to sorted list of owner names" for all five regions
+    # spec: "a dict with all five regions as keys" and "each value is a sorted list of owner names"
     if not isinstance(v, dict):
         return 0.0, "c3: not a dict"
     right, bad = 0, []
@@ -900,7 +900,7 @@ def _d2_items_factory(n, lo, hi, total):
             arr = json.loads(s.strip())
         except ValueError:
             arr = None
-        # spec: "a string holding a JSON array of exactly N objects (standard JSON ...)"
+        # spec: "a string holding a JSON array of exactly 6 objects (standard JSON: double quotes, no comments, no text outside the array)"
         okarr = isinstance(arr, list) and len(arr) == n and all(isinstance(x, dict) for x in arr)
         put("json array", okarr)
         if not okarr:
@@ -911,7 +911,7 @@ def _d2_items_factory(n, lo, hi, total):
         # spec: "Each object has exactly the keys id, title, slug, words, in that order."
         put("keys", all(list(x.keys()) == ["id", "title", "slug", "words"] for x in arr))
         ids = [x.get("id") for x in arr]
-        # spec: "1. The id values are distinct prime numbers between lo and hi inclusive, strictly increasing"
+        # spec: "1. The `id` values are distinct prime numbers between 100 and 200 inclusive, strictly increasing through the array."
         put("1 ids", all(_is_int(i) and lo <= i <= hi and _is_prime(i) for i in ids)
             and all(ids[k] < ids[k + 1] for k in range(len(ids) - 1)))
         titles = [x.get("title") for x in arr]
@@ -937,7 +937,7 @@ def _d2_items_factory(n, lo, hi, total):
         low = [t.lower() if isinstance(t, str) else "" for t in titles]
         # spec: "7. The titles are in case-insensitive alphabetical order through the array."
         put("7 order", all(low[k] <= low[k + 1] for k in range(len(low) - 1)))
-        # spec: "8. The sum of the words values is TOTAL."
+        # spec: "8. The sum of the `words` values is 20."
         put("8 sum", all(_is_int(x.get("words")) for x in arr) and sum(x["words"] for x in arr) == total)
         # spec: "9. The last title has exactly 5 words."
         put("9 last title", wc[-1] == 5)

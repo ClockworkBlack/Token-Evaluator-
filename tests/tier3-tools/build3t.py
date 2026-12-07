@@ -351,28 +351,43 @@ if __name__ == "__main__":
 
 E2_CASES = [
     # id, module, func, args, expected (wrapped as {"ok": v})
+    # spec: replace every run of characters other than `a-z` and `0-9` with one hyphen;
     ["s01", "textkit", "slugify", ["Hello, World!"], "hello-world"],
+    # spec: remove hyphens at both ends.
     ["s02", "textkit", "slugify", ["  --Already--slugged--  "], "already-slugged"],
+    # spec: normalise with NFKD and remove combining marks, so that `é` becomes `e`;
     ["s03", "textkit", "slugify", ["Cr\u00e8me Br\u00fbl\u00e9e"], "creme-brulee"],
     ["s04", "textkit", "slugify", ["\u00dcn\u00efc\u00f6d\u00e9 T\u00ebst"], "unicode-test"],
+    # spec: An empty result is the empty string.
     ["s05", "textkit", "slugify", [""], ""],
     ["s06", "textkit", "slugify", ["!!!"], ""],
+    # spec: replace every run of characters other than `a-z` and `0-9` with one hyphen;
     ["s07", "textkit", "slugify", ["a   b\t\nc"], "a-b-c"],
+    # spec: normalise with NFKD and remove combining marks, so that `é` becomes `e`;
     ["s08", "textkit", "slugify", ["\ufb01ne \ufb02our"], "fine-flour"],
     ["s09", "textkit", "slugify", ["\u216b monkeys"], "xii-monkeys"],
+    # spec: replace every run of characters other than `a-z` and `0-9` with one hyphen;
     ["s10", "textkit", "slugify", ["Stra\u00dfe"], "stra-e"],
     ["s11", "textkit", "slugify", ["\u00d8rsted"], "rsted"],
+    # spec: lower-case;
     ["s12", "textkit", "slugify", ["snake_case and CamelCase"], "snake-case-and-camelcase"],
     ["s13", "textkit", "slugify", ["100% pure #1"], "100-pure-1"],
+    # spec: replace every run of characters other than `a-z` and `0-9` with one hyphen;
     ["s14", "textkit", "slugify", ["Zo\u00eb\u2014\u00c5berg"], "zoe-aberg"],
     ["s15", "textkit", "slugify", ["\u00e7a va?"], "ca-va"],
+    # spec: Each line holds as many words as fit, joined by single spaces, in at most `width` characters
     ["w01", "textkit", "wrap", ["aaa bbb ccc", 6], ["aaa", "bbb", "ccc"]],
+    # spec: greedy: a word goes on the current line when the line plus a space plus the word is at most `width` characters, otherwise it starts a new line
     ["w02", "textkit", "wrap", ["one two three four", 9], ["one two", "three", "four"]],
+    # spec: `wrap("", w)` is `[]`.
     ["w03", "textkit", "wrap", ["", 5], []],
     ["w04", "textkit", "wrap", ["   ", 5], []],
+    # spec: A word longer than `width` gets a line of its own, unbroken.
     ["w05", "textkit", "wrap", ["supercalifragilistic is long", 10], ["supercalifragilistic", "is long"]],
     ["w06", "textkit", "wrap", ["a b c d e", 3], ["a b", "c d", "e"]],
+    # spec: a word goes on the current line when the line plus a space plus the word is at most `width` characters
     ["w07", "textkit", "wrap", ["hello world", 11], ["hello world"]],
+    # spec: The words are `text.split()`.
     ["w08", "textkit", "wrap", ["abc  def\nghi", 7], ["abc def", "ghi"]],
     ["w09", "textkit", "wrap", ["xx yy", 1], ["xx", "yy"]],
     ["w10", "textkit", "wrap", ["ab cd", 4], ["ab", "cd"]],
@@ -553,50 +568,79 @@ def _ok(v):
 
 ERR = {"error": "ValueError"}
 E3_CASES = [
+    # spec: Start from `{}` and merge the layers in order.
     ["m01", "confres", "resolve", [[{"a": 1, "b": 2}, {"b": 3, "c": 4}], {}], _ok({"a": 1, "b": 3, "c": 4})],
+    # spec: merge it recursively into `R[k]` when `R[k]` is a dict
     ["m02", "confres", "resolve", [[{"db": {"host": "h", "port": 1}}, {"db": {"port": 2}}], {}],
      _ok({"db": {"host": "h", "port": 2}})],
+    # spec: Lists replace, they are never merged.
     ["m03", "confres", "resolve", [[{"x": [1, 2, 3]}, {"x": [9]}], {}], _ok({"x": [9]})],
+    # spec: if `H[k]` is `None`, remove k from R (if present).
     ["m04", "confres", "resolve", [[{"a": 1, "b": 2}, {"a": None}], {}], _ok({"b": 2})],
     ["m05", "confres", "resolve", [[{"db": {"host": "h", "port": 1}}, {"db": {"port": None}}], {}],
      _ok({"db": {"host": "h"}})],
+    # spec: `None` never appears as a dict value in the result;
     ["m06", "confres", "resolve", [[{"a": None, "b": 1}], {}], _ok({"b": 1})],
     ["m07", "confres", "resolve", [[{"a": 1}, {"a": None}, {"a": 2}], {}], _ok({"a": 2})],
+    # spec: and into an empty dict when `R[k]` is missing or is not a dict (so a `None` inside it is simply dropped);
     ["m08", "confres", "resolve", [[{"a": 5}, {"a": {"x": None, "y": 1}}], {}], _ok({"a": {"y": 1}})],
     ["m09", "confres", "resolve", [[{"a": {"x": 1}}, {"a": 7}], {}], _ok({"a": 7})],
+    # spec: A list is copied as it is: nothing inside a list is merged, removed or reordered (a `None` inside a list stays).
     ["m10", "confres", "resolve", [[{"x": [1, None, {"k": None}]}], {}], _ok({"x": [1, None, {"k": None}]})],
     ["m11", "confres", "resolve", [[], {}], _ok({})],
+    # spec: `${a.b.c}`: a dotted path into the merged result.
     ["i01", "confres", "resolve", [[{"host": "h", "url": "http://${host}/x"}], {}],
      _ok({"host": "h", "url": "http://h/x"})],
+    # spec: Merging comes first: a reference sees the merged result, so a higher layer can change what a lower layer's string refers to
     ["i02", "confres", "resolve", [[{"host": "a", "url": "u-${host}"}, {"host": "b"}], {}],
      _ok({"host": "b", "url": "u-b"})],
+    # spec: If the whole string is exactly one reference, the string is replaced by the referenced value with its own type
     ["i03", "confres", "resolve", [[{"db": {"port": 5432}, "p": "${db.port}"}], {}],
      _ok({"db": {"port": 5432}, "p": 5432})],
+    # spec: Otherwise each reference is replaced by text: a str as is, a bool as `true` or `false`, an int or float as `json.dumps` writes it.
     ["i04", "confres", "resolve", [[{"n": 3, "s": "n=${n}"}], {}], _ok({"n": 3, "s": "n=3"})],
     ["i05", "confres", "resolve", [[{"f": True, "s": "f=${f}"}], {}], _ok({"f": True, "s": "f=true"})],
+    # spec: The value is the fully interpolated value found there (it may itself contain references; they are resolved first).
     ["i06", "confres", "resolve", [[{"a": "${b}", "b": "${c}", "c": "z"}], {}], _ok({"a": "z", "b": "z", "c": "z"})],
+    # spec: `${env:NAME}`: the value of `env["NAME"]`, inserted as is (it is not scanned again).
     ["i07", "confres", "resolve", [[{"u": "${env:USER}"}], {"USER": "bob"}], _ok({"u": "bob"})],
+    # spec: `${env:NAME:-default}`: the same, but `default` (any text, possibly empty, up to the closing brace) when `NAME` is not in `env`.
     ["i08", "confres", "resolve", [[{"u": "${env:NOPE:-guest}", "v": "[${env:NOPE:-}]"}], {}],
      _ok({"u": "guest", "v": "[]"})],
+    # spec: `${env:NAME}`: the value of `env["NAME"]`, inserted as is (it is not scanned again).
     ["i09", "confres", "resolve", [[{"a": "q", "u": "${env:X}"}], {"X": "${a}"}], _ok({"a": "q", "u": "${a}"})],
     ["i10", "confres", "resolve", [[{"n": "${env:N}"}], {"N": "42"}], _ok({"n": "42"})],
+    # spec: `$${`: an escape. It stands for the literal text `${`, and what follows is ordinary text.
     ["i11", "confres", "resolve", [[{"a": "$${not} ${b}", "b": "v"}], {}], _ok({"a": "${not} v", "b": "v"})],
+    # spec: every string in the merged result is scanned, at any depth, including strings inside lists and inside dicts inside lists.
     ["i12", "confres", "resolve", [[{"b": "v", "l": ["${b}", {"k": "${b}"}]}], {}],
      _ok({"b": "v", "l": ["v", {"k": "v"}]})],
+    # spec: Dict keys are never interpolated.
     ["i13", "confres", "resolve", [[{"b": "v", "${b}": 1}], {}], _ok({"b": "v", "${b}": 1})],
+    # spec: a dict or list is copied
     ["i14", "confres", "resolve", [[{"base": {"x": "${y}"}, "y": 1, "copy": "${base}"}], {}],
      _ok({"base": {"x": 1}, "y": 1, "copy": {"x": 1}})],
+    # spec: A `${` with no closing `}` later in the string is ordinary text.
     ["i15", "confres", "resolve", [[{"a": "x${y"}], {}], _ok({"a": "x${y"})],
     ["i16", "confres", "resolve", [[{"r": 1.5, "s": "r=${r}/${r}"}], {}], _ok({"r": 1.5, "s": "r=1.5/1.5"})],
+    # spec: a reference sees the merged result
     ["i17", "confres", "resolve", [[{"a": {"b": "${a.c}", "c": "k"}}, {"a": {"c": "m"}}], {}],
      _ok({"a": {"b": "m", "c": "m"}})],
+    # spec: a path that does not exist or goes through a non-dict
     ["e01", "confres", "resolve", [[{"a": "${nope}"}], {}], ERR],
+    # spec: an `env` name that is missing with no default
     ["e02", "confres", "resolve", [[{"a": "${env:NOPE}"}], {}], ERR],
+    # spec: a reference cycle (a value that depends on itself, directly or through other values)
     ["e03", "confres", "resolve", [[{"a": "${b}", "b": "${a}"}], {}], ERR],
+    # spec: An embedded reference to a dict or a list is an error.
     ["e04", "confres", "resolve", [[{"d": {"x": 1}, "s": "v=${d}"}], {}], ERR],
+    # spec: a key removed with `None` cannot be referred to.
     ["e05", "confres", "resolve", [[{"a": 1, "b": "${a}"}, {"a": None}], {}], ERR],
+    # spec: a path that does not exist or goes through a non-dict
     ["e06", "confres", "resolve", [[{"a": 1, "b": "${a.x}"}], {}], ERR],
+    # spec: a reference cycle (a value that depends on itself, directly or through other values)
     ["e07", "confres", "resolve", [[{"a": {"x": "${a}"}}], {}], ERR],
+    # spec: It never modifies `layers` or `env`, and the result shares no dict or list with `layers`.
     ["n01", "confres", "resolve", [[{"d": {"a": 1}}, {"d": {"b": None}, "e": "${d.a}"}], {"Z": "1"}],
      _ok({"d": {"a": 1}, "e": 1})],
 ]
@@ -767,30 +811,45 @@ if __name__ == "__main__":
 
 T3 = [[100, 5], [500, 3], [None, 2]]
 E4_CASES = [
+    # spec: `parse_cents(text)`: `"12.34"` gives `1234`.
     ["u01", "pricing.units", "parse_cents", ["0.07"], _ok(7)],
+    # spec: Accepts an optional leading `-`, digits, and an optional `.` with one or two digits.
     ["u02", "pricing.units", "parse_cents", ["-3.5"], _ok(-350)],
+    # spec: Anything else raises `ValueError`.
     ["u03", "pricing.units", "parse_cents", ["1.234"], ERR],
+    # spec: `format_cents(c)`: the inverse, always with two decimals: `1234` gives `"12.34"`, `-5` gives `"-0.05"`.
     ["u04", "pricing.units", "format_cents", [-5], _ok("-0.05")],
     ["u05", "pricing.units", "format_cents", [123456], _ok("1234.56")],
+    # spec: `div_round_half_up(n, d)`: the integer nearest to `n / d`, where an exact half rounds up.
     ["d01", "pricing.units", "div_round_half_up", [1, 2], _ok(1)],
     ["d02", "pricing.units", "div_round_half_up", [5, 2], _ok(3)],
+    # spec: `div_round_half_up(5, 2)` is `3`; `div_round_half_up(7, 3)` is `2`.
     ["d03", "pricing.units", "div_round_half_up", [7, 3], _ok(2)],
     ["d04", "pricing.units", "div_round_half_up", [0, 5], _ok(0)],
     ["d05", "pricing.units", "div_round_half_up", [25, 10], _ok(3)],
     ["d06", "pricing.units", "div_round_half_up", [24, 10], _ok(2)],
+    # spec: Defined for integers `n >= 0` and `d > 0`, of any size.
     ["d07", "pricing.units", "div_round_half_up", [10 ** 18 + 5, 10], _ok(10 ** 17 + 1)],
+    # spec: `tier_cost(units, tiers)`: graduated pricing.
     ["t01", "pricing.tiers", "tier_cost", [0, T3], _ok(0)],
     ["t02", "pricing.tiers", "tier_cost", [1, T3], _ok(5)],
+    # spec: Only the units that fall in a tier are charged at that tier's price.
     ["t03", "pricing.tiers", "tier_cost", [101, T3], _ok(503)],
+    # spec: Units 1 to `upto` of the first pair cost `price` cents each, the next units up to the second `upto` cost the second price, and so on.
     ["t04", "pricing.tiers", "tier_cost", [500, T3], _ok(1700)],
     ["t05", "pricing.tiers", "tier_cost", [1000, T3], _ok(2700)],
     ["t06", "pricing.tiers", "tier_cost", [7, [[None, 4]]], _ok(28)],
+    # spec: `allocate(100, [1, 1, 1])` is `[34, 33, 33]`.
     ["a01", "pricing.alloc", "allocate", [100, [1, 1, 1]], _ok([34, 33, 33])],
+    # spec: Each share is the exact proportion rounded down; the cents that are left over are then handed out one cent at a time to the shares with the largest fractional remainder, a tie going to the lower index.
     ["a02", "pricing.alloc", "allocate", [100, [2, 1]], _ok([67, 33])],
+    # spec: a weight of 0 always gets 0.
     ["a03", "pricing.alloc", "allocate", [10, [0, 1, 1]], _ok([0, 5, 5])],
     ["a04", "pricing.alloc", "allocate", [5, [1, 1]], _ok([3, 2])],
+    # spec: The shares always add up to `total`
     ["a05", "pricing.alloc", "allocate", [0, [3, 4]], _ok([0, 0])],
     ["a06", "pricing.alloc", "allocate", [11, [3, 3, 3, 3]], _ok([3, 3, 3, 2])],
+    # spec: `discount = div_round_half_up(subtotal * discount_bp, 10000)`; `tax = div_round_half_up((subtotal - discount) * tax_bp, 10000)`; `total = subtotal - discount + tax`.
     ["i01", "pricing.invoice", "build_invoice", [1, T3, 1000, 0],
      _ok({"subtotal": 5, "discount": 0, "tax": 1, "total": 6})],
     ["i02", "pricing.invoice", "build_invoice", [100, T3, 0, 50],
@@ -799,8 +858,10 @@ E4_CASES = [
      _ok({"subtotal": 1700, "discount": 0, "tax": 140, "total": 1840})],
     ["i04", "pricing.invoice", "build_invoice", [101, T3, 825, 500],
      _ok({"subtotal": 503, "discount": 25, "tax": 39, "total": 517})],
+    # spec: `split_invoice(invoice, weights)`: `allocate(invoice["total"], weights)`.
     ["i05", "pricing.invoice", "split_invoice",
      [{"subtotal": 90, "discount": 0, "tax": 10, "total": 100}, [1, 1, 1]], _ok([34, 33, 33])],
+    # spec: Each line is the label and a colon, padded with spaces to 10 characters, followed by the amount from `format_cents`.
     ["i06", "pricing.invoice", "render",
      [{"subtotal": 1700, "discount": 0, "tax": 140, "total": 1840}],
      _ok("Subtotal: 17.00\nDiscount: 0.00\nTax:      1.40\nTotal:    18.40")],
