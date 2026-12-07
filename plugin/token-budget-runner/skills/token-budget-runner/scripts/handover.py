@@ -178,7 +178,7 @@ def thresholds(sid=None):
     return out[0], out[1]
 
 
-CTX_DEFAULTS = {"context_pct": 30.0, "context_window": 1000000.0, "auto_pct": 50.0}
+CTX_DEFAULTS = {"context_pct": 30.0, "context_window": 1000000.0, "auto_pct": 25.0}
 
 
 def ctx_settings(sid=None):
@@ -230,9 +230,9 @@ def check(a):
     fill = 100.0 * ctx / window
     by_saving = saving >= min_tok and saving >= (min_pct / 100.0) * keep_going
     by_fill = fill >= fill_pct and saving > 0          # the window is filling and a fresh session would not cost more
-    suggest = by_fill or by_saving
+    suggest = by_fill or by_saving or (fill >= auto_pct and saving > 0)
     d = {"decision": "SUGGEST" if suggest else "NO", "context_fill_percent": round(fill, 1), "context_window": int(window),
-         "auto_ready": bool(suggest and (fill >= auto_pct or by_saving and fill >= fill_pct)), "context_now": int(ctx), "requests_ahead": turns,
+         "auto_ready": bool(suggest and (fill >= auto_pct or by_saving)), "context_now": int(ctx), "requests_ahead": turns,
          "idle_minutes": None if idle is None else round(idle, 1), "cache_cold": cold,
          "continue_weighted": int(keep_going), "fresh_weighted": int(fresh), "saving_weighted": int(saving),
          "saving_percent": round(100.0 * saving / keep_going, 1) if keep_going else 0.0, "session": s.get("session"),
@@ -266,8 +266,8 @@ def threshold_cards(sid=None):
                 else:
                     opts.append(("%s%%" % format(v, "g"), "Sooner" if v < cur else "Later", v))
         return opts
-    first = {"key": "threshold", "header": "Fresh at",
-             "question": "At what share of the context window should a fresh session be suggested? Now: %s%% of %s tokens, set by %s. (Other: type any percent, 1 to 100.)" % (format(fp, "g"), format(int(win), ","), src),
+    first = {"key": "threshold", "header": "Suggest at %",
+             "question": "SUGGEST THRESHOLD (a percent, not a size): at what share of the context window should a fresh session be suggested? Now: %s%% of %s tokens, set by %s. (Other: type any percent, 1 to 100.)" % (format(fp, "g"), format(int(win), ","), src),
              "options": pct_opts(fp, (30.0, 20.0, 40.0, 50.0), "Suggest a fresh session once the context fills this much of the window (and a fresh one would not cost more).")}
     def at(v):
         return "%s%% of it is %s tokens; Claude auto-compacts near 80%%." % (format(fp, "g"), format(int(fp * v / 100), ","))
@@ -275,12 +275,12 @@ def threshold_cards(sid=None):
              ("400,000 tokens (400k)", "The 400k window. " + at(400000.0), 400000.0))
     wopts = [("Keep %s tokens (current) (Recommended)" % format(int(win), ","), "The size the fill %% is measured against: %s%% of it is %s tokens." % (format(fp, "g"), format(int(fp * win / 100), ",")), win)]
     wopts += [(l, d, v) for l, d, v in sizes if v != win]
-    window_card = {"key": "context_window", "header": "Window",
-                   "question": "How big is your context window? Now: %s tokens. (Other: type any custom token count, e.g. 350000.)" % format(int(win), ","),
+    window_card = {"key": "context_window", "header": "Window size",
+                   "question": "WINDOW SIZE (tokens, not a percent): how big is your context window? Now: %s tokens. (Other: type any custom token count, e.g. 350000.)" % format(int(win), ","),
                    "options": wopts[:4]}
-    auto_card = {"key": "auto_pct", "header": "Auto session",
-                 "question": "At what share of the window should a different session open automatically (Make It Go, or a saved 'open')? Now: %s%%. Below that it only asks. (Other: type any percent.)" % format(ap, "g"),
-                 "options": pct_opts(ap, (50.0, 40.0, 60.0, 80.0), "A new named session opens by itself at this fill, with the handover written.")}
+    auto_card = {"key": "auto_pct", "header": "Auto at %",
+                 "question": "AUTO-SESSION THRESHOLD (a percent, not a size): at what share of the window should a different session open automatically (Make It Go, or a saved 'open')? Now: %s%%. Below that it only asks. (Other: type any percent.)" % format(ap, "g"),
+                 "options": pct_opts(ap, (25.0, 20.0, 30.0, 50.0), "A new named session opens by itself at this fill, with the handover written.")}
     second = {"key": "threshold_scope", "header": "Keep it for",
               "question": "How long should that threshold last?",
               "options": [("Just this session (Recommended)", "Only this session; the saved defaults stay as they are.", "session"),
@@ -1091,7 +1091,7 @@ def cmd_threshold(a):
         print("A fresh session is suggested once the context fills %s%% of a %s-token window, or when it saves at least %s%% of the cost "
               "of continuing and %s weighted tokens. A different session opens by itself at %s%% (set by %s)." % (
                   format(fp, "g"), format(int(win), ","), format(p, "g"), format(int(t), ","), format(ap, "g"), threshold_source(sid)))
-        print("Change: `handover.py threshold --context-pct 30 --window 200000 --auto-pct 50 --scope session|project|alltime`.")
+        print("Change: `handover.py threshold --context-pct 30 --window 200000 --auto-pct 25 --scope session|project|alltime`.")
         return 0
     for name, val, hi in (("percent", a.percent, 100.0), ("tokens", a.tokens, None), ("context-pct", a.context_pct, 100.0),
                           ("window", a.window, None), ("auto-pct", a.auto_pct, 100.0)):

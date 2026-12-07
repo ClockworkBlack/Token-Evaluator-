@@ -199,7 +199,7 @@ def main():
         check("default 30% of a 200,000 window: a 150k context SUGGESTs, and the fill is shown",
               d3["decision"] == "SUGGEST" and d3["context_fill_percent"] >= 30 and d3["threshold"]["context_pct"] == 30
               and d3["threshold"]["context_window"] == 200000 and "window" in d3["why"], out)
-        check("past the 50% auto threshold the different session is ready to open by itself", d3["auto_ready"] is True, out)
+        check("past the 25% auto threshold the different session is ready to open by itself", d3["auto_ready"] is True, out)
         sh(env, proj, H, "threshold", "--auto-pct", "100", "--window", "400000", "--scope", "project")
         rc, out = sh(env, proj, H, "check", "--json", "--turns", "4")
         check("auto-pct 100 keeps it asking (fill 108% here, so ask for 100 and window 400k) (SUGGEST but not auto_ready)", json.loads(out)["decision"] == "SUGGEST" and json.loads(out)["auto_ready"] is False, out)
