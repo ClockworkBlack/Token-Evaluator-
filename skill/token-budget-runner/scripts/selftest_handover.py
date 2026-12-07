@@ -184,6 +184,32 @@ def main():
         sh(env, proj, os.path.join(HERE, "prefs.py"), "reset", "handover.min_percent", "--scope", "project")
         sh(env, proj, os.path.join(HERE, "prefs.py"), "reset", "handover.min_tokens", "--scope", "project")
 
+        # start: the check at every activation, threshold cards when a fresh session is worth a look
+        sh(env, proj, os.path.join(HERE, "prefs.py"), "reset", "handover.suggest", "--scope", "alltime")
+        rc, out = sh(env, proj, H, "start", "--json", "--turns", "15")
+        j = json.loads(out)
+        keys = [c["key"] for c in j["threshold_cards"]]
+        labels = " ".join(o["label"] for o in j["threshold_cards"][0]["options"])
+        check("start (SUGGEST): asks the threshold card and the keep-for card", keys == ["threshold", "threshold_scope"], out)
+        check("start: the card shows the current default and where it comes from", "15%" in labels and "built-in default" in j["threshold_cards"][0]["question"], out)
+        check("start: keep-for offers this session, this project (all related sessions) and All Time",
+              [o["value"] for o in j["threshold_cards"][1]["options"]] == ["session", "project", "alltime"], out)
+        rc, out = sh(env, proj, H, "threshold", "--percent", "7", "--tokens", "2000", "--scope", "session")
+        check("threshold --scope session saves for this session only", "this session only" in out and "7%" in out, out)
+        rc, out = sh(env, proj, H, "threshold")
+        check("the session threshold wins and is named as such", "7%" in out and "this session only" in out, out)
+        rc, out = sh(env, proj, os.path.join(HERE, "prefs.py"), "get", "handover.min_percent")
+        check("a session-only threshold does not touch the saved defaults", "15" in out, out)
+        rc, out = sh(env, proj, H, "threshold", "--percent", "9", "--scope", "alltime")
+        rc, out = sh(env, proj, H, "threshold")
+        check("session beats All Time while it lasts", "7%" in out, out)
+        rc, out = sh(env2, proj, H, "start", "--turns", "1")
+        check("start with nothing worth switching for: one line, no cards", out.startswith("Fresh-session check: NO") and "ASK" not in out, out)
+        sh(env, proj, os.path.join(HERE, "prefs.py"), "reset", "handover.min_percent", "--scope", "alltime")
+        st = os.path.join(home, "handover-alerts.json")
+        if os.path.exists(st):
+            os.remove(st)
+
         # turning suggestions off
         sh(env, proj, os.path.join(HERE, "prefs.py"), "set", "handover.suggest", "off", "--scope", "alltime")
         rc, out = sh(env, proj, H, "check", "--turns", "15")
