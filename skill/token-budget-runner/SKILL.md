@@ -1,6 +1,7 @@
 ---
 name: token-budget-runner
 description: "Run any task inside a token or plan-usage budget in Claude Code or the Claude apps: measure usage and show it as usage % (or tokens or credits), estimate cost and time, pick model and effort for itself and every subagent, stop before the limit with a checked handoff, resume after a reset, and run one orchestrator session with named child sessions. After a task: summary report, model comparison on other models and efforts and charts with previews. Evaluates every model and effort on built-in or custom tasks, with check-ins and calibration (preview). Asks Interactive or Make It Go in a card at every session load and new task, never choosing for you, unless you save a choice. Offers a fresh named session with a handover when that saves tokens. Plans to close error gaps toward 0%. Use whenever a budget, usage limit, usage %, token count, credits, handoff, resume, model or effort choice, model comparison, chart, check-in, usage audit, 'make it go', or token evaluation comes up."
+allowed-tools: Bash(python3 */token-budget-runner/scripts/*) Bash(python3 -I */token-budget-runner/scripts/*) Read Glob Grep
 hooks:
   UserPromptSubmit:
     - hooks:
@@ -182,7 +183,7 @@ Where the work is a script, chain the step in one Bash call (`tbr.py gate ... &&
 3. `tbr.py check N -- <done-when command>`. The check must be able to fail on a wrong result.
 4. `tbr.py log N done "MEASURED|ESTIMATED <spend>" <files>`.
 5. Anything the user says mid-task that changes the work: `tbr.py decision`, verbatim, then follow it.
-6. Fresh-session alerts come on their own: `tbr.py gate` and `tbr.py log` print one `ALERT` line when the context is large or a fresh session would pay, and Make It Go init installs a prompt hook that does the same before every prompt (Interactive: offer it once, `handover.py hook --apply`; `--remove` undoes it). Levels: WATCH (window 25% full), SUGGEST (window 30% full, or a saving of 51% and 50k weighted tokens; settable: `handover.py threshold --context-pct 30 --window 1000000 --auto-pct 50 --scope project|alltime`), URGENT (window past the auto-session %, or a 40%+ saving). A level is said once, again only when it rises or the window fills 5% more. Act on an ALERT at the next step boundary (section 7b); the user saying "continue here" is `handover.py snooze`. `handover.py check` gives the full numbers any time.
+6. Fresh-session alerts come on their own: `tbr.py gate` and `tbr.py log` print one `ALERT` line when the context is large or a fresh session would pay, and Make It Go init installs a prompt hook that does the same before every prompt (Interactive: offer it once, `handover.py hook --apply`; `--remove` undoes it). Levels: WATCH (window 25% full), SUGGEST (window 30% full, or a saving of 51% and 50k weighted tokens; settable: `handover.py threshold --context-pct 30 --window 1000000 --auto-pct 25 --scope project|alltime`), URGENT (window past the auto-session %, or a 40%+ saving). A level is said once, again only when it rises or the window fills 5% more. Act on an ALERT at the next step boundary (section 7b); the user saying "continue here" is `handover.py snooze`. `handover.py check` gives the full numbers any time.
 
 ## 7b. A fresh session to save tokens
 

@@ -370,7 +370,29 @@ Measured on one account on 2026-12-07 (list-price dollars; weekly readings are w
 | Helpers' models | Subagent logs record the model and effort of every helper request (mostly Sonnet 5.5 medium, one Opus 5.5 high) | 10 logs | The skill checks them with `get_session` or `token_counter.py --by model` |
 | A long session costs more per request | A session at 183k tokens per request cost about twice a fresh one over 15 more requests (ESTIMATED) | 1 | `handover.py check` suggests a fresh session only for a real saving |
 
-What these numbers are not: a law. They come from one account and mostly one run per setting. A plan point on another plan may be worth a different amount, so the first `/usage` reading you give overrides the prior. The next step is a harder suite with 3 repeats (`work/harder-evals`), because the current tests are too easy to separate the models.
+What these numbers are not: a law. They come from one account and mostly one run per setting. A plan point on another plan may be worth a different amount, so the first `/usage` reading you give overrides the prior. The next step is a harder suite with 3 repeats (`work/harder-evals`), because the current tests are too easy to separate the models. A first pilot of that suite (section 13) found it still easy for Haiku 5.5 low and Sonnet 5.5 medium, apart from one corpus task.
+
+## 13. Harder suites, pilot: what the first measurements say
+
+Measured on one account on 2026-12-07 (list-price dollars). Two new suites: `tests/tier3-hard` (12 tasks, no tools, one answers file: invoices, login windows, stock, dates, counting, a corpus of tickets, constrained writing) and `tests/tier3-tools` (4 tasks with file tools: a binary codec, a 9-bug package, a scheduler, meter-export quarantine). Every task is graded by hidden cases; a task counts as passed only at 100%. Five checks (reference passes, each wrong variant fails exactly its own task, robustness, determinism, two-way keys) run in `check3.py` before any model is used.
+
+| Suite | Setting | Runs | Task results passed | Cost per run |
+|---|---|---|---|---|
+| tier3 | Haiku 5.5 low | 4 | 9 to 11 of 12 per run; C3 failed in all 4, C2 in 1 | about $0.05 |
+| tier3 | Sonnet 5.5 medium | 2 | 11 and 12 of 12 | about $0.9 |
+| tier3tools | Haiku 5.5 low | 4 | 16 of 16 | about $0.10 |
+| tier3tools | Sonnet 5.5 medium | 2 | 8 of 8 | about $0.6 |
+| tier3tools, harder build | Haiku 5.5 low | 8 | 31 of 32 (E1 7 of 8) | about $0.40 |
+
+What we learned:
+
+- The builders' solve-rate estimates were wrong by a wide margin: Haiku low was estimated at 0 to 25% and passed 75 to 100% of nearly every task. Estimates of difficulty without a model run are not a measurement; treat them as ESTIMATED and test with a cheap Haiku probe first.
+- What separates the models: exact aggregation over a large text (the ticket-corpus join, C3; Haiku 0 of 4, Sonnet 2 of 2). What does not: rules and traps stated in a README, and tasks where the model can write its own tests, fuzzers and timing scripts and check itself. With tools, the model's own probe scripts make discovery tasks easy.
+- Cost rises with the harder tool build (about 4 times per run for Haiku) without lowering the pass rate.
+- Sample sizes are 2 to 8 runs per setting: indicative only. Routing is unchanged (`defaults/routing.json` records the pilot).
+- Integrity: tool-run audits flagged no hidden-material access; the warnings were only absolute paths to the model's own scratch files.
+
+Next: tune against measured Haiku failures (a cheap probe per candidate task, not builder estimates), and either remove the self-check loop from the tool suite or keep it as an easy tier. The full model x effort run on these suites has not been run.
 
 ## What is still untested
 
