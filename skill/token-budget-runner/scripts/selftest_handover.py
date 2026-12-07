@@ -196,8 +196,8 @@ def main():
         sh(env, proj, H, "threshold", "--window", "200000", "--scope", "project")
         rc, out = sh(env, proj, H, "check", "--json", "--turns", "4")
         d3 = json.loads(out)
-        check("default 37% of a 200,000 window: a 150k context SUGGESTs, and the fill is shown",
-              d3["decision"] == "SUGGEST" and d3["context_fill_percent"] >= 37 and d3["threshold"]["context_pct"] == 37
+        check("default 30% of a 200,000 window: a 150k context SUGGESTs, and the fill is shown",
+              d3["decision"] == "SUGGEST" and d3["context_fill_percent"] >= 30 and d3["threshold"]["context_pct"] == 30
               and d3["threshold"]["context_window"] == 200000 and "window" in d3["why"], out)
         check("past the 50% auto threshold the different session is ready to open by itself", d3["auto_ready"] is True, out)
         sh(env, proj, H, "threshold", "--auto-pct", "100", "--window", "400000", "--scope", "project")
@@ -217,7 +217,7 @@ def main():
         labels = " ".join(o["label"] for o in cards[1]["options"])
         check("start (SUGGEST): asks the fresh-session action card, the threshold card and the keep-for card",
               keys == ["start_action", "threshold", "context_window", "auto_pct", "threshold_scope"] and j["todo"] == "cards", out)
-        check("start: the card shows the current default and where it comes from", "37%" in labels and "built-in default" in cards[1]["question"], out)
+        check("start: the card shows the current default and where it comes from", "30%" in labels and "built-in default" in cards[1]["question"], out)
         check("start: keep-for offers this session, this project (all related sessions) and All Time",
               [o["value"] for o in cards[4]["options"]] == ["session", "project", "alltime"], out)
         sh(env, proj, os.path.join(HERE, "prefs.py"), "set", "handover.action", "write", "--scope", "alltime")

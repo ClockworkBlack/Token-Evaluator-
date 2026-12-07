@@ -178,7 +178,7 @@ def thresholds(sid=None):
     return out[0], out[1]
 
 
-CTX_DEFAULTS = {"context_pct": 37.0, "context_window": 1000000.0, "auto_pct": 50.0}
+CTX_DEFAULTS = {"context_pct": 30.0, "context_window": 1000000.0, "auto_pct": 50.0}
 
 
 def ctx_settings(sid=None):
@@ -272,8 +272,7 @@ def threshold_cards(sid=None):
     def at(v):
         return "%s%% of it is %s tokens; Claude auto-compacts near 80%%." % (format(fp, "g"), format(int(fp * v / 100), ","))
     sizes = (("1,000,000 tokens (1M)", "The 1M window. " + at(1000000.0), 1000000.0),
-             ("400,000 tokens (400k)", "The 400k window. " + at(400000.0), 400000.0),
-             ("200,000 tokens (200k)", "The standard window. " + at(200000.0), 200000.0))
+             ("400,000 tokens (400k)", "The 400k window. " + at(400000.0), 400000.0))
     wopts = [("Keep %s tokens (current) (Recommended)" % format(int(win), ","), "The size the fill %% is measured against: %s%% of it is %s tokens." % (format(fp, "g"), format(int(fp * win / 100), ",")), win)]
     wopts += [(l, d, v) for l, d, v in sizes if v != win]
     window_card = {"key": "context_window", "header": "Window",
@@ -1092,7 +1091,7 @@ def cmd_threshold(a):
         print("A fresh session is suggested once the context fills %s%% of a %s-token window, or when it saves at least %s%% of the cost "
               "of continuing and %s weighted tokens. A different session opens by itself at %s%% (set by %s)." % (
                   format(fp, "g"), format(int(win), ","), format(p, "g"), format(int(t), ","), format(ap, "g"), threshold_source(sid)))
-        print("Change: `handover.py threshold --context-pct 37 --window 200000 --auto-pct 50 --scope session|project|alltime`.")
+        print("Change: `handover.py threshold --context-pct 30 --window 200000 --auto-pct 50 --scope session|project|alltime`.")
         return 0
     for name, val, hi in (("percent", a.percent, 100.0), ("tokens", a.tokens, None), ("context-pct", a.context_pct, 100.0),
                           ("window", a.window, None), ("auto-pct", a.auto_pct, 100.0)):
