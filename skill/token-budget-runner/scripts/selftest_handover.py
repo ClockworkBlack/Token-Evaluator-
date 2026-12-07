@@ -175,7 +175,7 @@ def main():
 
         # custom threshold
         rc, out = sh(env, proj, H, "threshold")
-        check("threshold with no options shows the defaults 51% and 50,000", "51%" in out and "50,000" in out, out)
+        check("threshold with no options shows the defaults 25% and 50,000", "25%" in out and "50,000" in out, out)
         sh(env, proj, H, "threshold", "--window", "100000000", "--scope", "project")   # saving rule only for these checks
         rc, out = sh(env, proj, H, "check", "--json", "--turns", "4")
         base = json.loads(out)
@@ -193,7 +193,7 @@ def main():
         # the context-fill rule: 30% of the window by default, the window and the auto-session % are settable
         rc, out = sh(env, proj, H, "check", "--json", "--turns", "4")
         check("a huge window means no fill trigger and a 3% saving stays NO", json.loads(out)["decision"] == "NO", out)
-        sh(env, proj, H, "threshold", "--window", "200000", "--scope", "project")
+        sh(env, proj, H, "threshold", "--window", "200000", "--auto-basis", "context", "--scope", "project")
         rc, out = sh(env, proj, H, "check", "--json", "--turns", "4")
         d3 = json.loads(out)
         check("default 30% of a 200,000 window: a 150k context SUGGESTs, and the fill is shown",
@@ -204,6 +204,22 @@ def main():
         rc, out = sh(env, proj, H, "check", "--json", "--turns", "4")
         check("auto-pct 100 keeps it asking (fill 108% here, so ask for 100 and window 400k) (SUGGEST but not auto_ready)", json.loads(out)["decision"] == "SUGGEST" and json.loads(out)["auto_ready"] is False, out)
         sh(env, proj, os.path.join(HERE, "prefs.py"), "reset", "handover.auto_pct", "--scope", "project")
+        # one basis, not both: context window % OR the saving threshold
+        rc, out = sh(env, proj, H, "threshold", "--auto-basis", "saving", "--scope", "project")
+        rc, out = sh(env, proj, H, "check", "--json", "--turns", "4")
+        d4 = json.loads(out)
+        check("auto basis saving: a 108% full window with a 3% saving is SUGGEST (by fill) but NOT auto_ready, and says so",
+              d4["decision"] == "SUGGEST" and d4["auto_ready"] is False and d4["auto_basis"] == "saving" and "saving" in d4["why"], out)
+        sh(env, proj, H, "threshold", "--percent", "2", "--tokens", "1000", "--scope", "project")
+        rc, out = sh(env, proj, H, "check", "--json", "--turns", "4")
+        check("auto basis saving: ready once the saving threshold is met, whatever the fill", json.loads(out)["auto_ready"] is True, out)
+        sh(env, proj, H, "threshold", "--auto-basis", "context", "--auto-pct", "100", "--scope", "project")
+        rc, out = sh(env, proj, H, "check", "--json", "--turns", "4")
+        check("auto basis context: the saving threshold alone no longer opens a session", json.loads(out)["auto_ready"] is (d4["context_fill_percent"] >= 100), out)
+        rc, out = sh(env, proj, H, "threshold", "--auto-basis", "both")
+        check("auto basis must be context or saving", rc != 0, out)
+        for k in ("handover.auto_basis", "handover.min_percent", "handover.min_tokens", "handover.auto_pct"):
+            sh(env, proj, os.path.join(HERE, "prefs.py"), "reset", k, "--scope", "project")
         sh(env, proj, os.path.join(HERE, "prefs.py"), "reset", "handover.context_window", "--scope", "project")
 
         sh(env, proj, os.path.join(HERE, "prefs.py"), "reset", "handover.context_window", "--scope", "project")
@@ -216,10 +232,10 @@ def main():
         keys = [c["key"] for c in cards]
         labels = " ".join(o["label"] for o in cards[1]["options"])
         check("start (SUGGEST): asks the fresh-session action card, the threshold card and the keep-for card",
-              keys == ["start_action", "threshold", "context_window", "auto_pct", "threshold_scope"] and j["todo"] == "cards", out)
+              keys == ["start_action", "threshold", "context_window", "saving_pct", "auto_basis", "auto_pct", "threshold_scope"] and j["todo"] == "cards", out)
         check("start: the card shows the current default and where it comes from", "30%" in labels and "built-in default" in cards[1]["question"], out)
         check("start: keep-for offers this session, this project (all related sessions) and All Time",
-              [o["value"] for o in cards[4]["options"]] == ["session", "project", "alltime"], out)
+              [o["value"] for o in cards[6]["options"]] == ["session", "project", "alltime"], out)
         sh(env, proj, os.path.join(HERE, "prefs.py"), "set", "handover.action", "write", "--scope", "alltime")
         rc, out = sh(env, proj, H, "start", "--json", "--turns", "15")
         first = json.loads(out)["cards"][0]["options"][0]
@@ -230,7 +246,7 @@ def main():
         rc, out = sh(env, proj, H, "threshold")
         check("the session threshold wins and is named as such", "7%" in out and "this session only" in out, out)
         rc, out = sh(env, proj, os.path.join(HERE, "prefs.py"), "get", "handover.min_percent")
-        check("a session-only threshold does not touch the saved defaults", "51" in out, out)
+        check("a session-only threshold does not touch the saved defaults", "25" in out, out)
         rc, out = sh(env, proj, H, "threshold", "--percent", "9", "--scope", "alltime")
         rc, out = sh(env, proj, H, "threshold")
         check("session beats All Time while it lasts", "7%" in out, out)
@@ -311,7 +327,55 @@ def main():
                      "--from-session-id", "session_OLD3", "--notes", "-", "--json", stdin="n\n")
         check("write --from-session-id puts the old id and the cleanup --auto command in the new session's prompt",
               "session_OLD3" in out and "cleanup --auto" in out, out)
+        rc, out = sh(env, proj, H, "cleanup", "--auto", "--old-session", "session_OLD2")
+        check("cleanup --auto names the safety check, the child sessions and the idle time",
+              "--safe-check" in out and "child sessions" in out and "idle" in out and "SAFE or SKIP" in out, out)
+        settings = os.path.join(proj, ".claude", "settings.json")
+        allow = json.load(open(settings)).get("permissions", {}).get("allow", []) if os.path.exists(settings) else []
+        check("cleanup --auto allows archive_session, the read tools and the skill's scripts so no permission prompt stops it",
+              "mcp__claude-code-remote__archive_session" in allow and "mcp__claude-code-remote__get_session" in allow
+              and "mcp__claude-code-remote__list_sessions" in allow and "mcp__claude-code-remote__list_events" in allow
+              and any(x.startswith("Bash(python3 ") and "handover.py" in x for x in allow), allow)
+        check("auto-archive permissions never include interrupt or unarchive", not any("interrupt" in x or "unarchive" in x for x in allow), allow)
         sh(env, proj, P, "reset", "handover.auto_archive", "--scope", "alltime")
+
+        # archive safety: never archive a chat that still has an agent, subagent, task or child running; only when idle
+        def safe(data, idle="10"):
+            fp = os.path.join(tmp, "facts.json")
+            with open(fp, "w") as f:
+                json.dump(data, f)
+            return sh(env, proj, H, "cleanup", "--safe-check", fp, "--idle-min", idle)
+        old = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(minutes=45)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        recent = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(minutes=2)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        idle_s = {"id": "session_OLD", "status": "idle", "status_bucket": "completed", "updated_at": old}
+        tool_use = {"data": {"message": {"content": [{"type": "tool_use", "id": "t1", "name": "Agent"}]}}}
+        tool_done = {"data": {"message": {"content": [{"type": "tool_result", "tool_use_id": "t1"}]}}}
+        rc, out = safe({"session": idle_s, "children": [], "events": [tool_use, tool_done], "this_session": "session_NEW"})
+        check("archive safety: an idle chat with nothing running is SAFE", rc == 0 and out.startswith("SAFE"), out)
+        rc, out = safe({"session": dict(idle_s, status="running", status_bucket="working"), "children": [], "events": []})
+        check("archive safety: a working chat is SKIP", rc == 5 and "still working" in out, out)
+        rc, out = safe({"session": dict(idle_s, foreground_active=True), "children": [], "events": []})
+        check("archive safety: a chat with a foreground task is SKIP", rc == 5 and "foreground" in out, out)
+        rc, out = safe({"session": dict(idle_s, background_tasks=[{"id": "b1"}]), "children": [], "events": []})
+        check("archive safety: a chat with a background task running is SKIP", rc == 5 and "background tasks" in out, out)
+        rc, out = safe({"session": dict(idle_s, post_turn_summary={"needs_action": True}), "children": [], "events": []})
+        check("archive safety: a chat waiting on something is SKIP", rc == 5 and "needs_action" in out, out)
+        rc, out = safe({"session": idle_s, "children": [{"id": "session_CHILD99", "status": "running", "status_bucket": "working"}], "events": []})
+        check("archive safety: a chat whose child session is still working is SKIP", rc == 5 and "child session" in out, out)
+        rc, out = safe({"session": idle_s, "children": [], "events": [tool_use]})
+        check("archive safety: an agent or subagent call that has not returned is SKIP", rc == 5 and "have not returned" in out, out)
+        rc, out = safe({"session": dict(idle_s, updated_at=recent), "children": [], "events": []})
+        check("archive safety: a chat active 2 minutes ago is SKIP until it has been idle long enough", rc == 5 and "idle" in out, out)
+        rc, out = safe({"session": idle_s, "children": [], "events": [], "this_session": "session_OLD"})
+        check("archive safety: never the session doing the archiving", rc == 5 and "doing the archiving" in out, out)
+        rc, out = safe({"session": {"id": "session_OLD", "status": "idle"}, "children": [], "events": []})
+        check("archive safety: no updated_at means unknown, so SKIP", rc == 5, out)
+        rc, out = safe({"children": [], "events": []})
+        check("archive safety: no session facts means SKIP", rc == 5, out)
+        rc, out = sh(env, proj, H, "cleanup", "--root", task2, "--cards")
+        sh(env, proj, H, "link", "--root", task2, "--session-id", "session_NEW9", "--from-session-id", "session_OLD9")
+        rc, out = sh(env, proj, H, "cleanup", "--root", task2)
+        check("the manual archive cards path runs the same safety check", "--safe-check" in out and "child sessions" in out, out)
 
         # turning suggestions off
         sh(env, proj, os.path.join(HERE, "prefs.py"), "set", "handover.suggest", "off", "--scope", "alltime")

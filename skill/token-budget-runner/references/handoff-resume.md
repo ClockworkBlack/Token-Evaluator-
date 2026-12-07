@@ -2,7 +2,7 @@
 
 ## Fresh session to save tokens (`handover.py`)
 
-`handover.py check` measures this session's context (`token_counter.py session`), estimates the requests still ahead (6 per remaining plan step, else 15), and compares the weighted cost of continuing here against writing a handover and starting fresh (a new session reads about 25k tokens of its own context and starts with a cold cache). Weights: cache write 2x, cache read 0.1x, output 5x. A pause of 5 minutes or more counts the cache here as cold. It says SUGGEST only when the saving is at least 50k weighted tokens and 51% of the cost of continuing. Every figure is labelled MEASURED (context) or ESTIMATED (requests ahead, saving).
+`handover.py check` measures this session's context (`token_counter.py session`), estimates the requests still ahead (6 per remaining plan step, else 15), and compares the weighted cost of continuing here against writing a handover and starting fresh (a new session reads about 25k tokens of its own context and starts with a cold cache). Weights: cache write 2x, cache read 0.1x, output 5x. A pause of 5 minutes or more counts the cache here as cold. It says SUGGEST only when the saving is at least 50k weighted tokens and 25% of the cost of continuing. Every figure is labelled MEASURED (context) or ESTIMATED (requests ahead, saving).
 
 Formats: document (markdown), memory (a note with frontmatter in Claude's memory folder for this project plus a line in its MEMORY.md), artifact (one self-contained HTML page; publish it privately with the artifact tools only if the user wants a link). Locations: `task` (handoff/handovers/), `project` (.tbr/handovers/, never committed), `alltime` (<All Time folder>/handovers/), `memory`, or any folder. Saved as `handover.format` and `handover.location`; `handover.action` (ask, open, write, off) decides whether to open without asking; `handover.suggest off` silences the suggestion. `handover.py where` prints each folder; `handover.py link --session-id ID` records the opened session in handoff/handovers.json.
 
@@ -65,12 +65,12 @@ The resume prompt's budget counts only this session's spend, which `--spent auto
 | Level | When | What to do |
 |---|---|---|
 | WATCH | context per request is 100k tokens or more, but a switch would not pay yet | nothing; it says so |
-| SUGGEST | a fresh session saves at least 50k weighted tokens and 51% of the cost of continuing | ask the cards at the next step boundary |
+| SUGGEST | a fresh session saves at least 50k weighted tokens and 25% of the cost of continuing | ask the cards at the next step boundary |
 | URGENT | context is 200k or more, or the saving is 40% or more | do not start another long step here |
 
 A level is said once per session. It is said again only when the level rises or the window has filled 5% more since the last alert (state in `handover-alerts.json` in the All Time folder). `handover.py snooze` records "continue here" for the same 30k. `handover.suggest off` silences everything. Where it shows up: after every `tbr.py gate` and `tbr.py log`, and, with the hook (`handover.py hook --apply`, project settings, or `--user`), before every prompt. Make It Go init installs the hook. All context figures are MEASURED; requests ahead and the saving are ESTIMATED.
 
-The SUGGEST threshold is yours to set: `handover.py threshold --percent 5 --tokens 20000 --scope project|alltime` (saved as `handover.min_percent` and `handover.min_tokens`; defaults 51% and 50,000). Lower percentages suggest a fresh session sooner, at the price of more switches; the tokens floor keeps tiny savings from triggering. `handover.py threshold` alone shows the current values, and every `check` and alert names the threshold it used.
+The SUGGEST threshold is yours to set: `handover.py threshold --percent 5 --tokens 20000 --scope project|alltime` (saved as `handover.min_percent` and `handover.min_tokens`; defaults 25% and 50,000). Lower percentages suggest a fresh session sooner, at the price of more switches; the tokens floor keeps tiny savings from triggering. `handover.py threshold` alone shows the current values, and every `check` and alert names the threshold it used.
 
 ## The check at every activation
 
@@ -78,7 +78,7 @@ The SUGGEST threshold is yours to set: `handover.py threshold --percent 5 --toke
 
 - **What to do** about a fresh session. When it would save tokens: write the handover and open a fresh session, write only, continue here, or stop suggesting; a saved answer is listed first as "your saved default" but is still asked. When it would not pay: continue here (first), start a fresh session anyway, change the threshold, or stop asking at every start (`handover.always_card off`).
 - **The saving threshold**, only when a fresh session is worth a look: the current value and where it was set, 10%, 5%, or Other for any percent.
-- **How long it lasts**: just this session, this project with all related sessions, or All Time. `handover.py threshold --scope session|project|alltime` stores it: session in `handover-alerts.json` (gone with the session), project and All Time as `handover.min_percent` and `handover.min_tokens`. Precedence: this session, this project, All Time, then the built-in 51% and 50,000 tokens.
+- **How long it lasts**: just this session, this project with all related sessions, or All Time. `handover.py threshold --scope session|project|alltime` stores it: session in `handover-alerts.json` (gone with the session), project and All Time as `handover.min_percent` and `handover.min_tokens`. Precedence: this session, this project, All Time, then the built-in 25% and 50,000 tokens.
 
 ### Make It Go: sessions open by themselves, in every instance
 

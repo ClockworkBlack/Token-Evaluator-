@@ -1913,7 +1913,7 @@ SETUP_CARDS = [
         ("Less verbose", "Five-line summaries, no extras.", "less")]},
     {"key": "archive", "question": "After a handover, once the new session is running, archive the old chat?", "header": "Old chats", "options": [
         ("Ask me each time (Recommended)", "You get a card listing the old chats; nothing is archived without your yes.", "ask"),
-        ("Archive automatically", "The new session archives the old chat by itself, once it is running and the old one has been idle for 10 minutes. Archived chats can be unarchived.", "on"),
+        ("Archive automatically", "The new session archives the old chat by itself, once it is running and the old one has been idle for 10 minutes with nothing running in it (no agent, subagent, task, child session or background job). Archived chats can be unarchived.", "on"),
         ("Never archive", "Old chats stay in your list.", "off")]},
 ]
 KEEP_CARD = {"question": "Keep these answers for later?", "header": "Keep", "options": [
@@ -2151,6 +2151,10 @@ def cmd_setup(a):
         for key, val in (("budget", a.budget), ("unit", a.unit), ("calibrate", a.calibrate), ("verbosity", a.verbosity), ("archive", a.auto_archive)):
             if val:
                 prefs.set_(SETUP_PREF[key], val, sc)
+        if a.auto_archive == "on" or (not a.auto_archive and auto_archive_on()):
+            note = ensure_archive_permissions(sc)
+            if note:
+                print("Automatic archiving needs no permission prompt: " + note)
         if a.mode:
             cmd_mode(argparse.Namespace(set=a.mode, project=(sc == "project"), clear=False, explain=False))
         label = "All Time" if sc == "alltime" else "this project"
@@ -2199,14 +2203,42 @@ def cmd_setup(a):
 READONLY = ("ls", "wc", "head", "tail", "grep", "sort", "uniq", "diff")
 # The session tools of the Claude Code remote server, so the orchestrator can use them without a prompt each time.
 # "read" only looks; "all" also opens, names, tags and messages sessions. Never included: interrupt, archive,
-# unarchive, scheduled-task changes, environment changes.
+# unarchive, scheduled-task changes, environment changes, EXCEPT archive_session once the user has turned on
+# automatic archiving (setup card "Old chats", handover.auto_archive on) or asks for it: that choice is the consent,
+# and without the rule a permission prompt would stop the archive. The safety check (handover.py cleanup --safe-check)
+# still decides each time whether the chat is idle with nothing running.
 SESSION_READ = ("list_sessions", "get_session", "list_events", "get_event", "list_environments")
 SESSION_WRITE = ("create_session", "send_message", "set_session_title", "set_session_tags", "send_later")
+SESSION_ARCHIVE = ("archive_session",)
 
 
-def session_rules(level):
-    names = SESSION_READ + (SESSION_WRITE if level == "all" else ())
+def auto_archive_on():
+    try:
+        sys.path.insert(0, HERE)
+        import prefs
+        return str(prefs.get("handover.auto_archive") or "ask").lower() == "on"
+    except Exception:
+        return False
+
+
+def session_rules(level, archive=False):
+    names = SESSION_READ + (SESSION_WRITE if level == "all" else ()) + (SESSION_ARCHIVE if archive else ())
     return ["mcp__claude-code-remote__%s" % n for n in names]
+
+
+def ensure_archive_permissions(scope, root=None):
+    """Auto-archive was chosen: add the allow rules it needs (the skill's scripts, the session tools it reads, archive_session)
+    to this project's settings (scope project) or the user's (scope alltime), so no permission prompt stops it."""
+    try:
+        import io
+        import contextlib
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            cmd_permissions(argparse.Namespace(apply=True, project=project_root_of(root or os.getcwd()), user=(scope == "alltime"),
+                                               readonly=False, sessions="read", archive=True))
+        return buf.getvalue().strip().splitlines()[0] if buf.getvalue().strip() else ""
+    except BaseException as e:
+        return "Could not add the archive permission rules (%s); run `tbr.py permissions --apply --sessions read --archive`." % e
 
 
 def cmd_permissions(a):
@@ -2215,7 +2247,9 @@ def cmd_permissions(a):
     if a.readonly:
         rules += ["Bash(%s *)" % c for c in READONLY]
     if getattr(a, "sessions", None):
-        rules += session_rules(a.sessions)
+        rules += session_rules(a.sessions, archive=bool(getattr(a, "archive", False)) or auto_archive_on())
+    elif getattr(a, "archive", False):
+        rules += session_rules("read", archive=True)
     if a.user:
         sys.path.insert(0, HERE)
         import token_counter as tc
@@ -2453,6 +2487,7 @@ def main(argv=None):
     p.add_argument("--readonly", action="store_true", help="also allow ls, wc, head, tail, grep, sort, uniq, diff")
     p.add_argument("--sessions", choices=("read", "all"),
                    help="also allow the session tools: read = list and read sessions; all = also open, name, tag and message them")
+    p.add_argument("--archive", action="store_true", help="also allow archive_session (added automatically with --sessions when automatic archiving is on)")
     p = sub.add_parser("schedule")
     p.add_argument("--tool", choices=("claude", "codex"), required=True)
     p.add_argument("--at")
