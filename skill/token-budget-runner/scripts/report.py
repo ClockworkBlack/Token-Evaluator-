@@ -232,12 +232,21 @@ def unit_names(pref):
     return pref.get("display.unit", "usage_percent")
 
 
+ENERGY_NOTE = "energy_wh is a rough estimate (a per-family guess in models.json), not a measurement"
+
+
+def show_energy(pref, advanced=False):
+    """Energy is an optional, advanced column: shown with --advanced, or when display.energy is on."""
+    return bool(advanced) or str(pref.get("display.energy", "off")).lower() in ("on", "true", "1", "yes")
+
+
 def whatif_table(rows, pref, advanced=False):
     unit = unit_names(pref)
+    en = show_energy(pref, advanced)
     head = ["config", "tokens"]
     if unit != "tokens":
         head.append("usage" if unit in ("usage_percent", "percent") else unit)
-    head += ["credits", "energy (rough)", "time", "note"]
+    head += ["credits"] + (["energy (rough)"] if en else []) + ["time", "note"]
     if advanced:
         head[2:2] = ["output"]
     lines = [head]
@@ -253,7 +262,8 @@ def whatif_table(rows, pref, advanced=False):
                 cells.append(units.usd_text(usd) if usd is not None else "n/a")
         cells.append(("%s (%s)" % (("%.0f" % usd) if usd >= 10 else ("%.2f" % usd), units.usd_text(usd))) if usd is not None
                      and unit == "credits" else (units.usd_text(usd) if usd is not None else "price unknown"))
-        cells.append("%.2g Wh" % r["energy_wh"] if r["energy_wh"] is not None else "-")
+        if en:
+            cells.append("~%.2g Wh (rough)" % r["energy_wh"] if r["energy_wh"] is not None else "-")
         cells.append(fmt_secs(r["seconds"]))
         cells.append(r["note"])
         lines.append(cells)
@@ -262,13 +272,18 @@ def whatif_table(rows, pref, advanced=False):
     return "\n".join(text)
 
 
-def whatif_notes(rows, pref):
+def whatif_notes(rows, pref, advanced=False):
     notes = []
     if unit_names(pref) in ("usage_percent", "percent") and not units.usage_ratio():
         notes.append("No usage % yet: add one /usage reading (units.py calibrate) to see this as a % of your limit.")
     if any(not r["has_data"] and not r["base"] for r in rows):
         notes.append("Rows marked '%s' only change the price. Run evaluate.py to measure them." % NO_DATA)
-    notes.append("Credits are API list price. Energy is a rough guess from models.json, good for comparing, not for accounting.")
+    notes.append("Credits are API list price.")
+    if show_energy(pref, advanced):
+        notes.append("Energy is a rough estimate from models.json (a per-family guess, not a measurement): good for comparing, "
+                     "not for accounting. Turn it off with `prefs.py set display.energy off`.")
+    else:
+        notes.append("Energy is off. Show it (rough estimate) with --advanced, or `prefs.py set display.energy on`.")
     return notes
 
 
@@ -288,12 +303,12 @@ def cmd_whatif(a):
     rows = project(usage, base, targets, load_runs(a.evals), dur)
     pref = prefs.load()
     if a.json:
-        print(json.dumps({"rows": rows, "unit": unit_names(pref)}, indent=2))
+        print(json.dumps({"rows": rows, "unit": unit_names(pref), "energy_note": ENERGY_NOTE}, indent=2))
         return 0
     out("If this task had run on another setting (same input and requests, output scaled from your test data)")
     out(whatif_table(rows, pref, a.advanced or pref.get("display.advanced")))
     out()
-    for n in whatif_notes(rows, pref):
+    for n in whatif_notes(rows, pref, a.advanced or pref.get("display.advanced")):
         out(n)
     return 0
 
@@ -569,7 +584,7 @@ def build_summary(a):
             "estimate_total": est_total or None, "actual_total": act_total or None, "estimate_ratio": est_ratio,
             "steps": [{"step": s, "name": plan["steps"].get(s, {}).get("name"), "config": plan["steps"].get(s, {}).get("config"),
                        "estimate": plan["steps"].get(s, {}).get("estimate"), "actual": done[s]["spend"]} for s in steps_done],
-            "whatif": rows, "before_skill": before, "per_session": per_session, "baselines": baselines, "tips": tips}
+            "whatif": rows, "energy_note": ENERGY_NOTE, "before_skill": before, "per_session": per_session, "baselines": baselines, "tips": tips}
 
 
 def before_text(s):
@@ -632,7 +647,7 @@ def render_summary(s, a, pref):
                                                                 units.human(st["estimate"]) if st["estimate"] else "-", units.human(st["actual"] or 0)))
     if s["whatif"]:
         L += ["", "What if it had run on another setting?", whatif_table(s["whatif"], pref, adv), ""]
-        L += whatif_notes(s["whatif"], pref)
+        L += whatif_notes(s["whatif"], pref, adv)
     L += ["", before_text(s)]
     bt = baseline_text(s)
     if bt:

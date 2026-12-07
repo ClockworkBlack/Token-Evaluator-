@@ -121,7 +121,7 @@ CATALOG = {
         ("treemap", "Treemap", "Projects as tiles; bigger tile means more usage."),
         ("stacked_weeks", "Stacked bars by week", "One bar per week, split by project."),
     ]),
-    "energy_comparison": ("Energy comparison", [
+    "energy_comparison": ("Energy comparison (rough estimate)", [
         ("hbar", "Horizontal bars", "Rough energy per option as bars, lowest at the top."),
         ("dot", "Dot plot", "A dot per option with its low-to-high range."),
         ("grouped", "Grouped bars", "Models side by side, bars for each effort level."),
@@ -900,6 +900,8 @@ def take_whatif(data, unit, fn="model_whatif", noun="cost"):
         s += ", about %s× less than %s (%s)." % (("%.1f" % ratio).rstrip("0").rstrip("."), b["_label"], fmt_val(b["_v"], unit))
     else:
         s += ", and the others are about the same."
+    if fn == "energy_comparison":
+        s += " Rough estimate, not a measurement."
     return s
 
 

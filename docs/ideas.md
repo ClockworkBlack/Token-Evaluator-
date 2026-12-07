@@ -25,7 +25,7 @@ Describe your own task and add a check that decides pass or fail. The skill runs
 `python3 S/evaluate.py run --suite custom --task "<your task>" --check "<command that exits 0 on success>" --models current --efforts low,medium`
 
 ## 6. Ask "what if I had used another model?"
-After a task, compare it with other models and efforts: usage %, tokens, credits, a rough energy estimate, and time.
+After a task, compare it with other models and efforts: usage %, tokens, credits and time (add `--advanced` to include a rough energy estimate; it is optional and off by default).
 `python3 S/report.py whatif --usage-json '{...}' --model sonnet --effort medium`
 (Claude fills in the usage for you when you ask after a task.)
 

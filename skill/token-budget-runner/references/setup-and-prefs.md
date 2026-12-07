@@ -38,6 +38,7 @@ Questions asked later, the first time they come up (each also offers this projec
 | Scheduled check-ins? | `checkin.interval` (off, or a number plus m, h, d, w or mo, for example 45m or 2w) |
 | Tips on my usage? | `tips` (on, off) |
 | Show advanced stats? | `display.advanced` (true, false) |
+| Show the rough energy estimate? (optional, advanced) | `display.energy` (off, on); also shown by `--advanced`; always labelled rough |
 | Where should logs go? | `logs.location` (home, project, or a folder path) |
 | Which plan are you on? | `plan.name` (pro, max5, max20, team, enterprise, api, unknown) |
 

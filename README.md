@@ -26,7 +26,7 @@ Not using a terminal? Use the Claude desktop app, claude.ai or the phone app: se
 | Usage % by default | Amounts show as a percent of your plan window. Say "show tokens" or "show credits" to switch. Dollars appear only where they are real list prices. |
 | Model and effort recommendations | For each step it names a model and an effort level (how hard the model thinks), matched to how risky the step is. |
 | Model x effort evaluation | Runs the same task on every model at every effort and compares quality and cost. Use the built-in tasks or your own. |
-| What-if comparison | After a task: "what if I had used a cheaper model?" Shows tokens, usage %, credits, a rough energy estimate (labelled as rough) and time. |
+| What-if comparison | After a task: "what if I had used a cheaper model?" Shows tokens, usage %, credits and time. A rough energy estimate is an optional advanced column (off by default; `--advanced` or `prefs.py set display.energy on`), always labelled as rough. |
 | Charts with preview | Draws a chart and shows it to you first. It asks whether to save only after you have seen it. Three styles per chart; you can make your own. |
 | Summary report | A short report: estimate against actual, per step. |
 | Usage audit | Totals by project and checks that the numbers agree with each other. |

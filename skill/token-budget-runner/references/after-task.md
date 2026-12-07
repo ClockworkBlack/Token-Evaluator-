@@ -7,7 +7,7 @@ Each of these is optional. Ask once; when the user answers, offer to keep the an
 Question: "Want to see what this task would have used on another model or effort?" Options: yes, just this time / always / never.
 
 - Run `report.py whatif --usage-json '<this task's usage>' --model <id> --effort <level> --duration-ms <time taken>`. Without `--compare` it uses `compare.models` from prefs. The usage comes from `token_counter.py session --json` or the explain-usage totals.
-- It shows, per model and effort: tokens, usage %, credits, energy (rough, always labelled rough: a per-family estimate in `models.json`, not a measurement) and time.
+- It shows, per model and effort: tokens, usage %, credits and time. Energy is an optional advanced column, off by default: add `--advanced` or run `prefs.py set display.energy on` (this project or All Time). Whenever energy is shown it is labelled a rough estimate (a per-family guess in `models.json`, not a measurement), including in the energy chart and in JSON output (`energy_note`).
 - Choosing what to compare, two ways:
   - Typed: the user names it ("sonnet 5.5 at high", "opus-5 max"). Pass it as `--compare claude-sonnet-5-5:high,...`.
   - Picked: first list the families from `models.json` (`families`: Haiku, Sonnet, Opus, Fable). After a family is picked, list its revisions, newest first, plus "Back to families". Then the efforts (low, medium, high, xhigh, max), plus "Back". Use the question tool where there is one, else a numbered list.

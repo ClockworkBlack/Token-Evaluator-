@@ -12,7 +12,7 @@ import subprocess
 import sys
 
 DEFAULTS = {
-    "display.unit": "usage_percent", "display.advanced": False, "display.verbosity": "normal",
+    "display.unit": "usage_percent", "display.advanced": False, "display.energy": "off", "display.verbosity": "normal",
     "budget.default": "normal", "budget.reserve": "10%", "visuals.mode": "ask",
     "compare.after_task": "ask",
     "compare.models": ["claude-sonnet-5-5:medium", "claude-opus-5-5:high", "claude-haiku-5-5:low"],

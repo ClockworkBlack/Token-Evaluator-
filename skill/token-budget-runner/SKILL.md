@@ -193,7 +193,7 @@ One session plans, opens and tracks the others. Detail: references/orchestration
 Each is optional. Ask once, then keep the answer with prefs (this project or All Time). Make It Go asks nothing. Detail: references/after-task.md.
 
 - **Report**: `tbr.py report` (estimates against actual per step; ask for a verdict in Interactive). Summary with a before/after comparison: `report.py summary --root R` (`report.summary`, on by default).
-- **Model comparison** (`compare.after_task`): `report.py whatif` shows tokens, usage %, credits, energy (rough, labelled) and time on other models and efforts. The user types the choice, or picks a family, then a revision from `models.json`, then an effort, with Back at each level.
+- **Model comparison** (`compare.after_task`): `report.py whatif` shows tokens, usage %, credits and time on other models and efforts. Energy is an optional advanced column, off by default: it appears with `--advanced` or `prefs.py set display.energy on`, and is always labelled a rough estimate (a per-family guess in `models.json`, not a measurement). The user types the choice, or picks a family, then a revision from `models.json`, then an effort, with Back at each level.
 - **Chart** (`visuals.mode`): ask "Show it as a chart? always / never / just this time". Draw the default for that function (`charts.py render ... --text`), show the preview, and only then ask whether to save. `charts.py preview` shows up to 3 side by side (`--all` expands). Custom: `charts.py custom`. "Make it my default": `charts.py save-default --function F --chart C --scope ...`. Make It Go with `always`: show the saved default automatically.
 
 ## 12. Check-ins, calibration, audit and tips

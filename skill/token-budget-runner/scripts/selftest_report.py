@@ -11,6 +11,7 @@ from datetime import datetime, timedelta, timezone
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import report  # noqa: E402
+import prefs  # noqa: E402
 import units  # noqa: E402
 
 RESULTS = []
@@ -109,6 +110,15 @@ def main():
         want = units.cost_usd({"input": 1000, "cacheRead": 500000, "output": 40000}, "claude-opus-5-5")
         check("credits match price", abs(op["usd"] - want) < 1e-9)
         check("energy present", op["energy_wh"] and abs(op["energy_wh"] - 1.2 * 40) < 1e-6)
+        check("json labels energy rough", "rough estimate" in json.loads(o)["energy_note"])
+        code, o2 = run("whatif", "--usage-json", U, "--model", "sonnet", "--effort", "medium")
+        check("energy hidden by default", "Wh" not in o2 and "energy (rough)" not in o2 and "Energy is off" in o2)
+        code, o2 = run("whatif", "--usage-json", U, "--model", "sonnet", "--effort", "medium", "--advanced")
+        check("energy shown with --advanced, labelled rough", "energy (rough)" in o2 and "Wh (rough)" in o2 and "rough estimate" in o2)
+        prefs.set_("display.energy", "on", "alltime")
+        code, o2 = run("whatif", "--usage-json", U, "--model", "sonnet", "--effort", "medium")
+        check("energy shown when display.energy is on", "Wh (rough)" in o2)
+        prefs.set_("display.energy", "off", "alltime")
         code, o = run("whatif", "--usage-json", U, "--model", "sonnet", "--effort", "medium")
         check("default compare from prefs", "haiku-5-5:low" in o and "opus-5-5:high" in o)
         code, o = run("whatif", "--usage-json", "{bad", "--model", "x", "--effort", "low")
