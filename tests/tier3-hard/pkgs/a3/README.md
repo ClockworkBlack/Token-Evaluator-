@@ -33,5 +33,5 @@ can still reserve are `on_hand - reserved`. Modules are flat files that import e
 
 ## report.py
 - `shortfalls(store, lines)`: a dict of sku to the number of units missing for `lines`
-  (`qty - available`), only for skus that are short. It changes nothing.
+  (the qty summed per sku, minus the units available), only for skus that are short. It changes nothing.
 - `low_stock(store, threshold)`: the sorted list of skus whose available units are at most `threshold`.
