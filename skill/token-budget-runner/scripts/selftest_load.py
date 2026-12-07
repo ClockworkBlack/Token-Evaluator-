@@ -112,8 +112,12 @@ def main():
         out = run(env, proj, tbr + ["setup", "--apply", "--scope", "project", "--auto-archive", "on"])
         settings = os.path.join(proj, ".claude", "settings.json")
         allow = json.load(open(settings)).get("permissions", {}).get("allow", []) if os.path.exists(settings) else []
-        check("choosing Archive automatically adds the allow rules, archive_session included, so no permission prompt stops it",
-              "mcp__claude-code-remote__archive_session" in allow and "mcp__claude-code-remote__get_session" in allow, out)
+        check("choosing Archive automatically saves the choice and edits no settings; the permission rules are a separate, approved step",
+              "archive_session" not in json.dumps(allow) and "saved as on" in out and "permissions --apply --sessions read --archive" in out, out)
+        out2 = run(env, proj, tbr + ["permissions", "--apply", "--sessions", "read", "--archive", "--project", proj])
+        allow = json.load(open(settings)).get("permissions", {}).get("allow", []) if os.path.exists(settings) else []
+        check("the separate permissions step adds archive_session and the read tools",
+              "mcp__claude-code-remote__archive_session" in allow and "mcp__claude-code-remote__get_session" in allow, out2)
         env2 = dict(env, CLAUDE_CODE_SESSION_ID="s-load")
         run(env2, proj, tbr + ["setup", "--done"])
         out = run(env2, proj, tbr + ["begin"])

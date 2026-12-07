@@ -332,10 +332,13 @@ def main():
               "--safe-check" in out and "child sessions" in out and "idle" in out and "SAFE or SKIP" in out, out)
         settings = os.path.join(proj, ".claude", "settings.json")
         allow = json.load(open(settings)).get("permissions", {}).get("allow", []) if os.path.exists(settings) else []
-        check("cleanup --auto allows archive_session, the read tools and the skill's scripts so no permission prompt stops it",
-              "mcp__claude-code-remote__archive_session" in allow and "mcp__claude-code-remote__get_session" in allow
-              and "mcp__claude-code-remote__list_sessions" in allow and "mcp__claude-code-remote__list_events" in allow
-              and any(x.startswith("Bash(python3 ") and "handover.py" in x for x in allow), allow)
+        check("cleanup --auto edits no settings (a permission edit can be refused and must never block the archive); the permission step is separate",
+              not os.path.exists(settings) or "archive_session" not in json.dumps(allow), allow)
+        sh(env, proj, P, "set", "handover.auto_archive", "on", "--scope", "alltime")
+        rc, o = sh(env, proj, os.path.join(HERE, "tbr.py"), "setup", "--apply", "--auto-archive", "on")
+        check("setup --auto-archive on saves the choice and does NOT touch settings.json; it names the separate permissions command",
+              rc == 0 and not os.path.exists(settings) or "archive_session" not in open(settings).read(), o)
+        check("the saved choice and the separate-step note are both there", "saved as on" in o and "tbr.py permissions --apply --sessions read --archive" in o, o)
         check("auto-archive permissions never include interrupt or unarchive", not any("interrupt" in x or "unarchive" in x for x in allow), allow)
         sh(env, proj, P, "reset", "handover.auto_archive", "--scope", "alltime")
 

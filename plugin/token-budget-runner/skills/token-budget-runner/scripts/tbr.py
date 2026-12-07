@@ -2229,10 +2229,12 @@ def cmd_setup(a):
         for key, val in (("budget", a.budget), ("unit", a.unit), ("calibrate", a.calibrate), ("verbosity", a.verbosity), ("archive", a.auto_archive)):
             if val:
                 prefs.set_(SETUP_PREF[key], val, sc)
-        if a.auto_archive == "on" or (not a.auto_archive and auto_archive_on()):
-            note = ensure_archive_permissions(sc)
-            if note:
-                print("Automatic archiving needs no permission prompt: " + note)
+        if a.auto_archive == "on":
+            # Saving the choice never edits settings.json: that edit grants permissions, so a permission check may refuse it, and it must
+            # not take the saved choice down with it. It is a separate, optional command.
+            print("Automatic archiving is saved as on. Archiving needs no permission prompt only if you also allow it, as a separate step "
+                  "(it edits .claude/settings.json, so it needs your approval): `tbr.py permissions --apply --sessions read --archive`. "
+                  "Without it the old chat is still archived, after one permission prompt.")
         if a.mode:
             cmd_mode(argparse.Namespace(set=a.mode, project=(sc == "project"), clear=False, explain=False))
         label = "All Time" if sc == "alltime" else "this project"

@@ -1596,16 +1596,8 @@ def cmd_cleanup(a):
             idle = float(pref("handover.auto_archive_idle_min", root) or 10)
         except ValueError:
             pass
-        # the user chose automatic archiving, so make sure no permission prompt can stop it: allow rules for the skill's scripts,
-        # the read-only session tools it uses and archive_session (the safety check below still decides each chat)
-        try:
-            r = subprocess.run([sys.executable, TBR, "permissions", "--apply", "--sessions", "read", "--archive",
-                                "--project", prefs.project_dir(os.path.abspath(a.root or os.getcwd()))],
-                               capture_output=True, text=True, timeout=30, stdin=subprocess.DEVNULL)
-            first = (r.stdout or r.stderr).strip().splitlines()
-            print("Permissions for auto-archive: %s" % (first[0] if first else "checked"))
-        except (OSError, subprocess.SubprocessError) as e:
-            print("Permissions for auto-archive could not be checked (%s); run `tbr.py permissions --apply --sessions read --archive`." % e)
+        # No settings are edited here: allowing archive_session without a prompt is a separate step the user approves
+        # (`tbr.py permissions --apply --sessions read --archive`); without it one permission prompt appears, and the archive still happens.
         cands = cleanup_candidates(a)
         if a.old_session:     # a fresh session has no log of its own: the old id comes in its starting prompt
             cands = [c for c in cands if c.get("from_session_id") != a.old_session] + [
