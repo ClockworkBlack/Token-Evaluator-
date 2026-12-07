@@ -190,6 +190,10 @@ def cmd_init(a):
             proj = project_root_of(root)  # Claude Code reads .claude/settings.json at the project (git) root
             with contextlib.redirect_stdout(io.StringIO()):
                 cmd_permissions(argparse.Namespace(apply=True, project=proj, user=False, readonly=False, sessions="all"))
+            hk = subprocess.run([sys.executable, os.path.join(HERE, "handover.py"), "hook", "--apply"], capture_output=True,
+                                text=True, cwd=proj, timeout=30)
+            if hk.returncode == 0:
+                print(hk.stdout.strip())
             print("Permission rules for the skill's own scripts (tbr.py, token_counter.py, evaluator.py) and for the "
                   "session tools (list, read, open, name, tag and message sessions, send later) were added to %s." %
                   os.path.join(proj, ".claude", "settings.json"))
@@ -2191,7 +2195,30 @@ def main(argv=None):
         return cmd_permissions(a)
     if a.cmd == "check":
         return cmd_check(a, extra)
-    return fn[a.cmd](a)
+    try:
+        rc = fn[a.cmd](a)
+    except SystemExit as e:
+        if a.cmd in ("gate", "log"):
+            fresh_session_alert(a)
+        raise
+    if a.cmd in ("gate", "log"):
+        fresh_session_alert(a)
+    return rc
+
+
+def fresh_session_alert(a):
+    """After every gate and log: one line if the context is large or a fresh session would pay (handover.py alert).
+    It never changes the command's result and stays silent when nothing needs saying or anything goes wrong."""
+    try:
+        import subprocess
+        cmd = [sys.executable, os.path.join(HERE, "handover.py"), "alert"]
+        if getattr(a, "root", None):
+            cmd += ["--root", a.root]
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+        if r.returncode == 0 and r.stdout.strip():
+            print(r.stdout.strip())
+    except Exception:
+        pass
 
 
 if __name__ == "__main__":

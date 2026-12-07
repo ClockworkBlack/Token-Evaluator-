@@ -56,3 +56,16 @@ Run `tbr.py status`. It prints the request and decisions verbatim, each step's s
 - No current handoff: the brief is the handoff. Redo the step marked STARTED from its start, and rebuild any file listed as possibly half-written.
 
 The resume prompt's budget counts only this session's spend, which `--spent auto` measures; with plan % readings, use the change since the resume. Other sessions on the same plan also move the reading: gate on the plan-wide reading, not this session's spend alone. When all is done: `tbr.py complete`, then cancel any scheduled resume.
+
+
+## Alerts: when a fresh session is flagged
+
+`handover.py alert` is the quiet version of `check`: it prints nothing unless there is something to say, and one line when there is.
+
+| Level | When | What to do |
+|---|---|---|
+| WATCH | context per request is 100k tokens or more, but a switch would not pay yet | nothing; it says so |
+| SUGGEST | a fresh session saves at least 50k weighted tokens and 15% of the cost of continuing | ask the cards at the next step boundary |
+| URGENT | context is 200k or more, or the saving is 40% or more | do not start another long step here |
+
+A level is said once per session. It is said again only when the level rises or the context has grown 30k tokens since the last alert (state in `handover-alerts.json` in the All Time folder). `handover.py snooze` records "continue here" for the same 30k. `handover.suggest off` silences everything. Where it shows up: after every `tbr.py gate` and `tbr.py log`, and, with the hook (`handover.py hook --apply`, project settings, or `--user`), before every prompt. Make It Go init installs the hook. All context figures are MEASURED; requests ahead and the saving are ESTIMATED.

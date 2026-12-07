@@ -118,6 +118,55 @@ def main():
         rc, out = sh(env2, fresh, H, "write", "--task", "t", "--notes", "-", stdin="z\n")
         check("without answers and without --auto, write refuses and points to the cards", rc != 0 and "cards" in out, out)
 
+        # alerts: said once per level, again only on escalation or growth; silent when small; hook installs cleanly
+        rc, out = sh(env, proj, H, "alert")
+        check("alert: large context prints one ALERT line with a MEASURED figure", out.startswith("ALERT") and "MEASURED" in out and out.count("\n") <= 1, out)
+        rc, out = sh(env, proj, H, "alert")
+        check("alert: the same level is not repeated", out.strip() == "", out)
+        rc, out = sh(env, proj, H, "alert", "--force")
+        check("alert --force says it again", out.startswith("ALERT"), out)
+        rc, out = sh(env, proj, H, "alert", "--hook", "--force")
+        check("alert --hook wraps the line so a prompt hook can show it", out.startswith("<handover-alert>") and out.strip().endswith("</handover-alert>"), out)
+        with open(os.path.join(claude, "projects", "-w-app", "big.jsonl"), "a") as f:
+            f.write(log_row(99, now.strftime("%Y-%m-%dT%H:%M:%SZ"), 215000) + "\n")
+        rc, out = sh(env, proj, H, "alert")
+        check("alert: context grown 30k+ since the last alert says it again", out.startswith("ALERT"), out)
+        rc, out = sh(env, proj, H, "snooze")
+        rc, out = sh(env, proj, H, "alert")
+        check("snooze: silent until the context grows 30k more", out.strip() == "", out)
+        sh(env, proj, os.path.join(HERE, "prefs.py"), "set", "handover.suggest", "off", "--scope", "alltime")
+        rc, out = sh(env, proj, H, "alert", "--force")
+        check("alert with handover.suggest off: silent", out.strip() == "", out)
+        sh(env, proj, os.path.join(HERE, "prefs.py"), "reset", "handover.suggest", "--scope", "alltime")
+        settings = os.path.join(proj, ".claude", "settings.json")
+        os.makedirs(os.path.dirname(settings))
+        with open(settings, "w") as f:
+            json.dump({"hooks": {"UserPromptSubmit": [{"hooks": [{"type": "command", "command": "echo mine"}]}]}, "x": 1}, f)
+        rc, out = sh(env, proj, H, "hook", "--apply")
+        cfg = json.load(open(settings))
+        cmds = [h["command"] for g in cfg["hooks"]["UserPromptSubmit"] for h in g["hooks"]]
+        check("hook --apply adds the alert and keeps the user's own hook and settings", "echo mine" in cmds and any("alert --hook" in c for c in cmds) and cfg["x"] == 1, out)
+        rc, out = sh(env, proj, H, "hook", "--apply")
+        cfg = json.load(open(settings))
+        check("hook --apply twice installs it once", sum("alert --hook" in h["command"] for g in cfg["hooks"]["UserPromptSubmit"] for h in g["hooks"]) == 1, out)
+        rc, out = sh(env, proj, H, "hook", "--status")
+        check("hook --status says INSTALLED", out.startswith("INSTALLED"), out)
+        rc, out = sh(env, proj, H, "hook", "--remove")
+        cfg = json.load(open(settings))
+        cmds = [h["command"] for g in cfg["hooks"]["UserPromptSubmit"] for h in g["hooks"]]
+        check("hook --remove takes out only the alert", cmds == ["echo mine"], out)
+        small = os.path.join(tmp, "claude2")
+        os.makedirs(os.path.join(small, "projects", "-w-app"))
+        with open(os.path.join(small, "projects", "-w-app", "s.jsonl"), "w") as f:
+            f.write("\n".join(log_row(i, (now - datetime.timedelta(minutes=5 - i)).strftime("%Y-%m-%dT%H:%M:%SZ"), 20000, sid="s") for i in range(4)) + "\n")
+        env2 = dict(env, CLAUDE_CONFIG_DIR=small)
+        rc, out = sh(env2, proj, H, "alert", "--force")
+        check("small context: no alert at all", out.strip() == "", out)
+        with open(os.path.join(small, "projects", "-w-app", "s.jsonl"), "w") as f:
+            f.write("\n".join(log_row(i, (now - datetime.timedelta(minutes=5 - i)).strftime("%Y-%m-%dT%H:%M:%SZ"), 115000, sid="w") for i in range(4)) + "\n")
+        rc, out = sh(env2, proj, H, "alert", "--force", "--turns", "2")
+        check("mid context: a soft WATCH alert, no cards yet", out.startswith("ALERT (watch)") and "cards" not in out, out)
+
         # turning suggestions off
         sh(env, proj, os.path.join(HERE, "prefs.py"), "set", "handover.suggest", "off", "--scope", "alltime")
         rc, out = sh(env, proj, H, "check", "--turns", "15")
