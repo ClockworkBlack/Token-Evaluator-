@@ -108,6 +108,17 @@ def test_stats():
     check("same samples not significant", not ok and "no significant difference yet" in msg)
 
 
+def test_prior_percent(home):
+    os.environ["TBR_HOME"] = home          # no calibration readings here
+    text = units.show(9.0, "usd", pref={"display.unit": "usage_percent"})
+    check("units: with no /usage reading, dollars show as a weekly-% range labelled ESTIMATED",
+          "ESTIMATED" in text and "weekly limit" in text and "to" in text and "calibrate" in text)
+    lo, hi = units.prior_percent_range(9.0)
+    check("units prior: $9 is 0.7% to 1.4% of the weekly limit at $12.6 and $6.4 per point", abs(lo - 9 / 12.6) < 1e-6 and abs(hi - 9 / 6.4) < 1e-6)
+    units.add_reading(10, "week", 1_000_000)
+    check("units: a real reading replaces the prior", "ESTIMATED from" not in units.show(2_000_000, "tokens", pref={"display.unit": "usage_percent"}))
+
+
 def test_sources(home):
     import subprocess
     cd = os.path.join(home, "claude")
@@ -181,6 +192,7 @@ def main():
         test_units(home)
         test_stats()
         test_sources(home)
+        test_prior_percent(home)
         test_import(home)
         test_import_map(home)
     n, ok = len(RESULTS), sum(RESULTS)

@@ -387,6 +387,59 @@ def run_matrix(a, runner=None):
     return rundir, new, skipped
 
 
+# ---------------------------------------------------------------- bundled priors (measured, shipped with the skill)
+PRIORS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "defaults", "run-costs.json")
+
+
+def load_priors():
+    try:
+        with open(PRIORS_FILE, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def build_priors(dirs):
+    """Median cost, seconds and pass rate per suite, model and effort from runs.jsonl folders (errors left out)."""
+    groups = {}
+    for d in dirs:
+        for r in read_runs(d):
+            if r.get("error") or r.get("cost_usd") is None or not r.get("suite"):
+                continue
+            groups.setdefault((r["suite"], r["model"], r["effort"]), []).append(r)
+    out = {}
+    for (suite, model, effort), rs in sorted(groups.items()):
+        passed = sum(x.get("pass") or 0 for x in rs)
+        total = sum(x.get("total") or 0 for x in rs)
+        out.setdefault(suite, {}).setdefault(model, {})[effort] = {
+            "n": len(rs), "cost_usd": round(statistics.median(x["cost_usd"] for x in rs), 5),
+            "seconds": round(statistics.median((x.get("duration_ms") or 0) for x in rs) / 1000, 1),
+            "passed": passed, "total": total}
+    return out
+
+
+def cmd_priors(a):
+    dirs = a.dirs or sorted(glob_dirs(os.path.join(ROOT, "tests", "eval-mass")))
+    data = build_priors(dirs)
+    n = sum(v["n"] for su in data.values() for m in su.values() for v in m.values())
+    doc = {"about": "Measured per-run cost and time by suite, model and effort, from this repo's own evaluation "
+                    "(tests/eval-mass). n is runs per setting; at n=1 it is one observation, not a typical value. "
+                    "Refresh with `evaluate.py priors --write`.",
+           "updated": __import__("datetime").date.today().isoformat(), "runs": n, "suites": data}
+    if a.write:
+        with open(PRIORS_FILE, "w", encoding="utf-8") as f:
+            json.dump(doc, f, indent=1, sort_keys=True)
+            f.write("\n")
+        print("Wrote %d runs in %d settings to %s" % (n, sum(len(m) for su in data.values() for m in su.values()), os.path.relpath(PRIORS_FILE)))
+    else:
+        print(json.dumps(doc, indent=1)[:2000])
+    return 0
+
+
+def glob_dirs(base):
+    return [os.path.join(base, d) for d in os.listdir(base) if os.path.exists(os.path.join(base, d, "runs.jsonl"))] if os.path.isdir(base) else []
+
+
 # ---------------------------------------------------------------- estimate
 def estimate(models, efforts, suite, reps, search_dir=None):
     """Median cost/time per config from earlier runs; falls back to price-based guesses."""
@@ -405,7 +458,11 @@ def estimate(models, efforts, suite, reps, search_dir=None):
     for m in models:
         for e in (efforts_for(m, efforts) if isinstance(efforts, str) else efforts):
             h = hist.get((m, e))
-            if h:
+            bp = load_priors().get("suites", {}).get(suite, {}).get(m, {}).get(e)
+            if not h and bp:
+                cost, secs = bp["cost_usd"], bp["seconds"]
+                src = "measured, shipped with the skill (%d run%s)" % (bp["n"], "" if bp["n"] == 1 else "s")
+            elif h:
                 cost = statistics.median(x["cost_usd"] for x in h)
                 secs = statistics.median((x["duration_ms"] or 0) for x in h) / 1000
                 src = "earlier runs (%d)" % len(h)
@@ -632,6 +689,9 @@ def build_parser():
     rt = sub.add_parser("route", help="which model and effort to use for a tier or role")
     rt.add_argument("--tier", help="A, B, C or D")
     rt.add_argument("--role", help="planning, handoff, orchestrator or review")
+    pr = sub.add_parser("priors", help="write the measured per-run costs the estimate starts from")
+    pr.add_argument("dirs", nargs="*", help="run folders (default: tests/eval-mass/*)")
+    pr.add_argument("--write", action="store_true", help="write defaults/run-costs.json")
     e = sub.add_parser("estimate", help="cost/time of a planned matrix")
     matrix_args(e)
     e.add_argument("--json", action="store_true")
@@ -645,6 +705,8 @@ def main(argv=None, runner=None):
     if a.cmd == "summarize":
         summarize(a)
         return 0
+    if a.cmd == "priors":
+        return cmd_priors(a)
     if a.cmd == "estimate":
         est = estimate(resolve_models(a.models), a.efforts, a.suite, a.reps)
         print(json.dumps(est, indent=2)) if a.json else print_estimate(est, a.parallel)

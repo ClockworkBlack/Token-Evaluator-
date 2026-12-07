@@ -111,6 +111,13 @@ os.chdir(_iso)
 check("efforts_for catalog", ev.efforts_for("claude-opus-4-5", "all") == ["low", "medium", "high"]
       and ev.efforts_for("claude-haiku-4-5", "all") == ["default"]
       and ev.efforts_for("claude-future-9", "all") == ev.EFFORTS and ev.efforts_for("claude-opus-5-5", "low,high") == ["low", "high"])
+# bundled measured priors: an estimate with no user history starts from them, not from a guess
+_est = ev.estimate(["claude-sonnet-5-5"], ["medium"], "tier2", 1, search_dir=os.path.join(_iso, "none"))
+check("estimate: no history uses the measured priors shipped with the skill",
+      _est["rows"][0]["source"].startswith("measured, shipped with the skill") and _est["rows"][0]["cost_usd"] > 0)
+_pri = ev.build_priors([os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "tests", "eval-mass", "tier2")])
+check("priors: built from runs.jsonl with n, cost, seconds and pass counts",
+      all(set(v) >= {"n", "cost_usd", "seconds", "passed", "total"} for m in _pri.get("tier2", {}).values() for v in m.values()) and bool(_pri.get("tier2")))
 # the saved exclusion (x.eval.exclude_efforts) drops an effort from "all" but not from a named list
 import prefs as _prefs
 _prefs.set_("x.eval.exclude_efforts", "max", "alltime", _iso)

@@ -43,6 +43,18 @@ Not using a terminal? Use the Claude desktop app, claude.ai or the phone app: se
 | Fresh session to save tokens | When a very large context or a cold cache makes continuing cost more than starting over, it asks in cards: write a handover and open a fresh session, as a document, a memory file or an artifact page, saved where you choose (and kept as your default if you want). The current session tells you the new session's name, for example `my-app · resume 1 · csv merger · sonnet/medium`. |
 | Closing error gaps | `report.py gaps` lists each measured error (failed tasks, estimate error, sample size, plan-% rounding) and how to close it toward 0%: script checks, golden sets, reviewers, human checks. `--scaffold DIR` writes a starter golden-set kit. |
 
+## What we measured, and how the skill uses it
+
+The skill ships with figures measured on a real account (full table in [RESULTS.md](RESULTS.md) section 12):
+
+- **One weekly plan point was worth about $6 to $13 of list-price usage.** Until you give a `/usage` reading, dollars are shown as a range of weekly percent and labelled ESTIMATED. Your first reading replaces it.
+- **Plan readings are whole percents**, so a 1-point change can really be 0 to 2. The skill only trusts plan-% results for changes of 5 points or more.
+- **Estimates start from real runs.** `evaluate.py estimate` uses measured cost and time for every model and effort that was run, instead of a guess. Cost estimates were within about 10% to 20% in both directions, so the budget gate uses the high figure.
+- **Max effort cost 5 to 10 times Low with no accuracy gain.** `prefs.py set x.eval.exclude_efforts max` leaves it out of every "all efforts" run.
+- **Most settings passed nearly everything**, with 1 run each, so differences are not yet significant. A routing change needs a significant difference with at least 5 runs on each side. A harder test suite is being built for that.
+
+Refresh the shipped figures after any new run with `python3 skill/token-budget-runner/scripts/evaluate.py priors --write`.
+
 ## Data it can read, and how to add the rest
 
 Run `python3 ~/.claude/skills/token-budget-runner/scripts/token_counter.py sources` at any time. It lists every data source the skill can read on this computer (your Claude Code session logs, helper-agent logs, Codex logs, plan readings, your saved data and evaluation results) with counts and dates, and then what it cannot reach. Everything is read-only, stays on your computer, and is never uploaded or committed.

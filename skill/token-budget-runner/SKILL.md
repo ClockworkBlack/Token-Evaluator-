@@ -84,7 +84,7 @@ Label every figure `MEASURED (source)` or `ESTIMATED`, whatever unit it is shown
 - Other sessions share the same plan limit. Gate on the plan-wide reading, not this session's spend alone.
 - Weighted tokens of different models do not add up; use `token_counter.py --cost` to compare or total across models.
 
-**Units.** Show usage % of the plan window by default (`display.unit`). `units.py show --tokens N` (or `--usd X`, `--usage-json '{...}'`) gives any figure in the user's unit; tokens or credits on request. Dollars only where it truly is a list price, or when the user picked dollars. Wherever a figure is per plan point (dollars per point), also show tokens per point and % per point. With no calibration yet it shows tokens and says so; `units.py calibrate --percent P --window 5h|week` adds a reading. Credits to buy: `report.py credits --estimate-tokens N --model ID`. Advanced stats (raw tokens, cache split, weights, ranges) only with `--advanced` or `display.advanced true`.
+**Units.** Show usage % of the plan window by default (`display.unit`). `units.py show --tokens N` (or `--usd X`, `--usage-json '{...}'`) gives any figure in the user's unit; tokens or credits on request. Dollars only where it truly is a list price, or when the user picked dollars. With no calibration, a dollar figure is shown as a weekly-% range from `defaults/measured.json` (about 6.4 to 12.6 dollars per point, one account), labelled ESTIMATED; plan readings are whole percents, so trust a plan-% change only at 5 points or more. Wherever a figure is per plan point (dollars per point), also show tokens per point and % per point. With no calibration yet it shows tokens and says so; `units.py calibrate --percent P --window 5h|week` adds a reading. Credits to buy: `report.py credits --estimate-tokens N --model ID`. Advanced stats (raw tokens, cache split, weights, ranges) only with `--advanced` or `display.advanced true`.
 
 ## 2. Start and the budget gate
 
@@ -106,7 +106,7 @@ Change it any time, mid-task: `tbr.py budget <amount>` or `orchestrate.py budget
 - A step that will read or write a lot: add `--growth` and `--output` (references/measuring.md).
 - T is the one judgment: predict it with Sonnet or stronger; a Haiku session doubles its figure.
 - Show the time beside every estimate: `report.py eta --turns T --model ID --effort E`. Show credits where the user will act on it.
-- The estimate learns from 3 or more finished steps and says so.
+- The estimate learns from 3 or more finished steps and says so. Measured evaluation costs ship in `defaults/run-costs.json` (`evaluate.py priors --write` refreshes them); measured estimate error was about +9% and -20% in different samples, so quote ranges and gate on `high`. Details: `defaults/measured.json`, RESULTS.md section 12.
 
 ## 4. Route each step: model and effort
 

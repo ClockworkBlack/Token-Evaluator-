@@ -104,6 +104,25 @@ def usage_ratio(window=None):
     return None
 
 
+# ------------------------------------------------------------------ measured priors
+
+def measured_prior():
+    """defaults/measured.json: what this repo's own runs measured (dollars per weekly point and so on), or {}."""
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "defaults", "measured.json"), encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def prior_percent_range(usd):
+    """(low %, high %) of the weekly limit that `usd` of list-price usage used in the measured runs, or None."""
+    p = measured_prior().get("weekly_usd_per_point")
+    if not p or not usd or usd <= 0:
+        return None
+    return usd / p["high"], usd / p["low"]
+
+
 # ------------------------------------------------------------------ display
 
 def human(n):
@@ -138,6 +157,12 @@ def show(amount, kind="tokens", pref=None, model=None, advanced=None):
             else usd_text(usd) + " at API list price"
     elif unit in ("credits", "dollars") and tokens is not None:
         text = "%s tokens (price unknown, so no %s figure)" % (human(tokens), unit)
+    elif usd is not None and unit in ("usage_percent", "percent") and prior_percent_range(usd):
+        lo, hi = prior_percent_range(usd)
+        text = ("about %s to %s%% of your weekly limit (ESTIMATED from %d earlier readings on one account, ±1 point rounding; "
+                "add one /usage reading with units.py calibrate to use your own)" % (_pct(lo), _pct(hi), measured_prior()["weekly_usd_per_point"]["n"]))
+        if tokens is not None:
+            text += " (≈ %s tokens)" % human(tokens)
     elif tokens is not None and unit in ("usage_percent", "percent"):
         text = "%s tokens — add one /usage reading (units.py calibrate) to see this as a %%" % human(tokens)
     elif tokens is not None:

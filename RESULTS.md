@@ -340,6 +340,24 @@ Then the user said go, with the estimate as the budget ($17.78), and the gate st
 
 The gate was then right to stop: $8.09 spent plus step 1's high estimate, $9.56 at the session's 334,000-token context, is more than the $16 usable. The handoff was sealed for a fresh session, where the remaining plan is priced at $10.46 expected and $20.93 high, against $13.54 and $27.07 here. The apps simulation gained 3 steps (24 of 24 pass).
 
+## 12. What the measurements say, and what the skill now does with them
+
+Measured on one account on 2026-12-07 (list-price dollars; weekly readings are whole percents). The same figures ship in `skill/token-budget-runner/defaults/measured.json` and `run-costs.json`.
+
+| Measurement | Result | n | Changed in the skill |
+|---|---|---|---|
+| What one weekly point is worth | $6.4 to $12.6 of list-price usage (one earlier point $24). The 14-model evaluation gave at most $6.4 per point because other sessions were busy at the same time | 5 | With no `/usage` reading, dollars show as a weekly-% range labelled ESTIMATED (`units.py`); one real reading replaces it |
+| Weekly reading, 00:27 to about 01:20 UTC | 37% to 41%: +4 points (3 to 5 after rounding), against a prediction of 2 to 4 | 1 | Plan % is only trusted for changes of 5 points or more; `report.py gaps` says so |
+| Evaluation cost estimate | $37.71 estimated, $41.2 actual once scaled to 124 runs: about 9% too low (an earlier subset was about 20% too high) | 115 runs | No automatic correction, because the direction changed; gates use the high figure |
+| Evaluation time estimate | 349 minutes estimated, about 280 actual: about 20% too high | 115 runs | None yet; quote as a range |
+| Cost of each model and effort | A measured median cost and time for every setting run | 123 runs, 1 each | `evaluate.py estimate` starts from `run-costs.json` instead of a rough guess; `evaluate.py priors --write` refreshes it |
+| Max effort | 5 to 10 times the cost of Low, no accuracy gain seen | 1 per setting | `prefs.py set x.eval.exclude_efforts max` leaves it out of every `--efforts all` run; naming it still runs it |
+| Accuracy | Almost everything passes; about 74% of runs were perfect. At 6 of 6 the 95% range is 61% to 100% | 1 per setting | Routing changes still need `stats.py compare` p < 0.05 with n >= 5 per side |
+| Helpers' models | Subagent logs record the model and effort of every helper request (mostly Sonnet 5.5 medium, one Opus 5.5 high) | 10 logs | The skill checks them with `get_session` or `token_counter.py --by model` |
+| A long session costs more per request | A session at 183k tokens per request cost about twice a fresh one over 15 more requests (ESTIMATED) | 1 | `handover.py check` suggests a fresh session only for a real saving |
+
+What these numbers are not: a law. They come from one account and mostly one run per setting. A plan point on another plan may be worth a different amount, so the first `/usage` reading you give overrides the prior. The next step is a harder suite with 3 repeats (`work/harder-evals`), because the current tests are too easy to separate the models.
+
 ## What is still untested
 
 - A real plan-limit error in the middle of a step, and a 5-hour window.
