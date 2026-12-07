@@ -42,7 +42,7 @@ def jsonable(x):
     if isinstance(x, datetime):
         if x.tzinfo is None or x.utcoffset() is None:
             return ["NAIVE", x.isoformat()]
-        return ["DT", x.astimezone(timezone.utc).isoformat(), x.utcoffset().total_seconds()]
+        return ["DT", x.astimezone(timezone.utc).isoformat(), int(x.utcoffset().total_seconds())]
     if isinstance(x, Decimal):
         return ["D", str(x)]
     if isinstance(x, (set, frozenset)):

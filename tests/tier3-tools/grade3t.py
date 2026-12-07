@@ -61,7 +61,11 @@ def main():
             bad[mod] = "ImportTimeout"
         except BaseException as e:
             bad[mod] = "ImportError:" + type(e).__name__
+    timeouts = 0
     for cid, mod, fn, args, mut in spec["calls"]:
+        if timeouts >= 3:
+            res[cid] = {"error": "Timeout"}
+            continue
         if mod in bad:
             res[cid] = {"error": bad[mod]}
             continue
@@ -83,6 +87,7 @@ def main():
                 signal.setitimer(signal.ITIMER_REAL, 0)
         except _TO:
             r = {"error": "Timeout"}
+            timeouts += 1
         except BaseException as e:
             r = {"error": type(e).__name__}
         res[cid] = r

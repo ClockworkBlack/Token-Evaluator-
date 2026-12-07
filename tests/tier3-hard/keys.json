@@ -1,0 +1,148 @@
+{
+ "a_case_counts": {
+  "a1": 40,
+  "a2": 30,
+  "a3": 29
+ },
+ "a_fix_keys": {
+  "a1": [
+   "a1:invoice.total",
+   "a1:tax.line_tax"
+  ],
+  "a2": [
+   "a2:parse.parse_ts",
+   "a2:report.failed_users",
+   "a2:window.in_window"
+  ],
+  "a3": [
+   "a3:orders.reserve",
+   "a3:store.Store.snapshot",
+   "a3:txn.Transaction.__exit__"
+  ]
+ },
+ "bcd": {
+  "B1": "2.25",
+  "B2": {
+   "dates": [
+    "2027-02-01",
+    "2027-03-01",
+    "2027-03-30",
+    "2027-04-30",
+    "2027-05-31",
+    "2027-06-30",
+    "2027-07-30",
+    "2027-08-30",
+    "2027-09-30",
+    "2027-11-01",
+    "2027-11-30",
+    "2027-12-30"
+   ],
+   "empty_months": [
+    "2027-01",
+    "2027-10"
+   ]
+  },
+  "B2hard": {
+   "dates": [
+    "2027-02-01",
+    "2027-03-01",
+    "2027-03-30",
+    "2027-05-03",
+    "2027-05-31",
+    "2027-06-30",
+    "2027-07-30",
+    "2027-08-31",
+    "2027-09-30",
+    "2027-11-01",
+    "2027-11-30",
+    "2028-01-03"
+   ],
+   "empty_months": [
+    "2027-01",
+    "2027-04",
+    "2027-10",
+    "2027-12"
+   ],
+   "holidays": [
+    "2027-04-30",
+    "2027-08-30",
+    "2027-12-30",
+    "2027-12-31"
+   ]
+  },
+  "B3": 2969,
+  "C1": {
+   "decoy_closer": "j.li",
+   "first_closer": "p.silva",
+   "owner": "m.okafor",
+   "ticket": "T-04592"
+  },
+  "C2": [
+   "T-01194",
+   "T-01749",
+   "T-02106",
+   "T-02438",
+   "T-02825",
+   "T-03561",
+   "T-04717",
+   "T-05343",
+   "T-05746",
+   "T-05882",
+   "T-08918",
+   "T-09351",
+   "T-09596"
+  ],
+  "C3": {
+   "APAC": [
+    "d.kim",
+    "h.nguyen",
+    "j.lee",
+    "p.wong",
+    "s.iyer"
+   ],
+   "EU-North": [
+    "a.nowak",
+    "m.jensen",
+    "o.larsen",
+    "t.virtanen"
+   ],
+   "EU-West": [
+    "a.novak",
+    "l.moreau",
+    "m.okafor",
+    "p.silva",
+    "s.murphy"
+   ],
+   "US-East": [
+    "d.carter",
+    "m.okoye",
+    "w.grant"
+   ],
+   "US-West": [
+    "e.stone",
+    "g.chan",
+    "g.chen",
+    "r.young",
+    "t.riviera"
+   ]
+  },
+  "C_corpus": {
+   "displaced_lines": 39,
+   "event_lines": 441,
+   "seed": 20270314,
+   "tickets": 130
+  },
+  "D2_ids": [
+   101,
+   113,
+   131,
+   149,
+   167,
+   193
+  ]
+ },
+ "floor_tasks": [
+  "C3"
+ ],
+ "knobs": []
+}

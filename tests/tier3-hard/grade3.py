@@ -173,7 +173,7 @@ def grade_folder(folder, tz=None, pkg_override=None):
     t0 = time.monotonic()
     scores = dict((t, 0.0) for t in TASKS)
     notes = []
-    path = os.path.join(folder, "answers.py")
+    path = os.path.abspath(os.path.join(folder, "answers.py"))
 
     def fatal(msg):
         return {"scores": scores, "notes": ["answers.py: " + msg], "fatal": msg}

@@ -1,0 +1,37 @@
+import txn
+from store import OutOfStock
+
+
+def reserve(store, sku, qty):
+    """Reserve units of a sku."""
+    if not isinstance(qty, int) or qty <= 0:
+        raise ValueError("qty must be a positive int")
+    row = store.data[sku]
+    available = row["on_hand"] - row["reserved"]
+    if available < qty:
+        raise OutOfStock(sku)
+    row["reserved"] += qty
+
+
+def release(store, sku, qty):
+    """Release reserved units."""
+    row = store.data[sku]
+    if qty > row["reserved"]:
+        raise ValueError("cannot release more than is reserved")
+    row["reserved"] -= qty
+
+
+def place(store, lines):
+    """Reserve several lines."""
+    with txn.Transaction(store):
+        for sku, qty in lines:
+            reserve(store, sku, qty)
+    return sum(qty for _, qty in lines)
+
+
+def cancel(store, lines):
+    """Release several lines."""
+    with txn.Transaction(store):
+        for sku, qty in lines:
+            release(store, sku, qty)
+    return sum(qty for _, qty in lines)
