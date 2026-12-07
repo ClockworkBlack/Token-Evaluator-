@@ -453,6 +453,21 @@ def main():
         check("--trigger-result refused is remembered and said", "refused here" in out, out)
         sh(env, proj, H, "depth", "--set", "0")
 
+        # waiting for the plan reset: the cache is cold whichever session carries on, so the saving must not count it
+        tr = os.path.join(tmp, "sealedtask")
+        os.makedirs(tr)
+        sh(env, tr, TBR, "--root", tr, "init", "t", stdin="request")
+        rc0, out0 = sh(env, proj, H, "check", "--root", tr, "--turns", "15", "--json")
+        open(os.path.join(tr, "handoff", "SEALED"), "w").close()
+        rc1, out1 = sh(env, proj, H, "check", "--root", tr, "--turns", "15", "--json")
+        try:
+            d0, d1 = json.loads(out0[out0.index("{"):]), json.loads(out1[out1.index("{"):])
+            check("sealed task: waiting_for_reset is reported and the continue cost counts a cold cache",
+                  d1.get("waiting_for_reset") is True and d0.get("waiting_for_reset") is False and d1["saving_weighted"] < d0["saving_weighted"]
+                  or d1.get("waiting_for_reset") is True and d1["cache_cold"] is True, (out0[:300], out1[:300]))
+        except (ValueError, KeyError) as e:
+            check("sealed task: waiting_for_reset is reported", False, "%s %s" % (e, out1[:300]))
+
         # turning suggestions off
         sh(env, proj, os.path.join(HERE, "prefs.py"), "set", "handover.suggest", "off", "--scope", "alltime")
         rc, out = sh(env, proj, H, "check", "--turns", "15")

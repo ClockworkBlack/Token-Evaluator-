@@ -415,6 +415,19 @@ def depth_text(info):
     return base
 
 
+def waiting_for_reset(root):
+    """True when the task is sealed or a plan window is at its stop line: whatever runs next starts after the reset, so a
+    session that carries on pays a cold cache exactly like a fresh one, and a fresh session saves nothing on that count."""
+    if root and os.path.exists(os.path.join(root, "handoff", "SEALED")):
+        return True
+    try:
+        rows, _read_at, _age = plan_windows(False)
+        stop = stop_pct()
+        return any(float(w.get("used_pct")) >= stop for w in rows)
+    except Exception:
+        return False
+
+
 def check(a):
     root = task_root(a)
     if pref("handover.suggest") == "off":
@@ -427,7 +440,8 @@ def check(a):
     turns = a.turns or remaining_turns(root)
     ctx, g, o = s["context_now"], max(s["growth_per_request"], 0), max(s["output_per_request"], 0)
     idle = s.get("idle_minutes")
-    cold = idle is not None and idle >= CACHE_MINUTES
+    reset_wait = waiting_for_reset(root)
+    cold = reset_wait or (idle is not None and idle >= CACHE_MINUTES)
     keep_going = cost(ctx, g, o, turns, cold)
     fresh_ctx = FRESH_BASE + DOC_TOKENS
     write_it = cost(ctx, 0, DOC_TOKENS / 5.0, 1, cold)          # the one request that writes the handover here
@@ -443,7 +457,7 @@ def check(a):
     suggest = by_fill or by_saving or by_auto
     d = {"decision": "SUGGEST" if suggest else "NO", "context_fill_percent": round(fill, 1), "context_window": int(window),
          "auto_ready": bool(by_auto), "auto_basis": basis, "context_now": int(ctx), "requests_ahead": turns,
-         "idle_minutes": None if idle is None else round(idle, 1), "cache_cold": cold,
+         "idle_minutes": None if idle is None else round(idle, 1), "cache_cold": cold, "waiting_for_reset": reset_wait,
          "continue_weighted": int(keep_going), "fresh_weighted": int(fresh), "saving_weighted": int(saving),
          "saving_percent": round(100.0 * saving / keep_going, 1) if keep_going else 0.0, "session": s.get("session"),
          "model": s.get("model")}
@@ -452,7 +466,7 @@ def check(a):
     d["why"] = ("MEASURED context %s%% of your window (%s tokens) per request now; about %d requests ahead (ESTIMATED). Continuing here ~%s weighted "
                 "tokens, a fresh session ~%s%s: %s %s tokens (%.0f%%)." % (
                     format(round(fill, 1), "g"), format(int(ctx), ","), turns, format(int(keep_going), ","), format(int(fresh), ","),
-                    ", after a %d-minute pause the cache is probably cold" % idle if cold else "",
+                    (", the work resumes after the plan reset, so the cache is cold either way" if reset_wait else ", after a %d-minute pause the cache is probably cold" % idle) if cold else "",
                     "saves about" if saving >= 0 else "costs about", format(abs(int(saving)), ","), abs(d["saving_percent"]))
                 + " Window size %s tokens (your setting)." % format(int(window), ",")
                 + " Threshold: suggest at %s%% of the window filled, or a saving of %s%% and %s tokens; a different session opens by itself %s (change: `handover.py threshold`)." % (
