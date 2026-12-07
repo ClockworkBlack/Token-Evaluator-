@@ -1,6 +1,6 @@
 ---
 name: token-budget-runner
-description: "Run any task inside a token or plan-usage budget in Claude Code or the Claude apps: measure usage and show it as usage % (or tokens or credits), estimate cost and time, pick model and effort for itself and every subagent, stop before the limit with a checked handoff, resume after a reset, and run one orchestrator session with named child sessions. After a task: summary report, model comparison on other models and efforts (tokens, usage %, credits, rough energy, time) and charts with previews. Evaluates every model and effort on built-in or custom tasks, with check-ins and calibration (preview). Asks Interactive or Make It Go in a card at every session load, never choosing for you, unless you save a choice. Use whenever a budget, usage limit, usage %, token count, credits, handoff, resume, model or effort choice, model comparison, chart, check-in, usage audit, 'make it go', or token evaluation comes up."
+description: "Run any task inside a token or plan-usage budget in Claude Code or the Claude apps: measure usage and show it as usage % (or tokens or credits), estimate cost and time, pick model and effort for itself and every subagent, stop before the limit with a checked handoff, resume after a reset, and run one orchestrator session with named child sessions. After a task: summary report, model comparison on other models and efforts and charts with previews. Evaluates every model and effort on built-in or custom tasks, with check-ins and calibration (preview). Asks Interactive or Make It Go in a card at every session load and new task, never choosing for you, unless you save a choice. Offers a fresh named session with a handover when that saves tokens. Plans to close error gaps toward 0%. Use whenever a budget, usage limit, usage %, token count, credits, handoff, resume, model or effort choice, model comparison, chart, check-in, usage audit, 'make it go', or token evaluation comes up."
 ---
 
 # Token Budget Runner
@@ -12,7 +12,7 @@ Scripts do the measuring, arithmetic and checking; you answer one routing questi
 | Script | Does |
 |---|---|
 | `tbr.py` | task folder, ledger, budget gate, estimate, checks, handoff seal, resume brief and schedule, mode, standards, permissions, report |
-| `token_counter.py` | measured tokens from Claude Code's logs by span, project, model, effort or session; plan readings; context size |
+| `token_counter.py` | measured tokens from Claude Code's logs by span, project, model, effort or session; plan readings; context size; `sources` lists every data source it can reach and what it cannot |
 | `statusline_logger.py` | status line that records plan usage %, reset times and effort |
 | `prefs.py` | saved defaults: this project or All Time |
 | `units.py` | shows any figure as usage %, tokens, credits or dollars |
@@ -22,6 +22,7 @@ Scripts do the measuring, arithmetic and checking; you answer one routing questi
 | `report.py` | what-if, summary, tips, credits, time estimate, usage audit |
 | `charts.py` | charts: 1 default + 2 alternates per function, previews, custom charts |
 | `orchestrate.py` | child session names, briefs, auto-open, wait timers, check-ins, live budget |
+| `handover.py` | a fresh session to save tokens: is it worth it, handover as document, memory or artifact, where it goes, the new session's name |
 | `selftest.py` | offline checks of all the scripts |
 
 Longer detail is in `references/`: setup-and-prefs.md, measuring.md, routing.md, handoff-resume.md, orchestration.md, after-task.md, platforms.md. Read one only when its topic comes up.
@@ -49,10 +50,15 @@ Never choose the mode or any setup answer for the user. Every time this skill lo
 
 4. Going back is always one sentence away: "ask me again" runs `tbr.py mode ask` and `tbr.py setup --ask-again`. A single saved answer changes with `prefs.py set KEY VALUE --scope project|alltime`. `tbr.py mode` alone prints `ASK ...` (never decide), `DEFAULT go|interactive` (the user chose to stop being asked: use it without asking and say in one line which mode runs and how to be asked again), or says the user chose never to be asked.
 5. "Always make it go" / "always plan it first": `tbr.py setup --apply --scope project|alltime --mode go|interactive` (ask which scope), plus `prefs.py set make_it_go true` for Make It Go.
-6. **Make It Go** (chosen by the user, now or saved) skips every question after the cards and uses saved defaults, else built-in ones. Card wording and every key: references/setup-and-prefs.md.
+6. Once per session, after the cards, run `token_counter.py sources` and tell the user in 3 lines what data the skill can read here and what it cannot reach (other computers, app and claude.ai chat usage, Console billing), with how to add each (`--claude-dir`, a /usage reading with `units.py calibrate`, `token_counter.py import FILE.csv`, with `--map KIND=HEADER` if the headers differ). Everything it reads stays on their computer; never upload or commit it. Ask for a /usage reading or an export when a decision needs data from an unreachable source.
+7. **Make It Go** (chosen by the user, now or saved) skips every question after the cards and uses saved defaults, else built-in ones. Card wording and every key: references/setup-and-prefs.md.
 
-- **Interactive**: `tbr.py init "<name>" --mode interactive --probe`, estimate and route (sections 3 and 4), write the plan (5), show the plan table, the total against the budget in the user's unit, the time estimate and the plan reading. Wait for a go-ahead; record changes with `tbr.py decision`. Then run the steps (6). The report (11) is mandatory.
-- **Make It Go**: `tbr.py init "<name>" --mode go --probe`, then run without questions by `tbr.py standards` (budget, reserve, `max_tier`, `stop_at_plan_pct`). When `apply_permissions` is auto, run `tbr.py permissions --apply --project <folder>` (and the `fewer-permission-prompts` skill if listed). A question only the user can answer goes under Open questions with the assumption you made. At the end, `tbr.py complete` says whether to show the report.
+- **Interactive**: `tbr.py init "<name>" --mode interactive --probe`, estimate and route (sections 3 and 4), write the plan (5), show the plan table, the total against the budget in the user's unit, the time estimate and the plan reading. Wait for a go-ahead; record changes with `tbr.py decision`. Ask every build decision as a card whose options come from the evaluation (`evaluate.py route`, `defaults/routing.json`, `report.py whatif`), each naming a model and an effort, recommended first. Steps that need another tier run in child sessions opened at that model and effort without asking and named as in section 10 (`decide-open` returns OPEN_NOW unless the user saved auto-open off). Then run the steps (6). The report and summary (11) are mandatory for every task.
+- **Make It Go**: `tbr.py init "<name>" --mode go --probe`, then run without questions. The best default model and effort per step comes from `defaults/routing.json`; run useful tests without asking; give every question the recommended option and record it with `tbr.py decision` (a question only the user can answer goes under Open questions with the assumption you made). Init adds allow rules for the skill's own scripts to the project's `.claude/settings.json`; run the `fewer-permission-prompts` skill too if listed. Child sessions open and switch without asking, and this orchestrator session reads and messages all of them (section 10). It cannot change Claude Code's own permission mode or approve prompts outside those rules: say so once, in one line. Budget, reserve, `max_tier` and `stop_at_plan_pct` come from `tbr.py standards`. Every task ends with the report unless the user saved `report_after_go never`.
+
+**A new task in the same session.** When the user starts a different task, or gives a command for one, and the mode was not saved, run `tbr.py setup --new-task` and ask its two cards (mode, then keep). A saved mode runs without asking.
+
+**Every task's report** (both modes, `tbr.py report`): steps with estimate against actual, usage in the user's unit, time estimated against actual, and plan usage: weekly % before, after and change, plus the 5-hour window, or "5-hour: not reported by this account". Label each figure MEASURED or ESTIMATED. Other sessions on the account move these numbers too: say so.
 
 Change standards with `tbr.py standards --set key=value` (add `--project` for this project).
 
@@ -158,6 +164,17 @@ Where the work is a script, chain the step in one Bash call (`tbr.py gate ... &&
 3. `tbr.py check N -- <done-when command>`. The check must be able to fail on a wrong result.
 4. `tbr.py log N done "MEASURED|ESTIMATED <spend>" <files>`.
 5. Anything the user says mid-task that changes the work: `tbr.py decision`, verbatim, then follow it.
+6. After each step (and whenever a long pause or a very large context shows), run `handover.py check`. It compares MEASURED context size and ESTIMATED requests ahead, and says SUGGEST only when a fresh session saves real tokens (section 7b). NO: carry on.
+
+## 7b. A fresh session to save tokens
+
+Each request re-reads the whole session, so a very large context or a cold cache makes every later request costlier. When `handover.py check` says SUGGEST:
+
+1. Ask `handover.py cards` as cards (one AskUserQuestion call; never answer for the user): start a fresh session? (write the handover and open it / write only / no / no and stop suggesting), then what it should be (handover document / memory file / artifact page), then where it goes (this task's handoff folder / this project's private `.tbr` / All Time folder / Claude's memory folder / Other: any folder you type), then "keep these answers": ask me again (default) / this project / All Time. A card is left out when its answer is saved (`handover.action`, `handover.format`, `handover.location`; `handover.suggest off` stops the suggestion).
+2. Write the previous session's notes (done, in progress, next action, open questions, things to avoid), then `handover.py write --format F --where W [--keep project|alltime] --notes -`. In Make It Go, ask nothing: `handover.py write --auto --notes -` (saved answers, else a document in the task folder).
+3. **Tell the user the name of the new session**, printed as `NEW SESSION NAME`, and where the file is. Name format: `<project> · resume N · <task> · <model>/<effort>`; model and effort follow the highest tier of the remaining steps (default sonnet/medium).
+4. Open it when the answer was "open" (or `handover.action open`): `create_session` with the name as title, that model and effort, and the prompt. A new cloud session starts from a fresh clone, so use the embedded prompt (`--json`: `prompt_embedded`) unless the file is pushed. In a terminal: `claude --model M --effort E "<prompt>"`. In an app: tell the user the name and give the prompt to paste. Then `handover.py link --session-id ID`.
+5. Stop work in this session after the handover; the new one continues. Handovers hold the user's request and decisions: they stay in the user's own folders and are never committed or uploaded unless the user says so (`.tbr` is gitignored; elsewhere the script warns).
 
 ## 7. Handoff
 
@@ -191,6 +208,8 @@ One session plans, opens and tracks the others. Detail: references/orchestration
 - On check-back, read the other sessions' status and files to track the project, then `tbr.py status`.
 - Every session draws on the same plan limit: gate on plan-wide usage.
 
+**Session tools: use them, do not ask the user to do it by hand.** Where the tools exist (the `mcp__claude-code-remote__*` ones in Claude Code), use `list_sessions` and `get_session` to track children, `list_events` (kinds assistant and result) to read their progress, `create_session` to open one, `send_message` to steer it, `set_session_title` and `set_session_tags` to name and tag it, and `send_later` for the wait timer. `orchestrate.py session-call --root R --step N` prints the exact `create_session` arguments. After opening, `get_session` and compare `configured_model` with `session_context.model` and `external_metadata.last_served_model`: a difference means a fallback, so say so. In Make It Go, `tbr.py init` already allowed these tools (never interrupt or archive); in Interactive run `tbr.py permissions --apply --sessions read|all` if the user agrees. Where the tools are absent, give the user the name and the prompt to open themselves. Subagents (the Agent tool) get `model` and `effort` on every call, then confirm with `get_session` or `token_counter.py --by model`.
+
 ## 11. After the task
 
 Each is optional. Ask once, then keep the answer with prefs (this project or All Time). Make It Go asks nothing. Detail: references/after-task.md.
@@ -204,6 +223,7 @@ Each is optional. Ask once, then keep the answer with prefs (this project or All
 - **Auto check-in and calibration** (PREVIEW, in testing; `calibrate.auto`, default All Time): `orchestrate.py checkin --run --root R` reports steps done, spend against the estimate, and a calibration that proposes a model or effort change only on a significant difference. Ask about it on the setup card; say it is a preview.
 - **Scheduled check-ins**: `orchestrate.py checkin --interval <N>m|h|d|w|mo|off (for example 45m, 6h, 3d, 1mo) --scope project|alltime`, then one scheduled message per interval that runs `checkin --run` and reports.
 - **Usage audit** across projects: `report.py audit --since 7d` (by project; flags plan % that disagrees with tokens, duplicate rows, odd sessions, a model that differs from the one asked for).
+- **Close error gaps toward 0%**: `report.py gaps --root R --evals DIR` lists each measured error (task failures with a 95% range, estimate-vs-actual error, plan-% rounding, sample sizes too small to separate settings) and the strongest way to close each one: script checks, a golden set run on every change, a second model as reviewer, human verification of samples, repeat runs. `--scaffold DIR` writes a starter golden-set kit (cases, checker, human-review sheet, optional CI). Show it after a task when any error is measured (`x.gaps.after_task on`, this project or All Time). No test proves 0%; quote the upper end of the range.
 - **Tips**: `report.py tips` (on by default; `prefs.py set tips off` turns them off). Show them especially when calibration or a check-in finds a difference.
 
 ## 13. Evaluating models and efforts

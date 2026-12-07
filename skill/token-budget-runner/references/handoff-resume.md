@@ -1,5 +1,11 @@
 # Handoff and resume: the detail
 
+## Fresh session to save tokens (`handover.py`)
+
+`handover.py check` measures this session's context (`token_counter.py session`), estimates the requests still ahead (6 per remaining plan step, else 15), and compares the weighted cost of continuing here against writing a handover and starting fresh (a new session reads about 25k tokens of its own context and starts with a cold cache). Weights: cache write 2x, cache read 0.1x, output 5x. A pause of 5 minutes or more counts the cache here as cold. It says SUGGEST only when the saving is at least 50k weighted tokens and 15% of the cost of continuing. Every figure is labelled MEASURED (context) or ESTIMATED (requests ahead, saving).
+
+Formats: document (markdown), memory (a note with frontmatter in Claude's memory folder for this project plus a line in its MEMORY.md), artifact (one self-contained HTML page; publish it privately with the artifact tools only if the user wants a link). Locations: `task` (handoff/handovers/), `project` (.tbr/handovers/, never committed), `alltime` (<All Time folder>/handovers/), `memory`, or any folder. Saved as `handover.format` and `handover.location`; `handover.action` (ask, open, write, off) decides whether to open without asking; `handover.suggest off` silences the suggestion. `handover.py where` prints each folder; `handover.py link --session-id ID` records the opened session in handoff/handovers.json.
+
 ## HANDOFF.md template
 
 Write each section's text on the lines under its heading (a heading with nothing under it is refused), then run `tbr.py seal`.

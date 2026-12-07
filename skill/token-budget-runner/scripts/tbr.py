@@ -5,7 +5,7 @@ Each command finds the task folder by walking up from the current folder to
 the nearest one holding handoff/ROOT, or takes --root. Exit codes: 0 ok,
 1 a check failed, 2 usage error, 3 the gate says STOP.
 
-  tbr.py mode [interactive|go] [--clear]       the default mode, or the question to ask (explained the first time)
+  tbr.py mode [interactive|go]       [--clear]       the default mode, or the question to ask (explained the first time)
   tbr.py init "<task name>" < request.txt      save the request verbatim, create handoff/
   tbr.py decision < note.txt                   append a user decision verbatim
   tbr.py check N -- <command ...>              run a done-when check, keep its output as evidence
@@ -113,6 +113,45 @@ def sha256(path):
 
 # ------------------------------------------------------------------ init / decision
 
+MODES = ("interactive", "go")
+# Older names, kept so saved choices and old commands still work: Interactive Project is now part of
+# Interactive, and Skip is now part of Make It Go.
+MODE_ALIASES = {"project": "interactive", "skip": "go"}
+MODE_CHOICES = MODES + tuple(MODE_ALIASES)
+MODE_NAMES = {"interactive": "Interactive", "go": "Make It Go"}
+MODE_INIT = {
+    "interactive": "Interactive: estimate and plan first, show them, and wait for the user's go-ahead before step 1. "
+                   "Every build decision is asked as a card whose options come from the evaluation "
+                   "(`evaluate.py route`, defaults/routing.json, `report.py whatif`), each naming a model and an "
+                   "effort, recommended option first. Steps that need a different tier run in child sessions opened "
+                   "automatically at that model and effort and named with `orchestrate.py name`. After the task, "
+                   "`tbr.py report` and `report.py summary --root R` are mandatory (usage, time, weekly and "
+                   "5-hour plan %).",
+    "go": "Make It Go: run without stopping to ask. The best default model and effort for each step comes from "
+          "defaults/routing.json (`evaluate.py route`); evaluations run where useful without asking; every "
+          "question gets the recommended option, recorded with `tbr.py decision`; child sessions open and switch "
+          "automatically, and this orchestrator session may read and message all of them. After the task, "
+          "`tbr.py report` is shown unless the standards say never.",
+}
+
+
+def norm_mode(m):
+    m = (m or "").strip().lower()
+    m = MODE_ALIASES.get(m, m)
+    return m if m in MODES else ""
+
+
+def project_root_of(path):
+    """The git root that holds path, else path itself."""
+    try:
+        out = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=path, capture_output=True, text=True, timeout=10)
+        if out.returncode == 0 and out.stdout.strip():
+            return os.path.abspath(out.stdout.strip())
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return path
+
+
 def cmd_init(a):
     root = os.path.abspath(a.root or os.getcwd())
     req = hp(root, "context", "request.md")
@@ -135,7 +174,7 @@ def cmd_init(a):
     for stale in ("SEALED", "COMPLETE"):
         if os.path.exists(hp(root, stale)):
             os.remove(hp(root, stale))
-    mode = a.mode or standards()[0].get("mode_default") or "interactive"
+    mode = norm_mode(a.mode) or norm_mode(standards()[0].get("mode_default")) or "interactive"
     with open(hp(root, "MODE"), "w", encoding="utf-8") as f:
         f.write(mode + "\n")
     start = {"event": "init", "plan_pct": plan_reading(probe=a.probe)}
@@ -143,12 +182,22 @@ def cmd_init(a):
     metric(root, start)
     checkpoint(root)
     print("Started '%s' in %s; request saved verbatim (%d bytes). Mode: %s." % (a.name, root, len(data), mode))
-    if mode == "interactive":
-        print("Interactive: estimate and plan first, show them, and wait for the user's go-ahead before step 1. "
-              "After the task, `tbr.py report` is mandatory.")
-    else:
-        print("Make It Go: run by the standards (`tbr.py standards`) without stopping to ask. After the task, "
-              "ask whether the user wants the report (`tbr.py report`), unless the standards say always or never.")
+    print(MODE_INIT[mode])
+    if mode == "go":
+        try:
+            import io
+            import contextlib
+            proj = project_root_of(root)  # Claude Code reads .claude/settings.json at the project (git) root
+            with contextlib.redirect_stdout(io.StringIO()):
+                cmd_permissions(argparse.Namespace(apply=True, project=proj, user=False, readonly=False, sessions="all"))
+            print("Permission rules for the skill's own scripts (tbr.py, token_counter.py, evaluator.py) and for the "
+                  "session tools (list, read, open, name, tag and message sessions, send later) were added to %s." %
+                  os.path.join(proj, ".claude", "settings.json"))
+        except BaseException as e:
+            print("Could not add the permission rules for the skill's scripts (%s); run `tbr.py permissions --apply`." % e)
+        print("Important: this skill cannot change Claude Code's own permission mode. For prompts outside the skill's "
+              "own scripts you must choose it yourself, for example auto-accept or bypass permissions in Claude "
+              "Code's mode switcher, or the `--permission-mode` flag. It has not approved everything for you.")
     return 0
 
 
@@ -1117,13 +1166,19 @@ def cmd_complete(a):
         f.write(now_iso() + "\n")
     checkpoint(root)
     print("Marked complete. Cancel any scheduled resume for this task.")
-    if task_mode(root) == "interactive":
-        print("Interactive mode: run `tbr.py report` now and show it to the user (mandatory).")
+    mode = task_mode(root)
+    if mode == "interactive":
+        print("Interactive mode: run `tbr.py report` and `report.py summary --root %s` now and show them "
+              "(mandatory). Do not ask." % root)
     else:
-        rule = standards()[0].get("report_after_go", "ask")
-        print({"always": "Make It Go mode: run `tbr.py report` and show it (standards: always).",
-               "never": "Make It Go mode: no report (standards: never); `tbr.py report` still works if asked."}.get(
-            rule, "Make It Go mode: ask the user whether they want the evaluation report (`tbr.py report`)."))
+        merged, src = standards()
+        rule = merged.get("report_after_go", "ask")
+        if src.get("report_after_go") == "default":
+            rule = "always"   # every task gets its report unless the user saved "never" or "ask"
+        name = MODE_NAMES.get(mode, "Make It Go")
+        print({"always": "%s mode: run `tbr.py report` and show it (standards: always)." % name,
+               "never": "%s mode: no report (standards: never); `tbr.py report` still works if asked." % name}.get(
+            rule, "%s mode: ask the user whether they want the evaluation report (`tbr.py report`)." % name))
     return 0
 
 
@@ -1244,7 +1299,7 @@ def plan_above_stop(max_age_hours=6.0):
 
 def task_mode(root):
     m = read_lines(hp(root, "MODE"))
-    return m[0].strip() if m else "interactive"
+    return (norm_mode(m[0]) if m else "") or "interactive"
 
 
 def plan_estimates(root):
@@ -1275,6 +1330,124 @@ def check_result(root, step):
 
 def pct_err(est, actual):
     return None if not est or actual is None else (actual - est) / est
+
+
+def parse_minutes(text):
+    """Minutes in a plan time cell such as '2 min', '45s', '1h 30m', '1.5 hours'; None when it holds no time."""
+    total, found = 0.0, False
+    for num, unit in re.findall(r"([0-9]+(?:\.[0-9]+)?)\s*(hours?|hrs?|h|minutes?|mins?|m|seconds?|secs?|s)\b", text or "", re.I):
+        found = True
+        u = unit.lower()
+        total += float(num) * (60.0 if u[0] == "h" else 1.0 if u.startswith("m") else 1.0 / 60.0)
+    return total if found else None
+
+
+def fmt_dur(seconds):
+    s = int(round(seconds))
+    if s < 90:
+        return "%d s" % s
+    if s < 5400:
+        return "%d min" % round(s / 60.0)
+    h, m = divmod(int(round(s / 60.0)), 60)
+    return "%d h %02d min" % (h, m)
+
+
+def plan_time_minutes(root):
+    """Sum of the plan's time column (the column named 'time'), or None when the plan has none."""
+    head = next((ln for ln in read_lines(hp(root, "PLAN.md")) if re.match(r"^\s*\|?\s*#\s*\|", ln)), None)
+    if not head:
+        return None
+    names = [x.strip().lower() for x in head.strip().strip("|").split("|")]
+    col = next((i for i, n in enumerate(names) if n == "time" or n.startswith("time ")), None)
+    if col is None:
+        return None
+    vals = [parse_minutes(st["fields"][col]) for st in plan_steps(root) if col < len(st["fields"])]
+    vals = [v for v in vals if v is not None]
+    return sum(vals) if vals else None
+
+
+def estimated_time(root, steps):
+    """(seconds or None, where it came from): the plan's time column, else report.py eta, else nothing."""
+    mins = plan_time_minutes(root)
+    if mins is not None:
+        return mins * 60.0, "the plan's time column"
+    turns = 0
+    for s_ in steps:
+        try:
+            turns += int(str(s_.get("planned_turns")).strip())
+        except (TypeError, ValueError):
+            pass
+    if turns:
+        try:
+            r = subprocess.run([sys.executable, os.path.join(HERE, "report.py"), "eta", "--turns", str(turns), "--json"],
+                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
+            d = json.loads(r.stdout.decode("utf-8", "replace"))
+            return float(d["seconds"]), "report.py eta (%s)" % d.get("source", "measured pace")
+        except Exception:
+            pass
+    return None, None
+
+
+def elapsed_seconds(root, rows):
+    """Seconds from init to complete, or to now when the task is not complete."""
+    start = None
+    root_lines = read_lines(hp(root, "ROOT"))
+    for cand in ([root_lines[2]] if len(root_lines) > 2 else []) + [r.get("ts") for r in rows if r.get("event") == "init"]:
+        try:
+            start = datetime.fromisoformat(str(cand).replace("Z", "+00:00"))
+            if start.tzinfo is None:
+                start = start.replace(tzinfo=timezone.utc)
+            break
+        except (TypeError, ValueError):
+            continue
+    if start is None:
+        return None, False
+    end, done = datetime.now(timezone.utc), False
+    comp = read_lines(hp(root, "COMPLETE"))
+    if comp:
+        try:
+            end = datetime.fromisoformat(comp[0].strip().replace("Z", "+00:00"))
+            if end.tzinfo is None:
+                end = end.replace(tzinfo=timezone.utc)
+            done = True
+        except ValueError:
+            pass
+    return max(0.0, (end - start).total_seconds()), done
+
+
+def usage_in_user_unit(total):
+    """Readable total in the user's display unit (units.py when importable), else tokens."""
+    base = "%s tokens (%s weighted)" % (fmt(total["tokens"]), fmt(total["weighted"]))
+    try:
+        sys.path.insert(0, HERE)
+        import units
+        import prefs
+        unit = str(prefs.load().get("display.unit", "usage_percent"))
+        if unit in ("credits", "dollars"):
+            return unit, units.show(total["usd"], "usd")
+        return unit, units.show(total["weighted"], "tokens")
+    except Exception:
+        return "tokens", base
+
+
+def plan_usage_lines(before, after):
+    """(lines, data): weekly and 5-hour percent before, after and the change."""
+    lines, data = [], {}
+    for key, label in (("seven_day", "Weekly"), ("five_hour", "5-hour")):
+        b, af = before.get(key), after.get(key)
+        data[key] = {"before": b, "after": af, "change": None if b is None or af is None else round(af - b, 2)}
+        if b is None and af is None:
+            if key == "five_hour":
+                lines.append("5-hour: not reported by this account")
+            else:
+                lines.append("Weekly: not reported by this account")
+        elif b is not None and af is not None:
+            lines.append("%s: %g%% before, %g%% after, change %+g points" % (label, b, af, af - b))
+        elif b is not None:
+            lines.append("%s: %g%% before; no reading after (take one with `tbr.py report --probe`)" % (label, b))
+        else:
+            lines.append("%s: no reading before; %g%% after" % (label, af))
+    return lines, data
 
 
 def cmd_report(a):
@@ -1349,6 +1522,16 @@ def cmd_report(a):
             "-" if ratio is None or s["gate_high"] is None else ("yes" if s["actual"] <= s["gate_high"] else "NO"),
             "%s (%s)" % (s["actual_requests"] if s["actual_requests"] is not None else "?", s["planned_turns"] or "?"),
             {True: "passed", False: "FAILED", None: "-"}[s["check_passed"]]))
+    lines += ["", "## Each step, estimated against actual"]
+    for s in steps:
+        est = s["gate_expected"] or s["plan_high"]
+        if s["actual"] is None:
+            lines.append("- Step %s: estimated %s, actual not measured." % (s["step"], fmt(est) if est else "no estimate"))
+        elif not est:
+            lines.append("- Step %s: no estimate, actual %s." % (s["step"], fmt(s["actual"])))
+        else:
+            lines.append("- Step %s: estimated %s, actual %s (%+.0f%%)." % (
+                s["step"], fmt(est), fmt(s["actual"]), 100 * (s["actual"] - est) / est))
     lines += ["", "## Precision of the estimates"]
     if measured:
         lines.append("- Gate estimates (measured context): mean error %.0f%%, largest %.0f%%; actual within the high "
@@ -1363,6 +1546,18 @@ def cmd_report(a):
     lines += ["", "## Measured spend", "- MEASURED from Claude Code's logs: %s tokens (%s weighted), %s at list price, %d requests, "
               "in %d session(s), from init to now. Requests made before the first measurement in a session are not included." % (
                   fmt(total["tokens"]), fmt(total["weighted"]), "$%.4f" % total["usd"], total["requests"], total["sessions"])]
+    unit_name, unit_text = usage_in_user_unit(total)
+    usage_info = {"tokens": total["tokens"], "weighted": total["weighted"], "usd": total["usd"], "unit": unit_name, "shown": unit_text}
+    lines.append("- Total usage: %s tokens (%s weighted); in your display unit (%s): %s." % (
+        fmt(total["tokens"]), fmt(total["weighted"]), unit_name, unit_text))
+    est_s, est_src = estimated_time(root, steps)
+    act_s, finished = elapsed_seconds(root, rows)
+    time_info = {"estimated_seconds": est_s, "estimated_from": est_src, "actual_seconds": act_s, "complete": finished}
+    lines += ["", "## Time",
+              "- Estimated: %s." % (("%s (from %s)" % (fmt_dur(est_s), est_src)) if est_s is not None else "no time estimate"),
+              "- Actual: %s, from init to %s." % (fmt_dur(act_s) if act_s is not None else "unknown", "complete" if finished else "now")]
+    plan_lines, plan_usage = plan_usage_lines(before, after)
+    lines += ["", "## Plan usage"] + ["- " + x for x in plan_lines]
     if moved:
         lines.append("- Plan readings: %s (start %s read %s, end %s read %s). Readings move in whole points, and "
                      "usage elsewhere on the account counts too; a reading taken long before the start or end "
@@ -1386,7 +1581,7 @@ def cmd_report(a):
         f.write(text)
     checkpoint(root)
     summary = {"ts": now_iso(), "kind": "task", "task": (read_lines(hp(root, "ROOT"))[1:2] or ["task"])[0],
-               "mode": task_mode(root), "steps": steps, "total": total, "plan_moved": moved,
+               "mode": task_mode(root), "steps": steps, "total": total, "plan_moved": moved, "usage": usage_info, "time": time_info, "plan_usage": plan_usage,
                "precision": {"steps_measured": len(measured), "mean_abs_error": sum(errs) / len(errs) if errs else None,
                              "max_abs_error": max(errs) if errs else None, "within_high": len(covered)},
                "checks_passed": sum(1 for c in checks if c), "checks": len(checks), "verdict": a.verdict}
@@ -1446,7 +1641,7 @@ def file_history(name, row):
 # ------------------------------------------------------------------ standards, permissions
 
 DEFAULT_STANDARDS = {
-    "mode_default": "",                 # interactive | go; empty: ask the user (`tbr.py mode`)
+    "mode_default": "",                 # interactive | project | go | skip; empty: ask the user (`tbr.py mode`)
     "budget": "1,000,000 tokens",       # used by Make It Go when the request names no budget
     "reserve": "10%",
     "max_tier": "D",                    # A to D: the strongest tier Make It Go may use without asking
@@ -1490,6 +1685,8 @@ def standards():
         for k, v in d.items():
             merged[k] = v
             src[k] = path
+    if merged.get("mode_default"):
+        merged["mode_default"] = norm_mode(merged["mode_default"])
     return merged, src
 
 
@@ -1523,17 +1720,22 @@ MODE_TEXT = """Two ways to run this task:
 
   Interactive  I look at the project, estimate the cost, and show you a plan: each step with its model, effort
                level and a high estimate, the total against your budget, and your plan's current usage. Nothing
-               runs until you say go. At the end you always get the report: estimated against actual usage for
-               every step, how precise the estimates were, which checks passed, and your verdict.
+               runs until you say go. Each build decision comes as a card whose options come from the
+               evaluation, each naming a model and an effort. Steps that need a different model or effort open
+               in named child sessions automatically. Every task ends with the report: estimated against actual
+               usage for every step, time, weekly and 5-hour plan %, which checks passed, and your verdict.
 
-  Make It Go   I run straight through by your saved standards (budget, reserve, strongest model allowed, plan
-               usage at which to stop), without stopping for questions. Permission rules for the skill's own
-               scripts are set up first, so nothing holds the run up. Questions only you can answer are noted
-               with the assumption I made. At the end I ask whether you want the report.
+  Make It Go   I run straight through without stopping for questions. The best default model and effort for
+               each step comes from the evaluation; tests run where useful; questions get the recommended option
+               and are noted. Permission rules for the skill's own scripts are added first, child sessions open
+               automatically, and this session may read and message all of them. It cannot change Claude Code's
+               own permission mode: choose that yourself (auto-accept or bypass permissions). Every task ends
+               with the same report.
 
 Either way every step is measured, and the task stops before the budget or the plan limit, with a handoff."""
 
-MODE_SHORT = "Interactive (plan, wait for your go-ahead, report at the end) or Make It Go (run by your standards, no questions)?"
+MODE_SHORT = ("Interactive (plan first, option cards from the evaluation, child sessions open as needed, report every "
+              "task) or Make It Go (best defaults chosen, no questions, child sessions open as needed, report every task)?")
 
 
 def cmd_mode(a):
@@ -1563,17 +1765,18 @@ def cmd_mode(a):
                 cur = json.load(f)
         except (OSError, ValueError):
             cur = {}
+        a.set = norm_mode(a.set)
         cur["mode_default"] = a.set
         os.makedirs(os.path.dirname(target), exist_ok=True)
         with open(target, "w", encoding="utf-8") as f:
             json.dump(cur, f, indent=1, sort_keys=True)
         print("Default mode is now %s for %s. Every later session uses it without asking, because you chose that; "
               "go back to being asked at every session load with `tbr.py mode ask` (add --project to match), or by telling Claude." % (
-                  {"go": "Make It Go", "interactive": "Interactive"}[a.set], "this project" if a.project else "all projects"))
+                  MODE_NAMES[a.set], "this project" if a.project else "all projects"))
         return 0
     merged, src = standards()
     mode = merged.get("mode_default")
-    if mode in ("go", "interactive"):
+    if mode in MODES:
         print("DEFAULT %s (%s). The user chose to stop being asked, so use it without asking; say in one line which mode "
               "is running and that they can go back to being asked with `tbr.py mode ask`." % (mode, src.get("mode_default")))
         return 0
@@ -1601,8 +1804,8 @@ def cmd_mode(a):
 # ---------------------------------------------------------------- session setup cards
 SETUP_CARDS = [
     {"key": "mode", "question": "How should this session run?", "header": "Mode", "options": [
-        ("Interactive (Recommended)", "Plan and estimate first, wait for your go-ahead, report at the end.", "interactive"),
-        ("Make It Go", "Run by your saved defaults with no more questions.", "go")]},
+        ("Interactive (Recommended)", "Plan first, option cards from the evaluation, child sessions open as needed, report every task.", "interactive"),
+        ("Make It Go", "Best defaults chosen, no questions, child sessions open as needed, report every task.", "go")]},
     {"key": "budget", "question": "How much may this task use before a handoff?", "header": "Budget", "options": [
         ("Just use normal amount (Recommended)", "The plan's estimate plus a 10% reserve.", "normal"),
         ("A % of my plan", "Pick Other and type, for example 3% of the weekly limit.", None),
@@ -1644,7 +1847,7 @@ def setup_unanswered():
     todo = []
     for c in SETUP_CARDS:
         if c["key"] == "mode":
-            if merged.get("mode_default") in ("go", "interactive"):
+            if merged.get("mode_default") in MODES:
                 continue
         elif src.get(SETUP_PREF[c["key"]], (None, "built-in"))[1] != "built-in":
             continue
@@ -1677,11 +1880,19 @@ def cmd_setup(a):
         return 0
     if setup_never_ask():
         merged, src = standards()
-        mode = merged.get("mode_default") if merged.get("mode_default") in ("go", "interactive") else "interactive"
-        print("NONE: you chose never to be asked about session setup. Mode %s; every other setting uses your saved "
-              "choice, else the built-in default. Undo with `tbr.py setup --ask-again`." % mode)
+        mode = merged.get("mode_default") if merged.get("mode_default") in MODES else "interactive"
+        msg = ("NONE: you chose never to be asked about session setup. Mode %s; every other setting uses your saved "
+               "choice, else the built-in default. Undo with `tbr.py setup --ask-again`." % mode)
+        print(json.dumps({"ask": [], "keep": None, "none": msg, "mode": mode}) if a.json else msg)
         return 0
     todo = setup_unanswered()
+    if a.new_task:
+        merged, _src = standards()
+        if merged.get("mode_default") in MODES:
+            msg = "NONE: a mode is saved, so ask nothing. Mode %s." % merged["mode_default"]
+            print(json.dumps({"ask": [], "keep": None, "none": msg, "mode": merged["mode_default"]}) if a.json else msg)
+            return 0
+        todo = [c for c in SETUP_CARDS if c["key"] == "mode"]
     if a.json:
         print(json.dumps({"ask": [dict(c, options=[{"label": o[0], "description": o[1], "value": o[2] if len(o) > 2 else None}
                                                        for o in c["options"]]) for c in todo],
@@ -1707,6 +1918,16 @@ def cmd_setup(a):
 
 
 READONLY = ("ls", "wc", "head", "tail", "grep", "sort", "uniq", "diff")
+# The session tools of the Claude Code remote server, so the orchestrator can use them without a prompt each time.
+# "read" only looks; "all" also opens, names, tags and messages sessions. Never included: interrupt, archive,
+# unarchive, scheduled-task changes, environment changes.
+SESSION_READ = ("list_sessions", "get_session", "list_events", "get_event", "list_environments")
+SESSION_WRITE = ("create_session", "send_message", "set_session_title", "set_session_tags", "send_later")
+
+
+def session_rules(level):
+    names = SESSION_READ + (SESSION_WRITE if level == "all" else ())
+    return ["mcp__claude-code-remote__%s" % n for n in names]
 
 
 def cmd_permissions(a):
@@ -1714,6 +1935,8 @@ def cmd_permissions(a):
     rules = ["Bash(%s %s *)" % (py, os.path.join(HERE, n)) for n in ("tbr.py", "token_counter.py", "evaluator.py")]
     if a.readonly:
         rules += ["Bash(%s *)" % c for c in READONLY]
+    if getattr(a, "sessions", None):
+        rules += session_rules(a.sessions)
     if a.user:
         sys.path.insert(0, HERE)
         import token_counter as tc
@@ -1856,7 +2079,7 @@ def main(argv=None):
     p = sub.add_parser("init")
     p.add_argument("name")
     p.add_argument("--force", action="store_true")
-    p.add_argument("--mode", choices=("interactive", "go"), help="default: the standards' mode_default (interactive)")
+    p.add_argument("--mode", choices=MODE_CHOICES, help="default: the standards' mode_default (interactive)")
     p.add_argument("--probe", action="store_true", help="take a fresh plan reading for the report (one small request)")
     sub.add_parser("decision")
     p = sub.add_parser("check")
@@ -1915,14 +2138,15 @@ def main(argv=None):
     p.add_argument("--probe", action="store_true", help="take a fresh plan reading first (one small request)")
     p.add_argument("--json", action="store_true")
     p = sub.add_parser("mode", help="the saved default mode, or the question to ask the user")
-    p.add_argument("set", nargs="?", choices=("interactive", "go", "ask"), help="save this as the default for every later session; ask = go back to being asked each time")
+    p.add_argument("set", nargs="?", choices=MODE_CHOICES + ("ask",), help="save this as the default for every later session; ask = go back to being asked each time")
     p.add_argument("--project", action="store_true", help="for this project only")
     p.add_argument("--clear", action="store_true", help="forget the default: ask again next time")
     p.add_argument("--explain", action="store_true", help="print the full explanation again")
     p = sub.add_parser("setup", help="the session-setup cards to ask now (at every session load unless saved or turned off)")
     p.add_argument("--apply", action="store_true", help="save answers the user chose to keep")
     p.add_argument("--scope", choices=("project", "alltime"), help="where to keep them (default: this project)")
-    p.add_argument("--mode", choices=("interactive", "go"))
+    p.add_argument("--mode", choices=MODE_CHOICES)
+    p.add_argument("--new-task", action="store_true", help="a second or later task in this session: only the mode card and the keep card")
     p.add_argument("--budget")
     p.add_argument("--unit", choices=("usage_percent", "tokens", "credits", "dollars"))
     p.add_argument("--calibrate", choices=("on", "off"))
@@ -1938,6 +2162,8 @@ def main(argv=None):
     p.add_argument("--project")
     p.add_argument("--user", action="store_true", help="write to ~/.claude/settings.json instead of the project's")
     p.add_argument("--readonly", action="store_true", help="also allow ls, wc, head, tail, grep, sort, uniq, diff")
+    p.add_argument("--sessions", choices=("read", "all"),
+                   help="also allow the session tools: read = list and read sessions; all = also open, name, tag and message them")
     p = sub.add_parser("schedule")
     p.add_argument("--tool", choices=("claude", "codex"), required=True)
     p.add_argument("--at")

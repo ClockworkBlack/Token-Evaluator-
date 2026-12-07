@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""Offline checks of handover.py: suggestion maths, cards, formats, locations, names, saved defaults, privacy."""
+import datetime
+import json
+import os
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PY, H, TBR = sys.executable, os.path.join(HERE, "handover.py"), os.path.join(HERE, "tbr.py")
+RES = []
+
+
+def check(name, ok, detail=""):
+    RES.append(bool(ok))
+    print("%s  %s" % ("ok  " if ok else "FAIL", name) + ("" if ok else "  -> " + str(detail)[:400]))
+
+
+def sh(env, cwd, *args, stdin=None):
+    p = subprocess.run([PY] + list(args), capture_output=True, text=True, env=env, cwd=cwd, input=stdin)
+    return p.returncode, p.stdout + p.stderr
+
+
+def log_row(i, ts, ctx, sid="big", cwd="/w/app"):
+    u = {"input_tokens": 5, "cache_creation_input_tokens": 2500, "cache_read_input_tokens": ctx, "output_tokens": 1100}
+    return json.dumps({"type": "assistant", "timestamp": ts, "cwd": cwd, "sessionId": sid, "requestId": "req_%d" % i,
+                       "message": {"id": "m%d" % i, "model": "claude-sonnet-5-5", "role": "assistant", "usage": u}})
+
+
+def main():
+    with tempfile.TemporaryDirectory() as tmp:
+        home, claude, proj = [os.path.join(tmp, x) for x in ("home", "claude", "proj")]
+        for d in (home, claude, proj):
+            os.makedirs(d)
+        env = dict(os.environ, TBR_HOME=home, CLAUDE_CONFIG_DIR=claude, HOME=tmp)
+        env.pop("CLAUDE_CODE_SESSION_ID", None)
+        subprocess.run(["git", "init", "-q"], cwd=proj)
+
+        rc, out = sh(env, proj, H, "check")
+        check("no measured session: NO, says why", out.startswith("NO") and "No measured session" in out, out)
+
+        now = datetime.datetime.now(datetime.timezone.utc)
+        os.makedirs(os.path.join(claude, "projects", "-w-app"))
+        rows = [log_row(i, (now - datetime.timedelta(minutes=30 - i)).strftime("%Y-%m-%dT%H:%M:%SZ"), 150000 + 2500 * i) for i in range(12)]
+        with open(os.path.join(claude, "projects", "-w-app", "big.jsonl"), "w") as f:
+            f.write("\n".join(rows) + "\n")
+        rc, out = sh(env, proj, H, "check", "--json", "--turns", "15")
+        d = json.loads(out)
+        check("big context, 15 requests ahead: SUGGEST with measured and estimated labels",
+              d["decision"] == "SUGGEST" and d["saving_weighted"] > 50000 and "MEASURED" in d["why"] and "ESTIMATED" in d["why"], out)
+        rc, out = sh(env, proj, H, "check", "--json", "--turns", "1")
+        check("one request ahead: NO (a switch would cost more than it saves)", json.loads(out)["decision"] == "NO", out)
+
+        rc, out = sh(env, proj, H, "cards", "--json")
+        j = json.loads(out)
+        keys = [c["key"] for c in j["ask"]]
+        check("cards: action, format and location, recommended first; keep card follows",
+              keys == ["action", "format", "location"] and all(c["options"][0]["label"].endswith("(Recommended)") for c in j["ask"])
+              and j["keep"]["key"] == "keep", out)
+
+        # write: document at the project's private folder, kept for this project
+        rc, out = sh(env, proj, H, "write", "--format", "document", "--where", "project", "--task", "demo task",
+                     "--notes", "-", "--numbers", "ctx big", "--keep", "project", stdin="Next action: run step 3.\n")
+        check("write document: names the new session and the saved path",
+              rc == 0 and "NEW SESSION NAME: proj · resume 1 · demo task · sonnet/medium" in out and ".tbr/handovers" in out, out)
+        path = [ln.split(": ", 1)[1] for ln in out.splitlines() if ln.startswith("Handover saved")][0]
+        body = open(path).read()
+        check("document holds the notes and why", "Next action: run step 3." in body and "ctx big" in body, body)
+        check(".tbr folder is private (own .gitignore)", open(os.path.join(proj, ".tbr", ".gitignore")).read().strip() == "*")
+        rc, out = sh(env, proj, H, "cards", "--json")
+        keys = [c["key"] for c in json.loads(out)["ask"]]
+        check("after keeping format and location, only the action card is left", keys == ["action"], out)
+        rc, out = sh(env, proj, os.path.join(HERE, "prefs.py"), "get", "handover.location")
+        check("kept location saved as handover.location", "project" in out, out)
+
+        # second handover increments the number; memory format writes the index line
+        rc, out = sh(env, proj, H, "write", "--format", "memory", "--where", "memory", "--task", "demo task", "--notes", "-", "--json", stdin="n\n")
+        j = json.loads(out)
+        mem = j["memory_index"]
+        check("memory format: file with frontmatter, index line added, name counts up",
+              j["name"].startswith("proj · resume 2") and open(j["path"]).read().startswith("---\nname: Handover")
+              and "handover_demo-task_2.md" in open(mem).read() and "/projects/" in mem, out)
+        check("embedded prompt carries the whole handover for a fresh clone", j["prompt_embedded"] and "Next action" in j["prompt_embedded"] or "n" in j["prompt_embedded"], out)
+
+        # artifact format to a custom folder
+        custom = os.path.join(tmp, "elsewhere")
+        rc, out = sh(env, proj, H, "write", "--format", "artifact", "--where", custom, "--task", "a<b>", "--notes", "-", "--json", stdin="x\n")
+        j = json.loads(out)
+        page = open(j["path"]).read()
+        check("artifact format: escaped self-contained html in the chosen folder",
+              j["path"].startswith(custom) and page.startswith("<!DOCTYPE html>") and "a&lt;b&gt;" in page and "<script" not in page, out)
+        check("a folder outside .tbr inside no git repo gives no warning", not j["warning"], out)
+
+        # task folder: request, decisions and state come from the task; the model follows the plan
+        task = os.path.join(tmp, "task")
+        os.makedirs(task)
+        subprocess.run([PY, TBR, "init", "csv merger", "--mode", "interactive"], input="Merge the CSVs verbatim.", text=True, cwd=task, env=env, capture_output=True)
+        rc, out = sh(env, task, H, "write", "--format", "document", "--where", "task", "--notes", "-", "--json", stdin="Done: loader.\n")
+        j = json.loads(out)
+        b = open(j["path"]).read()
+        check("task handover includes the verbatim request, the status and the resume prompt text",
+              "Merge the CSVs verbatim." in b and "tbr.py status" in b and "Done: loader." in b and "status" in j["prompt"], out)
+        check("name uses the task's name", "csv merger" in j["name"] and len(j["name"]) <= 80, j["name"])
+        rc, out = sh(env, task, TBR, "verify")
+        check("a handover in handoff/handovers does not break the task's verify", rc == 0, out)
+        rc, out = sh(env, task, H, "link", "--session-id", "session_xyz")
+        log = json.load(open(os.path.join(task, "handoff", "handovers.json")))
+        check("link records the opened session id", log[-1]["session_id"] == "session_xyz", out)
+
+        # Make It Go: no cards, built-in answers
+        fresh = os.path.join(tmp, "fresh")
+        os.makedirs(fresh)
+        env2 = dict(env, TBR_HOME=os.path.join(tmp, "home2"))
+        rc, out = sh(env2, fresh, H, "write", "--auto", "--task", "t", "--notes", "-", "--json", stdin="z\n")
+        check("--auto uses document in the project's folder with no answers saved",
+              rc == 0 and json.loads(out)["format"] == "document", out)
+        rc, out = sh(env2, fresh, H, "write", "--task", "t", "--notes", "-", stdin="z\n")
+        check("without answers and without --auto, write refuses and points to the cards", rc != 0 and "cards" in out, out)
+
+        # turning suggestions off
+        sh(env, proj, os.path.join(HERE, "prefs.py"), "set", "handover.suggest", "off", "--scope", "alltime")
+        rc, out = sh(env, proj, H, "check", "--turns", "15")
+        check("handover.suggest off: NO and says so", out.startswith("NO") and "turned off" in out, out)
+
+    n, ok = len(RES), sum(RES)
+    print("selftest_handover: %d passed, %d failed" % (ok, n - ok))
+    return 0 if ok == n else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

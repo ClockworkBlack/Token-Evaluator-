@@ -2,6 +2,7 @@
 """Offline tests for prefs.py, units.py, stats.py. Uses a temp $TBR_HOME and temp project dirs."""
 import contextlib
 import io
+import json
 import os
 import sys
 import tempfile
@@ -107,12 +108,81 @@ def test_stats():
     check("same samples not significant", not ok and "no significant difference yet" in msg)
 
 
+def test_sources(home):
+    import subprocess
+    cd = os.path.join(home, "claude")
+    os.makedirs(os.path.join(cd, "projects", "p1", "sess1", "subagents"))
+    for rel in ("projects/p1/a.jsonl", "projects/p1/sess1/subagents/agent-x.jsonl"):
+        with open(os.path.join(cd, rel), "w") as f:
+            f.write("{}\n")
+    env = dict(os.environ, TBR_HOME=home)
+    out = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "token_counter.py"),
+                          "sources", "--claude-dir", cd, "--codex-dir", os.path.join(home, "nocodex"), "--json"],
+                         capture_output=True, text=True, env=env).stdout
+    d = json.loads(out)
+    by = {f["name"]: f for f in d["found"]}
+    check("sources: counts session and helper logs separately",
+          by["Claude Code session logs"]["ok"] and by["Subagent logs (model and effort of every helper)"]["ok"]
+          and "1 session logs" in by["Claude Code session logs"]["detail"] and "1 helper logs" in by["Subagent logs (model and effort of every helper)"]["detail"])
+    check("sources: says Codex is missing and names what it cannot reach",
+          not by["Codex session logs"]["ok"] and len(d["not_reachable"]) >= 4
+          and any("other computers" in m["name"].lower() for m in d["not_reachable"]))
+
+
+def test_import(home):
+    import subprocess
+    f = os.path.join(home, "export.csv")
+    with open(f, "w") as fh:
+        fh.write("usage_date_utc,model,workspace,uncached_input_tokens,cache_read_input_tokens,cache_creation_5m_input_tokens,output_tokens\n"
+                 "2026-12-01,claude-sonnet-5-5,default,1000000,2000000,100000,200000\n"
+                 "2026-12-01,claude-sonnet-5-5,other,1000000,0,0,0\n"
+                 "2026-12-02,claude-opus-5-5,default,\"500,000\",0,0,10000\n")
+    out = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "token_counter.py"),
+                          "import", f, "--json"], capture_output=True, text=True, env=dict(os.environ, TBR_HOME=home)).stdout
+    d = json.loads(out)
+    by = {t["model"]: t for t in d["totals"]}
+    sn = by["claude-sonnet-5-5"]
+    check("import: sums rows by model, finds columns by name, reads quoted thousands",
+          sn["input"] == 2000000 and sn["cache_read"] == 2000000 and sn["cache_write"] == 100000 and sn["output"] == 200000
+          and by["claude-opus-5-5"]["input"] == 500000)
+    check("import: list price from the table, cache reads discounted",
+          abs(sn["list_price_usd"] - (2000000 + 1.25 * 100000 + 0.05 * 2000000 + 5 * 200000) * 2.0 / 1e6) < 0.01)
+
+
+def test_import_map(home):
+    import subprocess
+    tc = os.path.join(os.path.dirname(os.path.abspath(__file__)), "token_counter.py")
+    env = dict(os.environ, TBR_HOME=home)
+    ex = subprocess.run([sys.executable, tc, "import", "--example"], capture_output=True, text=True, env=env).stdout
+    f = os.path.join(home, "example.csv")
+    with open(f, "w") as fh:
+        fh.write(ex)
+    d = json.loads(subprocess.run([sys.executable, tc, "import", f, "--json"], capture_output=True, text=True, env=env).stdout)
+    by = {t["model"]: t for t in d["totals"]}
+    check("import --example prints a file the importer reads without any mapping",
+          by["claude-sonnet-5-5"]["input"] == 2100000 and by["claude-sonnet-5-5"]["cache_read"] == 14100000 and by["claude-opus-5-5"]["output"] == 90000)
+    g = os.path.join(home, "odd.csv")
+    with open(g, "w") as fh:
+        fh.write("Day,Engine,Prompt volume,Reply volume,Notes\n2026-12-01,claude-haiku-5-5,500,40,x\n")
+    r = subprocess.run([sys.executable, tc, "import", g], capture_output=True, text=True, env=env)
+    check("import with unrecognised headers: stops, lists the headers it saw and says to use --map",
+          r.returncode != 0 and "Engine" in r.stderr + r.stdout and "--map" in r.stderr + r.stdout)
+    r = subprocess.run([sys.executable, tc, "import", g, "--map", "model=Engine", "--map", "input=Prompt volume",
+                        "--map", "output=Reply volume", "--json"], capture_output=True, text=True, env=env)
+    d = json.loads(r.stdout)
+    check("import --map names the columns: totals come out right",
+          d["totals"][0]["model"] == "claude-haiku-5-5" and d["totals"][0]["input"] == 500 and d["totals"][0]["output"] == 40)
+
+
 def main():
     with tempfile.TemporaryDirectory() as home, tempfile.TemporaryDirectory() as proj:
         os.environ["TBR_HOME"] = home
         test_prefs(home, proj)
         test_units(home)
         test_stats()
+        test_sources(home)
+        test_import(home)
+        test_import_map(home)
     n, ok = len(RESULTS), sum(RESULTS)
     print("%d checks, %d passed, %d failed" % (n, ok, n - ok))
     return 0 if ok == n else 1

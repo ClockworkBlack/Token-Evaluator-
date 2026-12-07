@@ -1,4 +1,24 @@
-# After the task: what-if, summary and charts
+# After the task: report, what-if, summary, charts and error gaps
+
+## The report (every task, both modes)
+
+`tbr.py report` after every task: per-step estimate against actual, usage in the user's unit, time estimated against actual, plan usage (weekly % before, after and change; the 5-hour window, or "5-hour: not reported by this account"), and in Interactive the user's verdict. `--json` gives `usage`, `time` and `plan_usage`. Label each figure MEASURED or ESTIMATED, and say other sessions on the account also move plan %. Make It Go skips it only when the user saved `report_after_go never`.
+
+## Ways to close error gaps toward 0% (`report.py gaps`)
+
+`report.py gaps --root R --evals DIR` (add `--less`, `--advanced`, `--json`) reads what was measured and lists each error with its size and the strongest fix:
+
+| Gap | Measured from | Fixes, strongest first |
+|---|---|---|
+| Task failures | evaluation runs (Wilson 95% range) | script checks for anything a script can verify; a golden set run on every change; a second model as reviewer; human verification of a sample; raise the tier one step |
+| Estimate vs actual | the task's ledger, evaluator history | calibrate from 3 or more finished steps; gate on `high`; re-estimate after step 1 |
+| Sample size | runs per setting | more verified runs until the upper end of the range is under the target (rule of three: 0 misses in n means up to 3/n) |
+| Plan % rounding | whole-percent readings, other sessions | decide on measured tokens; trust plan % only for changes of 5 points or more |
+| Energy | per-family guess | cannot be closed here; always labelled rough |
+
+`report.py gaps --scaffold DIR` writes a starter golden-set kit: `cases.jsonl`, `check_golden.py` (runs the cases through `evaluate.py`; `--validate` checks the file with no model calls), `human_review.md` (a sheet for a person to verify a sample) and an optional CI workflow that runs only when the repo variable `GOLDEN_ENABLED` is `true`. Ask before creating a repo or turning on CI; in Make It Go, write the kit into the task folder only. No test proves 0%: quote the upper end of the range. Show gaps after a task with `prefs.py set x.gaps.after_task on --scope project|alltime`.
+
+## Optional extras
 
 Each of these is optional. Ask once; when the user answers, offer to keep the answer for "this project" or "All Time" (`prefs.py set ... --scope project|alltime`), and do not ask again. In Make It Go mode, ask nothing: use the saved answers.
 

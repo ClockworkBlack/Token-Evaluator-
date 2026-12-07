@@ -1276,7 +1276,7 @@ def test_task_report(tmp):
     ok("report: filed in the evaluator's history for estimate-accuracy trends", os.path.exists(hist)
        and json.loads(open(hist).read().splitlines()[-1])["total"]["tokens"] == 13000, "")
     code, out, _ = run("tbr.py", ["complete", "--force"], env, None, root)
-    ok("complete: in Make It Go mode it says to ask whether the user wants the report", "ask the user whether" in out, out)
+    ok("complete: in Make It Go mode every task gets its report by default", "run `tbr.py report` and show it" in out, out)
     root2 = os.path.join(tmp, "report-task2")
     os.makedirs(root2)
     run("tbr.py", ["init", "t2"], env, b"x", root2)
@@ -1303,6 +1303,51 @@ def test_task_report(tmp):
     code, out, err = run("tbr.py", ["report", "--json"], env, None, root)
     ok("report: with log_to in the standards, the history is exported there after each report",
        code == 0 and os.path.exists(os.path.join(logdir, "this-machine", "tasks.jsonl")) and "Logged to" in err, (out[-300:], err))
+    # plan usage lines, the usage and time sections, and the new modes' complete messages
+    code, out, _ = run("tbr.py", ["report"], env, None, root)
+    ok("report: no 5-hour window reported -> one plain line; weekly before and after; usage and time shown",
+       "5-hour: not reported by this account" in out and "Weekly: 20% before, 93% after, change +73 points" in out
+       and "## Time" in out and "Estimated: no time estimate" in out and "Total usage:" in out
+       and "- Step 1: estimated" in out, out)
+    root3 = os.path.join(tmp, "report-task3")
+    os.makedirs(root3)
+    run("tbr.py", ["init", "p", "--mode", "project"], env, b"x", root3)
+    write(os.path.join(root3, "handoff", "PLAN.md"), [
+        "# | step | tier | model/effort | est high | time | done when", "1 | a | A | haiku/low | 5k | 2 min | x",
+        "2 | b | B | sonnet/medium | 12k | 1h 30m | y"])
+    write(os.path.join(root3, "handoff", "metrics.jsonl"), [json.dumps(
+        {"event": "init", "ts": "2026-12-01T10:00:00Z", "plan_pct": {"seven_day": 20.0, "five_hour": 10.0}})])
+    write(os.path.join(env["TBR_DATA_DIR"], "statusline.jsonl"), [json.dumps(
+        {"ts": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z"), "five_hour_pct": 35.0,
+         "five_hour_resets_at": int(time.time()) + 3600, "seven_day_pct": 25.0, "seven_day_resets_at": int(time.time()) + 86400})])
+    code, out, _ = run("tbr.py", ["report", "--json"], env, None, root3)
+    try:
+        j = json.loads(out)
+        good = (j["plan_usage"]["five_hour"]["change"] == 25.0 and j["plan_usage"]["seven_day"]["change"] == 5.0
+                and j["time"]["estimated_seconds"] == 92 * 60 and "usage" in j and j["mode"] == "interactive")
+    except Exception as e:
+        good = False
+    ok("report json: weekly and 5-hour before, after and change; estimated time summed from the plan's time column", good, out)
+    code, out, _ = run("tbr.py", ["report"], env, None, root3)
+    ok("report: with a 5-hour window reported, both lines show before, after and the change",
+       "Weekly: 20% before, 25% after, change +5 points" in out and "5-hour: 10% before, 35% after, change +25 points" in out
+       and "Estimated: 1 h 32 min (from the plan's time column)" in out, out)
+    code, out, _ = run("tbr.py", ["complete", "--force"], env, None, root3)
+    ok("complete: Interactive (also under its old name, project) always runs the report and the summary", "report.py summary" in out and "mandatory" in out, out)
+    root4 = os.path.join(tmp, "report-task4")
+    os.makedirs(root4)
+    code, out, _ = run("tbr.py", ["init", "s", "--mode", "skip"], env, b"x", root4)
+    ok("init --mode skip (old name of Make It Go): says what it does, adds the skill's permission rules, and says plainly it cannot change "
+       "Claude Code's own permission mode", code == 0 and "Mode: go" in out and "cannot change Claude Code's own permission mode" in out
+       and "--permission-mode" in out and os.path.exists(os.path.join(root4, ".claude", "settings.json")), out)
+    st4 = json.load(open(os.path.join(root4, ".claude", "settings.json")))["permissions"]["allow"]
+    ok("Make It Go init allows the session tools (read, open, name, tag, message, send later) and never interrupt or archive",
+       all("mcp__claude-code-remote__%s" % n in st4 for n in ("list_sessions", "get_session", "list_events", "create_session", "send_message", "set_session_title"))
+       and not any(("interrupt" in r or "archive" in r) for r in st4), st4)
+    code, out, _ = run("tbr.py", ["permissions", "--sessions", "read"], env, None, root4)
+    ok("permissions --sessions read lists only the reading tools", "list_events" in out and "create_session" not in out, out)
+    code, out, _ = run("tbr.py", ["complete", "--force"], env, None, root4)
+    ok("complete: Make It Go reports by default", "Make It Go mode: run `tbr.py report`" in out, out)
     proj = os.path.join(tmp, "perm-proj")
     os.makedirs(os.path.join(proj, ".claude"))
     write(os.path.join(proj, ".claude", "settings.json"), [json.dumps({"model": "sonnet", "permissions": {"allow": ["Bash(npm test)"]}})])
