@@ -22,7 +22,7 @@ def parse(shift, index):
 
 def in_order(items):
     """Shifts by start instant; equal starts keep input order."""
-    return sorted(items, key=lambda s: (s.start, s.index))
+    return sorted(items, key=lambda s: (s.start.replace(tzinfo=None), s.index))
 
 
 def check_no_overlap(ordered):

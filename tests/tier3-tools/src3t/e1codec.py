@@ -63,12 +63,14 @@ A map key is written like a string value (tag `0x42`, length, characters).
 
 E1_STUB = None  # no stub: the model writes rcodec.py
 
-E1_REF = '''"""RCF version 2 codec. See README.md."""
+E1_REF = '''"""RCF version 2 codec. See README."""
 import struct
 import zlib
 
 MAGIC = b"RCF\\x02"
 LO, HI = -(2 ** 63), 2 ** 63 - 1
+KEY_CAP = 40
+STR_MIN = 4
 
 
 def _uv(n, out):
@@ -94,7 +96,35 @@ def _isint(x):
     return type(x) is int
 
 
-def _enc(v, out, table):
+class _T(object):
+    """Tables shared by the whole file: keys (capped) and long string values."""
+    def __init__(self):
+        self.keys = {}
+        self.strs = {}
+
+
+def _key(k, out, t):
+    if type(k) is not str:
+        raise ValueError("key")
+    if k in t.keys:
+        _uv(2 * t.keys[k] + 1, out)
+    else:
+        b = k.encode("utf-8")
+        _uv(2 * len(b), out)
+        out += b
+        if len(t.keys) < KEY_CAP:
+            t.keys[k] = len(t.keys)
+
+
+def _f32(v):
+    try:
+        raw = struct.pack(">f", v)
+    except OverflowError:
+        return None
+    return raw if struct.unpack(">f", raw)[0] == v else None
+
+
+def _enc(v, out, t):
     if v is None:
         out.append(0xC0)
     elif v is False:
@@ -110,10 +140,21 @@ def _enc(v, out, table):
             out.append(0x40)
             _uv(_zz(v), out)
     elif type(v) is float:
-        out.append(0x41)
-        out += struct.pack(">d", v)
+        raw = _f32(v)
+        if raw is not None:
+            out.append(0x48)
+            out += raw
+        else:
+            out.append(0x41)
+            out += struct.pack(">d", v)
     elif type(v) is str:
         b = v.encode("utf-8")
+        if len(b) >= STR_MIN and v in t.strs:
+            out.append(0x47)
+            _uv(t.strs[v], out)
+            return
+        if len(b) >= STR_MIN:
+            t.strs[v] = len(t.strs)
         if len(b) <= 31:
             out.append(0x80 | len(b))
         else:
@@ -121,7 +162,15 @@ def _enc(v, out, table):
             _uv(len(b), out)
         out += b
     elif type(v) is list:
-        if len(v) >= 2 and all(_isint(x) for x in v):
+        if len(v) >= 2 and all(type(x) is bool for x in v):
+            out.append(0x4A)
+            _uv(len(v), out)
+            bits = bytearray((len(v) + 7) // 8)
+            for i, x in enumerate(v):
+                if x:
+                    bits[i // 8] |= 1 << (i % 8)
+            out += bits
+        elif len(v) >= 2 and all(_isint(x) for x in v):
             for x in v:
                 if not LO <= x <= HI:
                     raise ValueError("int out of range")
@@ -130,25 +179,26 @@ def _enc(v, out, table):
             _uv(_zz(v[0]), out)
             for a, b in zip(v, v[1:]):
                 _uv(_zz(b - a), out)
+        elif len(v) >= 3 and all(type(x) is dict and x for x in v) and all(list(x) == list(v[0]) for x in v):
+            out.append(0x46)
+            _uv(len(v), out)
+            _uv(len(v[0]), out)
+            for k in v[0]:
+                _key(k, out, t)
+            for row in v:
+                for x in row.values():
+                    _enc(x, out, t)
         else:
             out.append(0x43)
             _uv(len(v), out)
             for x in v:
-                _enc(x, out, table)
+                _enc(x, out, t)
     elif type(v) is dict:
         out.append(0x45)
         _uv(len(v), out)
         for k, x in v.items():
-            if type(k) is not str:
-                raise ValueError("key")
-            if k in table:
-                _uv(2 * table[k] + 1, out)
-            else:
-                b = k.encode("utf-8")
-                _uv(2 * len(b), out)
-                out += b
-                table[k] = len(table)
-            _enc(x, out, table)
+            _key(k, out, t)
+            _enc(x, out, t)
     else:
         raise ValueError("type")
 
@@ -158,12 +208,12 @@ def encode(records):
         raise ValueError("records")
     out = bytearray(MAGIC)
     _uv(len(records), out)
-    table = {}
+    t = _T()
     for r in records:
         if type(r) is not dict:
             raise ValueError("record")
         body = bytearray()
-        _enc(r, body, table)
+        _enc(r, body, t)
         _uv(len(body), out)
         out += body
     out += struct.pack(">I", zlib.crc32(bytes(out)) & 0xFFFFFFFF)
@@ -203,23 +253,48 @@ class _R(object):
                 raise ValueError("varint too long")
 
 
-def _dec(r, table, depth=0):
+def _dkey(r, t):
+    k = r.uv()
+    if k % 2:
+        if k // 2 >= len(t[0]):
+            raise ValueError("bad key ref")
+        return t[0][k // 2]
+    key = r.take(k // 2).decode("utf-8")
+    if len(t[0]) < KEY_CAP:
+        t[0].append(key)
+    return key
+
+
+def _dstr(s, t):
+    if len(s.encode("utf-8")) >= STR_MIN:
+        t[1].append(s)
+    return s
+
+
+def _dec(r, t, depth=0):
     if depth > 500:
         raise ValueError("too deep")
-    t = r.byte()
-    if t <= 0x3F:
-        return t
-    if t == 0x40:
+    tag = r.byte()
+    if tag <= 0x3F:
+        return tag
+    if tag == 0x40:
         return _unzz(r.uv())
-    if t == 0x41:
+    if tag == 0x41:
         return struct.unpack(">d", r.take(8))[0]
-    if 0x80 <= t <= 0x9F:
-        return r.take(t & 0x1F).decode("utf-8")
-    if t == 0x42:
-        return r.take(r.uv()).decode("utf-8")
-    if t == 0x43:
-        return [_dec(r, table, depth + 1) for _ in range(r.uv())]
-    if t == 0x44:
+    if tag == 0x48:
+        return struct.unpack(">f", r.take(4))[0]
+    if 0x80 <= tag <= 0x9F:
+        return _dstr(r.take(tag & 0x1F).decode("utf-8"), t)
+    if tag == 0x42:
+        return _dstr(r.take(r.uv()).decode("utf-8"), t)
+    if tag == 0x47:
+        i = r.uv()
+        if i >= len(t[1]):
+            raise ValueError("bad string ref")
+        return t[1][i]
+    if tag == 0x43:
+        return [_dec(r, t, depth + 1) for _ in range(r.uv())]
+    if tag == 0x44:
         n = r.uv()
         if n == 0:
             raise ValueError("empty packed list")
@@ -227,24 +302,31 @@ def _dec(r, table, depth=0):
         for _ in range(n - 1):
             v.append(v[-1] + _unzz(r.uv()))
         return v
-    if t == 0x45:
+    if tag == 0x4A:
+        n = r.uv()
+        bits = r.take((n + 7) // 8)
+        return [bool(bits[i // 8] >> (i % 8) & 1) for i in range(n)]
+    if tag == 0x46:
+        rows = r.uv()
+        cols = r.uv()
+        if cols == 0:
+            raise ValueError("table without columns")
+        keys = [_dkey(r, t) for _ in range(cols)]
+        out = []
+        for _ in range(rows):
+            out.append(dict((k, _dec(r, t, depth + 1)) for k in keys))
+        return out
+    if tag == 0x45:
         d = {}
         for _ in range(r.uv()):
-            k = r.uv()
-            if k % 2:
-                if k // 2 >= len(table):
-                    raise ValueError("bad key ref")
-                key = table[k // 2]
-            else:
-                key = r.take(k // 2).decode("utf-8")
-                table.append(key)
-            d[key] = _dec(r, table, depth + 1)
+            key = _dkey(r, t)
+            d[key] = _dec(r, t, depth + 1)
         return d
-    if t == 0xC0:
+    if tag == 0xC0:
         return None
-    if t == 0xC1:
+    if tag == 0xC1:
         return False
-    if t == 0xC2:
+    if tag == 0xC2:
         return True
     raise ValueError("unknown tag")
 
@@ -258,14 +340,14 @@ def _decode(data):
         raise ValueError("checksum")
     r = _R(body, 4, len(body))
     count = r.uv()
-    table = []
+    t = ([], [])
     out = []
     for _ in range(count):
         size = r.uv()
         sub = _R(body, r.p, r.p + size)
         if sub.end > len(body):
             raise ValueError("truncated")
-        out.append(_dec(sub, table))
+        out.append(_dec(sub, t))
         if sub.p != sub.end:
             raise ValueError("record length")
         r.p = sub.end
@@ -327,6 +409,21 @@ def indep_decode(data):
     assert data[:4] == b"RCF\x02"
     assert int.from_bytes(data[-4:], "big") == zlib.crc32(data[:-4])
     keys = []
+    texts = []
+
+    def name(buf, i):
+        k, i = varint(buf, i)
+        if k % 2 == 1:
+            return keys[(k - 1) // 2], i
+        nm = buf[i:i + k // 2].decode("utf-8")
+        if len(keys) < 40:
+            keys.append(nm)
+        return nm, i + k // 2
+
+    def text(s):
+        if len(s.encode("utf-8")) >= 4:
+            texts.append(s)
+        return s
 
     def val(buf, i):
         tag = buf[i]
@@ -338,12 +435,17 @@ def indep_decode(data):
             return sint(z), i
         if tag == 65:
             return struct.unpack(">d", buf[i:i + 8])[0], i + 8
+        if tag == 72:
+            return struct.unpack(">f", buf[i:i + 4])[0], i + 4
         if 128 <= tag < 160:
             ln = tag - 128
-            return buf[i:i + ln].decode("utf-8"), i + ln
+            return text(buf[i:i + ln].decode("utf-8")), i + ln
         if tag == 66:
             ln, i = varint(buf, i)
-            return buf[i:i + ln].decode("utf-8"), i + ln
+            return text(buf[i:i + ln].decode("utf-8")), i + ln
+        if tag == 71:
+            k, i = varint(buf, i)
+            return texts[k], i
         if tag == 67:
             n, i = varint(buf, i)
             items = []
@@ -360,18 +462,31 @@ def indep_decode(data):
                 acc = sint(z) if k == 0 else acc + sint(z)
                 items.append(acc)
             return items, i
+        if tag == 74:
+            n, i = varint(buf, i)
+            nb = (n + 7) // 8
+            raw = buf[i:i + nb]
+            return [bool((raw[k // 8] >> (k % 8)) & 1) for k in range(n)], i + nb
+        if tag == 70:
+            rows, i = varint(buf, i)
+            cols, i = varint(buf, i)
+            names = []
+            for _ in range(cols):
+                nm, i = name(buf, i)
+                names.append(nm)
+            out = []
+            for _ in range(rows):
+                row = {}
+                for nm in names:
+                    row[nm], i = val(buf, i)
+                out.append(row)
+            return out, i
         if tag == 69:
             n, i = varint(buf, i)
             d = {}
             for _ in range(n):
-                k, i = varint(buf, i)
-                if k % 2 == 1:
-                    name = keys[(k - 1) // 2]
-                else:
-                    name = buf[i:i + k // 2].decode("utf-8")
-                    i += k // 2
-                    keys.append(name)
-                d[name], i = val(buf, i)
+                nm, i = name(buf, i)
+                d[nm], i = val(buf, i)
             return d, i
         return {192: None, 193: False, 194: True}[tag], i
 
@@ -390,8 +505,27 @@ def indep_decode(data):
 def features(records):
     """Set of encoding features a list of records uses (used to prove samples cover the hidden cases)."""
     f = set()
-    keys = set()
-    values = set()
+    keys = {}
+    beyond = set()
+    strs = set()
+    shorts = set()
+
+    def key(k):
+        if k in keys:
+            f.add("key-ref")
+            return
+        f.add("key-new")
+        if len(k.encode("utf-8")) != len(k):
+            f.add("key-utf8")
+        if k == "":
+            f.add("key-empty")
+        if len(keys) >= 40:
+            f.add("key-beyond-cap")
+            if k in beyond:
+                f.add("key-beyond-cap-repeat")
+            beyond.add(k)
+        else:
+            keys[k] = len(keys)
 
     def walk(v):
         if v is None or type(v) is bool:
@@ -408,16 +542,46 @@ def features(records):
                 if abs(v) >= 2 ** 62:
                     f.add("varint-huge")
         elif type(v) is float:
-            f.add("float")
-            if v == int(v):
-                f.add("float-integral")
+            try:
+                raw = struct.pack(">f", v)
+                small = struct.unpack(">f", raw)[0] == v
+            except OverflowError:
+                small = False
+            if small:
+                f.add("float32-integral" if v == int(v) else "float32-frac")
+                if str(v).startswith("-0.0"):
+                    f.add("float-neg0")
+                if v == 2.0 ** 24:
+                    f.add("f32-2p24")
+            else:
+                f.add("float64")
+                if v == 2.0 ** 24 + 1:
+                    f.add("f64-2p24p1")
+                if v != 0 and abs(v) < 1e-30:
+                    f.add("float64-tiny")
+                if abs(v) > 1e38:
+                    f.add("float64-huge")
         elif type(v) is str:
-            if v in values:
-                f.add("str-value-repeat")
-            values.add(v)
+            b = len(v.encode("utf-8"))
+            if b >= 4 and v in strs:
+                f.add("strref")
+                if v in keys:
+                    f.add("strref-equals-key")
+                if len(v) < 4:
+                    f.add("strref-bytes-not-chars")
+                return
+            if b >= 4:
+                strs.add(v)
+                if b == 4:
+                    f.add("str-edge-4")
+            else:
+                if v in shorts:
+                    f.add("str-short-repeat")
+                    if b == 3:
+                        f.add("str-short-repeat-3")
+                shorts.add(v)
             if v in keys:
                 f.add("str-value-equals-key")
-            b = len(v.encode("utf-8"))
             f.add("short-str" if b <= 31 else "long-str")
             if b in (31, 32):
                 f.add("str-edge-%d" % b)
@@ -431,36 +595,56 @@ def features(records):
             if b >= 128:
                 f.add("str-len-2byte-varint")
         elif type(v) is list:
-            if len(v) >= 2 and all(type(x) is int for x in v):
+            if len(v) >= 2 and all(type(x) is bool for x in v):
+                f.add("boolpack")
+                if len(v) > 8:
+                    f.add("boolpack-multibyte")
+                if len(v) == 8:
+                    f.add("boolpack-8")
+                if not any(v):
+                    f.add("boolpack-allfalse")
+            elif len(v) >= 2 and all(type(x) is int for x in v):
                 f.add("packed")
                 if any(b < a for a, b in zip(v, v[1:])):
                     f.add("packed-negdelta")
                 if len(v) == 2:
                     f.add("packed-2")
+            elif len(v) >= 3 and all(type(x) is dict and x for x in v) and all(list(x) == list(v[0]) for x in v):
+                f.add("table")
+                if len(v) == 3:
+                    f.add("table-3rows")
+                for k in v[0]:
+                    key(k)
+                for row in v:
+                    for x in row.values():
+                        if type(x) in (dict, list):
+                            f.add("table-nested")
+                        walk(x)
             else:
                 f.add("list")
                 if len(v) == 0:
                     f.add("list-empty")
                 elif len(v) == 1 and type(v[0]) is int:
                     f.add("list-one-int")
+                elif len(v) == 1 and type(v[0]) is bool:
+                    f.add("list-one-bool")
                 elif any(type(x) is bool for x in v) and all(type(x) in (int, bool) for x in v):
                     f.add("list-int-bool")
-            for x in v:
-                walk(x)
+                if len(v) == 2 and all(type(x) is dict and x for x in v) and list(v[0]) == list(v[1]):
+                    f.add("table-2rows-plain")
+                if len(v) >= 3 and all(type(x) is dict and x for x in v):
+                    f.add("table-keys-plain")
+                if len(v) >= 3 and all(type(x) is dict for x in v) and not all(x for x in v) and \
+                        all(list(x) == list(v[0]) for x in v):
+                    f.add("table-empty-plain")
+                for x in v:
+                    walk(x)
         elif type(v) is dict:
             f.add("map")
             if not v:
                 f.add("map-empty")
             for k, x in v.items():
-                if k in keys:
-                    f.add("key-ref")
-                else:
-                    keys.add(k)
-                    f.add("key-new")
-                    if len(k.encode("utf-8")) != len(k):
-                        f.add("key-utf8")
-                    if k == "":
-                        f.add("key-empty")
+                key(k)
                 walk(x)
 
     nrec = 0
@@ -499,6 +683,26 @@ def samples():
                                 {"t": 1700000120, "v": 3.0, "q": None}],
                        "ids": [9000, 8999, 9001, 12, 70000],
                        "text": "line one\nline two\ttabbed \"quoted\" \\ back" * 3}]))
+    S.append(("s12", [{"a": 0.5, "b": 2.0, "c": 16777216.0, "d": 16777217.0, "e": 0.1, "f": -0.0, "g": 1e-300,
+                       "h": 1e300, "i": -1.25, "j": 100.0}]))
+    S.append(("s13", [{"a": [True, False], "b": [True] * 9, "c": [False] * 8,
+                       "d": [True, False, True, True, False, False, True, False, True, True, True, False, False, False,
+                             False, True],
+                       "e": [True], "f": [True, 1, False], "g": [False, False]}]))
+    S.append(("s14", [{"title": "alpha", "who": "bob", "code": "abcd", "again": "alpha", "w3": "bob", "far": "F" * 40,
+                       "far2": "F" * 40},
+                      {"title": "alpha", "t": "éé", "u": "éé", "v": "ab", "x": "ab", "code": "abcd", "alpha": "alpha"}]))
+    S.append(("s15", [{"rows": [{"id": 1, "tag": "north", "ok": True}, {"id": 2, "tag": "south", "ok": False},
+                                {"id": 3, "tag": "north", "ok": True}],
+                       "pair": [{"id": 4, "tag": "east"}, {"id": 5, "tag": "west"}],
+                       "mix": [{"a": 1, "b": 2}, {"b": 3, "a": 4}, {"a": 5, "b": 6}],
+                       "holes": [{}, {}, {}]},
+                      {"grid": [{"cell": [{"x": 1}, {"x": 2}, {"x": 3}], "n": 1},
+                                {"cell": [{"x": 4}, {"x": 5}, {"x": 6}], "n": 2},
+                                {"cell": [], "n": 3},
+                                {"cell": [{"x": 7}, {"x": 8}, {"x": 9}, {"x": 10}], "n": 4}]}]))
+    many = dict(("k%02d" % i, i) for i in range(45))
+    S.append(("s16", [many, {"k44": 7, "k40": 8, "k39": 9, "k00": 1}, {"k40": 1, "k44": 2}]))
     return S
 
 
@@ -525,6 +729,17 @@ def bad_samples():
     return out
 
 
+def _uvarint(n, out):
+    while True:
+        b = n & 0x7F
+        n >>= 7
+        if n:
+            out.append(b | 0x80)
+        else:
+            out.append(b)
+            return
+
+
 def _hexcase(cid, data, spec, exp):
     return (cid, "decode", [data.hex()], spec, exp)
 
@@ -546,6 +761,19 @@ def hidden_cases():
         ("e08", [{}, {}, {"": ""}]),
         ("e09", [{"ümläut": "x", "üml": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]},
                  {"ümläut": "y" * 200}]),
+        ("e11", [{"rows": [{"id": 7, "tag": "alpha", "ok": True}, {"id": 8, "tag": "alpha", "ok": False},
+                           {"id": 9, "tag": "be", "ok": True}, {"id": 10, "tag": "gamma", "ok": True}],
+                  "pair": [{"id": 1, "tag": "x"}, {"id": 2, "tag": "x"}], "n": "alpha",
+                  "mix": [{"a": 1, "b": 2}, {"a": 3}, {"a": 5, "b": 6}], "bob": "bob", "bobb": "bob"},
+                 {"tag": "alpha", "note": "gamma"}]),
+        ("e12", [{"f": [0.5, 0.1, 16777216.0, 16777217.0, 1e300, -0.0, 3.0, 1e-300, -2.5, 65536.0, 0.0]}]),
+        ("e13", [{"a": [True, False, True], "b": [False] * 9, "c": [True] * 16, "d": [True], "e": [True, 1],
+                  "f": [False, False, False, False, False, False, False, True], "g": [True, False, None]}]),
+        ("e14", [dict(("k%02d" % i, [i, "v%d" % i]) for i in range(43)), {"k42": "a", "k41": 1, "k39": 2, "k00": 3},
+                 {"k41": [True, False], "k42": "abcd", "k40": 0}]),
+        ("e15", [{"grid": [{"cell": [{"x": 1}, {"x": 2}, {"x": 3}], "n": 1}, {"cell": [{"x": 4}, {"x": 5}, {"x": 6}], "n": 2},
+                           {"cell": [], "n": 3}], "name": "grid", "holes": [{}, {}, {}]},
+                 {"grid": [{"é": "éé", "n": 1}, {"é": "éé", "n": 2}, {"é": "ab", "n": 3}], "other": [{"é": 1, "n": 2}, {"é": 3, "n": 4}]}]),
         ("e10", [{"ids": [10 ** 15, -10 ** 15, 0, 1, 1], "f": [1.5, 2.5], "flags": [True, False], "mixed": [1, None]}]),
     ]
     for cid, v in vals:
@@ -591,6 +819,22 @@ def hidden_cases():
     bad.append(("y20", crc(b"RCF\x02\x01\x08\x45\x01\x02a\x42\x02hi")))                   # short string in long form
     bad.append(("y21", crc(b"RCF\x02\x01\x07\x45\x02\x02a\x01\x01\x02")))                 # key ref -> duplicate key
     bad.append(("y22", crc(b"RCF\x02\x01\x0d\x45\x01\x02a\x41" + struct.pack("<d", 2.5))))  # float little-endian (decodes, not canonical? ->)
+    def framed(*bodies):
+        raw = bytearray(b"RCF\x02")
+        _uvarint(len(bodies), raw)
+        for bd in bodies:
+            _uvarint(len(bd), raw)
+            raw += bd
+        return crc(bytes(raw))
+
+    bad.append(("y23", framed(b"\x45\x01\x02a\x46\x02\x01\x02k\x01\x02")))        # two-row table: written as a list
+    bad.append(("y24", framed(b"\x45\x01\x02a\x47\x05")))                             # string ref to nothing
+    bad.append(("y25", framed(b"\x45\x01\x02a\x41" + struct.pack(">d", 1.5))))        # 1.5 written as float64
+    bad.append(("y26", framed(b"\x45\x01\x02a\x43\x02\xc2\xc1")))                   # bool list not packed
+    bad.append(("y27", framed(b"\x45\x02\x02a\x84abcd\x02b\x84abcd")))              # repeated long string written again
+    bad.append(("y28", framed(b"\x45\x01\x02a\x4a\x02\x07")))                       # bool list with a stray bit
+    bad.append(("y29", framed(b"\x45\x01\x02a\x46\x03\x00\x03\x03\x03")))         # table without columns
+    bad.append(("y31", framed(b"\x45\x01\x51\x01")))                                  # key ref 40 with an empty table
     for cid, data in bad:
         try:
             v = m["decode"](data)

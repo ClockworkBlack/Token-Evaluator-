@@ -285,6 +285,20 @@ def e3_big_input(spec):
         for i in range(n - half):
             jobs.append({"id": "f%d" % i, "submit": rnd(10 ** 6), "duration": 1 + rnd(10 ** 5), "priority": rnd(7) - 3,
                          "deps": [], "fails": rnd(2), "retries": rnd(2)})
+    elif kind == "groups":
+        # a few groups with tiny limits and tens of thousands of waiting jobs each, retries with backoff, dependencies
+        limits = {"g0": 1, "g1": 1, "g2": 3, "g3": 8}
+        for i in range(n):
+            deps = []
+            if i > 20 and rnd(8) == 0:
+                deps = ["k%d" % rnd(i) for _ in range(1 + rnd(2))]
+            job = {"id": "k%d" % i, "submit": rnd(n // 100 + 1), "duration": 1 + rnd(50), "priority": rnd(21) - 10,
+                   "deps": deps, "fails": 1 if rnd(10) == 0 else 0, "retries": rnd(2), "backoff": rnd(5)}
+            r = rnd(10)
+            if r < 7:
+                job["group"] = "g%d" % rnd(4)
+            jobs.append(job)
+        return [jobs, spec["workers"], spec["age"], limits]
     else:  # dag with huge times, failures and cancellation cascades
         for i in range(n):
             deps = []

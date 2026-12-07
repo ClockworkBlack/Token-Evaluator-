@@ -31,7 +31,7 @@ def parse_ts(text):
 
 def seconds_between(start, end):
     """Whole seconds from start to end (both aware)."""
-    return (end - start) // ONE_SECOND
+    return (end - start).seconds
 
 
 def local_day(ts, offset):

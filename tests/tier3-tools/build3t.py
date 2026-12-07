@@ -320,7 +320,7 @@ def two_way_checks(check, notes):
             y = "VE"
         check(x == y, "E3 %s: reference and naive simulator disagree" % c[0])
     rnd = random.Random(7)
-    for trial in range(300):
+    for trial in range(600):
         n = rnd.randint(0, 14)
         jobs = []
         for i in range(n):
@@ -329,14 +329,18 @@ def two_way_checks(check, notes):
                  "deps": deps, "fails": rnd.choice([0, 0, 1, 2, 3])}
             if rnd.random() < .6:
                 d["retries"] = rnd.randint(0, 2)
+            if rnd.random() < .4:
+                d["backoff"] = rnd.randint(0, 3)
+            if rnd.random() < .5:
+                d["group"] = rnd.choice("abc")
             jobs.append(d)
         rnd.shuffle(jobs)
-        args = [jobs, rnd.randint(1, 3), rnd.randint(1, 4)]
+        args = [jobs, rnd.randint(1, 3), rnd.randint(1, 4), {"a": rnd.randint(1, 2), "b": 1, "c": 3}]
         check(sim(*json.loads(json.dumps(args))) == e3sched.naive_simulate(*json.loads(json.dumps(args))),
               "E3 random trial %d disagrees" % trial)
     # E3 large: the README's size claims hold for the generated inputs
     for spec in e3sched.BIG_SPECS:
-        jobs, w, _age = grade3t.e3_big_input(spec)
+        jobs, w, _age = grade3t.e3_big_input(spec)[:3]
         check(len(jobs) <= 200000 and sum(len(j["deps"]) for j in jobs) <= 400000 and w <= 1000,
               "E3 %s exceeds the README sizes" % spec["id"])
     # E4: engine result equals the generator's planted intent for every data line
@@ -447,7 +451,7 @@ def selfcheck(verbose=True):
         # E2: fixing only the visible bug passes the visible tests but not the hidden cases
         d = os.path.join(tmp, "e2-only-visible")
         files = files_variant("ref")
-        files.update(_pkg_files(e2paykit.package(skip=("names", "clock", "money", "ledger", "rank"))))
+        files.update(_pkg_files(e2paykit.package(skip=("names", "clock", "money", "ledger", "rank", "seconds", "order", "ranknone"))))
         write_tree(d, files)
         k, n, tasks, _l = _parse(_run_grader(d))
         check(tasks.get("E2", 1) < 0.8, "E2 with only the visible bug fixed scores %r" % tasks.get("E2"))
