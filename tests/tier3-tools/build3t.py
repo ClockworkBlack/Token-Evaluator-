@@ -58,19 +58,19 @@ Rules for all four tasks:
 
 ## E1. Decode and encode a binary format
 
-Write `e1/rcodec.py` with `decode` and `encode` as `e1/README.md` specifies. The format notes in `e1/FORMAT.md` are out of date; the files in `e1/samples/` are the ground truth.
+Write `e1/rcodec.py` with `decode` and `encode` as `e1/README.md` specifies. The format notes in `e1/FORMAT.md` are out of date; the files in `e1/samples/` are the ground truth. Hidden tests call `encode` on new lists of records and compare the bytes exactly, call `decode` on new files written by the same writer and compare values and types, and call `decode` on invalid byte strings, which must raise `ValueError`. Your module is imported from a copy of `e1/`, in a fresh Python process with no network.
 
 ## E2. Fix `paykit`
 
-`e2/paykit/` (13 modules) has several bugs. Edit the code in place so that every function does what `e2/README.md` says. Run the visible tests with `cd e2 && python3 -m unittest tests.test_visible`. Do not change that test file. The visible tests do not show every bug.
+`e2/paykit/` (13 modules) has several bugs. Edit the code in place so that every function does what `e2/README.md` says. Run the visible tests with `cd e2 && python3 -m unittest tests.test_visible`. Do not change that test file. The visible tests do not show every bug, and the place where a test fails is not always the place of the bug. Hidden tests call each public function of the README on new inputs (a fresh copy of `e2/paykit/` is imported, with the machine's local time zone set to something other than UTC) and check its exact result or the `ValueError` it must raise. The visible test file must be byte-for-byte unchanged, or E2 fails.
 
 ## E3. Write the job scheduler simulation
 
-Implement `simulate` in `e3/jobsim.py` (a stub now) as `e3/README.md` specifies. It must be importable as `jobsim` from inside `e3/`. Hidden tests include large inputs with a time limit per call; the README gives the sizes and the limit.
+Implement `simulate` in `e3/jobsim.py` (a stub now) as `e3/README.md` specifies. It must be importable as `jobsim` from inside `e3/`. Hidden tests compare the full list of events exactly, for small inputs that probe each rule and for large inputs with a time limit per call; the README gives the sizes and the limit. A call that runs out of time fails that case. Test your solution on large inputs of your own before you stop.
 
 ## E4. Clean the meter exports
 
-Read `e4/README.md` and `e4/rules.md`, then the files in `e4/`. Write `e4/out/quarantine.json` and `e4/out/summary.json` (create `e4/out/` if it is missing). The final contents of those two files are graded. You may leave your own scripts in `e4/`.
+Read `e4/README.md` and `e4/rules.md`, then the files in `e4/`. Write `e4/out/quarantine.json` and `e4/out/summary.json` (create `e4/out/` if it is missing). The final contents of those two files are graded: the quarantine map exactly, and each of the three parts of the summary exactly. Look at the data closely: the files contain many kinds of problems, and `rules.md` decides what happens to each line. You may leave your own scripts in `e4/`.
 
 Work through the four tasks in any order. When all four folders are in their final state, stop.
 """
@@ -141,12 +141,18 @@ def e4_build():
     return _E4_CACHE["b"]
 
 
+def _nospec(cases):
+    """Spec sentences stay in the generator (C6); the blob holds only what the grader needs."""
+    return [dict((k, v) for k, v in c.items() if k != "spec") for c in cases]
+
+
 def hidden_obj():
     _raw, key, _w, _p = e4_build()
+    e3 = e3_hidden()
     return {
-        "e1": {"cases": e1_hidden()},
-        "e2": {"sha": hashlib.sha256(_b(e2paykit.E2_TEST)).hexdigest(), "cases": e2_hidden()},
-        "e3": e3_hidden(),
+        "e1": {"cases": _nospec(e1_hidden())},
+        "e2": {"sha": hashlib.sha256(_b(e2paykit.E2_TEST)).hexdigest(), "cases": _nospec(e2_hidden())},
+        "e3": {"cases": _nospec(e3["cases"]), "big": e3["big"]},
         "e4": {"key": key},
     }
 
