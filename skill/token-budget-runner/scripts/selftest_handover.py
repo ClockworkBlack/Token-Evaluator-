@@ -273,6 +273,22 @@ def main():
         check("handover.cleanup off: nothing offered", "turned off" in out, out)
         sh(env, proj, os.path.join(HERE, "prefs.py"), "reset", "handover.cleanup", "--scope", "alltime")
 
+        # auto-archive (setup card "Old chats")
+        P = os.path.join(HERE, "prefs.py")
+        rc, out = sh(env, proj, H, "cleanup", "--auto", "--old-session", "session_OLD2")
+        check("cleanup --auto with auto-archive not on: NONE and says where to turn it on", out.startswith("NONE") and "Old chats" in out, out)
+        sh(env, proj, P, "set", "handover.auto_archive", "on", "--scope", "alltime")
+        rc, out = sh(env, proj, H, "cleanup", "--auto", "--old-session", "session_OLD2")
+        check("cleanup --auto with it on: lists the old id and the get_session, archive_session and mark steps",
+              "session_OLD2" in out and "get_session" in out and "archive_session" in out and "--mark-session" in out and "10 minutes" in out, out)
+        rc, out = sh(env, proj, H, "cleanup", "--root", task2, "--brief")
+        check("cleanup --brief when auto-archive is on points at cleanup --auto or stays quiet", "AUTO-ARCHIVE" in out or out.strip() == "" or out.startswith("NONE"), out)
+        rc, out = sh(env, proj, H, "write", "--root", task2, "--format", "document", "--where", "task", "--task", "clean task",
+                     "--from-session-id", "session_OLD3", "--notes", "-", "--json", stdin="n\n")
+        check("write --from-session-id puts the old id and the cleanup --auto command in the new session's prompt",
+              "session_OLD3" in out and "cleanup --auto" in out, out)
+        sh(env, proj, P, "reset", "handover.auto_archive", "--scope", "alltime")
+
         # turning suggestions off
         sh(env, proj, os.path.join(HERE, "prefs.py"), "set", "handover.suggest", "off", "--scope", "alltime")
         rc, out = sh(env, proj, H, "check", "--turns", "15")

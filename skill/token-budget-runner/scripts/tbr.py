@@ -1911,13 +1911,17 @@ SETUP_CARDS = [
     {"key": "verbosity", "question": "How much detail?", "header": "Detail", "options": [
         ("Normal (Recommended)", "Short explanations and a summary.", "normal"),
         ("Less verbose", "Five-line summaries, no extras.", "less")]},
+    {"key": "archive", "question": "After a handover, once the new session is running, archive the old chat?", "header": "Old chats", "options": [
+        ("Ask me each time (Recommended)", "You get a card listing the old chats; nothing is archived without your yes.", "ask"),
+        ("Archive automatically", "The new session archives the old chat by itself, once it is running and the old one has been idle for 10 minutes. Archived chats can be unarchived.", "on"),
+        ("Never archive", "Old chats stay in your list.", "off")]},
 ]
 KEEP_CARD = {"question": "Keep these answers for later?", "header": "Keep", "options": [
     ("Ask me again next session (Recommended)", "Use them for this session only; the cards come back every time you load the skill."),
     ("Keep for this project", "Use them in this project and stop asking about them here."),
     ("Keep for All Time", "Use them everywhere and stop asking about them."),
     ("Never ask setup again", "Always use what is saved, else the built-in defaults, with no cards in any session.")]}
-SETUP_PREF = {"budget": "budget.default", "unit": "display.unit", "calibrate": "calibrate.auto", "verbosity": "display.verbosity"}
+SETUP_PREF = {"budget": "budget.default", "unit": "display.unit", "calibrate": "calibrate.auto", "verbosity": "display.verbosity", "archive": "handover.auto_archive"}
 
 
 def setup_never_ask():
@@ -2118,7 +2122,7 @@ def cmd_setup(a):
                                cwd=project_root_of(os.getcwd()), timeout=30)
         if a.never_ask:
             prefs.set_("session.ask_setup", "never", "alltime")
-        for key, val in (("budget", a.budget), ("unit", a.unit), ("calibrate", a.calibrate), ("verbosity", a.verbosity)):
+        for key, val in (("budget", a.budget), ("unit", a.unit), ("calibrate", a.calibrate), ("verbosity", a.verbosity), ("archive", a.auto_archive)):
             if val:
                 prefs.set_(SETUP_PREF[key], val, sc)
         if a.mode:
@@ -2161,7 +2165,7 @@ def cmd_setup(a):
     for o in KEEP_CARD["options"]:
         print("     - %s: %s" % o)
     print("\nThen run: tbr.py setup --apply --scope project|alltime [--mode interactive|go] [--budget V] [--unit V] "
-          "[--calibrate V] [--verbosity V] [--never-ask] (only for the choices they asked to keep; \"ask me again\" "
+          "[--calibrate V] [--verbosity V] [--auto-archive ask|on|off] [--never-ask] (only for the choices they asked to keep; \"ask me again\" "
           "saves nothing: pass the answers to `tbr.py init --mode ...` for this session instead).")
     return 0
 
@@ -2404,6 +2408,7 @@ def main(argv=None):
     p.add_argument("--unit", choices=("usage_percent", "tokens", "credits", "dollars"))
     p.add_argument("--calibrate", choices=("on", "off"))
     p.add_argument("--verbosity", choices=("normal", "less"))
+    p.add_argument("--auto-archive", dest="auto_archive", choices=("ask", "on", "off"), help="old chats after a handover: ask, archive automatically, or never")
     p.add_argument("--hook-choice", choices=("project", "user", "no"), help="answer to the reminder-hook card")
     p.add_argument("--never-ask", action="store_true", help="never show the setup cards again")
     p.add_argument("--ask-again", action="store_true", help="undo --never-ask")

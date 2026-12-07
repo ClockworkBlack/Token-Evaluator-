@@ -371,7 +371,7 @@ def cmd_auto(a):
     print("NEW SESSION NAME: %s" % w["name"])
     print("Open it now, without asking:")
     print(json.dumps(call, indent=1))
-    print("Then `mcp__claude-code-remote__get_session` to confirm the model, `handover.py link --session-id ID`, tell the user the "
+    print("Then `mcp__claude-code-remote__get_session` to confirm the model, `handover.py link --session-id NEW --from-session-id THIS`, tell the user the "
           "name, and stop work in this session. Sub-agents cannot open sessions: a sub-agent that sees this returns the handover "
           "path and name in its reply, and its parent or the orchestrator opens the session with this call.")
 # ------------------------------------------------------------------ preflight: before the first card or prompt
@@ -720,8 +720,17 @@ def cmd_write(a):
     embedded = ("You are the fresh session '%s', started to save tokens. Say that name to the user first. The handover is below "
                 "(its file may not exist on this machine). Do not redo finished work; continue from the Next action; keep the same "
                 "budget and mode.\n\n%s" % (name, body)) if len(body) <= 24000 else None
-    log.append({"n": n, "name": name, "path": path, "format": fmt, "model": model, "effort": effort,
-                "time": datetime.datetime.now().isoformat(timespec="seconds"), "session_id": None})
+    entry = {"n": n, "name": name, "path": path, "format": fmt, "model": model, "effort": effort,
+             "time": datetime.datetime.now().isoformat(timespec="seconds"), "session_id": None}
+    old_id = getattr(a, "from_session_id", None)
+    if old_id:
+        entry["from_session_id"] = old_id
+        tail = (" The chat you replace is session %s. Once you are running, run `python3 %s cleanup --auto --old-session %s`; it archives that "
+                "old chat only if the user turned on auto-archive in setup." % (old_id, os.path.join(HERE, "handover.py"), old_id))
+        prompt += tail
+        if embedded:
+            embedded += "\n\n" + tail.strip()
+    log.append(entry)
     with open(log_path, "w", encoding="utf-8") as f:
         json.dump(log, f, indent=2)
         f.write("\n")
@@ -837,13 +846,45 @@ def cmd_cleanup(a):
                 f.write("\n")
         print("Marked %d handover(s) from session %s as archived%s." % (n, a.mark_session, " and deleted their files" if a.delete_file else ""))
         return 0
+    if a.auto:
+        mode = pref("handover.auto_archive", root)
+        if mode != "on":
+            print("NONE: automatic archiving is not on (handover.auto_archive is %s). Turn it on in the setup cards (Old chats) or "
+                  "`prefs.py set handover.auto_archive on --scope project|alltime`; `handover.py cleanup` asks by card instead." % (mode or "ask"))
+            return 0
+        idle = 10.0
+        try:
+            idle = float(pref("handover.auto_archive_idle_min", root) or 10)
+        except ValueError:
+            pass
+        cands = cleanup_candidates(a)
+        if a.old_session:     # a fresh session has no log of its own: the old id comes in its starting prompt
+            cands = [c for c in cands if c.get("from_session_id") != a.old_session] + [
+                {"from_session_id": a.old_session, "session_id": "this session", "name": "handover to this session"}]
+        if not cands:
+            print("NONE: no old chat is waiting (the old chat is known only when the handover was written with --from-session-id or linked with it).")
+            return 0
+        print("AUTO-ARCHIVE is on (the user chose it in setup, so no card). %d old chat(s) to archive, without asking:" % len(cands))
+        for c in cands:
+            print("  - old %s -> new %s  %s" % (c["from_session_id"], c["session_id"], c["name"]))
+        print("\nFor each old chat, in order:\n"
+              "  1. `mcp__claude-code-remote__get_session` on the NEW session id: continue only if it is running or has finished a turn "
+              "(not pending, not failed). If it is this session, that is fine.\n"
+              "  2. `get_session` on the OLD id: skip it (try again at the next load) if it is THIS session, is still working "
+              "(status running, or foreground_active true), or its updated_at is less than %g minutes ago.\n"
+              "  3. `mcp__claude-code-remote__archive_session` with the old id.\n"
+              "  4. `handover.py cleanup --mark-session OLD_ID` (never delete handover files here; deleting files stays a card).\n"
+              "Report one line to the user: which chats were archived and which were skipped and why. An archive can be undone with unarchive." % idle)
+        return 0
     if pref("handover.cleanup", root) == "off":
         if not a.brief:
             print("NONE: old-chat cleanup is turned off (handover.cleanup off).")
         return 0
     cands = cleanup_candidates(a)
     if a.brief:
-        if cands:
+        if cands and pref("handover.auto_archive", root) == "on":
+            print("AUTO-ARCHIVE is on and %d old chat(s) are waiting: run `handover.py cleanup --auto` now and follow it, without asking." % len(cands))
+        elif cands:
             print("CLEANUP: %d old chat(s) have a finished handover and a new session. Ask the cleanup cards: `handover.py cleanup --cards --json`." % len(cands))
         return 0
     if a.cards or a.json:
@@ -1128,6 +1169,7 @@ def main(argv=None):
     p.add_argument("--turns", type=int)
     p = add("auto", cmd_auto)
     p.add_argument("--turns", type=int)
+    p.add_argument("--from-session-id", help="this session's id (get_session with no id), so the new session can archive it")
     p.add_argument("--notes", help="file with notes, or - for stdin (default: the task's own status)")
     p.add_argument("--force", action="store_true", help="write even when the saving is below the threshold")
     p.add_argument("--json-out", action="store_true", help="print the result as JSON")
@@ -1160,6 +1202,7 @@ def main(argv=None):
     p.add_argument("--numbers", help="the saving line to put in the document (default: measured now)")
     p.add_argument("--keep", help="keep format and location for: project or All Time (an answer to the keep card)")
     p.add_argument("--ascii", action="store_true")
+    p.add_argument("--from-session-id", help="the session you are leaving (get_session with no id gives it); the new session can archive it")
     p.add_argument("--auto", action="store_true", help="Make It Go: use saved answers, else document in the task folder; ask nothing")
     p = add("link", cmd_link)
     p.add_argument("--session-id", help="the new session that was opened")
@@ -1167,6 +1210,8 @@ def main(argv=None):
     p = add("cleanup", cmd_cleanup)
     p.add_argument("--cards", action="store_true", help="print the cards to ask as JSON")
     p.add_argument("--brief", action="store_true", help="one line only when something is waiting (used at load)")
+    p.add_argument("--old-session", help="with --auto: the old chat named in this session's starting prompt")
+    p.add_argument("--auto", action="store_true", help="archive without a card when the user turned on handover.auto_archive in setup")
     p.add_argument("--mark-session", help="record that this old session was archived")
     p.add_argument("--delete-file", action="store_true", help="with --mark-session: also delete the handover files for it")
     a = ap.parse_args(argv)
