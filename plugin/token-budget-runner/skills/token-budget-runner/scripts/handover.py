@@ -174,7 +174,7 @@ def thresholds(sid=None):
     return out[0], out[1]
 
 
-CTX_DEFAULTS = {"context_pct": 30.0, "context_window": 200000.0, "auto_pct": 50.0}
+CTX_DEFAULTS = {"context_pct": 37.0, "context_window": 200000.0, "auto_pct": 50.0}
 
 
 def ctx_settings(sid=None):
@@ -234,12 +234,12 @@ def check(a):
          "saving_percent": round(100.0 * saving / keep_going, 1) if keep_going else 0.0, "session": s.get("session"),
          "model": s.get("model")}
     d["threshold"] = {"percent": min_pct, "tokens": int(min_tok), "context_pct": fill_pct, "context_window": int(window), "auto_pct": auto_pct}
-    d["why"] = ("MEASURED context %s tokens per request now; about %d requests ahead (ESTIMATED). Continuing here ~%s weighted "
+    d["why"] = ("MEASURED context %s%% of your window (%s tokens) per request now; about %d requests ahead (ESTIMATED). Continuing here ~%s weighted "
                 "tokens, a fresh session ~%s%s: %s %s tokens (%.0f%%)." % (
-                    format(int(ctx), ","), turns, format(int(keep_going), ","), format(int(fresh), ","),
+                    format(round(fill, 1), "g"), format(int(ctx), ","), turns, format(int(keep_going), ","), format(int(fresh), ","),
                     ", after a %d-minute pause the cache is probably cold" % idle if cold else "",
                     "saves about" if saving >= 0 else "costs about", format(abs(int(saving)), ","), abs(d["saving_percent"]))
-                + " Context window %s%% full of %s tokens (MEASURED context, window is your setting)." % (format(round(fill, 1), "g"), format(int(window), ","))
+                + " Window size %s tokens (your setting)." % format(int(window), ",")
                 + " Threshold: suggest at %s%% of the window filled, or a saving of %s%% and %s tokens; a different session opens by itself at %s%% (change: `handover.py threshold`)." % (
                     format(fill_pct, "g"), format(min_pct, "g"), format(int(min_tok), ","), format(auto_pct, "g")))
     d["cards"] = cards_to_ask(root) if suggest else []
@@ -265,9 +265,9 @@ def threshold_cards(sid=None):
     first = {"key": "threshold", "header": "Fresh at",
              "question": "At what share of the context window should a fresh session be suggested? Now: %s%% of %s tokens, set by %s. (Other: type any percent, 1 to 100.)" % (format(fp, "g"), format(int(win), ","), src),
              "options": pct_opts(fp, (30.0, 20.0, 40.0, 50.0), "Suggest a fresh session once the context fills this much of the window (and a fresh one would not cost more).")}
-    sizes = (("200,000 tokens", "Standard window.", 200000.0), ("500,000 tokens", "Mid-size window.", 500000.0),
-             ("1,000,000 tokens", "Extended window (the [1m] models).", 1000000.0))
-    wopts = [("Keep %s tokens (current) (Recommended)" % format(int(win), ","), "The size the fill % is measured against.", win)]
+    sizes = (("200,000 tokens", "Standard window; %s%% of it is %s tokens." % (format(fp, "g"), format(int(fp * 2000), ",")), 200000.0), ("500,000 tokens", "Mid-size window; %s%% of it is %s tokens." % (format(fp, "g"), format(int(fp * 5000), ",")), 500000.0),
+             ("1,000,000 tokens", "Extended window (the [1m] models); %s%% of it is %s tokens." % (format(fp, "g"), format(int(fp * 10000), ",")), 1000000.0))
+    wopts = [("Keep %s tokens (current) (Recommended)" % format(int(win), ","), "The size the fill %% is measured against: %s%% of it is %s tokens." % (format(fp, "g"), format(int(fp * win / 100), ",")), win)]
     wopts += [(l, d, v) for l, d, v in sizes if v != win]
     window_card = {"key": "context_window", "header": "Window",
                    "question": "How big is your context window? Now: %s tokens. (Other: type any custom token count, e.g. 350000.)" % format(int(win), ","),
@@ -1085,7 +1085,7 @@ def cmd_threshold(a):
         print("A fresh session is suggested once the context fills %s%% of a %s-token window, or when it saves at least %s%% of the cost "
               "of continuing and %s weighted tokens. A different session opens by itself at %s%% (set by %s)." % (
                   format(fp, "g"), format(int(win), ","), format(p, "g"), format(int(t), ","), format(ap, "g"), threshold_source(sid)))
-        print("Change: `handover.py threshold --context-pct 30 --window 200000 --auto-pct 50 --scope session|project|alltime`.")
+        print("Change: `handover.py threshold --context-pct 37 --window 200000 --auto-pct 50 --scope session|project|alltime`.")
         return 0
     for name, val, hi in (("percent", a.percent, 100.0), ("tokens", a.tokens, None), ("context-pct", a.context_pct, 100.0),
                           ("window", a.window, None), ("auto-pct", a.auto_pct, 100.0)):
