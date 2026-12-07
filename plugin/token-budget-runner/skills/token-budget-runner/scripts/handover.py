@@ -1190,8 +1190,10 @@ def cmd_link(a):
     log = load_log(path)
     if not log:
         die("No handover has been written here yet.")
-    if not a.session_id and not a.from_session_id:
-        die("Give --session-id (the new session) and/or --from-session-id (the session you are leaving).")
+    if not a.session_id and not a.from_session_id and not a.manual:
+        die("Give --session-id (the new session) and/or --from-session-id (the session you are leaving), or --manual (the user started the new chat by hand).")
+    if a.manual:
+        log[-1]["started_by_hand"] = datetime.datetime.now().isoformat(timespec="seconds")
     if a.session_id:
         if log[-1].get("session_id") and log[-1].get("session_id") != a.session_id and log[-1].get("opened_status") == "NOT_OPEN":
             log[-1].setdefault("failed_ids", []).append(log[-1]["session_id"])     # a retry: remember the one that never opened
@@ -1204,6 +1206,10 @@ def cmd_link(a):
     with open(path, "w", encoding="utf-8") as f:
         json.dump(log, f, indent=2)
         f.write("\n")
+    if a.manual and not a.session_id and not a.from_session_id:
+        save_list(path, log)
+        print("Recorded: the new chat for %s was started by hand. The old chat can now be tidied by hand: `handover.py cleanup --manual`." % log[-1]["name"])
+        return 0
     print("Linked %s to %s." % (" and ".join(x for x in ("new session " + a.session_id if a.session_id else "",
                                                           "old session " + a.from_session_id if a.from_session_id else "") if x),
                                 log[-1]["name"]))
@@ -1407,6 +1413,29 @@ def cleanup_candidates(a):
     return out
 
 
+def manual_candidates(a):
+    """Old chats on surfaces with no session tools (Claude chat, Cowork, apps): a handover whose new chat the user started by hand and whose old
+    chat was not tidied yet. The old chat has no session id, so it is named by its handover."""
+    out = []
+    for p in log_paths(a):
+        for e in load_log(p):
+            if e.get("started_by_hand") and not e.get("tidied") and not e.get("archived"):
+                out.append(dict(e, log=p))
+    return out
+
+
+def manual_cleanup_text(cands):
+    lines = ["%d old chat(s) were handed over by hand (no session tools here: Claude chat, Cowork and the apps cannot archive a chat from inside it):" % len(cands)]
+    for c in cands:
+        lines.append("  - handover %s: %s (written %s)" % (c.get("n"), c["name"], c.get("time", "?")))
+    lines += ["", "Ask ONE card (AskUserQuestion; options: Done, I archived them / Show me how / Not now / Never ask about this). Never do it for the user and never say it was done unless they say so. "
+              "How, in the app: open the old chat, then its menu (the ... next to the title, or a long press or swipe on mobile) > Archive "
+              "(Delete only if they want it gone; this skill never deletes). Cowork: the same menu in the task list. "
+              "Do not archive a chat that is still running something (an agent, a task or a scheduled job).",
+              "After the user says they did it: `handover.py cleanup --mark-handover N` for each (add --delete-file to remove its handover file only if they chose that)."]
+    return "\n".join(lines)
+
+
 def cleanup_cards(cands, hours):
     names = "; ".join("%s (old chat %s)" % (c["name"], c["from_session_id"][-8:]) for c in cands[:4])
     return [
@@ -1537,6 +1566,25 @@ def cmd_cleanup(a):
                 f.write("\n")
         print("Marked %d handover(s) from session %s as archived%s." % (n, a.mark_session, " and deleted their files" if a.delete_file else ""))
         return 0
+    if a.mark_handover is not None:
+        n = 0
+        for p in log_paths(a):
+            log = load_log(p)
+            for e in log:
+                if e.get("n") == a.mark_handover and not e.get("tidied"):
+                    e["tidied"] = datetime.datetime.now().isoformat(timespec="seconds")
+                    n += 1
+                    if a.delete_file and e.get("path") and os.path.isfile(e["path"]):
+                        os.remove(e["path"])
+                        e["file_deleted"] = True
+            save_list(p, log)
+        print("Marked the old chat of handover %d as tidied by hand%s." % (a.mark_handover, " and deleted its file" if a.delete_file else "") if n else
+              "No open handover numbered %d here." % a.mark_handover)
+        return 0
+    if a.manual:
+        m = manual_candidates(a)
+        print(manual_cleanup_text(m) if m else "NONE: no handover started by hand is waiting. After the user starts the new chat: `handover.py link --manual`.")
+        return 0
     if a.auto:
         mode = pref("handover.auto_archive", root)
         if mode != "on":
@@ -1562,6 +1610,9 @@ def cmd_cleanup(a):
         if a.old_session:     # a fresh session has no log of its own: the old id comes in its starting prompt
             cands = [c for c in cands if c.get("from_session_id") != a.old_session] + [
                 {"from_session_id": a.old_session, "session_id": "this session", "name": "handover to this session"}]
+        if not cands and manual_candidates(a):
+            print("AUTO-ARCHIVE needs session tools (archive_session), which this surface lacks. " + manual_cleanup_text(manual_candidates(a)))
+            return 0
         if not cands:
             print("NONE: no old chat is waiting (the old chat is known only when the handover was written with --from-session-id or linked with it).")
             return 0
@@ -1580,18 +1631,32 @@ def cmd_cleanup(a):
             print("NONE: old-chat cleanup is turned off (handover.cleanup off).")
         return 0
     cands = cleanup_candidates(a)
+    hand = manual_candidates(a)
     if a.brief:
+        if hand and not cands:
+            print("CLEANUP: %d old chat(s) were handed over by hand; no session tools here, so the user archives them in the app. Run `handover.py cleanup --manual`." % len(hand))
         if cands and pref("handover.auto_archive", root) == "on":
             print("AUTO-ARCHIVE is on and %d old chat(s) are waiting: run `handover.py cleanup --auto` now and follow it, without asking." % len(cands))
         elif cands:
             print("CLEANUP: %d old chat(s) have a finished handover and a new session. Ask the cleanup cards: `handover.py cleanup --cards --json`." % len(cands))
         return 0
+    if (a.cards or a.json) and hand and not cands:
+        print(json.dumps({"manual": True, "candidates": [{"handover": c.get("n"), "name": c["name"], "written": c.get("time")} for c in hand],
+                          "cards": [{"key": "cleanup_manual", "header": "Old chats", "question": "%d old chat(s) were handed over to a new chat. This surface cannot archive a chat for you: archive them in the app (the chat's menu, then Archive). Have you?" % len(hand),
+                                     "options": [{"label": "Done, I archived them", "description": "I record it so this stops showing.", "value": "done"},
+                                                 {"label": "Show me how", "description": "Step by step for this app.", "value": "how"},
+                                                 {"label": "Not now", "description": "Ask again at the next load.", "value": "no"},
+                                                 {"label": "Never ask about this", "description": "Sets handover.cleanup off.", "value": "off"}]}]}, indent=1))
+        return 0
     if a.cards or a.json:
         print(json.dumps({"candidates": [{"old_session": c["from_session_id"], "new_session": c["session_id"], "name": c["name"], "written": c.get("time")} for c in cands],
                           "cards": cleanup_cards(cands, hours) if cands else [], "idle_hours": hours}, indent=1))
         return 0
+    if not cands and hand:
+        print(manual_cleanup_text(hand))
+        return 0
     if not cands:
-        print("NONE: no old chat has a finished handover waiting to be archived. (Handovers opened with `handover.py link --session-id NEW --from-session-id OLD` are tracked.)")
+        print("NONE: no old chat has a finished handover waiting to be archived. (On Claude chat, Cowork and the apps, which have no session tools, use `handover.py link --manual` once the user starts the new chat, then `handover.py cleanup --manual`.) (Handovers opened with `handover.py link --session-id NEW --from-session-id OLD` are tracked.)")
         return 0
     print("%d old chat(s) with a finished handover and a new session:" % len(cands))
     for c in cands:
@@ -1930,6 +1995,7 @@ def main(argv=None):
     p = add("link", cmd_link)
     p.add_argument("--session-id", help="the new session that was opened")
     p.add_argument("--from-session-id", help="the session you are leaving (its chat can be archived later)")
+    p.add_argument("--manual", action="store_true", help="Claude chat, Cowork, apps (no session tools): the user started the new chat by hand")
     p = add("context", cmd_context)
     p.add_argument("--tokens", type=float, help="context size in tokens, from the app's indicator")
     p.add_argument("--pct", type=float, help="context size as %% of the window, from the app's indicator")
@@ -1952,6 +2018,8 @@ def main(argv=None):
     p.add_argument("--safe-check", metavar="FILE", help="FILE (or - for stdin) holds {session, children, events, this_session}: prints SAFE or SKIP with the reason, exit 5 on SKIP")
     p.add_argument("--idle-min", type=float, help="with --safe-check: minutes the chat must have been quiet (default handover.auto_archive_idle_min, 10)")
     p.add_argument("--mark-session", help="record that this old session was archived")
+    p.add_argument("--manual", action="store_true", help="Claude chat, Cowork, apps (no session tools): list old chats handed over by hand and how the user archives them")
+    p.add_argument("--mark-handover", type=int, metavar="N", help="record that the user tidied the old chat of handover N by hand")
     p.add_argument("--delete-file", action="store_true", help="with --mark-session: also delete the handover files for it")
     a = ap.parse_args(argv)
     return a.fn(a) or 0

@@ -466,6 +466,25 @@ def main():
         check("no log + context --chars small: NO", out.startswith("NO") and "ESTIMATED context" in out, out)
         check("context with nothing given is an error", sh(env2, proj, H, "context")[0] != 0, "")
 
+        # cleanup where no session tools exist (chat, Cowork, apps): by hand
+        rc, out = sh(env2, proj, H, "cleanup")
+        check("chat cleanup, nothing handed over yet: NONE and says how to start tracking", "NONE" in out and "link --manual" in out, out)
+        sh(env2, proj, H, "write", "--auto", "--task", "demo")
+        sh(env2, proj, H, "link", "--manual")
+        rc, out = sh(env2, proj, H, "cleanup", "--brief")
+        check("chat cleanup --brief: one line, by hand", "handed over by hand" in out and "cleanup --manual" in out, out)
+        rc, out = sh(env2, proj, H, "cleanup", "--manual")
+        check("chat cleanup --manual: steps to archive in the app, card options, never claims it did", "Archive" in out and "Done, I archived them" in out and "never say it was done" in out, out)
+        rc, out = sh(env2, proj, H, "cleanup", "--cards", "--json")
+        check("chat cleanup --cards --json: a manual card", json.loads(out).get("manual") is True and json.loads(out)["cards"][0]["key"] == "cleanup_manual", out)
+        sh(env2, proj, os.path.join(HERE, "prefs.py"), "set", "handover.auto_archive", "on", "--scope", "alltime")
+        rc, out = sh(env2, proj, H, "cleanup", "--auto")
+        check("chat cleanup --auto: explains it needs session tools, offers the manual way", "needs session tools" in out and "by hand" in out, out)
+        n = json.loads(sh(env2, proj, H, "cleanup", "--cards", "--json")[1])["candidates"][0]["handover"]
+        sh(env2, proj, H, "cleanup", "--mark-handover", str(n))
+        rc, out = sh(env2, proj, H, "cleanup", "--manual")
+        check("after --mark-handover the old chat no longer shows", out.startswith("NONE"), out)
+
         # turning suggestions off
         sh(env, proj, os.path.join(HERE, "prefs.py"), "set", "handover.suggest", "off", "--scope", "alltime")
         rc, out = sh(env, proj, H, "check", "--turns", "15")

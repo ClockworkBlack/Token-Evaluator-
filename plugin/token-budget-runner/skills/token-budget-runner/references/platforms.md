@@ -19,6 +19,8 @@ The same commands work on every Claude surface that can run Python. Where a surf
 
 ## Claude apps
 
+- Old-chat cleanup: no session tools, so archive by hand: `handover.py link --manual` after the user starts the new chat, then `handover.py cleanup --manual` (SKILL.md section 7b).
+
 - Fresh-session check: no session log exists, so record the context size by hand first: `handover.py context --pct P | --tokens N | --chars N` (see SKILL.md section 8), then `handover.py check`. ESTIMATED, valid 6 hours.
 
 - Mode: the default belongs in project instructions or memory.
