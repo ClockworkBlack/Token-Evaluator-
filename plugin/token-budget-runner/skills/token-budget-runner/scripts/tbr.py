@@ -1911,13 +1911,17 @@ SETUP_CARDS = [
     {"key": "verbosity", "question": "How much detail?", "header": "Detail", "options": [
         ("Normal (Recommended)", "Short explanations and a summary.", "normal"),
         ("Less verbose", "Five-line summaries, no extras.", "less")]},
+    {"key": "archive", "question": "After a handover, once the new session is running, archive the old chat?", "header": "Old chats", "options": [
+        ("Ask me each time (Recommended)", "You get a card listing the old chats; nothing is archived without your yes.", "ask"),
+        ("Archive automatically", "The new session archives the old chat by itself, once it is running and the old one has been idle for 10 minutes. Archived chats can be unarchived.", "on"),
+        ("Never archive", "Old chats stay in your list.", "off")]},
 ]
 KEEP_CARD = {"question": "Keep these answers for later?", "header": "Keep", "options": [
     ("Ask me again next session (Recommended)", "Use them for this session only; the cards come back every time you load the skill."),
     ("Keep for this project", "Use them in this project and stop asking about them here."),
     ("Keep for All Time", "Use them everywhere and stop asking about them."),
     ("Never ask setup again", "Always use what is saved, else the built-in defaults, with no cards in any session.")]}
-SETUP_PREF = {"budget": "budget.default", "unit": "display.unit", "calibrate": "calibrate.auto", "verbosity": "display.verbosity"}
+SETUP_PREF = {"budget": "budget.default", "unit": "display.unit", "calibrate": "calibrate.auto", "verbosity": "display.verbosity", "archive": "handover.auto_archive"}
 
 
 def setup_never_ask():
@@ -1995,6 +1999,13 @@ HOOK_CARD = {"key": "hook", "question": "Install the reminder hook, so the setup
     ("No, and do not ask again", "The skill still checks when it loads and after every gate and log.", "no")]}
 
 
+PROBE_CARD = {"key": "probe", "question": "Take a plan-usage reading now? It reads your plan's weekly and 5-hour usage % straight from Claude Code (one tiny Haiku request, a fraction of a percent of your plan). With it, budgets, stop-before-limit gates and the fresh-session check use your real plan usage instead of token estimates. Without it, every figure stays in tokens until you type a % from claude.ai/settings/usage.",
+              "header": "Plan reading", "options": [
+    ("Yes, take a reading now (Recommended)", "Runs `handover.py preflight --probe` once so the data is ready for this session. It can take a few minutes, and it reports nothing on API-key sign-ins.", "yes"),
+    ("No, not now", "Skip it this session; the cards come back next session.", "no"),
+    ("No, and do not ask again", "Saves setup.probe off. Type a % from claude.ai/settings/usage into `units.py calibrate` whenever you want one.", "never")]}
+
+
 def hook_installed():
     """True when the prompt hook is in this project's or the user's settings."""
     sys.path.insert(0, HERE)
@@ -2033,7 +2044,62 @@ def setup_unanswered():
             todo.append(HOOK_CARD)
     except Exception:
         pass
+    try:
+        if str(prefs.get("setup.probe") or "ask").lower() == "ask":
+            import handover as hv
+            rows, _at, age = hv.plan_windows()
+            if not rows or age is None or age > hv.STALE_HOURS:
+                todo.append(PROBE_CARD)
+    except Exception:
+        pass
     return todo
+
+
+def cmd_begin(a):
+    """The one command to run when the skill loads: preflight, the setup cards, the fresh-session check and its cards,
+    all printed as one ordered list to ask. It never fails: a part that cannot run says so and the rest still print."""
+    def run_part(*args, timeout=90):
+        try:
+            r = subprocess.run([sys.executable] + list(args), capture_output=True, text=True, timeout=timeout,
+                               cwd=os.getcwd())
+            return (r.stdout or "").strip()
+        except Exception as e:  # never block the load
+            return "(could not run: %s)" % e
+    ho = os.path.join(HERE, "handover.py")
+    root_args = ["--root", a.root] if a.root else []
+    out = ["SKILL LOAD CHECK (token-budget-runner). Do exactly this before anything else, in this order, as cards "
+           "(AskUserQuestion, up to 4 per call, recommended first, never answer for the user):", ""]
+    pre = run_part(ho, "preflight")
+    lines = pre.splitlines()
+    if lines and (lines[0].startswith("Preflight: OK") or lines[0].startswith("Preflight: FRESH_NOW")
+                  or lines[0].startswith("Preflight: NO_READING") or lines[0].startswith("Preflight: OFF")):
+        pre = lines[0]
+    out += ["1. PREFLIGHT: " + (pre or "(no output)"), ""]
+    due, why = setup_due()
+    if due:
+        out += ["2. SETUP CARDS (due: not asked in this session yet). Ask these now:", ""]
+        setup = run_part(os.path.join(HERE, "tbr.py"), "setup")
+        out += ["   " + l for l in setup.splitlines()]
+        out += ["", "   After the answers run `tbr.py setup --apply ...` for what they keep, else `tbr.py setup --done`.", ""]
+    else:
+        nt = run_part(os.path.join(HERE, "tbr.py"), "setup", "--new-task")
+        if nt.startswith("ASK"):
+            out += ["2. SETUP CARDS: the full set was asked earlier in this session (%s), but no mode is saved, so ask the mode card "
+                    "again for this invocation (a new task or a fresh call of the skill):" % why, ""]
+            out += ["   " + l for l in nt.splitlines()]
+            out += ["", "   Then `tbr.py setup --done` (or `--apply ...` for what they keep).", ""]
+        else:
+            out += ["2. SETUP CARDS: nothing to ask (%s; %s)" % (why, nt.splitlines()[0] if nt else "mode saved"), ""]
+    start = run_part(ho, "start", *root_args)
+    out += ["3. FRESH-SESSION CHECK (also asked every load, on the first prompt too):", ""]
+    out += ["   " + l for l in start.splitlines()]
+    clean = run_part(ho, "cleanup", "--brief", *root_args)
+    if clean:
+        out += ["", "3b. " + clean]
+    out += ["", "4. THEN: `token_counter.py sources` once per session (3 lines to the user), and only then start the task "
+                "(`tbr.py init`, mode from the cards). Make It Go: no cards; follow the lines above that say so."]
+    print("\n".join(out))
+    return 0
 
 
 def cmd_setup(a):
@@ -2069,9 +2135,20 @@ def cmd_setup(a):
             else:
                 subprocess.run([sys.executable, os.path.join(HERE, "handover.py"), "hook", "--apply"] + (["--user"] if a.hook_choice == "user" else []),
                                cwd=project_root_of(os.getcwd()), timeout=30)
+        if a.probe_choice == "never":
+            prefs.set_("setup.probe", "off", "alltime")
+        elif a.probe_choice == "yes":
+            try:
+                r = subprocess.run([sys.executable, os.path.join(HERE, "handover.py"), "preflight", "--probe"],
+                                   stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=200, cwd=os.getcwd())
+                print((r.stdout or r.stderr or "").strip().splitlines()[0] if (r.stdout or r.stderr).strip() else "Probe finished with no output.")
+            except subprocess.TimeoutExpired:
+                print("The plan reading took longer than 5 minutes and was stopped; no reading yet. Type a % into `units.py calibrate` instead.")
+            except OSError as e:
+                print("Could not take the plan reading (%s)." % e)
         if a.never_ask:
             prefs.set_("session.ask_setup", "never", "alltime")
-        for key, val in (("budget", a.budget), ("unit", a.unit), ("calibrate", a.calibrate), ("verbosity", a.verbosity)):
+        for key, val in (("budget", a.budget), ("unit", a.unit), ("calibrate", a.calibrate), ("verbosity", a.verbosity), ("archive", a.auto_archive)):
             if val:
                 prefs.set_(SETUP_PREF[key], val, sc)
         if a.mode:
@@ -2114,7 +2191,7 @@ def cmd_setup(a):
     for o in KEEP_CARD["options"]:
         print("     - %s: %s" % o)
     print("\nThen run: tbr.py setup --apply --scope project|alltime [--mode interactive|go] [--budget V] [--unit V] "
-          "[--calibrate V] [--verbosity V] [--never-ask] (only for the choices they asked to keep; \"ask me again\" "
+          "[--calibrate V] [--verbosity V] [--auto-archive ask|on|off] [--probe-choice yes|no|never] [--never-ask] (only for the choices they asked to keep; \"ask me again\" "
           "saves nothing: pass the answers to `tbr.py init --mode ...` for this session instead).")
     return 0
 
@@ -2347,6 +2424,7 @@ def main(argv=None):
     p = sub.add_parser("switch", help="change the mode at any point (e.g. to Make It Go mid-task) using the saved settings")
     p.add_argument("mode", choices=MODE_CHOICES)
     p.add_argument("--scope", choices=("session", "project", "alltime"), help="session = this task only (default); project / alltime also save it for later tasks")
+    p = sub.add_parser("begin", help="run this when the skill loads: preflight, setup cards and fresh-session check as one ordered list of cards")
     p = sub.add_parser("setup", help="the session-setup cards to ask now (at every session load unless saved or turned off)")
     p.add_argument("--apply", action="store_true", help="save answers the user chose to keep")
     p.add_argument("--scope", choices=("project", "alltime"), help="where to keep them (default: this project)")
@@ -2356,7 +2434,9 @@ def main(argv=None):
     p.add_argument("--unit", choices=("usage_percent", "tokens", "credits", "dollars"))
     p.add_argument("--calibrate", choices=("on", "off"))
     p.add_argument("--verbosity", choices=("normal", "less"))
+    p.add_argument("--auto-archive", dest="auto_archive", choices=("ask", "on", "off"), help="old chats after a handover: ask, archive automatically, or never")
     p.add_argument("--hook-choice", choices=("project", "user", "no"), help="answer to the reminder-hook card")
+    p.add_argument("--probe-choice", choices=("yes", "no", "never"), help="answer to the plan-reading card (yes runs handover.py preflight --probe)")
     p.add_argument("--never-ask", action="store_true", help="never show the setup cards again")
     p.add_argument("--ask-again", action="store_true", help="undo --never-ask")
     p.add_argument("--due", action="store_true", help="is the card set due in this session? DUE (exit 4) or NOT_DUE")
@@ -2394,6 +2474,8 @@ def main(argv=None):
         return cmd_standards(a)
     if a.cmd == "setup":
         return cmd_setup(a)
+    if a.cmd == "begin":
+        return cmd_begin(a)
     if a.cmd == "mode":
         return cmd_mode(a)
     if a.cmd == "switch":
