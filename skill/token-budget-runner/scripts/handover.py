@@ -855,7 +855,7 @@ def cleanup_cards(cands, hours):
         {"key": "cleanup", "header": "Old chats", "question": "%d old chat(s) already have a finished handover and a new session: %s%s. Archive them to cut clutter? (Archiving hides a chat from the active list; it can be unarchived. Deleting a chat is not something this skill can do: use the app for that.)" % (
             len(cands), names, " and more" if len(cands) > 4 else ""),
          "options": [
-             {"label": "Archive all of them (Recommended)", "description": "Only those idle for at least %g hours and never this session; each is checked first." % hours, "value": "all"},
+             {"label": "Archive all of them (Recommended)", "description": "Only chats idle for at least %g hours with no agent, subagent, task, child session or background job running, and never this session; each is checked first." % hours, "value": "all"},
              {"label": "Let me pick which", "description": "I list each old chat as a multi-select card.", "value": "pick"},
              {"label": "Not now", "description": "Ask again at the next load.", "value": "no"},
              {"label": "Never ask about this", "description": "Sets handover.cleanup off (prefs.py set handover.cleanup on brings it back).", "value": "off"}]},
@@ -865,9 +865,99 @@ def cleanup_cards(cands, hours):
              {"label": "Delete those files", "description": "Removes only the handover files listed in the log for archived chats.", "value": "delete"}]}]
 
 
+BUSY_STATUS = ("running", "working", "blocked", "pending", "starting", "queued")
+BUSY_KEYS = ("background_tasks", "running_tasks", "pending_tasks", "active_tasks", "active_agents", "running_agents", "subagents", "agents",
+             "scheduled_tasks", "pending_wakeups")
+
+
+def _parse_time(v):
+    try:
+        t = datetime.datetime.fromisoformat(str(v).replace("Z", "+00:00"))
+        return t if t.tzinfo else t.replace(tzinfo=datetime.timezone.utc)
+    except (TypeError, ValueError):
+        return None
+
+
+def archive_safe(data, idle_min=10.0, now=None):
+    """(safe, reason): may this chat be archived? Only when nothing is still running in it or under it: the session itself is idle
+    (not working, not blocked, no foreground work), it has no task, agent, subagent or background job running, none of its child
+    sessions is working, its last turn finished with no tool call left unanswered, and it has been quiet for idle_min minutes.
+    data = {"session": get_session result, "children": [session rows whose parent is it], "events": [list_events data],
+    "this_session": id of the session asking}. Anything unknown or missing counts as NOT idle."""
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    s = data.get("session") or {}
+    sid = s.get("id") or s.get("session_id") or ""
+    if not s:
+        return False, "no get_session result for it, so it cannot be confirmed idle"
+    if data.get("this_session") and data["this_session"] in (sid, s.get("session_id"), s.get("id")):
+        return False, "it is the session doing the archiving"
+    status = str(s.get("status") or "").lower()
+    bucket = str(s.get("status_bucket") or "").lower()
+    if status in BUSY_STATUS or bucket in ("working", "blocked"):
+        return False, "it is still working (status %s, bucket %s)" % (status or "?", bucket or "?")
+    if s.get("connection_status") == "disconnected":
+        return False, "it lost its worker mid-turn, so its state is unknown"
+    if s.get("foreground_active") or (s.get("external_metadata") or {}).get("foreground_active"):
+        return False, "a foreground task is still active in it"
+    for k in BUSY_KEYS:
+        for src in (s, s.get("external_metadata") or {}, s.get("post_turn_summary") or {}):
+            v = src.get(k) if isinstance(src, dict) else None
+            if v not in (None, False, 0, [], {}, ""):
+                return False, "it still has %s running (%s)" % (k.replace("_", " "), str(v)[:60])
+    pts = s.get("post_turn_summary") or {}
+    if isinstance(pts, dict) and pts.get("needs_action"):
+        return False, "it is waiting on something (needs_action)"
+    for c in data.get("children") or []:
+        cs, cb = str(c.get("status") or "").lower(), str(c.get("status_bucket") or "").lower()
+        if cs in BUSY_STATUS or cb in ("working", "blocked") or c.get("foreground_active"):
+            return False, "its child session %s is still working" % str(c.get("id") or c.get("session_id") or "?")[-8:]
+    events = data.get("events") or []
+    opened, closed = set(), set()
+    for e in events:
+        d = e.get("data", e) if isinstance(e, dict) else {}
+        msg = (d.get("message") or {}) if isinstance(d, dict) else {}
+        content = msg.get("content") if isinstance(msg, dict) else None
+        for b in content if isinstance(content, list) else []:
+            if isinstance(b, dict) and b.get("type") == "tool_use" and b.get("id"):
+                opened.add(b["id"])
+            elif isinstance(b, dict) and b.get("type") == "tool_result" and b.get("tool_use_id"):
+                closed.add(b["tool_use_id"])
+    if opened - closed:
+        return False, "%d tool call(s), such as an agent or task, have not returned yet" % len(opened - closed)
+    t = _parse_time(s.get("updated_at"))
+    if t is None:
+        return False, "no updated_at, so it cannot be confirmed idle"
+    quiet = (now - t).total_seconds() / 60.0
+    if quiet < idle_min:
+        return False, "it was active %.0f minute(s) ago; wait until it has been idle %g minutes" % (quiet, idle_min)
+    return True, "idle for %.0f minutes, nothing running in it or under it" % quiet
+
+
+def archive_steps(idle_min):
+    """The check every archive path (the auto one and the card one) runs for each old chat before archive_session."""
+    return ("  1. Gather the facts for the OLD id: `mcp__claude-code-remote__get_session` (old id); `list_sessions` (limit 100, mine true) keeping the rows whose "
+            "parent_session_id is the old id (its child sessions); `list_events` (old id, kinds assistant, user, result, limit 100).\n"
+            "  2. Save them as one JSON file {\"session\": ..., \"children\": [...], \"events\": [...], \"this_session\": THIS_ID} and run "
+            "`handover.py cleanup --safe-check FILE --idle-min %g`. It prints SAFE or SKIP with the reason.\n"
+            "  3. SKIP means do not archive now: nothing is running-down, no agent or subagent, no task, no child session and no background job may be "
+            "active, and the chat must have been idle for %g minutes. Say why, and try again later (next load, or one `send_later` after the idle time).\n"
+            "  4. Only on SAFE: `mcp__claude-code-remote__archive_session` with the old id, then `handover.py cleanup --mark-session OLD_ID`.\n" % (idle_min, idle_min))
+
+
 def cmd_cleanup(a):
     root = task_root(a)
     hours = 6.0
+    if a.safe_check:
+        try:
+            with open(a.safe_check, encoding="utf-8") if a.safe_check != "-" else sys.stdin as f:
+                data = json.load(f)
+        except (OSError, ValueError) as e:
+            print("SKIP: could not read the facts (%s), so it cannot be confirmed idle." % e)
+            return 5
+        idle = a.idle_min if a.idle_min is not None else float(pref("handover.auto_archive_idle_min", root) or 10)
+        ok, why = archive_safe(data, idle)
+        print("%s: %s" % ("SAFE" if ok else "SKIP", why))
+        return 0 if ok else 5
     try:
         hours = float(pref("handover.cleanup_hours") or 6)
     except ValueError:
@@ -909,14 +999,12 @@ def cmd_cleanup(a):
         print("AUTO-ARCHIVE is on (the user chose it in setup, so no card). %d old chat(s) to archive, without asking:" % len(cands))
         for c in cands:
             print("  - old %s -> new %s  %s" % (c["from_session_id"], c["session_id"], c["name"]))
-        print("\nFor each old chat, in order:\n"
-              "  1. `mcp__claude-code-remote__get_session` on the NEW session id: continue only if it is running or has finished a turn "
+        print("\nFirst, `mcp__claude-code-remote__get_session` on the NEW session id: continue only if it is running or has finished a turn "
               "(not pending, not failed). If it is this session, that is fine.\n"
-              "  2. `get_session` on the OLD id: skip it (try again at the next load) if it is THIS session, is still working "
-              "(status running, or foreground_active true), or its updated_at is less than %g minutes ago.\n"
-              "  3. `mcp__claude-code-remote__archive_session` with the old id.\n"
-              "  4. `handover.py cleanup --mark-session OLD_ID` (never delete handover files here; deleting files stays a card).\n"
-              "Report one line to the user: which chats were archived and which were skipped and why. An archive can be undone with unarchive." % idle)
+              "Then, for each old chat, in order (a chat with an agent, subagent, task, child session or background job still running is never archived):\n"
+              + archive_steps(idle) +
+              "Never delete handover files here; deleting files stays a card.\n"
+              "Report one line to the user: which chats were archived and which were skipped and why. An archive can be undone with unarchive.")
         return 0
     if pref("handover.cleanup", root) == "off":
         if not a.brief:
@@ -940,11 +1028,12 @@ def cmd_cleanup(a):
     for c in cands:
         print("  - old %s -> new %s  %s  (handover written %s)" % (c["from_session_id"], c["session_id"], c["name"], c.get("time", "?")))
     print("\nAsk the cards (`handover.py cleanup --cards --json`), never archive without the user's yes (an archive is for chats a person has "
-          "finished with, in EVERY mode including Make It Go). For each old chat the user agreed to:\n"
-          "  1. `mcp__claude-code-remote__get_session` on the old id: skip it if it is THIS session, or its updated_at is within %g hours, or it is still working.\n"
-          "  2. `mcp__claude-code-remote__archive_session` with that id.\n"
-          "  3. `handover.py cleanup --mark-session OLD_ID` (add --delete-file only if they chose to delete the handover files).\n"
-          "Deleting a chat itself is not available to this skill; say so if asked." % hours)
+          "finished with, in EVERY mode including Make It Go). For each old chat the user agreed to, the same safety check as auto-archive "
+          "(a chat with an agent, subagent, task, child session or background job still running is never archived, whatever the user agreed to; "
+          "it waits until it is idle). Also skip it if it is THIS session or its updated_at is within %g hours:\n"
+          % hours + archive_steps(max(10.0, hours * 60.0)) +
+          "Add --delete-file to --mark-session only if they chose to delete the handover files.\n"
+          "Deleting a chat itself is not available to this skill; say so if asked.")
     return 0
 
 
@@ -1262,6 +1351,8 @@ def main(argv=None):
     p.add_argument("--brief", action="store_true", help="one line only when something is waiting (used at load)")
     p.add_argument("--old-session", help="with --auto: the old chat named in this session's starting prompt")
     p.add_argument("--auto", action="store_true", help="archive without a card when the user turned on handover.auto_archive in setup")
+    p.add_argument("--safe-check", metavar="FILE", help="FILE (or - for stdin) holds {session, children, events, this_session}: prints SAFE or SKIP with the reason, exit 5 on SKIP")
+    p.add_argument("--idle-min", type=float, help="with --safe-check: minutes the chat must have been quiet (default handover.auto_archive_idle_min, 10)")
     p.add_argument("--mark-session", help="record that this old session was archived")
     p.add_argument("--delete-file", action="store_true", help="with --mark-session: also delete the handover files for it")
     a = ap.parse_args(argv)

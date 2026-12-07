@@ -1913,7 +1913,7 @@ SETUP_CARDS = [
         ("Less verbose", "Five-line summaries, no extras.", "less")]},
     {"key": "archive", "question": "After a handover, once the new session is running, archive the old chat?", "header": "Old chats", "options": [
         ("Ask me each time (Recommended)", "You get a card listing the old chats; nothing is archived without your yes.", "ask"),
-        ("Archive automatically", "The new session archives the old chat by itself, once it is running and the old one has been idle for 10 minutes. Archived chats can be unarchived.", "on"),
+        ("Archive automatically", "The new session archives the old chat by itself, once it is running and the old one has been idle for 10 minutes with nothing running in it (no agent, subagent, task, child session or background job). Archived chats can be unarchived.", "on"),
         ("Never archive", "Old chats stay in your list.", "off")]},
 ]
 KEEP_CARD = {"question": "Keep these answers for later?", "header": "Keep", "options": [

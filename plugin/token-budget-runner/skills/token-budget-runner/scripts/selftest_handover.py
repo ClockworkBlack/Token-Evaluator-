@@ -311,7 +311,48 @@ def main():
                      "--from-session-id", "session_OLD3", "--notes", "-", "--json", stdin="n\n")
         check("write --from-session-id puts the old id and the cleanup --auto command in the new session's prompt",
               "session_OLD3" in out and "cleanup --auto" in out, out)
+        rc, out = sh(env, proj, H, "cleanup", "--auto", "--old-session", "session_OLD2")
+        check("cleanup --auto names the safety check, the child sessions and the idle time",
+              "--safe-check" in out and "child sessions" in out and "idle" in out and "SAFE or SKIP" in out, out)
         sh(env, proj, P, "reset", "handover.auto_archive", "--scope", "alltime")
+
+        # archive safety: never archive a chat that still has an agent, subagent, task or child running; only when idle
+        def safe(data, idle="10"):
+            fp = os.path.join(tmp, "facts.json")
+            with open(fp, "w") as f:
+                json.dump(data, f)
+            return sh(env, proj, H, "cleanup", "--safe-check", fp, "--idle-min", idle)
+        old = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(minutes=45)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        recent = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(minutes=2)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        idle_s = {"id": "session_OLD", "status": "idle", "status_bucket": "completed", "updated_at": old}
+        tool_use = {"data": {"message": {"content": [{"type": "tool_use", "id": "t1", "name": "Agent"}]}}}
+        tool_done = {"data": {"message": {"content": [{"type": "tool_result", "tool_use_id": "t1"}]}}}
+        rc, out = safe({"session": idle_s, "children": [], "events": [tool_use, tool_done], "this_session": "session_NEW"})
+        check("archive safety: an idle chat with nothing running is SAFE", rc == 0 and out.startswith("SAFE"), out)
+        rc, out = safe({"session": dict(idle_s, status="running", status_bucket="working"), "children": [], "events": []})
+        check("archive safety: a working chat is SKIP", rc == 5 and "still working" in out, out)
+        rc, out = safe({"session": dict(idle_s, foreground_active=True), "children": [], "events": []})
+        check("archive safety: a chat with a foreground task is SKIP", rc == 5 and "foreground" in out, out)
+        rc, out = safe({"session": dict(idle_s, background_tasks=[{"id": "b1"}]), "children": [], "events": []})
+        check("archive safety: a chat with a background task running is SKIP", rc == 5 and "background tasks" in out, out)
+        rc, out = safe({"session": dict(idle_s, post_turn_summary={"needs_action": True}), "children": [], "events": []})
+        check("archive safety: a chat waiting on something is SKIP", rc == 5 and "needs_action" in out, out)
+        rc, out = safe({"session": idle_s, "children": [{"id": "session_CHILD99", "status": "running", "status_bucket": "working"}], "events": []})
+        check("archive safety: a chat whose child session is still working is SKIP", rc == 5 and "child session" in out, out)
+        rc, out = safe({"session": idle_s, "children": [], "events": [tool_use]})
+        check("archive safety: an agent or subagent call that has not returned is SKIP", rc == 5 and "have not returned" in out, out)
+        rc, out = safe({"session": dict(idle_s, updated_at=recent), "children": [], "events": []})
+        check("archive safety: a chat active 2 minutes ago is SKIP until it has been idle long enough", rc == 5 and "idle" in out, out)
+        rc, out = safe({"session": idle_s, "children": [], "events": [], "this_session": "session_OLD"})
+        check("archive safety: never the session doing the archiving", rc == 5 and "doing the archiving" in out, out)
+        rc, out = safe({"session": {"id": "session_OLD", "status": "idle"}, "children": [], "events": []})
+        check("archive safety: no updated_at means unknown, so SKIP", rc == 5, out)
+        rc, out = safe({"children": [], "events": []})
+        check("archive safety: no session facts means SKIP", rc == 5, out)
+        rc, out = sh(env, proj, H, "cleanup", "--root", task2, "--cards")
+        sh(env, proj, H, "link", "--root", task2, "--session-id", "session_NEW9", "--from-session-id", "session_OLD9")
+        rc, out = sh(env, proj, H, "cleanup", "--root", task2)
+        check("the manual archive cards path runs the same safety check", "--safe-check" in out and "child sessions" in out, out)
 
         # turning suggestions off
         sh(env, proj, os.path.join(HERE, "prefs.py"), "set", "handover.suggest", "off", "--scope", "alltime")
