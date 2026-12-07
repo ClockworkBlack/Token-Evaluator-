@@ -26,12 +26,16 @@ A valid data line has three fields: `device`, `time`, `counter`.
 
 ## Rules
 
-Each data line is checked against the rules in this order; the first rule it breaks is the rule it is quarantined under, and later rules do not look at it. A data line that breaks no rule is *accepted*.
+Each data line is checked against the rules in the order R1, R2, R3, R4, R8, R5, R6, R7, R9; the first rule it breaks is the rule it is quarantined under, and later rules do not look at it. A data line that breaks no rule is *accepted*.
 
 - **R1 malformed**: the line does not have exactly three fields, or `time` or `counter` is not as described above, or no `#unit=` line came before it in its file, or its counter is not a whole number of Wh.
 - **R2 unknown device**: its device id is not in `devices.csv`.
 - **R3 inactive**: its instant is before the device's `active_from`, or is not before its `active_to`.
 - **R4 future**: its instant is after the `export_time` of its file.
+- **R8 stale**: its instant is more than 14 hours (50,400 seconds) before the `export_time` of its file. It is checked after R4 and before R5: a stale line takes no part in R5, R6 or R7 and R9.
 - **R5 conflict**: among the lines that passed R1 to R4, it has the same device id and the same instant as another such line, and the Wh counters of that group are not all equal. Every line of such a group breaks R5.
 - **R6 duplicate**: among the lines that passed R1 to R4, it has the same device id and the same instant as another such line, all of them with equal Wh counters, and it is not the first of them in reading order.
 - **R7 backwards**: take the lines of one device that passed R1 to R6 in increasing instant. A line breaks R7 when its Wh counter is less than the counter of the last line before it that was accepted. (Equal counters are fine.)
+- **R9 too fast**: a line that does not break R7 and whose Wh counter is more than 2400 Wh per hour above the counter of the last accepted line of the same device, that is `(counter - last counter) * 3600 > 2400 * (instant - last instant)` with both instants in seconds, breaks R9. The first line of a device has nothing to compare with and is accepted.
+
+R7 and R9 are decided line by line in one pass over each device's remaining lines in increasing instant, and the last accepted line is the only one a line is compared with.

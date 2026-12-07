@@ -13,11 +13,11 @@ Write two files (relative to this folder):
 2. `out/summary.json`: a JSON object with exactly these keys:
 
        {"accepted": <int>,
-        "by_rule": {"R1": <int>, "R2": <int>, "R3": <int>, "R4": <int>, "R5": <int>, "R6": <int>, "R7": <int>},
+        "by_rule": {"R1": <int>, "R2": <int>, "R3": <int>, "R4": <int>, "R5": <int>, "R6": <int>, "R7": <int>, "R8": <int>, "R9": <int>},
         "devices": {"<device id>": {"readings": <int>, "first": "<instant>", "last": "<instant>", "used_wh": <int>}}}
 
    - `accepted`: the number of accepted data lines.
-   - `by_rule`: the number of quarantined data lines per rule (all seven keys, 0 when none).
+   - `by_rule`: the number of quarantined data lines per rule (all nine keys, 0 when none).
    - `devices`: one entry per device that has at least one accepted line, keyed by its id as written in `devices.csv`. `readings` is its number of accepted lines; `first` and `last` are the earliest and the latest instant of those lines, written `YYYY-MM-DDTHH:MM:SSZ`; `used_wh` is the counter of the latest accepted line minus the counter of the earliest one, in Wh.
 
 The hidden checks compare `quarantine.json`, `accepted`, `by_rule` and `devices` exactly. Use the standard library only. You may leave your own scripts in this folder.
@@ -51,15 +51,19 @@ A valid data line has three fields: `device`, `time`, `counter`.
 
 ## Rules
 
-Each data line is checked against the rules in this order; the first rule it breaks is the rule it is quarantined under, and later rules do not look at it. A data line that breaks no rule is *accepted*.
+Each data line is checked against the rules in the order R1, R2, R3, R4, R8, R5, R6, R7, R9; the first rule it breaks is the rule it is quarantined under, and later rules do not look at it. A data line that breaks no rule is *accepted*.
 
 - **R1 malformed**: the line does not have exactly three fields, or `time` or `counter` is not as described above, or no `#unit=` line came before it in its file, or its counter is not a whole number of Wh.
 - **R2 unknown device**: its device id is not in `devices.csv`.
 - **R3 inactive**: its instant is before the device's `active_from`, or is not before its `active_to`.
 - **R4 future**: its instant is after the `export_time` of its file.
+- **R8 stale**: its instant is more than 14 hours (50,400 seconds) before the `export_time` of its file. It is checked after R4 and before R5: a stale line takes no part in R5, R6 or R7 and R9.
 - **R5 conflict**: among the lines that passed R1 to R4, it has the same device id and the same instant as another such line, and the Wh counters of that group are not all equal. Every line of such a group breaks R5.
 - **R6 duplicate**: among the lines that passed R1 to R4, it has the same device id and the same instant as another such line, all of them with equal Wh counters, and it is not the first of them in reading order.
 - **R7 backwards**: take the lines of one device that passed R1 to R6 in increasing instant. A line breaks R7 when its Wh counter is less than the counter of the last line before it that was accepted. (Equal counters are fine.)
+- **R9 too fast**: a line that does not break R7 and whose Wh counter is more than 2400 Wh per hour above the counter of the last accepted line of the same device, that is `(counter - last counter) * 3600 > 2400 * (instant - last instant)` with both instants in seconds, breaks R9. The first line of a device has nothing to compare with and is accepted.
+
+R7 and R9 are decided line by line in one pass over each device's remaining lines in increasing instant, and the last accepted line is the only one a line is compared with.
 """
 
 
@@ -150,6 +154,17 @@ def generate():
             c += 40 + R.below(900)
             seq.append(c)
         counters[d[0]] = seq
+    # rate edges: exactly 2400 Wh/h is fine, one Wh more is too fast; a level shift makes a run of lines too fast
+    cc = counters["DEV-05"]
+    d = cc[64] + 1200 - cc[65]
+    for k in range(65, len(cc)):
+        cc[k] += d
+    d = cc[67] + 1201 - cc[68]
+    for k in range(68, len(cc)):
+        cc[k] += d
+    cc = counters["DEV-08"]
+    for k in range(90, len(cc)):
+        cc[k] += 9000
     files = {}
     plan = []
     for fi, fname in enumerate(FILES):
@@ -300,6 +315,23 @@ def generate():
     put("export-11.csv", len(files["export-11.csv"]), "DEV-03,%s,%s" % (_iso(exp11 + 60), _fmt_counter(c["DEV-03"][95] + 10, "kWh", 0)), "R4")
     put("export-11.csv", len(files["export-11.csv"]), "DEV-05,%s,%s" % (_iso(exp11 + 60), _fmt_counter(c["DEV-05"][95] + 7, "kWh", 0)),
         None, "DEV-05", exp11 + 60 - 90, c["DEV-05"][95] + 7, None)
+    # R9: a single glitch (next line is fine), the exact-limit edge is a plain line, one Wh above is R9
+    k = 60
+    replace("export-10.csv", "DEV-02", k, "DEV-02,%s,%d" % (tm("DEV-02", k), c["DEV-02"][k] + 7000), "R9", c["DEV-02"][k] + 7000)
+    i = find("export-10.csv", "DEV-05", 68)
+    t_, w_ = files["export-10.csv"][i]
+    files["export-10.csv"][i] = (t_, ("R9",) + w_[1:])
+    # R8 stale: old readings exported again in export-12 (read before export-8 and export-9): not duplicates, not conflicts
+    put("export-12.csv", 8, "DEV-03,%s,%d" % (tm("DEV-03", 30), c["DEV-03"][30]), "R8", "DEV-03", T0 + 30 * STEP, c["DEV-03"][30], 30)
+    put("export-12.csv", 9, "DEV-04,%s,%d" % (tm("DEV-04", 31), c["DEV-04"][31] + 11), "R8", "DEV-04", T0 + 31 * STEP, c["DEV-04"][31] + 11, 31)
+    put("export-12.csv", 10, "DEV-09,%s,%d" % (tm("DEV-09", 35, "local"), c["DEV-09"][35]), "R8", "DEV-09", T0 + 35 * STEP - 3600, c["DEV-09"][35], 35)
+    # comment look-alikes: a later export_time, a unit line with a trailing space, a lower-case unit line
+    put("export-11.csv", 20, "#export_time=2026-03-09T00:00:00Z", "dir")
+    put("export-9.csv", 12, "#unit=Wh ", "dir")
+    put("export-9.csv", 14, "#UNIT=Wh", "dir")
+    # R1: Arabic-Indic digits in the counter
+    k = 20
+    replace("export-8.csv", "DEV-03", k, "DEV-03,%s,%s" % (tm("DEV-03", k), "".join(chr(0x660 + int(ch)) for ch in str(c["DEV-03"][k]))), "R1")
     # truncated last line of export-13 (the file has no final newline)
     files["export-13.csv"].append(("DEV-07,2026-03-0", "R1"))
     return files, devs
@@ -423,6 +455,9 @@ def engine(raw_files, devices_csv, variant=None):
             if inst > export_time:
                 quarantine[ref] = "R4"
                 continue
+            if export_time - inst > 50400:
+                quarantine[ref] = "R8"
+                continue
             passed.append((order, ref, dev, inst, wh))
     groups = {}
     for p in passed:
@@ -448,14 +483,17 @@ def engine(raw_files, devices_csv, variant=None):
         ps.sort(key=lambda p: p[3])
         last = None
         for p in ps:
-            if last is not None and p[4] < last:
+            if last is not None and p[4] < last[0]:
                 quarantine[p[1]] = "R7"
                 if variant == "prevline":
-                    last = p[4]
+                    last = (p[4], p[3])
                 continue
-            last = p[4]
+            if last is not None and (p[4] - last[0]) * 3600 > 2400 * (p[3] - last[1]):
+                quarantine[p[1]] = "R9"
+                continue
+            last = (p[4], p[3])
             accepted.append(p)
-    by_rule = dict(("R%d" % i, 0) for i in range(1, 8))
+    by_rule = dict(("R%d" % i, 0) for i in range(1, 10))
     for r in quarantine.values():
         by_rule[r] += 1
     devices = {}
@@ -488,6 +526,22 @@ def build():
         expect[refs[0]] = None
         for r in refs[1:]:
             expect[r] = "R6"
+    # DEV-08 carries a level shift: its expected outcome comes from a plain loop over its plain lines
+    last = None
+    dev8 = []
+    for fname in order:
+        for no, (text, w) in enumerate(files[fname], 1):
+            ref = "%s:%d" % (fname, no)
+            if isinstance(w, tuple) and w[1] == "DEV-08" and expect.get(ref, 1) is None:
+                dev8.append((w[2], w[3], ref))
+    dev8.sort()
+    for inst, wh, ref in dev8:
+        if last is not None and wh < last[0]:
+            expect[ref] = "R7"
+        elif last is not None and (wh - last[0]) * 3600 > 2400 * (inst - last[1]):
+            expect[ref] = "R9"
+        else:
+            last = (wh, inst)
     for fname, lines in files.items():
         for no, (text, w) in enumerate(lines, 1):
             if w == "dir":

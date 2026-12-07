@@ -120,7 +120,7 @@ def parse_ts(text):
 
 def seconds_between(start, end):
     """Whole seconds from start to end (both aware)."""
-    return (end - start) // ONE_SECOND
+    return (end - start).seconds
 
 
 def local_day(ts, offset):
@@ -217,7 +217,7 @@ def parse(shift, index):
 
 def in_order(items):
     """Shifts by start instant; equal starts keep input order."""
-    return sorted(items, key=lambda s: (s.start, s.index))
+    return sorted(items, key=lambda s: (s.start.replace(tzinfo=None), s.index))
 
 
 def check_no_overlap(ordered):
@@ -321,7 +321,7 @@ def rank_earners(result, n=None):
     items = [(money.D(v["pay"]), name) for name, v in result.items()]
     items.sort(reverse=True)
     names = [name for _pay, name in items]
-    return names if n is None else names[:n]
+    return names if not n else names[:n]
 '''
 
 P["paykit/report.py"] = '''"""Plain-text report."""
@@ -369,6 +369,10 @@ if __name__ == "__main__":
 
 # fixes: (file, old, new). Applying all six gives the reference package.
 FIXES = {
+    "seconds": ("paykit/clock.py", '''    return (end - start).seconds''', '''    return (end - start) // ONE_SECOND'''),
+    "order": ("paykit/shifts.py", '''    return sorted(items, key=lambda s: (s.start.replace(tzinfo=None), s.index))''',
+              '''    return sorted(items, key=lambda s: (s.start, s.index))'''),
+    "ranknone": ("paykit/rank.py", '''    return names if not n else names[:n]''', '''    return names if n is None else names[:n]'''),
     "names": ("paykit/names.py", '''import re
 
 from .errors import require
@@ -539,6 +543,7 @@ def hidden_cases():
         ("p05", _sh("a", "2026-03-02T08:00:00+01:00", "2026-03-02T18:00:00+01:00", "weekend"), CFG, 7200),
         ("p06", _sh("a", "2026-03-02T08:00:00+01:00", "2026-03-02T09:00:00+01:00", "holiday"), CFG, 3601),
         ("p07", _sh("a", "2026-03-02T08:00:00+01:00", "2026-03-02T09:00:00+00:00", "night"), CFG, 0),
+        ("p09", _sh("a", "2026-03-02T08:00:00+01:00", "2026-03-03T14:00:00+01:00", "night"), CFG, 3600 * 5),
         ("p08", _sh("a", "2026-03-02T08:00:00-05:00", "2026-03-02T08:45:00-05:00", "night"), dict(CFG_HALF, base_rate="1.10"), 900),
     ]
     for cid, sh, cfg, v in pays:
@@ -567,6 +572,12 @@ def hidden_cases():
                  _sh("STRASSE", "2026-03-02T08:15:00-05:00", "2026-03-02T08:30:00-05:00"),
                  _sh("Lu", "2026-03-02T08:00:00-05:00", "2026-03-02T08:30:00-05:00", "holiday")], CFG_HALF),
         ("q10", [], CFG),
+        ("q12", [_sh("Ola", "2026-03-02T09:00:00+10:00", "2026-03-02T12:00:00+10:00", "night"),
+                 _sh("ola", "2026-03-02T05:00:00+00:00", "2026-03-02T09:00:00+00:00", "holiday")], dict(CFG, overtime_after=3)),
+        ("q13", [_sh("Pia", "2026-03-02T09:00:00+10:00", "2026-03-02T10:00:00+10:00"),
+                 _sh("Pia", "2026-03-02T05:00:00+00:00", "2026-03-02T06:00:00+00:00", "weekend")], CFG),
+        ("q14", [_sh("Raj", "2026-03-02T08:00:00+01:00", "2026-03-03T20:00:00+01:00", "regular"),
+                 _sh("Raj", "2026-03-04T08:00:00+01:00", "2026-03-04T10:30:00+01:00", "night")], dict(CFG, overtime_after=30)),
         ("q11", [_sh("Ann Lee", "2026-03-02T23:00:00+00:00", "2026-03-03T01:00:00+00:00", "night"),
                  _sh("ann  lee", "2026-03-02T19:00:00-02:00", "2026-03-02T20:00:00-02:00")], dict(CFG, site_offset="-05:00")),
     ]
@@ -582,6 +593,7 @@ def hidden_cases():
     # spec: equal pays are ordered by name in plain code-point order (Python's default string order).
     C.append(("r01", "paykit", "rank_earners", [res], "equal pays are ordered by name in plain code-point order", ok(i_rank(res))))
     C.append(("r02", "paykit", "rank_earners", [res, 3], "With `n`, only the first `n` names.", ok(i_rank(res, 3))))
+    C.append(("r03", "paykit", "rank_earners", [res, 0], "With `n`, only the first `n` names.", ok(i_rank(res, 0))))
     # spec: One line per worker, in `rank_earners` order
     C.append(("f01", "paykit", "format_report", [res], "One line per worker, in `rank_earners` order", ok(i_report(res))))
     C.append(("f02", "paykit", "format_report", [{}], "An empty result gives `\"\"`.", ok("")))
