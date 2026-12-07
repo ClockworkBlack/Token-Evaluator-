@@ -44,7 +44,7 @@ def main():
         sh(env, proj, H, "threshold", "--window", "200000", "--scope", "alltime")
 
         rc, out = sh(env, proj, H, "check")
-        check("no measured session: NO, says why", out.startswith("NO") and "No measured session" in out, out)
+        check("no measured session: NO, says why", out.startswith("NO") and "No session log" in out, out)
 
         now = datetime.datetime.now(datetime.timezone.utc)
         os.makedirs(os.path.join(claude, "projects", "-w-app"))
@@ -452,6 +452,19 @@ def main():
         rc, out = sh(env, proj, H, "depth")
         check("--trigger-result refused is remembered and said", "refused here" in out, out)
         sh(env, proj, H, "depth", "--set", "0")
+
+        # no session log (Claude chat, Cowork, apps): the context is given by hand
+        env2 = dict(env, TBR_HOME=os.path.join(tmp, "h2"), CLAUDE_CONFIG_DIR=os.path.join(tmp, "c2"))
+        os.makedirs(env2["TBR_HOME"]); os.makedirs(env2["CLAUDE_CONFIG_DIR"])
+        rc, out = sh(env2, proj, H, "check")
+        check("no log: says to give the context by hand", out.startswith("NO") and "handover.py context" in out, out)
+        sh(env2, proj, H, "context", "--pct", "50", "--requests", "30")
+        rc, out = sh(env2, proj, H, "check")
+        check("no log + context --pct 50: SUGGEST, labelled ESTIMATED", out.startswith("SUGGEST") and "ESTIMATED context 50%" in out, out)
+        sh(env2, proj, H, "context", "--chars", "40000")
+        rc, out = sh(env2, proj, H, "check")
+        check("no log + context --chars small: NO", out.startswith("NO") and "ESTIMATED context" in out, out)
+        check("context with nothing given is an error", sh(env2, proj, H, "context")[0] != 0, "")
 
         # turning suggestions off
         sh(env, proj, os.path.join(HERE, "prefs.py"), "set", "handover.suggest", "off", "--scope", "alltime")

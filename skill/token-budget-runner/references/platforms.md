@@ -19,6 +19,8 @@ The same commands work on every Claude surface that can run Python. Where a surf
 
 ## Claude apps
 
+- Fresh-session check: no session log exists, so record the context size by hand first: `handover.py context --pct P | --tokens N | --chars N` (see SKILL.md section 8), then `handover.py check`. ESTIMATED, valid 6 hours.
+
 - Mode: the default belongs in project instructions or memory.
 - Spend: explain-usage JSON totals passed to `tbr.py estimate --usage`; otherwise `--context-chars`.
 - Dollars per point: from a Claude Code calibration on the same account, entered with `evaluator.py calibration add`.

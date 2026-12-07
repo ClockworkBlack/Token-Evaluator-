@@ -130,12 +130,60 @@ def cost(context, growth, output, turns, cold):
     return base + (context * (WRITE_WEIGHT - READ_WEIGHT) if cold else 0)
 
 
+MANUAL_KEY = "_manual_context"
+MANUAL_MAX_HOURS = 6.0        # a hand-given context reading older than this is not used
+CHARS_PER_TOKEN = 3.5         # conservative: code and tool output run denser than prose
+
+
+def manual_numbers():
+    """The context size given by hand or estimated from the conversation's length, for surfaces that keep no session log (Claude chat, Cowork,
+    the apps): `handover.py context --tokens N | --pct P | --chars N`. None when there is none or it is too old."""
+    m = load_alert_state().get(MANUAL_KEY)
+    if not isinstance(m, dict) or not m.get("context_now"):
+        return None
+    t = _parse_time(m.get("time"))
+    if t is None or (datetime.datetime.now(datetime.timezone.utc) - t).total_seconds() / 3600.0 > MANUAL_MAX_HOURS:
+        return None
+    return {"session": m.get("session") or "manual", "context_now": float(m["context_now"]), "growth_per_request": float(m.get("growth") or 2500),
+            "output_per_request": float(m.get("output") or 1100), "last": m["time"], "model": m.get("model"), "manual": True,
+            "source": m.get("source") or "ESTIMATED (given by hand)"}
+
+
+def cmd_context(a):
+    """Record how big this conversation is where no session log exists (Claude chat, Cowork, apps). Give ONE of: --tokens N (the app's
+    context or usage indicator), --pct P (percent of the window), --chars N (characters in the whole conversation so far, tool output
+    included: about 3.5 characters a token). --requests R (replies so far) sets the growth per request."""
+    fill_pct, window, auto_pct = ctx_settings(None)
+    if a.tokens is not None:
+        ctx, src = float(a.tokens), "tokens given by the user or read from the app"
+    elif a.pct is not None:
+        ctx, src = window * a.pct / 100.0, "%s%% of the %s-token window, given by the user or read from the app" % (format(a.pct, "g"), format(int(window), ","))
+    elif a.chars is not None:
+        ctx, src = a.chars / CHARS_PER_TOKEN + FRESH_BASE, "estimated from %s characters of conversation (about %.1f per token) plus the %s-token system prompt" % (
+            format(int(a.chars), ","), CHARS_PER_TOKEN, format(FRESH_BASE, ","))
+    else:
+        die("Give one of --tokens N, --pct P or --chars N.")
+    if ctx <= 0:
+        die("The context size must be above 0.")
+    st = load_alert_state()
+    rec = {"context_now": ctx, "time": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+           "session": a.session_id or current_session_id() or "manual", "source": "ESTIMATED (%s)" % src}
+    if a.requests and a.requests > 0:
+        rec["growth"] = max(ctx - FRESH_BASE, 0) / float(a.requests)
+        rec["output"] = 1100
+    st[MANUAL_KEY] = rec
+    save_alert_state(st)
+    print("Recorded: context about %s tokens, %s%% of the %s-token window (%s). `handover.py check` and `start` use it for %d hours." % (
+        format(int(ctx), ","), format(round(100.0 * ctx / window, 1), "g"), format(int(window), ","), rec["source"], int(MANUAL_MAX_HOURS)))
+    return 0
+
+
 def session_numbers():
     rc, out = run([sys.executable, COUNTER, "session", "--json"], 90)
     try:
         s = json.loads(out[out.index("{"):])
     except (ValueError, KeyError):
-        return None
+        return manual_numbers()
     idle = None
     try:
         last = datetime.datetime.fromisoformat(str(s["last"]).replace("Z", "+00:00"))
@@ -391,7 +439,9 @@ def check(a):
         return {"decision": "NO", "why": "Fresh sessions are turned off (handover.action off).", "cards": []}
     s = session_numbers()
     if not s:
-        return {"decision": "NO", "why": "No measured session found here, so nothing to compare (ESTIMATED figures need a measured context).", "cards": []}
+        return {"decision": "NO", "why": "No session log here (Claude chat, Cowork and the apps keep none), so the context size is unknown. Give it: `handover.py context --pct P` "
+                "(from the app's context or usage indicator), or `--tokens N`, or `--chars N` (characters in the conversation so far, tool output included), "
+                "then run this again.", "cards": []}
     turns = a.turns or remaining_turns(root)
     ctx, g, o = s["context_now"], max(s["growth_per_request"], 0), max(s["output_per_request"], 0)
     idle = s.get("idle_minutes")
@@ -417,9 +467,10 @@ def check(a):
          "model": s.get("model")}
     d["threshold"] = {"percent": min_pct, "tokens": int(min_tok), "context_pct": fill_pct, "context_window": int(window), "auto_pct": auto_pct, "auto_basis": basis}
     d["depth"] = depth_info(s.get("session"), a)
-    d["why"] = ("MEASURED context %s%% of your window (%s tokens) per request now; about %d requests ahead (ESTIMATED). Continuing here ~%s weighted "
+    d["context_source"] = s.get("source") or "MEASURED"
+    d["why"] = ("%s context %s%% of your window (%s tokens) per request now; about %d requests ahead (ESTIMATED). Continuing here ~%s weighted "
                 "tokens, a fresh session ~%s%s: %s %s tokens (%.0f%%)." % (
-                    format(round(fill, 1), "g"), format(int(ctx), ","), turns, format(int(keep_going), ","), format(int(fresh), ","),
+                    "ESTIMATED" if s.get("manual") else "MEASURED", format(round(fill, 1), "g"), format(int(ctx), ","), turns, format(int(keep_going), ","), format(int(fresh), ","),
                     ", after a %d-minute pause the cache is probably cold" % idle if cold else "",
                     "saves about" if saving >= 0 else "costs about", format(abs(int(saving)), ","), abs(d["saving_percent"]))
                 + " Window size %s tokens (your setting)." % format(int(window), ",")
@@ -1879,6 +1930,12 @@ def main(argv=None):
     p = add("link", cmd_link)
     p.add_argument("--session-id", help="the new session that was opened")
     p.add_argument("--from-session-id", help="the session you are leaving (its chat can be archived later)")
+    p = add("context", cmd_context)
+    p.add_argument("--tokens", type=float, help="context size in tokens, from the app's indicator")
+    p.add_argument("--pct", type=float, help="context size as %% of the window, from the app's indicator")
+    p.add_argument("--chars", type=float, help="characters in the whole conversation so far (tool output included); about 3.5 per token")
+    p.add_argument("--requests", type=int, help="replies so far, to size the growth per request")
+    p.add_argument("--session-id")
     p = add("verify-open", cmd_verify_open)
     p.add_argument("--session-id", required=True, help="the NEW session create_session returned")
     p.add_argument("--from-json", metavar="FILE", help="get_session result of the new session, from FILE or - for stdin")
