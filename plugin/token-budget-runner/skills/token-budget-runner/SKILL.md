@@ -1,6 +1,7 @@
 ---
 name: token-budget-runner
 description: "Run any task inside a token or plan-usage budget in Claude Code or the Claude apps: measure usage and show it as usage % (or tokens or credits), estimate cost and time, pick model and effort for itself and every subagent, stop before the limit with a checked handoff, resume after a reset, and run one orchestrator session with named child sessions. After a task: summary report, model comparison on other models and efforts and charts with previews. Evaluates every model and effort on built-in or custom tasks, with check-ins and calibration (preview). Asks Interactive or Make It Go in a card at every session load and new task, never choosing for you, unless you save a choice. Offers a fresh named session with a handover when that saves tokens. Plans to close error gaps toward 0%. Use whenever a budget, usage limit, usage %, token count, credits, handoff, resume, model or effort choice, model comparison, chart, check-in, usage audit, 'make it go', or token evaluation comes up."
+allowed-tools: Bash(python3 */token-budget-runner/scripts/*) Bash(python3 -I */token-budget-runner/scripts/*) Read Glob Grep
 ---
 
 # Token Budget Runner
