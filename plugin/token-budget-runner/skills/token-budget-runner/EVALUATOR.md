@@ -1,0 +1,175 @@
+# Baseline evaluator
+
+`scripts/evaluator.py` measures the account rather than one task. It answers four questions:
+
+1. What is one percent of each plan window (5-hour, weekly, any other) worth in tokens and list-price dollars on this account?
+2. Does a fixed task cost more or less than it did last month?
+3. How do plans (Free, Pro, Max, Ultra, Team...), models and effort levels compare on the same work?
+4. What was used, when, as far back as the logs reach?
+
+Everything is written to the data folder (`$TBR_DATA_DIR`, else `~/.claude/token-budget-runner`): `statusline.jsonl` holds every plan reading, and `history/*.jsonl` holds the account snapshots, calibrations, benchmark runs and task reports. Nothing personal is stored: no e-mail, account or organisation ID, prompt text or file contents.
+
+Commands that start Claude Code sessions spend real usage. These are `calibrate`, `bench` and `account --probe` (one small Haiku request).
+
+## 1. Label the account
+
+```
+python3 scripts/evaluator.py account --plan pro --probe
+```
+
+Nothing on the computer says which plan an account is on, so you label it once: free, pro, max-5x, max-20x, ultra, team, enterprise or any other name. The label is stored with every later record, which lets `compare --by plan` put the plans side by side. `account` prints:
+
+- the windows this account reports, with use, reset time and status;
+- the overage status;
+- the context window and output limit of each model used so far;
+- how far back Claude Code keeps its logs (`cleanupPeriodDays`, 30 days unless changed);
+- how many calibrations and benchmark runs exist.
+
+Plans differ in which windows they report. The Ultra-labelled account this was built on reports only `seven_day`. Others report `five_hour` as well, and the scripts handle any window name Claude Code sends.
+
+## 2. What one percent is worth
+
+The free way is `evaluator.py percent`. It finds every whole-point step in the readings you already have and adds up the local usage between the two moments the reading ticked over. It reports a range, from requests certainly inside to requests possibly inside. A step is hidden as too coarse (`--coarse` shows it) when nothing is certainly inside it, or when what may be inside exceeds what certainly is by more than 25%. `--save` files the results in history.
+
+The active way is `evaluator.py calibrate --points 1`:
+
+- It runs a fixed agentic workload (Sonnet, low effort, by default) on several workers until every window has moved one full point between two ticks.
+- It then measures that point the same way.
+- It uses about 1 to 2 points of each window: the partial point it starts in, plus the one it measures.
+- It stops early at `--max-usd`, `--max-minutes`, a limit status other than allowed, or `--stop-at` percent.
+
+Readings move in whole percents and count usage from every platform on the account. Only Claude Code's usage on this computer is in the logs, so:
+
+- Calibrate while Claude chat, other computers and other sessions are idle.
+- Read the line "calibration units finished inside it". It gives the share of the measured point that the calibration itself spent. Well under 100% means something else was spending too.
+- Usage elsewhere makes the reading climb faster than the local logs explain. A figure per point is therefore a lower bound when such usage was present.
+
+### Other usage you can see: `external`
+
+When you can read another source's running total (a cloud session's record, another computer's `token_counter.py session --spent`, the apps' explain-usage totals), record it before and after:
+
+```
+python3 scripts/evaluator.py external add --source laptop --usd 41.20
+python3 scripts/evaluator.py external add --source cloud-session --json - < record.json   # a pasted session record; its updated_at is used as the time
+python3 scripts/evaluator.py external list
+```
+
+`percent` then adds each source's usage to each point. A cumulative total is only known at the moments it was recorded, so for every point it takes the source's usage between the snapshots nearest inside the point (certain) and nearest outside it (possible). A point that no pair of snapshots brackets is marked **NOT COVERED: its usage there is unknown**, and the figure is a lower bound. A session's record refreshes its totals only when it finishes a turn, though its update time also moves for other changes. So snapshot it when the totals move, and take plan readings often (`--whole` below). A later snapshot with unchanged totals is refused, since the usage since the last refresh is unknown, not zero; `--idle` records it when the source really was idle.
+
+### A whole stretch: `percent --whole`
+
+When readings are frequent but a source only updates now and then, single points are too coarse. `percent --whole` measures from the first tick to the last in each reset period: one figure over several points, with the same certain and possible range. `--save` files it as "observed-whole".
+
+### Mid-session drill-down: `sessions`
+
+```
+python3 scripts/evaluator.py sessions --since 5h
+python3 scripts/evaluator.py sessions --session current --recent 30
+```
+
+The first lists each session's usage since the given time, its share of the local total and its share of the plan points the reading moved over that time. The second gives one session's spend, its rate over the last `--recent` minutes, and the time until the plan reaches `stop_at_plan_pct` at that rate. It reads the logs as they are, so it works while the session runs; nothing has to start idle.
+
+### Figures from elsewhere: `calibration`
+
+```
+python3 scripts/evaluator.py calibration add --window seven_day --usd-per-point 9.50 --plan pro --model sonnet
+python3 scripts/evaluator.py calibration import figures.csv    # columns window, usd_per_point, plan, model, effort, note (or a JSON list)
+```
+
+### The calibration model: automatic
+
+`calibration_model.json` in the data folder holds, per window, the median, lowest and highest dollars per point; how many points it used; whether they are lower bounds; the figure by workload; and a per-model fit (non-negative least squares over the points' usage by model, marked "does not fit" when points disagree by more than 15%). It also holds the task-estimate correction (median measured ÷ estimated over finished steps, applied once there are 3, bounded 0.5 to 3) and the characters per token.
+
+It is rebuilt after every `percent --save`, `calibrate`, `calibration add` or `import`, and task report, with no command to run and no permission asked. `tbr.py gate --unit points` and `tbr.py estimate` read it on their next run. `evaluator.py model` prints it. Points fully covered by external snapshots are preferred once any exist.
+
+**What a point buys depends on the work.** On the account tested, one weekly point was at least $25.75 of mostly Sonnet (low effort) agentic work. Points spent on mixed Fable, Opus and Sonnet work were at least $7 to $16. No single dollar rate fitted all six points, even per model. A second session on the account, unrecorded at the time, was spending throughout, so all six are lower bounds; whether the plan also weighs models differently from list price, the data could not tell. Calibrate with the models you actually use (`--model`, `--effort`, `--workload agentic|output|input`), one model at a time when you want to know how the plan weighs each. `compare --by plan` keeps workloads apart.
+
+## 3. Month-to-month baseline
+
+```
+python3 scripts/evaluator.py bench --models haiku,sonnet --efforts low,medium --repeat 3
+python3 scripts/evaluator.py compare --period month
+```
+
+`bench` runs four fixed tasks:
+
+| Task | What it is | How it is graded |
+|---|---|---|
+| csv-merge | three seeded CSV files merged and totalled | totals to the cent |
+| definition | revenue from a file with a data dictionary | the answer must follow the dictionary |
+| bugfix | two bugs in a small module | hidden tests must pass |
+| explain | a ~400-word explanation | length between 250 and 650 words |
+
+Each run records whether it passed, plus its requests, tokens, weighted tokens and list price, all read from Claude Code's own session log. It also records the model, the effort Claude Code actually logged, the context and output capacities, the plan label and the Claude Code version.
+
+Each task has a hash of its prompt, files and permissions. `compare` compares only runs with the same hash, so a changed task never looks like a changed price.
+
+`compare` puts each period beside the previous one. It says **CHANGED** when the difference is unlikely to be chance (permutation test on means, p < 0.05) and the median moved by 10% or more. It needs at least 3 runs in each period. Run the same `bench` command once a month, at the same settings.
+
+Two kinds of change can happen, and the evaluator separates them:
+
+- **A task takes more tokens.** `bench` shows it: requests, tokens and list price per run went up.
+- **The plan's allocation changed.** `calibrate` or `percent` shows it: one point is worth fewer tokens than before, for the same workload. `compare --by plan` lists the per-point figures by month.
+
+## 4. Comparing plans
+
+Run `account --plan <label>`, `calibrate` and `bench` on each account, export each to the same folder or repository, then compare them all:
+
+```
+python3 scripts/evaluator.py export --to ~/token-data --label pro-laptop --git
+python3 scripts/evaluator.py compare --by plan --data ~/token-data
+```
+
+For each plan and window this prints:
+
+- the dollars, weighted tokens and raw tokens per point;
+- how long a point took to spend at the calibration's pace;
+- the size of the whole window in the same units;
+- each benchmark task as a share of the window ("runs fill it").
+
+## 5. History
+
+`evaluator.py history` shows the oldest and newest log it can read and the usage by day and model. It also shows the daily maximum of every plan reading and what the history files hold.
+
+Claude Code deletes logs older than `cleanupPeriodDays` (30 by default). To keep more, raise that setting in `~/.claude/settings.json`, or export regularly. `token_counter.py --span 1h --since 30d --by model` gives finer spans over the same logs.
+
+## 6. Logging somewhere for review
+
+`evaluator.py export --to DIR [--label NAME] [--git] [--push]` writes:
+
+- `usage_daily.csv`: tokens, weighted tokens and dollars per day, model and effort;
+- `readings.jsonl`: plan readings, numbers only;
+- the history files, merged without duplicates;
+- a README.
+
+`--git` commits the export in DIR. `--push` also pushes it, to GitHub or any remote. Project names are left out unless you add `--with-projects`.
+
+To log after every task automatically, run `tbr.py standards --set log_to=<DIR>`. `tbr.py report` then exports there, commits if DIR is a git repository, and pushes if the repository has a remote.
+
+## 7. Platforms
+
+`evaluator.py platforms` prints what can be measured where:
+
+| Platform | Measured | How |
+|---|---|---|
+| Claude Code (terminal, IDE, desktop app) | everything | local logs, status line or `limits --probe` |
+| Claude Code on the web | everything, while the session lasts | export to a repository before the container ends |
+| Claude apps: chat on web, desktop and mobile | plan % | read Settings > Usage, then run `evaluator.py reading 37 --window five_hour --platform mobile`. The explain-usage skill, where listed, gives measured token totals inside a conversation |
+| API and Agent SDK | each request | the response's `usage` block. An API key has no plan windows |
+
+To use the skill in the Claude apps, upload `dist/token-budget-runner.skill` in Settings > Capabilities > Skills. The scripts run there only where code execution is available, and they see no local logs. What works there:
+
+- `reading` for the Settings > Usage percentage;
+- `calibration add` for a figure measured in Claude Code on the same account, then `tbr.py gate --unit points`;
+- `tbr.py estimate --usage` with explain-usage snapshots, or `--context-chars` from text length (`token_counter.py textrate`; 2.78 characters per token built in);
+- `tbr.py mode`, with the default kept in project instructions or memory, since files do not last between conversations.
+
+`tests/apps/apps_sim.py` runs all of these from the package in an empty folder with no logs and no `claude` command.
+
+## 8. New models, prices and plans
+
+- **Prices.** `token_counter.py rates` fits each model's price and cache-read weight from Claude Code's own cost figures. It flags any model that is new or whose price differs from the built-in table. `rates --save` stores the fitted prices, which then take precedence over the table.
+- **Capacities.** Context window and output limit are recorded from what Claude Code reports, so a new model's limits appear after its first run.
+- **Windows.** Any window Claude Code reports is recorded and measured under its own name.
+- **Plans.** The plan is a label, so a new plan needs no code change.
+- **After a Claude Code update.** Run `selftest.py --live`.

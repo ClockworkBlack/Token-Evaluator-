@@ -40,7 +40,7 @@ Not using a terminal? Use the Claude desktop app, claude.ai or the phone app: se
 | Make It Go | Hands-off mode, chosen by you in the first card. It asks nothing, picks the best model and effort from the evaluation, adds permission rules for its own scripts, opens and messages child sessions itself, and reports at the end. It cannot change Claude Code's own permission mode; you choose that. |
 | New task, same session | Starting a different task asks the mode card again, unless you saved a mode. |
 | Every task's report | Steps, usage, time estimated against actual, weekly % before and after, and the 5-hour window where your account reports one. |
-| Fresh session to save tokens | When a very large context or a cold cache makes continuing cost more than starting over, it asks in cards: write a handover and open a fresh session, as a document, a memory file or an artifact page, saved where you choose (and kept as your default if you want). The current session tells you the new session's name, for example `my-app · resume 1 · csv merger · sonnet/medium`. Alerts come on their own: WATCH at 100k tokens of context, SUGGEST when a fresh session saves at least 50k weighted tokens and 15% (your threshold). The check runs at every activation of the skill, even the first prompt (`handover.py start`); when a fresh session is worth a look it asks a card for the saving threshold (showing the current value and where it was set; 10%, 5% or any percent) and a second card for how long it lasts: just this session, this project and all related sessions, or All Time, URGENT at 200k or a 40% saving. They print after every `tbr.py gate` and `log`, and before every prompt with the hook (`handover.py hook --apply`, installed by Make It Go). Said once per level, again only when the level rises or the context grows 30k more; `handover.py snooze` for "continue here". |
+| Fresh session to save tokens | When a very large context or a cold cache makes continuing cost more than starting over, it asks in cards: write a handover and open a fresh session, as a document, a memory file or an artifact page, saved where you choose (and kept as your default if you want). The current session tells you the new session's name, for example `my-app · resume 1 · csv merger · sonnet/medium`. Alerts come on their own: WATCH at 100k tokens of context, SUGGEST when a fresh session saves at least 50k weighted tokens and 15% (your threshold). The check runs at every activation of the skill, even the first prompt (`handover.py start`), and always comes with a card: what to do about a fresh session (your saved default listed first), and, when one is worth a look, a card for the saving threshold (showing the current value and where it was set; 10%, 5% or any percent) and a second card for how long it lasts: just this session, this project and all related sessions, or All Time. In Make It Go there are no cards: when the check says SUGGEST, `handover.py auto` writes the handover and the session opens by itself, in the orchestrator, every child session and any session that runs sub-agents (a sub-agent returns the handover and its parent opens the session), URGENT at 200k or a 40% saving. They print after every `tbr.py gate` and `log`, and before every prompt with the hook (`handover.py hook --apply`, installed by Make It Go). Said once per level, again only when the level rises or the context grows 30k more; `handover.py snooze` for "continue here". |
 | Closing error gaps | `report.py gaps` lists each measured error (failed tasks, estimate error, sample size, plan-% rounding) and how to close it toward 0%: script checks, golden sets, reviewers, human checks. `--scaffold DIR` writes a starter golden-set kit. |
 
 ## What we measured, and how the skill uses it
@@ -135,14 +135,15 @@ You can also just tell Claude: "keep that for All Time". The full list of settin
 |---|---|
 | `skill/token-budget-runner/` | The skill: `SKILL.md`, `scripts/` and `references/`. |
 | `dist/token-budget-runner.skill` | The same skill as one file, for uploading in Claude settings. |
-| `install.py` | One-command installer for Claude Code. |
+| `install.py` | One-command installer for Claude Code (skill plus the prompt hook). |
+| `tools/build_dist.py` | Builds `dist/token-budget-runner.skill`, the plugin in `plugin/token-budget-runner/` and `.claude-plugin/marketplace.json` from `skill/`. Run it after any change. |
 | `docs/platforms.md` | Step by step for each Claude surface. |
 | `docs/ideas.md` | Nifty ideas: ways to use it. |
 | `docs/privacy.md` | Where your data goes (only to your own folders). |
 | `RESULTS.md` | Test results. |
 | `tests/` | The checks behind the results. |
 
-`install.py` options: `--project DIR` (this project only), `--statusline` (records plan usage on every refresh), `--permissions` (lets the skill's own scripts run without asking). Running it again replaces the scripts and never touches your data.
+`install.py` options: the prompt hook (fresh-session alerts and setup-card reminders before every prompt) is installed by default, `--no-hook` skips it; `--project DIR` (this project only), `--statusline` (records plan usage on every refresh), `--permissions` (lets the skill's own scripts run without asking). Running it again replaces the scripts and never touches your data.
 
 ## Results
 
@@ -153,3 +154,14 @@ Evaluation results are in [RESULTS.md](RESULTS.md).
 - [Platforms: step by step for desktop, web, phone and IDE](docs/platforms.md)
 - [Nifty ideas](docs/ideas.md)
 - [Privacy: where your data lives](docs/privacy.md)
+
+
+## Getting the prompt hook with the skill
+
+The hook prints a reminder before a prompt only when the setup cards are due or a fresh session would pay, and stays silent otherwise. Three ways to have it, from most to least automatic:
+
+1. **As a plugin (always on, nothing to edit).** `/plugin marketplace add ClockworkBlack/Token-Evaluator-`, then `/plugin install token-budget-runner@token-evaluator`. The plugin carries the skill and its `hooks/hooks.json`, so the hook fires in every session. Claude Code has no documented install from a zip, so the plugin comes from this repo (or a marketplace you host). In cloud sessions, add the plugin to your claude.ai account first (claude.ai/customize/plugins).
+2. **`python3 install.py`.** Installs the skill and writes the hook to your user settings (`--project DIR` for one project, `--no-hook` to skip).
+3. **The `.skill` file alone.** The skill's own header carries the hook, but Claude Code runs a skill's hooks only after the skill is invoked, so it cannot fire before the first prompt. For always-on, use 1 or 2, or answer the Reminders card at setup, or `handover.py hook --apply`.
+
+Measured in a cloud session (not assumed): a skill's frontmatter hook runs there once the skill is invoked, and it did on every later tool call; `${CLAUDE_SKILL_DIR}` was empty inside the hook command, both as a placeholder and as an environment variable, so the hook finds the skill itself. It looks in `$HOME/.claude/skills/token-budget-runner`, `$HOME/.claude/skills/synced/*/token-budget-runner` (the synced install, which is where claude.ai puts it) and `$CLAUDE_PROJECT_DIR/.claude/skills/token-budget-runner`, and prints nothing if none has the skill. `HOME` and `CLAUDE_PROJECT_DIR` were set. Still unverified: whether plugin hooks (`hooks/hooks.json`) run in cloud sessions, which needs the plugin added to a claude.ai account.

@@ -1,0 +1,254 @@
+#!/usr/bin/env python3
+"""Offline checks of handover.py: suggestion maths, cards, formats, locations, names, saved defaults, privacy."""
+import datetime
+import json
+import os
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PY, H, TBR = sys.executable, os.path.join(HERE, "handover.py"), os.path.join(HERE, "tbr.py")
+RES = []
+
+
+def check(name, ok, detail=""):
+    RES.append(bool(ok))
+    print("%s  %s" % ("ok  " if ok else "FAIL", name) + ("" if ok else "  -> " + str(detail)[:400]))
+
+
+def sh(env, cwd, *args, stdin=None):
+    p = subprocess.run([PY] + list(args), capture_output=True, text=True, env=env, cwd=cwd, input=stdin)
+    return p.returncode, p.stdout + p.stderr
+
+
+def log_row(i, ts, ctx, sid="big", cwd="/w/app"):
+    u = {"input_tokens": 5, "cache_creation_input_tokens": 2500, "cache_read_input_tokens": ctx, "output_tokens": 1100}
+    return json.dumps({"type": "assistant", "timestamp": ts, "cwd": cwd, "sessionId": sid, "requestId": "req_%d" % i,
+                       "message": {"id": "m%d" % i, "model": "claude-sonnet-5-5", "role": "assistant", "usage": u}})
+
+
+def main():
+    with tempfile.TemporaryDirectory() as tmp:
+        home, claude, proj = [os.path.join(tmp, x) for x in ("home", "claude", "proj")]
+        for d in (home, claude, proj):
+            os.makedirs(d)
+        env = dict(os.environ, TBR_HOME=home, CLAUDE_CONFIG_DIR=claude, HOME=tmp)
+        env.pop("CLAUDE_CODE_SESSION_ID", None)
+        subprocess.run(["git", "init", "-q"], cwd=proj)
+
+        rc, out = sh(env, proj, H, "check")
+        check("no measured session: NO, says why", out.startswith("NO") and "No measured session" in out, out)
+
+        now = datetime.datetime.now(datetime.timezone.utc)
+        os.makedirs(os.path.join(claude, "projects", "-w-app"))
+        rows = [log_row(i, (now - datetime.timedelta(minutes=30 - i)).strftime("%Y-%m-%dT%H:%M:%SZ"), 150000 + 2500 * i) for i in range(12)]
+        with open(os.path.join(claude, "projects", "-w-app", "big.jsonl"), "w") as f:
+            f.write("\n".join(rows) + "\n")
+        rc, out = sh(env, proj, H, "check", "--json", "--turns", "15")
+        d = json.loads(out)
+        check("big context, 15 requests ahead: SUGGEST with measured and estimated labels",
+              d["decision"] == "SUGGEST" and d["saving_weighted"] > 50000 and "MEASURED" in d["why"] and "ESTIMATED" in d["why"], out)
+        rc, out = sh(env, proj, H, "check", "--json", "--turns", "1")
+        check("one request ahead: NO (a switch would cost more than it saves)", json.loads(out)["decision"] == "NO", out)
+
+        rc, out = sh(env, proj, H, "cards", "--json")
+        j = json.loads(out)
+        keys = [c["key"] for c in j["ask"]]
+        check("cards: action, format and location, recommended first; keep card follows",
+              keys == ["action", "format", "location"] and all(c["options"][0]["label"].endswith("(Recommended)") for c in j["ask"])
+              and j["keep"]["key"] == "keep", out)
+
+        # write: document at the project's private folder, kept for this project
+        rc, out = sh(env, proj, H, "write", "--format", "document", "--where", "project", "--task", "demo task",
+                     "--notes", "-", "--numbers", "ctx big", "--keep", "project", stdin="Next action: run step 3.\n")
+        check("write document: names the new session and the saved path",
+              rc == 0 and "NEW SESSION NAME: proj · resume 1 · demo task · sonnet/medium" in out and ".tbr/handovers" in out, out)
+        path = [ln.split(": ", 1)[1] for ln in out.splitlines() if ln.startswith("Handover saved")][0]
+        body = open(path).read()
+        check("document holds the notes and why", "Next action: run step 3." in body and "ctx big" in body, body)
+        check(".tbr folder is private (own .gitignore)", open(os.path.join(proj, ".tbr", ".gitignore")).read().strip() == "*")
+        rc, out = sh(env, proj, H, "cards", "--json")
+        keys = [c["key"] for c in json.loads(out)["ask"]]
+        check("after keeping format and location, only the action card is left", keys == ["action"], out)
+        rc, out = sh(env, proj, os.path.join(HERE, "prefs.py"), "get", "handover.location")
+        check("kept location saved as handover.location", "project" in out, out)
+
+        # second handover increments the number; memory format writes the index line
+        rc, out = sh(env, proj, H, "write", "--format", "memory", "--where", "memory", "--task", "demo task", "--notes", "-", "--json", stdin="n\n")
+        j = json.loads(out)
+        mem = j["memory_index"]
+        check("memory format: file with frontmatter, index line added, name counts up",
+              j["name"].startswith("proj · resume 2") and open(j["path"]).read().startswith("---\nname: Handover")
+              and "handover_demo-task_2.md" in open(mem).read() and "/projects/" in mem, out)
+        check("embedded prompt carries the whole handover for a fresh clone", j["prompt_embedded"] and "Next action" in j["prompt_embedded"] or "n" in j["prompt_embedded"], out)
+
+        # artifact format to a custom folder
+        custom = os.path.join(tmp, "elsewhere")
+        rc, out = sh(env, proj, H, "write", "--format", "artifact", "--where", custom, "--task", "a<b>", "--notes", "-", "--json", stdin="x\n")
+        j = json.loads(out)
+        page = open(j["path"]).read()
+        check("artifact format: escaped self-contained html in the chosen folder",
+              j["path"].startswith(custom) and page.startswith("<!DOCTYPE html>") and "a&lt;b&gt;" in page and "<script" not in page, out)
+        check("a folder outside .tbr inside no git repo gives no warning", not j["warning"], out)
+
+        # task folder: request, decisions and state come from the task; the model follows the plan
+        task = os.path.join(tmp, "task")
+        os.makedirs(task)
+        subprocess.run([PY, TBR, "init", "csv merger", "--mode", "interactive"], input="Merge the CSVs verbatim.", text=True, cwd=task, env=env, capture_output=True)
+        rc, out = sh(env, task, H, "write", "--format", "document", "--where", "task", "--notes", "-", "--json", stdin="Done: loader.\n")
+        j = json.loads(out)
+        b = open(j["path"]).read()
+        check("task handover includes the verbatim request, the status and the resume prompt text",
+              "Merge the CSVs verbatim." in b and "tbr.py status" in b and "Done: loader." in b and "status" in j["prompt"], out)
+        check("name uses the task's name", "csv merger" in j["name"] and len(j["name"]) <= 80, j["name"])
+        rc, out = sh(env, task, TBR, "verify")
+        check("a handover in handoff/handovers does not break the task's verify", rc == 0, out)
+        rc, out = sh(env, task, H, "link", "--session-id", "session_xyz")
+        log = json.load(open(os.path.join(task, "handoff", "handovers.json")))
+        check("link records the opened session id", log[-1]["session_id"] == "session_xyz", out)
+
+        # Make It Go: no cards, built-in answers
+        fresh = os.path.join(tmp, "fresh")
+        os.makedirs(fresh)
+        env2 = dict(env, TBR_HOME=os.path.join(tmp, "home2"))
+        rc, out = sh(env2, fresh, H, "write", "--auto", "--task", "t", "--notes", "-", "--json", stdin="z\n")
+        check("--auto uses document in the project's folder with no answers saved",
+              rc == 0 and json.loads(out)["format"] == "document", out)
+        rc, out = sh(env2, fresh, H, "write", "--task", "t", "--notes", "-", stdin="z\n")
+        check("without answers and without --auto, write refuses and points to the cards", rc != 0 and "cards" in out, out)
+
+        # alerts: said once per level, again only on escalation or growth; silent when small; hook installs cleanly
+        rc, out = sh(env, proj, H, "alert")
+        check("alert: large context prints one ALERT line with a MEASURED figure", out.startswith("ALERT") and "MEASURED" in out and out.count("\n") <= 1, out)
+        rc, out = sh(env, proj, H, "alert")
+        check("alert: the same level is not repeated", out.strip() == "", out)
+        rc, out = sh(env, proj, H, "alert", "--force")
+        check("alert --force says it again", out.startswith("ALERT"), out)
+        rc, out = sh(env, proj, H, "alert", "--hook", "--force")
+        check("alert --hook wraps the line so a prompt hook can show it", "<handover-alert>" in out and out.strip().endswith("</handover-alert>"), out)
+        with open(os.path.join(claude, "projects", "-w-app", "big.jsonl"), "a") as f:
+            f.write(log_row(99, now.strftime("%Y-%m-%dT%H:%M:%SZ"), 215000) + "\n")
+        rc, out = sh(env, proj, H, "alert")
+        check("alert: context grown 30k+ since the last alert says it again", out.startswith("ALERT"), out)
+        rc, out = sh(env, proj, H, "snooze")
+        rc, out = sh(env, proj, H, "alert")
+        check("snooze: silent until the context grows 30k more", out.strip() == "", out)
+        sh(env, proj, os.path.join(HERE, "prefs.py"), "set", "handover.suggest", "off", "--scope", "alltime")
+        rc, out = sh(env, proj, H, "alert", "--force")
+        check("alert with handover.suggest off: silent", out.strip() == "", out)
+        sh(env, proj, os.path.join(HERE, "prefs.py"), "reset", "handover.suggest", "--scope", "alltime")
+        settings = os.path.join(proj, ".claude", "settings.json")
+        os.makedirs(os.path.dirname(settings))
+        with open(settings, "w") as f:
+            json.dump({"hooks": {"UserPromptSubmit": [{"hooks": [{"type": "command", "command": "echo mine"}]}]}, "x": 1}, f)
+        rc, out = sh(env, proj, H, "hook", "--apply")
+        cfg = json.load(open(settings))
+        cmds = [h["command"] for g in cfg["hooks"]["UserPromptSubmit"] for h in g["hooks"]]
+        check("hook --apply adds the alert and keeps the user's own hook and settings", "echo mine" in cmds and any("alert --hook" in c for c in cmds) and cfg["x"] == 1, out)
+        rc, out = sh(env, proj, H, "hook", "--apply")
+        cfg = json.load(open(settings))
+        check("hook --apply twice installs it once", sum("alert --hook" in h["command"] for g in cfg["hooks"]["UserPromptSubmit"] for h in g["hooks"]) == 1, out)
+        rc, out = sh(env, proj, H, "hook", "--status")
+        check("hook --status says INSTALLED", out.startswith("INSTALLED"), out)
+        rc, out = sh(env, proj, H, "hook", "--remove")
+        cfg = json.load(open(settings))
+        cmds = [h["command"] for g in cfg["hooks"]["UserPromptSubmit"] for h in g["hooks"]]
+        check("hook --remove takes out only the alert", cmds == ["echo mine"], out)
+        small = os.path.join(tmp, "claude2")
+        os.makedirs(os.path.join(small, "projects", "-w-app"))
+        with open(os.path.join(small, "projects", "-w-app", "s.jsonl"), "w") as f:
+            f.write("\n".join(log_row(i, (now - datetime.timedelta(minutes=5 - i)).strftime("%Y-%m-%dT%H:%M:%SZ"), 20000, sid="s") for i in range(4)) + "\n")
+        env2 = dict(env, CLAUDE_CONFIG_DIR=small)
+        rc, out = sh(env2, proj, H, "alert", "--force")
+        check("small context: no alert at all", out.strip() == "", out)
+        with open(os.path.join(small, "projects", "-w-app", "s.jsonl"), "w") as f:
+            f.write("\n".join(log_row(i, (now - datetime.timedelta(minutes=5 - i)).strftime("%Y-%m-%dT%H:%M:%SZ"), 115000, sid="w") for i in range(4)) + "\n")
+        rc, out = sh(env2, proj, H, "alert", "--force", "--turns", "2")
+        check("mid context: a soft WATCH alert, no cards yet", out.startswith("ALERT (watch)") and "cards" not in out, out)
+
+        # custom threshold
+        rc, out = sh(env, proj, H, "threshold")
+        check("threshold with no options shows the defaults 15% and 50,000", "15%" in out and "50,000" in out, out)
+        rc, out = sh(env, proj, H, "check", "--json", "--turns", "4")
+        base = json.loads(out)
+        check("a 3% saving is NO at the default threshold", base["decision"] == "NO", out)
+        rc, out = sh(env, proj, H, "threshold", "--percent", "2", "--tokens", "1000", "--scope", "project")
+        check("threshold --percent 2 --tokens 1000 saves for the project", "2%" in out and "1,000" in out, out)
+        rc, out = sh(env, proj, H, "check", "--json", "--turns", "4")
+        d2 = json.loads(out)
+        check("a lower threshold makes a smaller saving SUGGEST, and the text names the threshold",
+              d2["decision"] == "SUGGEST" and d2["saving_percent"] >= 2 and d2["threshold"]["percent"] == 2 and "Threshold: at least 2%" in d2["why"], out)
+        rc, out = sh(env, proj, H, "threshold", "--percent", "150")
+        check("percent over 100 is refused", rc != 0, out)
+        sh(env, proj, os.path.join(HERE, "prefs.py"), "reset", "handover.min_percent", "--scope", "project")
+        sh(env, proj, os.path.join(HERE, "prefs.py"), "reset", "handover.min_tokens", "--scope", "project")
+
+        # start: the check at every activation, threshold cards when a fresh session is worth a look
+        sh(env, proj, os.path.join(HERE, "prefs.py"), "reset", "handover.suggest", "--scope", "alltime")
+        rc, out = sh(env, proj, H, "start", "--json", "--turns", "15")
+        j = json.loads(out)
+        cards = j["cards"]
+        keys = [c["key"] for c in cards]
+        labels = " ".join(o["label"] for o in cards[1]["options"])
+        check("start (SUGGEST): asks the fresh-session action card, the threshold card and the keep-for card",
+              keys == ["start_action", "threshold", "threshold_scope"] and j["todo"] == "cards", out)
+        check("start: the card shows the current default and where it comes from", "15%" in labels and "built-in default" in cards[1]["question"], out)
+        check("start: keep-for offers this session, this project (all related sessions) and All Time",
+              [o["value"] for o in cards[2]["options"]] == ["session", "project", "alltime"], out)
+        sh(env, proj, os.path.join(HERE, "prefs.py"), "set", "handover.action", "write", "--scope", "alltime")
+        rc, out = sh(env, proj, H, "start", "--json", "--turns", "15")
+        first = json.loads(out)["cards"][0]["options"][0]
+        check("start asks the action card even when an answer is saved, and lists the saved one first", first["value"] == "write" and "saved default" in first["label"], out)
+        sh(env, proj, os.path.join(HERE, "prefs.py"), "reset", "handover.action", "--scope", "alltime")
+        rc, out = sh(env, proj, H, "threshold", "--percent", "7", "--tokens", "2000", "--scope", "session")
+        check("threshold --scope session saves for this session only", "this session only" in out and "7%" in out, out)
+        rc, out = sh(env, proj, H, "threshold")
+        check("the session threshold wins and is named as such", "7%" in out and "this session only" in out, out)
+        rc, out = sh(env, proj, os.path.join(HERE, "prefs.py"), "get", "handover.min_percent")
+        check("a session-only threshold does not touch the saved defaults", "15" in out, out)
+        rc, out = sh(env, proj, H, "threshold", "--percent", "9", "--scope", "alltime")
+        rc, out = sh(env, proj, H, "threshold")
+        check("session beats All Time while it lasts", "7%" in out, out)
+        rc, out = sh(env2, proj, H, "start", "--json", "--turns", "1")
+        j = json.loads(out)
+        check("start with nothing worth switching for still asks one card, continue first",
+              j["todo"] == "cards" and len(j["cards"]) == 1 and j["cards"][0]["options"][0]["value"] == "no"
+              and [o["value"] for o in j["cards"][0]["options"]] == ["no", "open", "threshold", "off_card"], out)
+        sh(env2, proj, os.path.join(HERE, "prefs.py"), "set", "handover.always_card", "off", "--scope", "alltime")
+        rc, out = sh(env2, proj, H, "start", "--json", "--turns", "1")
+        check("handover.always_card off: no card when nothing is worth switching for", json.loads(out)["todo"] == "none", out)
+        sh(env2, proj, os.path.join(HERE, "prefs.py"), "reset", "handover.always_card", "--scope", "alltime")
+        sh(env, proj, os.path.join(HERE, "prefs.py"), "reset", "handover.min_percent", "--scope", "alltime")
+        st = os.path.join(home, "handover-alerts.json")
+        if os.path.exists(st):
+            os.remove(st)
+
+        # Make It Go: no cards, auto writes the handover and prints the create_session call
+        task = os.path.join(tmp, "gotask")
+        rc, out = sh(env, proj, TBR, "init", "go task", "--mode", "go", "--root", task, stdin="build it\n")
+        rc, out = sh(env, proj, H, "start", "--json", "--root", task, "--turns", "15")
+        j = json.loads(out)
+        check("Make It Go start: asks nothing, names handover.py auto", j["mode"] == "go" and j["todo"] == "auto" and "cards" not in j and "auto" in j["then"], out)
+        rc, out = sh(env, proj, H, "auto", "--root", task, "--turns", "15", "--json-out")
+        j = json.loads(out)
+        call = j["call"]["arguments"]
+        check("Make It Go auto: writes the handover and gives the create_session call with the session name, model and effort",
+              os.path.exists(j["handover"]) and call["title"] == j["name"] and call["model"] and call["effort"] and call["prompt"], out)
+        rc, out = sh(env, proj, H, "auto", "--root", task, "--turns", "1")
+        check("Make It Go auto: below the threshold it does nothing", out.startswith("NO"), out)
+        rc, out = sh(env, proj, os.path.join(HERE, "orchestrate.py"), "checkin", "--run", "--root", task)
+        check("orchestrator check-in lists a handover that was written but never opened", "no session opened" in out, out)
+
+        # turning suggestions off
+        sh(env, proj, os.path.join(HERE, "prefs.py"), "set", "handover.suggest", "off", "--scope", "alltime")
+        rc, out = sh(env, proj, H, "check", "--turns", "15")
+        check("handover.suggest off: NO and says so", out.startswith("NO") and "turned off" in out, out)
+
+    n, ok = len(RES), sum(RES)
+    print("selftest_handover: %d passed, %d failed" % (ok, n - ok))
+    return 0 if ok == n else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

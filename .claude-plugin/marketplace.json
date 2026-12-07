@@ -1,0 +1,13 @@
+{
+  "name": "token-evaluator",
+  "owner": {
+    "name": "ClockworkBlack"
+  },
+  "plugins": [
+    {
+      "name": "token-budget-runner",
+      "source": "./plugin/token-budget-runner",
+      "description": "Token budgets, handoffs, fresh-session alerts and model evaluation, with an always-on prompt hook."
+    }
+  ]
+}

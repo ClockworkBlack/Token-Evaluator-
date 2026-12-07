@@ -1,0 +1,8 @@
+{
+  "name": "token-budget-runner",
+  "version": "1.0.0",
+  "description": "Run tasks inside a token or plan-usage budget; fresh-session alerts and setup-card reminders before every prompt.",
+  "author": {
+    "name": "ClockworkBlack"
+  }
+}
