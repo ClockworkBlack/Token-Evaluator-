@@ -47,7 +47,7 @@ Not using a terminal? Use the Claude desktop app, claude.ai or the phone app: se
 
 The skill ships with figures measured on a real account (full table in [RESULTS.md](RESULTS.md) section 12):
 
-- **One weekly plan point was worth about $6 to $13 of list-price usage.** Until you give a `/usage` reading, dollars are shown as a range of weekly percent and labelled ESTIMATED. Your first reading replaces it.
+- **One weekly plan point was worth about $6 to $13 of list-price usage.** Until you give a plan reading (Settings > Usage), dollars are shown as a range of weekly percent and labelled ESTIMATED. Your first reading replaces it.
 - **Plan readings are whole percents**, so a 1-point change can really be 0 to 2. The skill only trusts plan-% results for changes of 5 points or more.
 - **Estimates start from real runs.** `evaluate.py estimate` uses measured cost and time for every model and effort that was run, instead of a guess. Cost estimates were within about 10% to 20% in both directions, so the budget gate uses the high figure.
 - **Max effort cost 5 to 10 times Low with no accuracy gain.** `prefs.py set x.eval.exclude_efforts max` leaves it out of every "all efforts" run.
@@ -67,7 +67,7 @@ Three things are outside what a script can see. Here is how to add each one.
 - The logs contain your prompts, so copy them somewhere private and never into a repo. Run once per folder and add the totals; do not count the same session twice. Your plan percent already includes every computer, because the limit is shared: `token_counter.py limits --probe` reads it.
 
 **2. Usage in the Claude apps and claude.ai chats.** These are not written to Claude Code's logs, but they use the same plan limit.
-- Open `/usage` in Claude Code, or Settings > Usage in the app or on claude.ai. Tell Claude the numbers, for example "weekly 37%, resets Thursday 9am" and the 5-hour figure if your account shows one.
+- Open Settings > Usage on claude.ai (or in the app) and read the plan percent there. In a Claude Code session on the web, `/usage` does not show it: it says "Plan usage isn't shown in this chat" and shows only what contributed to your usage (requests and sessions on that machine, top skills, subagents and MCP servers, approximate). In Claude Code on your own computer `/usage` may show the percent; if it does, either source works. Tell Claude the numbers, for example "weekly 37%, resets Thursday 9am" and the 5-hour figure if your account shows one.
 - Claude records each reading with `units.py calibrate --percent 37 --window week` (or `--window 5h`). Those readings are how tokens become a percent of your plan. Anything worked out from a reading you typed is labelled ESTIMATED; a reading the skill took itself (`token_counter.py limits --probe`, or the status line from `python3 install.py --statusline`) is labelled MEASURED.
 - Take a reading before and after a task and the report shows the change. Other sessions and apps move the number too, and the report says so.
 

@@ -1236,7 +1236,7 @@ def collect_sources(claude_dir, codex_dir, cwd=None):
         {"name": "Usage from other computers", "why": "logs live on the computer that ran them",
          "how": "Run `token_counter.py` there, or copy that .claude folder and pass --claude-dir."},
         {"name": "Usage in the Claude apps and claude.ai chats", "why": "not written to Claude Code logs",
-         "how": "Give a /usage or Settings > Usage reading; it is recorded with `units.py calibrate --percent P --window week|5h`, and figures from it are labelled ESTIMATED."},
+         "how": "Give a plan reading from Settings > Usage on claude.ai (a cloud session's /usage shows only a breakdown, not the percent); it is recorded with `units.py calibrate --percent P --window week|5h`, and figures from it are labelled ESTIMATED."},
         {"name": "API or Console billing and other people's usage", "why": "needs your organization's own export",
          "how": "Export a usage CSV from the Console or your admin, then `token_counter.py import FILE.csv --by model`; the skill does not log in for you."},
     ]

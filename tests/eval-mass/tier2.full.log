@@ -1,1 +1,3 @@
 Plan: 62 run(s) = 14 model(s) x their supported effort(s) x 1 rep(s), suite tier2
+Skipped 20 run(s) already done.
+Records: tests/eval-mass/tier2/runs.jsonl
