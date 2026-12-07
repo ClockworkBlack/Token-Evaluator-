@@ -194,7 +194,7 @@ def first_prompt(root, row, branch):
             "Read handoff/HANDOFF.md (if it exists) and handoff/PLAN.md first; do only step %s. "
             "Before the step run the budget gate: %s . If it says STOP, stop and report. "
             "Done when: %s. Write results to files in the task folder, log them with `tbr.py log %s done ...`, "
-            "then report the path and 5 lines, nothing more. %s"
+            "then report the path and 5 lines, nothing more. You are a child: open no session, no scheduled task and no reminder; use subagents (the Agent tool) for heavy reading. %s"
             % (row["n"], row["title"], root, branch, row["n"], gate, row["done_when"] or "see PLAN.md", row["n"], FRESH_RULE))
 
 
@@ -214,6 +214,8 @@ def cmd_spawn_plan(a):
         name = make_name(project, r["n"], r["title"], r["model"], r["effort"], a.ascii)
         item = {"id": "step-%s" % r["n"], "name": name, "step": r["n"], "model": r["model"], "effort": r["effort"],
                 "branch": branch, "status": prev.get("status", "planned"), "session_id": prev.get("session_id"),
+                "parent_session_id": prev.get("parent_session_id") or os.environ.get("CLAUDE_CODE_SESSION_ID"),
+                "opened_status": prev.get("opened_status"),
                 "task_folder": root, "prompt": first_prompt(root, r, branch),
                 "permissions": prev.get("permissions", "run `orchestrate.py permissions-carry` to fill this in")}
         items.append(item)
@@ -276,7 +278,7 @@ def cmd_decide_open(a):
     elif v in ("off", "false", "no"):
         res, why = "NO", "Opening is set to off, so step %s stays in this session." % a.step
     else:
-        res, why = "ASK", "Opening is not set to automatic, so ask the user before opening step %s." % a.step
+        res, why = "ASK", "Opening is not set to automatic, so ask the user as a card (AskUserQuestion) before opening step %s." % a.step
     where = "built-in default" if oo == "built-in" else oo
     model_auto = str(mv).lower() in ("on", "true", "yes")
     lines = [res, "%s Setting from: %s." % (why, where)]
@@ -305,7 +307,8 @@ def cmd_session_call(a):
     call = {"tool": "mcp__claude-code-remote__create_session", "arguments": args}
     check = ("After it opens: `mcp__claude-code-remote__get_session` with its session_id. Compare configured_model with "
              "session_context.model and external_metadata.last_served_model (a difference means a fallback), then "
-             "`orchestrate.py link --root %s --step %s --session-id ID`. Read its progress with "
+             "`orchestrate.py link --root %s --step %s --session-id ID`, then `handover.py verify-open --session-id ID --from-json -` (pipe the get_session result): "
+             "it prints OPEN or NOT_OPEN and, if not open, the ladder: retry once, then fan out, then tell the user to start it. Read its progress with "
              "`mcp__claude-code-remote__list_events` (kinds [\"assistant\", \"result\"]); steer it with "
              "`mcp__claude-code-remote__send_message`." % (root, it["step"]))
     emit(a, {"call": call, "check": check}, ["Open step %s with:" % it["step"], json.dumps(call, indent=1), "", check])

@@ -101,9 +101,11 @@ def main():
             f.write("\n".join(log_row(i, (now - datetime.timedelta(minutes=30 - i)).strftime("%Y-%m-%dT%H:%M:%SZ"), 450000 + 2500 * i, sid="big")
                               for i in range(12)) + "\n")
         out = run(env, proj, tbr + ["begin"])
+        check("the load check tells the user `handover.py cleanup` is available", "handover.py cleanup` is available" in out, out)
+        check("SKILL.md lists handover.py cleanup", "handover.py cleanup" in open(os.path.join(skill, "SKILL.md"), encoding="utf-8").read().split("## Start")[0], "")
         check("big context: preflight shows the context as a percent of the window", re.search(r"context [\d.]+% of your window", out), out)
         check("big context: the fresh-session cards ask the suggest %, window size, auto % and how long, each with a custom option",
-              all(h in out for h in ("[Suggest at %]", "[Window size]", "[Saving %]", "[Auto based on]", "[Auto at %]", "[Keep it for]", "Custom percentage", "Custom amount")), out)
+              all(h in out for h in ("[Suggest at %]", "[Window size]", "[Saving %]", "[Auto basis]", "[Auto at %]", "[Keep it for]", "Custom percentage", "Custom amount")), out)
         check("big context: defaults are 30% suggest, 25% auto, 1,000,000-token window",
               "30% of the window" in out and "when the window is 25% full" in out and "1,000,000" in out, out)
 

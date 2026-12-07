@@ -23,7 +23,7 @@ Other sessions, the user's own included, draw on the same plan limit. Gate on pl
 
 ## Model and effort for the orchestrator
 
-The orchestrator itself runs at sonnet/medium when children do the planning and design; at opus/high when it writes the plan itself. It cannot change its own model: if it needs a higher tier, ask the user to switch (or, with `sessions.auto_switch_model` on, open a fresh session at the needed tier from a sealed handoff).
+The orchestrator itself runs at sonnet/medium when children do the planning and design; at opus/high when it writes the plan itself. It cannot change its own model: if it needs a higher tier, ask the user to switch as a card (`tbr.py cards switch`) (or, with `sessions.auto_switch_model` on, open a fresh session at the needed tier from a sealed handoff).
 
 ## Live budget
 
@@ -32,3 +32,9 @@ The orchestrator itself runs at sonnet/medium when children do the planning and 
 ## Switching to Make It Go partway
 
 `tbr.py switch go [--scope project|alltime]` at any point: it writes the task's MODE, records the change in decisions.md, applies the allow rules and prompt hook, then runs spawn-plan and permissions-carry and prints `decide-open` per remaining step. Open each OPEN_NOW step with `create_session` at its plan row's model and effort, link, set one wait timer per batch, and read the children. Steps already done or open are skipped. A saved `sessions.auto_open off` still wins: those steps print NO or ASK. No plan yet means estimate and write it, then `orchestrate.py spawn-plan`.
+
+## Depth
+
+One orchestrator opening every child keeps each at depth 1 below it; chained handovers add a level each and stop at depth 8, where `create_session`, scheduled tasks and reminders are refused by the platform. Prefer fan-out whenever more than a few sessions are planned. `handover.py depth` reports where this session stands; at the limit only the user can start the next session.
+
+The best orchestrator is a session the user started (depth 0). `spawn-plan` records every child in `handoff/sessions.json` with `parent_session_id` set to the orchestrator; children open no session, scheduled task or reminder. Heavy reading goes to subagents (Agent tool): they are not sessions and add no depth; the lead stays small, agents read and propose, each returns a path plus at most 5 lines. After each `create_session`, `get_session` then `handover.py verify-open --session-id ID --from-json -`; on NOT_OPEN retry once, then fall back (see handoff-resume.md). `handover.py track` shows all children and their status.

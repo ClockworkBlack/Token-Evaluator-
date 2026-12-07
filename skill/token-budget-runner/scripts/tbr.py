@@ -212,6 +212,10 @@ def cmd_init(a):
         with open(hp(root, "LEDGER.md"), "w", encoding="utf-8") as f:
             f.write("step | status | spend | files | time\n")
     open(hp(root, "ARTIFACTS.txt"), "a").close()
+    if getattr(a, "auto_archive", None):
+        with open(hp(root, "session-choices.json"), "w", encoding="utf-8") as f:
+            json.dump({"handover.auto_archive": a.auto_archive}, f)
+            f.write("\n")
     for stale in ("SEALED", "COMPLETE"):
         if os.path.exists(hp(root, stale)):
             os.remove(hp(root, stale))
@@ -340,7 +344,7 @@ def cmd_gate(a):
             with open(hp(find_root(a.root), "BUDGET.json"), encoding="utf-8") as f:
                 b = json.load(f)
         except (OSError, ValueError):
-            die("No --budget, and no budget set for this task. Run `tbr.py budget` to ask the user, then "
+            die("No --budget, and no budget set for this task. Run `tbr.py budget` and ask the user as a card, then "
                 "`tbr.py budget \"<amount>\"`, or pass --budget.")
         a.budget = str(b["amount"])
         if a.unit is None or a.unit == b["unit"]:
@@ -574,7 +578,7 @@ def cmd_budget(a):
         w = a.window or ("seven_day" if "seven_day" in reading or not reading else sorted(reading)[0])
         f = budget_figures(1, "points", w)
         name = WINDOW_NAMES.get(w, w)
-        print("ASK the user, showing this:\n")
+        print("ASK the user as a card (AskUserQuestion, recommended option first, Other for a typed amount), showing this:\n")
         print(BUDGET_TEXT % {
             "window_name": name,
             "reading": " (your plan reading is at %g%% now)" % reading[w] if w in reading else "",
@@ -925,10 +929,19 @@ def handoff_problems(root):
     if not re.search(r"\b(MEASURED|ESTIMATED)\b", section_text(found, "Budget")):
         problems.append("'## Budget' must label the spend MEASURED or ESTIMATED")
     prompt = " ".join(section_text(found, "Resume prompt").split())
-    if root not in prompt:
-        problems.append("'## Resume prompt' must contain the task folder: %s" % root)
-    if not re.search(r"(?:/|[A-Za-z]:[\\/])\S*tbr\.py", prompt):
-        problems.append("'## Resume prompt' must give the absolute path of tbr.py: %s" % os.path.join(HERE, "tbr.py"))
+    # The task folder: its absolute path, or the same folder relative to the project (git) root, so a public repo's
+    # handoff need not carry a home folder, account or organisation ID.
+    rel_root = os.path.relpath(root, project_root_of(root)).replace(os.sep, "/")
+    if root not in prompt and not (rel_root != "." and re.search(r"(?<![\w./-])(?:\./)?%s(?![\w-])" % re.escape(rel_root), prompt)):
+        problems.append("'## Resume prompt' must contain the task folder: %s (or, relative to the project, %s)" % (root, rel_root))
+    # tbr.py: an absolute path, a project-relative one (skill/token-budget-runner/scripts/tbr.py), or ${CLAUDE_SKILL_DIR}/scripts/tbr.py.
+    # The portable forms exist because an installed skill's real path can hold an organisation or account ID that must not be
+    # written into a public repository.
+    if not re.search(r"(?:/|[A-Za-z]:[\\/]|\$\{?CLAUDE_SKILL_DIR\}?/|\b[\w.-]+/)\S*?scripts/tbr\.py|(?:/|[A-Za-z]:[\\/])\S*tbr\.py", prompt):
+        problems.append("'## Resume prompt' must give the path of tbr.py: the absolute path %s, a project-relative one such as "
+                        "skill/token-budget-runner/scripts/tbr.py, or ${CLAUDE_SKILL_DIR}/scripts/tbr.py (use a relative or "
+                        "${CLAUDE_SKILL_DIR} form in a public repository, where the real path may hold an organisation ID)"
+                        % os.path.join(HERE, "tbr.py"))
     return problems
 
 
@@ -1062,6 +1075,14 @@ def cmd_seal(a):
         print("Manifest written but does not verify:\n  " + "\n  ".join(bad))
         return 1
     print("SEALED: %d files recorded in handoff/%s and verified. HANDOFF.md agrees with the plan and ledger." % (n, MANIFEST))
+    try:
+        with open(hp(root, "HANDOFF.md"), encoding="utf-8", errors="replace") as f:
+            if re.search(r"skills/synced/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", f.read()):
+                print("NOTE: HANDOFF.md holds an installed-skill path with an account or organisation ID in it. If this repository is public, "
+                      "replace it with ${CLAUDE_SKILL_DIR}/scripts/tbr.py (or skill/token-budget-runner/scripts/tbr.py) and seal again; "
+                      "the seal accepts both.")
+    except OSError:
+        pass
     return 0
 
 
@@ -1206,7 +1227,7 @@ def cmd_complete(a):
         name = MODE_NAMES.get(mode, "Make It Go")
         print({"always": "%s mode: run `tbr.py report` and show it (standards: always)." % name,
                "never": "%s mode: no report (standards: never); `tbr.py report` still works if asked." % name}.get(
-            rule, "%s mode: ask the user whether they want the evaluation report (`tbr.py report`)." % name))
+            rule, "%s mode: ask the user as a card (AskUserQuestion) whether they want the evaluation report (`tbr.py report`)." % name))
     return 0
 
 
@@ -2094,11 +2115,72 @@ def cmd_begin(a):
     out += ["3. FRESH-SESSION CHECK (also asked every load, on the first prompt too):", ""]
     out += ["   " + l for l in start.splitlines()]
     clean = run_part(ho, "cleanup", "--brief", *root_args)
-    if clean:
-        out += ["", "3b. " + clean]
+    avail = ("`handover.py cleanup` is available any time: it lists old chats that have a finished handover and archives them, by cards "
+             "(`handover.py cleanup --cards --json`) or automatically when the user chose that; a chat with an agent, task or child session "
+             "running is never archived, and one must be idle first (`--safe-check`).")
+    out += ["", "3b. " + (clean + " " if clean else "CLEANUP: no old chat is waiting. ") + avail]
+    trk = run_part(ho, "track", "--brief", *root_args)
+    if trk:
+        out += ["", "3c. " + trk]
     out += ["", "4. THEN: `token_counter.py sources` once per session (3 lines to the user), and only then start the task "
                 "(`tbr.py init`, mode from the cards). Make It Go: no cards; follow the lines above that say so."]
     print("\n".join(out))
+    return 0
+
+
+# Every other question the skill can put to the user, as cards too (`tbr.py cards TOPIC`): data it needs, a scope, a verdict,
+# a chart, a model switch, a plan name. Nothing is asked as free text: the typed answer is the card's Other.
+CARD_TOPICS = {
+    "reading": {"question": "I have no fresh plan usage reading. How should I get one?", "header": "Plan reading", "options": [
+        ("Take a reading now (Recommended)", "Runs `handover.py preflight --probe`: one tiny Haiku request that reports your weekly and 5-hour usage %.", "probe"),
+        ("I will type the %", "Pick Other and type the figure from claude.ai/settings/usage, for example 59% weekly; I enter it with `units.py calibrate`.", "type"),
+        ("Continue in tokens", "No reading: every figure stays in tokens and is labelled ESTIMATED.", "skip")]},
+    "import": {"question": "Do you have usage data from another place (another computer, the apps, Console) to add?", "header": "Usage data", "options": [
+        ("No, use what is readable here (Recommended)", "Only the logs on this machine count.", "no"),
+        ("Yes, a CSV export", "Pick Other and type the file path; I import it with `token_counter.py import FILE.csv` (add --map KIND=HEADER if the headers differ).", "csv"),
+        ("Yes, a figure from /usage or Settings > Usage", "Pick Other and type it, for example 12% weekly; I enter it with `units.py calibrate`.", "figure")]},
+    "scope": {"question": "How long should that last?", "header": "Keep it for", "options": [
+        ("This project (Recommended)", "Every session in this project: `--scope project`.", "project"),
+        ("All Time", "Every project and session: `--scope alltime`.", "alltime"),
+        ("Just this session", "Nothing is saved.", "session")]},
+    "verdict": {"question": "Was the result right?", "header": "Verdict", "options": [
+        ("Yes, it is right (Recommended)", "Recorded as the human check for this task.", "yes"),
+        ("Partly", "Pick Other and say what was wrong; it goes into the report.", "partly"),
+        ("No", "Recorded as a failure; the step is routed up one tier on a retry.", "no")]},
+    "chart": {"question": "Show it as a chart?", "header": "Chart", "options": [
+        ("Just this time (Recommended)", "Draw the default chart for this function once.", "once"),
+        ("Always", "Saves visuals.mode always (this project or All Time, asked next).", "always"),
+        ("Never", "Saves visuals.mode never.", "never")]},
+    "switch": {"question": "This step needs a different model or effort than this session. How should it run?", "header": "Model switch", "options": [
+        ("Open a session at that tier (Recommended)", "A new named session at the model and effort the step needs, from a sealed handoff.", "open"),
+        ("I will switch here", "You run `/model` and `/effort` in this session, then I continue.", "manual"),
+        ("Run it here anyway", "Stay at this session's tier; the report notes it.", "here")]},
+    "plan": {"question": "Which plan are you on?", "header": "Plan", "options": [
+        ("Pro", "Saved as plan.name pro.", "pro"),
+        ("Max (5x or 20x)", "Pick Other and type max5 or max20 if you know it.", "max"),
+        ("Team or Enterprise", "Saved as plan.name team or enterprise.", "team"),
+        ("API key or not sure", "Saved as plan.name api or unknown; there is no plan window to read.", "unknown")]},
+    "keep": KEEP_CARD,
+}
+
+
+def cmd_cards(a):
+    """Print the cards for one question the skill needs to ask, in the format every other card list uses."""
+    if not a.topic:
+        print("Topics (each is asked as cards, never as free text): " + ", ".join(sorted(CARD_TOPICS)))
+        print("Run `tbr.py cards TOPIC [--json]` for one.")
+        return 0
+    c = CARD_TOPICS.get(a.topic)
+    if not c:
+        die("Unknown topic %r. Topics: %s." % (a.topic, ", ".join(sorted(CARD_TOPICS))))
+    if a.json:
+        print(json.dumps({"ask": [{"question": c["question"], "header": c["header"], "options": [
+            {"label": o[0], "description": o[1], "value": o[2] if len(o) > 2 else None} for o in c["options"]]}]}, indent=1))
+        return 0
+    print("ASK this as a card now (one AskUserQuestion call, never answer for the user; the typed answer is Other):\n")
+    print("1. %s  [%s]" % (c["question"], c["header"]))
+    for o in c["options"]:
+        print("     - %s: %s" % (o[0], o[1]))
     return 0
 
 
@@ -2107,6 +2189,15 @@ def cmd_setup(a):
     sys.path.insert(0, HERE)
     import prefs
     scope = "project" if getattr(a, "project", False) else "alltime"
+    if getattr(a, "session_only", False) and a.auto_archive:
+        root = os.path.abspath(a.root or os.getcwd())
+        if not os.path.isfile(hp(root, "ROOT")):
+            die("--session-only needs a task folder (run `tbr.py init` first, or pass --root).")
+        with open(hp(root, "session-choices.json"), "w", encoding="utf-8") as f:
+            json.dump({"handover.auto_archive": a.auto_archive}, f)
+            f.write("\n")
+        print("Auto-archive %s for this task only. Every resume prompt now carries it; nothing is saved to prefs." % a.auto_archive)
+        return 0
     if a.ask_again:
         prefs.reset("session.ask_setup", "alltime")
         prefs.reset("session.ask_setup", "project")
@@ -2394,6 +2485,8 @@ def main(argv=None):
     p.add_argument("--force", action="store_true")
     p.add_argument("--mode", choices=MODE_CHOICES, help="default: the standards' mode_default (interactive)")
     p.add_argument("--probe", action="store_true", help="take a fresh plan reading for the report (one small request)")
+    p.add_argument("--auto-archive", dest="auto_archive", choices=("ask", "on", "off"),
+                   help="old-chat archiving for THIS task only (a card answer of \"ask me again\"); recorded in the task folder and written into every resume prompt")
     sub.add_parser("decision")
     p = sub.add_parser("check")
     p.add_argument("step")
@@ -2469,6 +2562,8 @@ def main(argv=None):
     p.add_argument("--calibrate", choices=("on", "off"))
     p.add_argument("--verbosity", choices=("normal", "less"))
     p.add_argument("--auto-archive", dest="auto_archive", choices=("ask", "on", "off"), help="old chats after a handover: ask, archive automatically, or never")
+    p.add_argument("--session-only", dest="session_only", action="store_true",
+                   help="with --auto-archive: record it for THIS task only (the user chose \"ask me again\"); resume prompts then carry it")
     p.add_argument("--hook-choice", choices=("project", "user", "no"), help="answer to the reminder-hook card")
     p.add_argument("--probe-choice", choices=("yes", "no", "never"), help="answer to the plan-reading card (yes runs handover.py preflight --probe)")
     p.add_argument("--never-ask", action="store_true", help="never show the setup cards again")
@@ -2494,6 +2589,9 @@ def main(argv=None):
     p.add_argument("--buffer", type=int, default=5)
     p.add_argument("--model", help="model alias for the resumed session, e.g. sonnet")
     p.add_argument("--effort", help="effort for the resumed session, e.g. medium")
+    p = sub.add_parser("cards", help="the cards for any other question the skill must ask (reading, import, scope, verdict, chart, switch, plan, keep)")
+    p.add_argument("topic", nargs="?")
+    p.add_argument("--json", action="store_true")
     for s in sub.choices.values():
         s.add_argument("--root", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
     a = ap.parse_args(argv)
@@ -2511,6 +2609,8 @@ def main(argv=None):
         return cmd_setup(a)
     if a.cmd == "begin":
         return cmd_begin(a)
+    if a.cmd == "cards":
+        return cmd_cards(a)
     if a.cmd == "mode":
         return cmd_mode(a)
     if a.cmd == "switch":
