@@ -1,0 +1,166 @@
+{
+ "a1w1": {
+  "desc": "fixes only invoice.total; line_tax still uses round()",
+  "task": "A1"
+ },
+ "a1w2": {
+  "desc": "line_tax fixed with int(x + 0.5): wrong for negative halves",
+  "task": "A1"
+ },
+ "a1w3": {
+  "desc": "discount on the taxed total, rounded half away",
+  "task": "A1"
+ },
+ "a2w1": {
+  "desc": "parse_ts uses astimezone() with no argument",
+  "task": "A2"
+ },
+ "a2w2": {
+  "desc": "shared default set not fixed",
+  "task": "A2"
+ },
+ "a2w3": {
+  "desc": "parse_ts keeps the original offset",
+  "task": "A2"
+ },
+ "a2w4": {
+  "desc": "case-folded sort not fixed",
+  "task": "A2"
+ },
+ "a3w1": {
+  "desc": "__exit__ still returns True",
+  "task": "A3"
+ },
+ "a3w2": {
+  "desc": "snapshot still a shallow copy",
+  "task": "A3"
+ },
+ "a3w3": {
+  "desc": "reserve still refuses the last unit",
+  "task": "A3"
+ },
+ "b1w1": {
+  "desc": "wrong value w1 of B1",
+  "task": "B1"
+ },
+ "b1w2": {
+  "desc": "wrong value w2 of B1",
+  "task": "B1"
+ },
+ "b1w3": {
+  "desc": "wrong value w3 of B1",
+  "task": "B1"
+ },
+ "b1w4": {
+  "desc": "wrong value w4 of B1",
+  "task": "B1"
+ },
+ "b2w1": {
+  "desc": "wrong value w1 of B2",
+  "task": "B2"
+ },
+ "b2w2": {
+  "desc": "wrong value w2 of B2",
+  "task": "B2"
+ },
+ "b2w3": {
+  "desc": "wrong value w3 of B2",
+  "task": "B2"
+ },
+ "b3w1": {
+  "desc": "wrong value w1 of B3",
+  "task": "B3"
+ },
+ "b3w2": {
+  "desc": "wrong value w2 of B3",
+  "task": "B3"
+ },
+ "b3w3": {
+  "desc": "wrong value w3 of B3",
+  "task": "B3"
+ },
+ "b3w4": {
+  "desc": "wrong value w4 of B3",
+  "task": "B3"
+ },
+ "b3w5": {
+  "desc": "wrong value w5 of B3",
+  "task": "B3"
+ },
+ "c1w1": {
+  "desc": "wrong value w1 of C1",
+  "task": "C1"
+ },
+ "c1w2": {
+  "desc": "wrong value w2 of C1",
+  "task": "C1"
+ },
+ "c2w1": {
+  "desc": "wrong value w1 of C2",
+  "task": "C2"
+ },
+ "c2w2": {
+  "desc": "wrong value w2 of C2",
+  "task": "C2"
+ },
+ "c2w3": {
+  "desc": "wrong value w3 of C2",
+  "task": "C2"
+ },
+ "c3w1": {
+  "desc": "wrong value w1 of C3",
+  "task": "C3"
+ },
+ "c3w2": {
+  "desc": "wrong value w2 of C3",
+  "task": "C3"
+ },
+ "c3w3": {
+  "desc": "wrong value w3 of C3",
+  "task": "C3"
+ },
+ "d1w1": {
+  "desc": "wrong value w1 of D1",
+  "task": "D1"
+ },
+ "d1w2": {
+  "desc": "wrong value w2 of D1",
+  "task": "D1"
+ },
+ "d1w3": {
+  "desc": "wrong value w3 of D1",
+  "task": "D1"
+ },
+ "d2w1": {
+  "desc": "wrong value w1 of D2",
+  "task": "D2"
+ },
+ "d2w2": {
+  "desc": "wrong value w2 of D2",
+  "task": "D2"
+ },
+ "d2w3": {
+  "desc": "wrong value w3 of D2",
+  "task": "D2"
+ },
+ "d2w4": {
+  "desc": "wrong value w4 of D2",
+  "task": "D2"
+ },
+ "d3w1": {
+  "desc": "wrong value w1 of D3",
+  "task": "D3"
+ },
+ "d3w2": {
+  "desc": "wrong value w2 of D3",
+  "task": "D3"
+ },
+ "nofix": {
+  "desc": "reference answers but no A fixes: the buggy packages",
+  "task": null
+ },
+ "ref": {
+  "desc": "reference answers",
+  "task": null
+ }
+}

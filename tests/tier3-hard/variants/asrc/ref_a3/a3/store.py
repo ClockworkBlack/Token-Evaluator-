@@ -1,0 +1,30 @@
+class OutOfStock(Exception):
+    """Raised when a reservation cannot be met."""
+
+
+class Store:
+    def __init__(self, data=None):
+        self.data = {}
+        for sku, row in (data or {}).items():
+            self.data[sku] = {
+                "on_hand": row["on_hand"],
+                "reserved": row.get("reserved", 0),
+            }
+
+    def add_stock(self, sku, qty):
+        """Add units on hand."""
+        row = self.data.setdefault(sku, {"on_hand": 0, "reserved": 0})
+        row["on_hand"] += qty
+
+    def available(self, sku):
+        """Units still free."""
+        row = self.data[sku]
+        return row["on_hand"] - row["reserved"]
+
+    def snapshot(self):
+        """Copy the data."""
+        return {sku: dict(row) for sku, row in self.data.items()}
+
+    def restore(self, snap):
+        """Put a copy back."""
+        self.data = {sku: dict(row) for sku, row in snap.items()}
