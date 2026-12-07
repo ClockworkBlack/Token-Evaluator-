@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-06",
+ "updated": "2026-12-07",
  "basis": {
   "suites": [
    "tests/tier-round1 (6 tasks)",
@@ -40,10 +40,12 @@
   "review": "sonnet/medium; fable/xhigh for high-stakes"
  },
  "findings": [
-  "Of 40 runs (20 configs x 2 suites, 1 run each), 35 passed every task. The 5 runs that missed one task each were scattered across Haiku and Opus and across effort levels, with no pattern; no difference is statistically significant.",
-  "Cost grows steeply: max effort cost about 5 to 10 times low effort on the same model, and Fable 5.2 cost about 25 to 50 times Haiku 5.5 at the same effort.",
-  "So the tier table is a margin against errors nothing would catch, not a measured need. Low and medium effort were enough for these tasks.",
-  "Limits: 1 run per config, 11 tasks, all self-contained coding and reasoning. Long, ambiguous, large-context and person-judged work was not tested. Add reps or your own task with evaluate.py before relying on a difference."
+  "Across all 14 models, 123 valid runs (one run per model, effort and suite on 11 self-contained coding and reasoning tasks; one Sonnet 4.6 max run timed out and is not counted), 91 passed every task and 32 missed one or more.",
+  "The 5.x models are clearly better than the 4.x ones: 535 of 550 tasks passed (97%) against 108 of 127 (85%) for Haiku 4.5, Sonnet 4.6, Opus 4.5 and Opus 4.6 (Fisher exact p < 0.001; tasks within a run are not independent, so treat it as indicative).",
+  "Among the 5.x models, Sonnet 5.5 and Fable 5.2 passed every task at every effort (55 of 55 each); Haiku 5.5 passed 52 of 55 (95%) at about one tenth of Sonnet 5.5's cost; Opus 5.5 53 of 55. Low effort passed 104 of 110 tasks (95%) against 217 of 220 (99%) at xhigh and max together: not significant (p = 0.065).",
+  "Cost grows steeply: max effort cost about 5 to 10 times low effort on the same model with no accuracy gain seen, and Fable 5.2 cost about 25 to 50 times Haiku 5.5 at the same effort. Mean cost per run: Haiku 5.5 $0.011, Sonnet 5.5 $0.112, Opus 5.5 $0.227, Fable 5.2 $0.476 (list price, whole suite pass).",
+  "So Sonnet 5.5 at medium is the measured workhorse, Haiku 5.5 only where a script checks the result, and the higher tiers are a margin against errors nothing would catch, not a measured need.",
+  "Limits: 1 run per setting, 11 tasks, all self-contained, answered with tools off. Almost everything passes, so the suite cannot separate the top models; a harder suite with 3 repeats is being built (work/harder-evals). Long, ambiguous, large-context, tool-using and person-judged work was not tested. Use stats.py (p < 0.05, n >= 5 per side) before changing a choice."
  ],
  "configs": [
   {

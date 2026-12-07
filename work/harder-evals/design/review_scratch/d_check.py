@@ -58,3 +58,18 @@ print("D3", len(L) == 6, "".join(l[0] for l in L) == "TOKENS", [len(l.split()) f
       all(l.endswith(".") for l in L) and d3.count(".") == 6, d3.count(",") == 3 and L[4].count(",") == 3, 160 <= letters <= 180,
       norm.count("budget") == 1 and "budget" in [re.sub(r"[^a-z]", "", w.lower()) for w in L[2].split()],
       not re.search(r"[^A-Za-z ,.'\-\n]", d3), "| letters =", letters, "avg %.2f" % (letters / 39))
+
+# A second try at D3 that was built by counting letters word by word (first try above: 214; an uncounted short-word draft: 145)
+d3b = """
+Tokens are not free.
+Our plan sets a cap.
+Keep one small budget in mind.
+Every session should finish with room left.
+Now we log cost, time, speed, and use.
+Sensible teams always pause before their weekly limit arrives.
+""".strip("\n")
+L = d3b.split("\n"); words = [w for l in L for w in l.split(" ") if w]
+norm = [re.sub(r"[^a-z]", "", w.lower()) for w in words]; letters = len(re.findall(r"[A-Za-z]", d3b))
+print("D3 second try", len(L) == 6, "".join(l[0] for l in L) == "TOKENS", [len(l.split()) for l in L] == [4, 5, 6, 7, 8, 9], len(set(norm)) == 39,
+      all(l.endswith(".") for l in L) and d3b.count(".") == 6, d3b.count(",") == 3 and L[4].count(",") == 3, 160 <= letters <= 180,
+      norm.count("budget") == 1 and "budget" in L[2].lower(), "| letters =", letters)

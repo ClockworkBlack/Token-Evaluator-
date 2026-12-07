@@ -106,7 +106,7 @@ Change it any time, mid-task: `tbr.py budget <amount>` or `orchestrate.py budget
 - A step that will read or write a lot: add `--growth` and `--output` (references/measuring.md).
 - T is the one judgment: predict it with Sonnet or stronger; a Haiku session doubles its figure.
 - Show the time beside every estimate: `report.py eta --turns T --model ID --effort E`. Show credits where the user will act on it.
-- The estimate learns from 3 or more finished steps and says so. Measured evaluation costs ship in `defaults/run-costs.json` (`evaluate.py priors --write` refreshes them); measured estimate error was about +9% and -20% in different samples, so quote ranges and gate on `high`. Details: `defaults/measured.json`, RESULTS.md section 12.
+- The estimate learns from 3 or more finished steps and says so. Measured evaluation costs ship in `defaults/run-costs.json` (`evaluate.py priors --write` refreshes them); measured estimate error was about +15% (final, 124 runs) and 20% below in an earlier subset, so quote ranges and gate on `high`. Details: `defaults/measured.json`, RESULTS.md section 12.
 
 ## 4. Route each step: model and effort
 

@@ -2,22 +2,48 @@
   "about": "Measurements from this repo's own runs (RESULTS.md sections 1, 8, 11, 12). One account, so they are priors, not laws: take one /usage reading and the skill uses your own numbers instead.",
   "updated": "2026-12-07",
   "weekly_usd_per_point": {
-    "low": 6.4, "typical": 9.0, "high": 12.6, "outlier": 24.0, "n": 5,
+    "low": 6.4,
+    "typical": 9.0,
+    "high": 12.6,
+    "outlier": 24.0,
+    "n": 5,
     "note": "List-price dollars of usage per 1 weekly-limit point. 4 intervals gave $7 to $12.6, one more $24, and the 14-model evaluation gave at most $6.4 per point (it ran beside other busy sessions, so its true value is higher). What a point is worth depends on the work and on other sessions."
   },
   "plan_reading": {
-    "weekly_window_reported": true, "five_hour_window_reported": false,
+    "weekly_window_reported": true,
+    "five_hour_window_reported": false,
     "rounding_points": 1,
     "note": "Readings are whole percents. A 1-point change can really be 0 to 2 points, a 5-point change 4 to 6. Trust plan-% results only for changes of 5 points or more."
   },
   "estimate_accuracy": {
-    "eval_cost": {"estimated_usd": 37.71, "actual_usd_per_run_scaled": 41.2, "error_percent": 9, "direction": "estimate too low", "n_runs": 115},
-    "eval_time": {"estimated_minutes": 349, "actual_minutes_scaled": 280, "error_percent": -20, "direction": "estimate too high", "n_runs": 115},
-    "earlier_subset": {"cost_error_percent": 20, "direction": "estimate too high", "time_error_percent": 1},
-    "note": "The direction of the cost error changed between samples, so no automatic correction is applied. Quote estimates as ranges; the gate already uses the high figure."
+    "eval_cost": {
+      "estimated_usd": 37.71,
+      "actual_usd_per_run_scaled": 41.2,
+      "error_percent": 15,
+      "direction": "estimate too low",
+      "n_runs": 124,
+      "actual_usd": 43.42
+    },
+    "eval_time": {
+      "estimated_minutes": 349,
+      "actual_minutes_scaled": 280,
+      "error_percent": -4,
+      "direction": "estimate slightly high",
+      "n_runs": 124,
+      "actual_minutes": 336
+    },
+    "earlier_subset": {
+      "cost_error_percent": 20,
+      "direction": "estimate too high",
+      "time_error_percent": 1
+    },
+    "note": "Final: cost 15% above the estimate and time 4% below it over all 124 runs. An earlier subset had cost 20% below and time on target, so the direction of the cost error changed between samples; no automatic correction. Quote ranges and gate on the high figure."
   },
   "effort": {
-    "max_cost_multiple_of_low": [5, 10],
+    "max_cost_multiple_of_low": [
+      5,
+      10
+    ],
     "max_accuracy_gain": "none measured (n=1 per setting)",
     "note": "Max cost 5 to 10 times Low and showed no accuracy gain; `prefs.py set x.eval.exclude_efforts max` leaves it out of every --efforts all run."
   },

@@ -324,6 +324,20 @@ Run on 6 December 2026 with `evaluate.py run --models current --efforts all --re
 
 What this shows: on these self-contained tasks, no model or effort was significantly better, so the cheapest setting that passed is the sensible default and the higher tiers are a margin, not a measured need. What it does not show: one run per setting and 11 tasks cannot separate close results (95% ranges run from about 44% to 100%), and long, ambiguous, large-context and person-judged work was not tested. The defaults, with the full table, are in `skill/token-budget-runner/defaults/routing.json`; `evaluate.py route` reads them, and `evaluate.py run` with `--reps` or a `--task` of your own firms them up. The first pilot also found that Sonnet 4.6 at max effort can run past 15 minutes on a hard suite (one run timed out at 900 s), so the per-run timeout is now 25 minutes.
 
+**Final results, all 14 models (added 7 December 2026).** The run was widened from the 4 current models to all 14 models at each model's supported efforts: 124 runs, one per setting and suite. One run (Sonnet 4.6 at max, tier 2) hit the 1,500 second limit and is recorded as an error, so 123 results count. Total list price $43.42 and 336 minutes of model time, against an estimate of $37.71 and 349 minutes.
+
+| Result | Number |
+|---|---|
+| Runs that passed every task | 91 of 123 |
+| 5.x models (Haiku, Sonnet, Opus 5 and 5.5, Fable 5, 5.1, 5.2) | 535 of 550 tasks (97%) |
+| Older models (Haiku 4.5, Sonnet 4.6, Opus 4.5 and 4.6) | 108 of 127 tasks (85%); the difference is significant, Fisher exact p < 0.001 (indicative, because tasks inside a run are not independent) |
+| Sonnet 5.5, Fable 5.2 | 55 of 55 tasks each across every effort run |
+| Haiku 5.5, Opus 5.5, Opus 5 | 52, 53 and 53 of 55 |
+| Low effort against xhigh and max together (5.x models) | 104 of 110 against 217 of 220: not significant, p = 0.065 |
+| Mean cost of one pass over a suite | Haiku 5.5 $0.011, Sonnet 5.5 $0.112, Opus 5.5 $0.227, Fable 5.2 $0.476 |
+
+So: move to a 5.x model before worrying about effort, and Sonnet 5.5 at medium is the measured default. What the suite cannot do is tell the 5.x models apart, because nearly all of them pass nearly everything. That is why the next suite is harder and has 3 repeats (`work/harder-evals`).
+
 ## 10. Using the skill on its own next change
 
 The skill was installed from this repository and used to run the next change (charts), in Interactive mode, which the user then saved as this project's default. It found two faults before any work started:
@@ -348,8 +362,8 @@ Measured on one account on 2026-12-07 (list-price dollars; weekly readings are w
 |---|---|---|---|
 | What one weekly point is worth | $6.4 to $12.6 of list-price usage (one earlier point $24). The 14-model evaluation gave at most $6.4 per point because other sessions were busy at the same time | 5 | With no `/usage` reading, dollars show as a weekly-% range labelled ESTIMATED (`units.py`); one real reading replaces it |
 | Weekly reading, 00:27 to about 01:20 UTC | 37% to 41%: +4 points (3 to 5 after rounding), against a prediction of 2 to 4 | 1 | Plan % is only trusted for changes of 5 points or more; `report.py gaps` says so |
-| Evaluation cost estimate | $37.71 estimated, $41.2 actual once scaled to 124 runs: about 9% too low (an earlier subset was about 20% too high) | 115 runs | No automatic correction, because the direction changed; gates use the high figure |
-| Evaluation time estimate | 349 minutes estimated, about 280 actual: about 20% too high | 115 runs | None yet; quote as a range |
+| Evaluation cost estimate | $37.71 estimated, $43.42 actual over all 124 runs: about 15% too low (an earlier subset was about 20% too high) | 124 runs | No automatic correction, because the direction changed; gates use the high figure |
+| Evaluation time estimate | 349 minutes estimated, 336 actual: about 4% too high | 124 runs | None yet; quote as a range |
 | Cost of each model and effort | A measured median cost and time for every setting run | 123 runs, 1 each | `evaluate.py estimate` starts from `run-costs.json` instead of a rough guess; `evaluate.py priors --write` refreshes it |
 | Max effort | 5 to 10 times the cost of Low, no accuracy gain seen | 1 per setting | `prefs.py set x.eval.exclude_efforts max` leaves it out of every `--efforts all` run; naming it still runs it |
 | Accuracy | Almost everything passes; about 74% of runs were perfect. At 6 of 6 the 95% range is 61% to 100% | 1 per setting | Routing changes still need `stats.py compare` p < 0.05 with n >= 5 per side |
