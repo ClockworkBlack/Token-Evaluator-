@@ -108,6 +108,18 @@ def task_root(a):
             up = os.path.dirname(up)
             if os.path.isfile(os.path.join(up, "handoff", "ROOT")):
                 return up
+        # run from the repository root (the prompt hook, an alert): the task folder may sit below it
+        best = None
+        for base, dirs, _files in os.walk(root):
+            depth = base[len(root):].count(os.sep)
+            dirs[:] = [d for d in dirs if not d.startswith(".git") and d not in ("node_modules", "__pycache__")] if depth < 3 else []
+            rp = os.path.join(base, "handoff", "ROOT")
+            if os.path.isfile(rp):
+                t = os.path.getmtime(rp)
+                if best is None or t > best[0]:
+                    best = (t, base)
+        if best:
+            return best[1]
     return None
 
 
@@ -519,7 +531,9 @@ def check(a):
     basis = auto_basis(s.get("session"))
     by_auto = (fill >= auto_pct and saving > 0) if basis == "context" else by_saving    # the one basis the user picked
     suggest = by_fill or by_saving or by_auto
-    hold = bool(reset_wait and root and sealed_current(root))     # sealed, and nothing can run before the reset
+    # A sealed, current handover IS the fresh start: the work is written down and nothing is left to run here, so a session opened
+    # now would have nothing to do and would only spend plan. Hold whether or not a plan reading shows the reset.
+    hold = bool(root and sealed_current(root))
     if hold:
         suggest = by_auto = False
     d = {"decision": "SUGGEST" if suggest else ("HOLD" if hold else "NO"), "context_fill_percent": round(fill, 1), "context_window": int(window),
@@ -543,8 +557,9 @@ def check(a):
                     "when the window is %s%% full" % format(auto_pct, "g") if basis == "context"
                     else "when a fresh session saves %s%% and %s tokens" % (format(min_pct, "g"), format(int(min_tok), ","))))
     if hold:
-        d["why"] = ("HOLD: the work is sealed and nothing can run before the plan reset, so a fresh session now would have nothing to do and would "
-                    "only spend plan. The sealed handover is the fresh start; no alert. (%s)" % d["why"])
+        d["why"] = ("HOLD: the work is sealed and its handover is current, so a fresh session now would have nothing to do and would only spend "
+                    "plan; the sealed handover is the fresh start. No alert, no card, nothing to snooze. It clears by itself once a step is "
+                    "logged after the seal. (%s)" % d["why"])
     else:
         d["why"] += (" A fresh session is priced at a start of %s tokens (%s) plus %s to read the handover (%s). These are the skill's figures: "
                      "do not recompute them by hand; if one looks wrong, fix the input (`prefs.py set handover.start_tokens N`)." % (

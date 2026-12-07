@@ -511,6 +511,22 @@ def main():
         st, src = hv.fresh_start(hv_s)
         check("fresh start falls back to this session's measured first request, not the built-in 22,000", st == 72873 and "own first" in src, (st, src))
 
+        # sealed and current with NO plan reading at all: still HOLD (the 54% alert came from exactly this)
+        keep = (hv.session_numbers, hv.waiting_for_reset, hv.sealed_current, hv.task_root)
+        hv.session_numbers, hv.task_root = (lambda: dict(fake)), (lambda a: "/x")
+        hv.waiting_for_reset, hv.sealed_current = (lambda r: False), (lambda r: True)
+        h2 = hv.check(argparse.Namespace(root=None, turns=15))
+        hv.session_numbers, hv.waiting_for_reset, hv.sealed_current, hv.task_root = keep
+        check("sealed and current without a plan reading: HOLD, no alert", h2["decision"] == "HOLD" and hv.alert_level(h2) == "none", h2["why"][:200])
+        # the task folder is found from the repository root above it
+        repo_root = os.path.join(tmp, "reporoot")
+        os.makedirs(os.path.join(repo_root, "work", "task1", "handoff"))
+        open(os.path.join(repo_root, "work", "task1", "handoff", "ROOT"), "w").close()
+        cwd0 = os.getcwd(); os.chdir(repo_root)
+        found = hv.task_root(argparse.Namespace(root=None))
+        os.chdir(cwd0)
+        check("task folder below the repository root is found", found == os.path.join(repo_root, "work", "task1"), found)
+
         # turning suggestions off
         sh(env, proj, os.path.join(HERE, "prefs.py"), "set", "handover.suggest", "off", "--scope", "alltime")
         rc, out = sh(env, proj, H, "check", "--turns", "15")
