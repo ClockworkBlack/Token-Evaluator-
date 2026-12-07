@@ -4,6 +4,7 @@ import contextlib
 import io
 import json
 import os
+import subprocess
 import sys
 import tempfile
 from datetime import datetime, timedelta, timezone
@@ -11,6 +12,7 @@ from datetime import datetime, timedelta, timezone
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import report  # noqa: E402
+import stats  # noqa: E402
 import prefs  # noqa: E402
 import units  # noqa: E402
 
@@ -78,6 +80,113 @@ def make_task(root, t0):
         f.write("$ test -f out/a.csv\n[exit 0] x\n\n")
     with open(os.path.join(h, "COMPLETE"), "w") as f:
         f.write((t0 + timedelta(minutes=80)).isoformat() + "\n")
+
+
+def write_runs(path, rows):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w") as f:
+        for model, effort, k, n in rows:
+            f.write(json.dumps({"model": model, "effort": effort, "suite": "custom", "rep": 0, "pass": k, "total": n, "error": None,
+                                "cost_usd": 0.01, "usage": {"output_tokens": 100}, "duration_ms": 1000}) + "\n")
+        f.write(json.dumps({"model": "claude-haiku-5-5", "effort": "low", "pass": None, "total": None, "error": "timeout after 5s"}) + "\n")
+
+
+def test_gaps(tmp, home):
+    ev = os.path.join(tmp, "gev")
+    write_runs(os.path.join(ev, "r1", "runs.jsonl"), [("claude-sonnet-5-5", "medium", 6, 6), ("claude-sonnet-5-5", "medium", 5, 6),
+                                                       ("claude-sonnet-5-5", "medium", 6, 6), ("claude-haiku-5-5", "low", 4, 6),
+                                                       ("claude-haiku-5-5", "low", 6, 6)])
+    code, o = run("gaps", "--evals", ev, "--json")
+    j = json.loads(o)
+    src = {s["id"]: s for s in j["sources"]}
+    tf = src["task_failures"]
+    check("gaps counts misses", code == 0 and tf["errors"] == 3 and tf["sample_size"] == 30 and abs(tf["rate"] - 0.1) < 1e-9)
+    lo, hi = stats.wilson(3, 30)
+    check("gaps overall wilson range", abs(tf["ci95"][0] - lo) < 1e-9 and abs(tf["ci95"][1] - hi) < 1e-9)
+    hk = [c for c in tf["configs"] if c["model"] == "claude-haiku-5-5"][0]
+    hlo, hhi = stats.wilson(2, 12)
+    check("gaps per-config rate and range", hk["misses"] == 2 and hk["tasks"] == 12 and abs(hk["ci95"][1] - hhi) < 1e-9 and abs(hk["ci95"][0] - hlo) < 1e-9)
+    check("gaps counts unscored run apart", tf["runs_not_scored"] == 1 and tf["runs_not_scored"] + 5 == j["inputs"]["runs"]["records"])
+    check("gaps ways name model and effort", any("claude-fable-5-2 at xhigh" in w["name"] for w in tf["ways"])
+          and all(w["buys"] and w["costs"] for w in tf["ways"]))
+    check("gaps power table present", all(x["tasks_per_setting"] for x in src["uncertainty"]["needed"]) and src["uncertainty"]["rule_of_three"]["applies_overall"] is False)
+    check("gaps energy not closable", src["energy"]["closable_by_measurement"] is False)
+    code, o = run("gaps", "--evals", ev)
+    check("gaps plain text", code == 0 and "3 of 30 tasks missed = 10%" in o and "Ways to close it, most effective first" in o and "Buys:" in o
+          and "Costs:" in o and "approximate" in o and "cannot be proven by testing" in o)
+    check("gaps names what was not found", "Not found:" in o and "no task folder" in o and "no evaluator history" in o)
+    check("gaps save line", "prefs.py set x.gaps.after_task on --scope project" in o and "--scope alltime" in o and "All Time" in o and "this project" in o)
+    code, o = run("gaps", "--evals", ev, "--less")
+    check("gaps less is short", code == 0 and len(o.strip().splitlines()) <= 9 and "Save:" in o)
+    code, o = run("gaps", "--evals", ev, "--advanced")
+    check("gaps advanced lists all settings and more ways", "claude-sonnet-5-5 / medium" in o and "Record every miss" in o)
+    check("never claims 0 percent", "true miss rate is 0" not in o and "proven 0" not in o)
+    # all pass: rule of three
+    ev2 = os.path.join(tmp, "gev2")
+    write_runs(os.path.join(ev2, "runs.jsonl"), [("claude-sonnet-5-5", "medium", 6, 6), ("claude-sonnet-5-5", "medium", 6, 6)])
+    code, o = run("gaps", "--evals", ev2)
+    check("gaps all pass rule of three", code == 0 and "0 misses in 12 tasks" in o and "3/12 = 25%" in o and "Rule of three" in o)
+    code, o = run("gaps", "--evals", os.path.join(tmp, "nothing-here"))
+    check("gaps without runs says so", code == 0 and "no evaluation runs found" in o)
+    # task folder: estimate vs actual
+    root = os.path.join(tmp, "gtask")
+    os.makedirs(os.path.join(root, "handoff"))
+    m = [{"event": "init", "session": "s1", "spent_tokens": 0, "plan_pct": {"seven_day": 20.0}},
+         {"event": "gate", "step": "1", "unit": "tokens", "session": "s1", "spent_tokens": 0, "est_expected_tokens": 10000, "est_high": 15000},
+         {"event": "log", "step": "1", "status": "done", "session": "s1", "spent_tokens": 12000, "plan_pct": {"seven_day": 23.0}},
+         {"event": "gate", "step": "2", "unit": "tokens", "session": "s1", "spent_tokens": 12000, "est_expected_tokens": 10000, "est_high": 12000},
+         {"event": "log", "step": "2", "status": "done", "session": "s1", "spent_tokens": 18000, "plan_pct": {"seven_day": 24.0}}]
+    with open(os.path.join(root, "handoff", "metrics.jsonl"), "w") as f:
+        f.write("\n".join(json.dumps(x) for x in m) + "\n")
+    code, o = run("gaps", "--evals", ev2, "--root", root, "--json")
+    es = {s["id"]: s for s in json.loads(o)["sources"]}
+    e = es["estimate_error"]["this_task"]
+    check("gaps estimate error numbers", e["steps"] == 2 and abs(e["mean_abs_relative_error"] - 0.3) < 1e-9 and abs(e["worst_relative_error"] + 0.4) < 1e-9
+          and abs(e["mean_signed_relative_error"] + 0.1) < 1e-9)
+    check("gaps plan percent points", es["plan_percent"]["task_points"] == 4.0 and abs(es["plan_percent"]["worst_rounding_error"] - 0.25) < 1e-9)
+    code, o = run("gaps", "--evals", ev2, "--root", root)
+    check("gaps estimate text", "mean error 30%" in o and "worst -40%" in o and "moved the plan by 4 points" in o)
+    # saved choice shows
+    prefs.set_("x.gaps.after_task", "on", "alltime")
+    code, o = run("gaps", "--evals", ev2)
+    check("gaps reads saved choice", "x.gaps.after_task = on" in o)
+    prefs.reset("x.gaps.after_task", "alltime")
+    # scaffold
+    kit = os.path.join(tmp, "kit")
+    code, o = run("gaps", "--scaffold", kit)
+    want = ["README.md", "cases.jsonl", "check_golden.py", "human_review.md", os.path.join(".github", "workflows", "golden.yml")]
+    check("scaffold writes all files", code == 0 and all(os.path.isfile(os.path.join(kit, w)) for w in want))
+    cg = open(os.path.join(kit, "check_golden.py")).read()
+    check("scaffold fills evaluate path", 'DEFAULT_EVALUATE = %r' % os.path.join(HERE, "evaluate.py") in cg)
+    check("scaffold cases and ci notes", len(open(os.path.join(kit, "cases.jsonl")).read().strip().splitlines()) == 2
+          and "must be enabled" in open(os.path.join(kit, ".github", "workflows", "golden.yml")).read().replace("DOES NOTHING UNTIL YOU ENABLE IT", "must be enabled")
+          and "double-scor" in open(os.path.join(kit, "human_review.md")).read().lower()
+          and "Disagreement log" in open(os.path.join(kit, "human_review.md")).read())
+    code, o = run("gaps", "--scaffold", kit)
+    check("scaffold refuses non-empty dir", code != 0 and "not empty" in o)
+    code, o = run("gaps", "--scaffold", kit, "--force")
+    check("scaffold --force overwrites", code == 0)
+    empty = os.path.join(tmp, "kit-empty")
+    os.makedirs(empty)
+    code, o = run("gaps", "--scaffold", empty)
+    check("scaffold accepts empty dir", code == 0 and os.path.isfile(os.path.join(empty, "cases.jsonl")))
+    p = subprocess.run([sys.executable, os.path.join(kit, "check_golden.py"), "--help"], capture_output=True, text=True)
+    check("check_golden --help runs", p.returncode == 0 and "--cases" in p.stdout and "rule" in p.stdout.lower())
+    p = subprocess.run([sys.executable, os.path.join(kit, "check_golden.py"), "--validate"], capture_output=True, text=True)
+    check("check_golden --validate on example cases", p.returncode == 0 and "2 case(s)" in p.stdout)
+    # check_golden against a stub evaluate.py: one miss -> exit 1, all pass -> rule of three
+    stub = os.path.join(tmp, "stub_evaluate.py")
+    with open(stub, "w") as f:
+        f.write("import sys, os, json\na = sys.argv\nout = a[a.index('--out') + 1]\nos.makedirs(out, exist_ok=True)\n"
+                "task = a[a.index('--task') + 1]\nok = 'France' in task or os.environ.get('STUB_ALL') == '1'\n"
+                "open(os.path.join(out, 'runs.jsonl'), 'w').write(json.dumps({'model': a[a.index('--models') + 1], 'effort': a[a.index('--efforts') + 1],"
+                " 'rep': 1, 'pass': 1 if ok else 0, 'total': 1, 'error': None}) + '\\n')\n")
+    base = [sys.executable, os.path.join(kit, "check_golden.py"), "--evaluate", stub]
+    p = subprocess.run(base + ["--out", os.path.join(tmp, "res1")], capture_output=True, text=True)
+    check("check_golden exits 1 on a miss", p.returncode == 1 and "MISS: case sum-17-25" in p.stdout and "1 of 2 passed (50%" in p.stdout)
+    env = dict(os.environ, STUB_ALL="1")
+    p = subprocess.run(base + ["--out", os.path.join(tmp, "res2")], capture_output=True, text=True, env=env)
+    check("check_golden all pass gives rule of three", p.returncode == 0 and "Rule of three" in p.stdout and "3/2" in p.stdout)
 
 
 def main():
@@ -202,6 +311,7 @@ def main():
         os.makedirs(os.path.join(tmp, "tests", "baselines", "b1"))
         code, o = run("summary", "--root", root, "--claude-dir", claude, "--no-record", "--baselines", os.path.join(tmp, "tests", "baselines"))
         check("baselines noted", "baselines" in o.lower())
+        test_gaps(tmp, home)
         os.chdir(HERE)
     n, ok = len(RESULTS), sum(RESULTS)
     print("%d checks, %d passed, %d failed" % (n, ok, n - ok))

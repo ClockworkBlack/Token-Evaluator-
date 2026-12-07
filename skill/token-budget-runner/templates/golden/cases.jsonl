@@ -1,0 +1,2 @@
+{"id": "capital-france", "task": "Reply with only the capital city of France, nothing else.", "expect": "Paris", "note": "Example. Exact-match case: the whole reply must equal the expected text."}
+{"id": "sum-17-25", "task": "Reply with only the number: 17 + 25.", "check": "test \"$(tr -d '[:space:]' < answer.txt)\" = 42", "note": "Example. Script case: the check runs in a folder holding the reply as answer.txt and passes when it exits 0. {KIT} in a check becomes this kit's folder, so a check can call your own script."}

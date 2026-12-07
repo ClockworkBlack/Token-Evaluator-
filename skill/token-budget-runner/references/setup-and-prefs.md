@@ -8,6 +8,20 @@ Read this at every session load, or when the user asks to change a default.
 - A card is skipped only when the user saved an answer for it ("this project" or "All Time" in `prefs.py list`, or a saved mode in `tbr.py mode`), and the whole set is skipped only after "Never ask setup again" (`session.ask_setup` never).
 - Make It Go (chosen in the card, saved with `tbr.py mode go`, or `make_it_go` true): after the cards, ask nothing more. Use the saved defaults, else the built-in ones.
 - Ask all the unanswered cards at once, then the "Keep these answers for later?" card.
+- A new task in the same session (the user starts a different task, or commands one) with no saved mode: run `tbr.py setup --new-task` and ask its two cards, the mode card and the keep card.
+
+## The mode card
+
+| Option | What it does |
+|---|---|
+| Interactive (Recommended) | Plan and estimate first, wait for the go-ahead. Build decisions come as cards whose options come from the evaluation, each naming a model and an effort. Steps needing another tier open in named child sessions automatically. Report and summary after every task. |
+| Make It Go | No questions. Best default model and effort per step from the evaluation; useful tests run without asking; questions get the recommended option (recorded); allow rules for the skill's own scripts are added to the project's `.claude/settings.json`; child sessions open and switch automatically and the orchestrator reads and messages them all. Report after every task. It cannot change Claude Code's own permission mode: the user chooses that (auto-accept or bypass permissions). |
+
+Saved as the mode default (`tbr.py mode interactive|go`, `--project` for this project). The old names `project` and `skip` still work and mean Interactive and Make It Go. Opening child sessions follows the mode unless the user saved `sessions.auto_open off`.
+
+## Every task's report
+
+Both modes end every task with `tbr.py report`: per-step estimate against actual, usage in the user's unit, time estimated against actual, plan usage (weekly % before, after and change; the 5-hour window, or "5-hour: not reported by this account"). Each figure is labelled MEASURED or ESTIMATED; other sessions on the account move plan % too. With `x.gaps.after_task on`, `report.py gaps` follows it.
 
 ## How to ask
 
@@ -44,6 +58,7 @@ Questions asked later, the first time they come up (each also offers this projec
 | Show the rough energy estimate? (optional, advanced) | `display.energy` (off, on); also shown by `--advanced`; always labelled rough |
 | Where should logs go? | `logs.location` (home, project, or a folder path) |
 | Which plan are you on? | `plan.name` (pro, max5, max20, team, enterprise, api, unknown) |
+| Show ways to close error gaps after a task? | `x.gaps.after_task` (on, off); golden-kit defaults `x.gaps.golden.models`, `x.gaps.golden.efforts`, `x.gaps.golden.reps` |
 
 ## All keys
 

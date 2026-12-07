@@ -36,7 +36,11 @@ Not using a terminal? Use the Claude desktop app, claude.ai or the phone app: se
 | Change the budget on the fly | Raise or lower the cap in the middle of a task. It tells you whether the next step still fits. |
 | Less verbose mode | Say "less verbose" for short answers. Warnings and stops are never dropped. |
 | Session setup cards | Every time you load the skill in a session, it asks in cards: Interactive or Make It Go, your budget, how to show numbers, calibration and detail. It never picks for you. On the last card you choose how long your answers last: this session only (the default), this project, All Time, or never ask setup again. |
-| Make It Go | Hands-off mode, chosen by you in the first card. After the cards it asks nothing and runs on your saved settings. |
+| Interactive | Plans first and waits for your go-ahead. Build choices come as cards built from the evaluation, each naming a model and effort. Steps that need another model open in named child sessions automatically. Every task ends with a report. |
+| Make It Go | Hands-off mode, chosen by you in the first card. It asks nothing, picks the best model and effort from the evaluation, adds permission rules for its own scripts, opens and messages child sessions itself, and reports at the end. It cannot change Claude Code's own permission mode; you choose that. |
+| New task, same session | Starting a different task asks the mode card again, unless you saved a mode. |
+| Every task's report | Steps, usage, time estimated against actual, weekly % before and after, and the 5-hour window where your account reports one. |
+| Closing error gaps | `report.py gaps` lists each measured error (failed tasks, estimate error, sample size, plan-% rounding) and how to close it toward 0%: script checks, golden sets, reviewers, human checks. `--scaffold DIR` writes a starter golden-set kit. |
 
 ## Settings you can save
 

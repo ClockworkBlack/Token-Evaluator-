@@ -251,7 +251,19 @@ def cmd_decide_open(a):
     ov, oo = src["sessions.auto_open"]
     mv, mo = src["sessions.auto_switch_model"]
     v = str(ov).lower()
-    if v in ("on", "true", "yes"):
+    try:
+        with open(os.path.join(root, "handoff", "MODE"), encoding="utf-8") as f:
+            task_mode = f.read().strip().lower()
+    except OSError:
+        task_mode = ""
+    task_mode = {"project": "interactive", "skip": "go"}.get(task_mode, task_mode)
+    if task_mode in ("interactive", "go") and not (oo != "built-in" and v in ("off", "false", "no")):
+        v = "mode"
+        oo = "the task's mode (%s)" % task_mode
+        mv, mo = "on", oo
+        res, why = "OPEN_NOW", "this task runs in %s mode, which opens child sessions as needed" % (
+            "Interactive" if task_mode == "interactive" else "Make It Go")
+    elif v in ("on", "true", "yes"):
         res, why = "OPEN_NOW", "Opening is set to automatic, so step %s opens now without asking." % a.step
     elif v in ("off", "false", "no"):
         res, why = "NO", "Opening is set to off, so step %s stays in this session." % a.step

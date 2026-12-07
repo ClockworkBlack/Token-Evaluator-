@@ -6,6 +6,7 @@
   report.py tips [--since 7d]
   report.py credits --estimate-tokens N --model ID [--remaining-percent P]
   report.py eta --turns T [--model ID --effort E]
+  report.py gaps [--evals DIR] [--root R] [--less|--advanced|--json] | gaps --scaffold DIR [--force]
   report.py audit [--since 7d]     usage by project; checks: plan % vs tokens, dropped duplicate rows, odd sessions, model mismatch
 
 All commands: plain English by default, --advanced for technical columns, --json for machine output.
@@ -17,6 +18,7 @@ import argparse
 import datetime
 import glob
 import json
+import math
 import os
 import re
 import statistics
@@ -25,6 +27,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import prefs  # noqa: E402
+import stats  # noqa: E402
 import token_counter as tc  # noqa: E402
 import units  # noqa: E402
 
@@ -1029,6 +1032,556 @@ def cmd_audit(a):
     return 0
 
 
+# ------------------------------------------------------------------ gaps: ways to close the distance to 0% error
+
+GOLDEN_SRC = os.path.join(os.path.dirname(HERE), "templates", "golden")
+Z95, Z80 = 1.959964, 0.841621
+HONEST = ("0% cannot be proven by testing. This plan drives the measured error on a golden set to 0 and bounds the true rate "
+          "(rule of three: 0 misses in n clean runs means the true rate is below about 3/n at 95%). It never shows 0%.")
+
+
+def pct(x):
+    return "%.0f%%" % (100 * x) if x >= 0.095 else "%.1f%%" % (100 * x)
+
+
+def rng(lo, hi):
+    return "%s to %s" % (pct(lo), pct(hi))
+
+
+def raw_runs(path=None):
+    """Every record under an evals folder, including failed runs (load_runs drops those). -> (records, files)."""
+    base = evals_root(path)
+    files = [base] if os.path.isfile(base) else sorted(glob.glob(os.path.join(glob.escape(base), "**", "runs.jsonl"), recursive=True))
+    recs = []
+    for fp in files:
+        for line in read_lines(fp):
+            try:
+                r = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(r, dict) and r.get("model") and r.get("effort"):
+                recs.append(r)
+    return recs, files
+
+
+def cfg_text(model, effort):
+    return "%s at %s effort" % (resolve_model(model), effort)
+
+
+def power_n(p1, p2):
+    """Approximate runs per group to tell two rates apart (two-sided 5%, 80% power, normal approximation)."""
+    if abs(p1 - p2) < 1e-9:
+        return None
+    pb = (p1 + p2) / 2.0
+    num = Z95 * math.sqrt(2 * pb * (1 - pb)) + Z80 * math.sqrt(p1 * (1 - p1) + p2 * (1 - p2))
+    return int(math.ceil((num / (p1 - p2)) ** 2))
+
+
+def vote_error(p, k):
+    """Chance a majority of k independent runs is wrong when each is wrong with chance p (k odd)."""
+    return sum(math.comb(k, j) * p ** j * (1 - p) ** (k - j) for j in range(k // 2 + 1, k + 1))
+
+
+def analyse_runs(recs):
+    graded = [r for r in recs if not r.get("error") and r.get("total")]
+    errored = [r for r in recs if r.get("error")]
+    cfgs = {}
+    for r in graded:
+        c = cfgs.setdefault((resolve_model(r["model"]), r["effort"]), {"k": 0, "n": 0, "runs": 0, "bad_runs": 0, "cost": [], "tasks_per_run": []})
+        c["k"] += r["total"] - (r.get("pass") or 0)
+        c["n"] += r["total"]
+        c["runs"] += 1
+        c["bad_runs"] += 1 if (r.get("pass") or 0) < r["total"] else 0
+        c["tasks_per_run"].append(r["total"])
+        if r.get("cost_usd") is not None:
+            c["cost"].append(r["cost_usd"])
+    rows = []
+    for (m, e), c in cfgs.items():
+        lo, hi = stats.wilson(c["k"], c["n"])
+        rows.append({"model": m, "effort": e, "misses": c["k"], "tasks": c["n"], "runs": c["runs"], "runs_with_a_miss": c["bad_runs"],
+                     "rate": c["k"] / float(c["n"]), "ci95": [lo, hi],
+                     "usd_per_run": statistics.mean(c["cost"]) if c["cost"] else None,
+                     "tasks_per_run": statistics.median(c["tasks_per_run"])})
+    rows.sort(key=lambda x: (-x["rate"], -x["tasks"], x["model"], x["effort"]))
+    k, n = sum(x["misses"] for x in rows), sum(x["tasks"] for x in rows)
+    lo, hi = stats.wilson(k, n)
+    return {"configs": rows, "misses": k, "tasks": n, "rate": (k / float(n)) if n else None, "ci95": [lo, hi],
+            "runs": len(graded), "runs_not_scored": len(errored),
+            "model_mismatch": sum(1 for r in graded if r.get("model_mismatch"))}
+
+
+def cheapest_ok(rows):
+    """The cheapest setting whose miss rate is not above the pooled rate; None without cost data."""
+    if not rows:
+        return None
+    pooled = sum(x["misses"] for x in rows) / float(sum(x["tasks"] for x in rows))
+    ok = [x for x in rows if x["rate"] <= pooled + 1e-9 and x["usd_per_run"] is not None]
+    return min(ok, key=lambda x: x["usd_per_run"]) if ok else None
+
+
+def metrics_estimates(root):
+    """Per step estimate vs actual from handoff/metrics.jsonl, else PLAN.md and LEDGER.md. -> (rows, source, plan_pct, sessions)"""
+    ev = []
+    for line in read_lines(os.path.join(root, "handoff", "metrics.jsonl")):
+        try:
+            ev.append(json.loads(line))
+        except ValueError:
+            pass
+    gates, logs, pct_read, sessions = {}, {}, {}, set()
+    for e in ev:
+        if not isinstance(e, dict):
+            continue
+        if e.get("session"):
+            sessions.add(e["session"])
+        for w, v in (e.get("plan_pct") or {}).items():
+            if isinstance(v, (int, float)):
+                pct_read.setdefault(w, []).append(float(v))
+        step = str(e.get("step")) if e.get("step") is not None else None
+        if e.get("event") == "gate" and step and e.get("unit", "tokens") == "tokens" and e.get("est_expected_tokens") \
+                and e.get("spent_tokens") is not None:
+            gates[step] = e
+        elif e.get("event") == "log" and step and e.get("status") == "done" and e.get("spent_tokens") is not None:
+            logs[step] = e
+    rows = []
+    for s in sorted(gates, key=lambda x: (len(x), x)):
+        if s in logs:
+            actual = logs[s]["spent_tokens"] - gates[s]["spent_tokens"]
+            if actual > 0:
+                rows.append({"step": s, "expected": float(gates[s]["est_expected_tokens"]), "high": gates[s].get("est_high"), "actual": float(actual)})
+    source = "metrics.jsonl (expected figure at the gate vs measured spend)"
+    if not rows:
+        plan, ledger = read_plan(root), read_ledger(root)
+        for r in ledger:
+            st = plan["steps"].get(r["step"])
+            if r["status"] == "done" and r["kind"] == "MEASURED" and r["spend"] and st and st["estimate"] and r["step"] != "0":
+                rows.append({"step": r["step"], "expected": st["estimate"], "high": st["estimate"], "actual": float(r["spend"]),
+                             "vs_high_only": True})
+        source = "PLAN.md and LEDGER.md (high estimate vs measured spend)"
+    return rows, source, pct_read, sessions
+
+
+def history_estimates(path):
+    rows = []
+    for line in read_lines(path):
+        try:
+            t = json.loads(line)
+        except ValueError:
+            continue
+        for st in (t.get("steps") or []) if isinstance(t, dict) else []:
+            base = st.get("gate_expected_uncorrected") or st.get("gate_expected")
+            if st.get("actual") and base:
+                rows.append({"step": str(st.get("step", "")), "expected": float(base), "high": None, "actual": float(st["actual"])})
+    return rows
+
+
+def estimate_error(rows):
+    if not rows:
+        return None
+    rel = [(r["actual"] - r["expected"]) / r["expected"] for r in rows]
+    worst = max(rel, key=abs)
+    over_high = [r for r in rows if r.get("high") and r["actual"] > r["high"]]
+    return {"steps": len(rows), "mean_abs_relative_error": statistics.mean(abs(x) for x in rel),
+            "mean_signed_relative_error": statistics.mean(rel), "worst_relative_error": worst,
+            "worst_step": rows[rel.index(worst)]["step"], "above_high_estimate": len(over_high),
+            "with_high_estimate": sum(1 for r in rows if r.get("high"))}
+
+
+def way(name, buys, costs):
+    return {"name": name, "buys": buys, "costs": costs}
+
+
+def ways_failures(ra, best):
+    cfg = cfg_text(best["model"], best["effort"]) if best else "claude-sonnet-5-5 at medium effort"
+    p = ra["rate"] or 0.0
+    pv = p if p > 0 else ra["ci95"][1]
+    basis = "the observed %s" % pct(p) if p > 0 else "the top of the 95%% range (%s)" % pct(ra["ci95"][1])
+    cost = ""
+    if best and best["usd_per_run"]:
+        cost = " At about $%.3f a run (list price, measured) on %s that is cheap enough to run on every change." % (best["usd_per_run"], cfg)
+    w = [
+        way("Deterministic checks and hidden tests for every output a script can check (evaluate.py run --suite custom --check CMD; "
+            "unit tests, schema validation, recompute-and-compare, linters). No model involved.",
+            "A miss stops being silent: it fails the check and gets retried or fixed. The error left is the checker's own bug rate, which you test once and then freeze.",
+            "An hour or two to write a checker per output type (have claude-sonnet-5-5 at medium effort draft it and review it yourself); then free and instant."),
+        way("A golden set: curated inputs with expected outputs you verified yourself, versioned, never shown to the model, run on every change "
+            "(report.py gaps --scaffold DIR writes the kit).",
+            "Turns 'seems fine' into a measured miss rate per setting, so a prompt, model or effort change that makes things worse is seen the same day. "
+            "All passes in n runs bounds the true rate below 3/n.",
+            "20 to 50 cases to start, a few hours of verification (the expensive part is the human check of the expected outputs).%s" % cost),
+        way("n-of-k self-consistency: k independent runs on %s, take the majority answer (k=3, or k=5 for the high-stakes steps)." % cfg,
+            "If misses are independent, a majority of 3 turns %s per run into about %s, and k=5 into about %s (%s)." % (
+                pct(pv), pct(vote_error(pv, 3)), pct(vote_error(pv, 5)), basis),
+            "3 to 5 times the tokens. Does nothing for a mistake all runs make the same way (a misread task), so it cannot replace checks."),
+        way("Independent higher-tier review of high-stakes output by claude-fable-5-2 at xhigh effort, given only the task and the output, never how it was made or the maker's reasoning.",
+            "Catches errors the maker's own checks share a blind spot with. Use it where a miss is costly or cannot be undone.",
+            "Fable costs about 25 to 50 times Haiku at the same effort (measured in defaults/routing.json), plus a few minutes per item. It is still a model: its misses are not zero either."),
+        way("Human verification with a short yes/no checklist for output only a person can judge, two reviewers scoring independently, disagreements resolved by a third (templates in the scaffold: human_review.md).",
+            "The only ground truth for tone, judgment and fit; also the source of the verified answers in the golden set.",
+            "Person-minutes per item, twice. Sample (at least 20 items) rather than review everything, and track agreement (kappa 0.8 or more)."),
+        way("Regression runs in CI: a GitHub Actions workflow that runs the golden set on every pull request and weekly (scaffold: .github/workflows/golden.yml).",
+            "Catches regressions and silent model changes without anyone remembering to test.",
+            "Tokens on every run (cases x reps x settings) and a one-time setup; it needs an API key or a signed-in Claude CLI that you enable yourself."),
+        way("Pin exact model ids (claude-sonnet-5-5, not 'sonnet') in every config, plan and CI job, and re-run the golden set on purpose when you change one.",
+            "A silent alias move cannot change results unnoticed." + (" %d run(s) here already answered on a different model than asked." % ra["model_mismatch"] if ra["model_mismatch"] else ""),
+            "You upgrade deliberately and pay for one golden-set run each time."),
+        way("Record every miss as a new golden case the same day, with the verified correct output.",
+            "The set gets harder exactly where you fail, so the same miss cannot return unseen.",
+            "Minutes per miss."),
+    ]
+    return w
+
+
+def ways_uncertainty(ra, best):
+    cfg = cfg_text(best["model"], best["effort"]) if best else "claude-sonnet-5-5 at medium effort"
+    per_task = None
+    if best and best["usd_per_run"] and best["tasks_per_run"]:
+        per_task = best["usd_per_run"] / best["tasks_per_run"]
+    c300 = " About $%.2f for 300 tasks on %s." % (300 * per_task, cfg) if per_task else ""
+    return [
+        way("Report the upper end of the 95% range, not the point estimate, and run until it is under your target (stop when the upper bound passes, not when the average looks good).",
+            "An honest number: 'at most X%' instead of a lucky 0 of 6.",
+            "More runs: the range narrows only with the square root of n."),
+        way("Add more tasks (new golden cases) before more repeats of the same tasks: repeats of 11 tasks measure noise on 11 tasks, new tasks measure the thing you care about.",
+            "Narrows the range for the whole task population, not just those tasks.",
+            "Verifying each new case's expected output."),
+        way("Compare settings on the same cases (paired) and use evaluate.py summarize (Fisher exact test) rather than eyeballing rates.",
+            "Fewer runs needed to see a real difference, and no false 'no pattern' conclusions from noise.",
+            "Same tokens as now; needs the same tasks for every setting."),
+        way("Run 300 clean tasks to certify a true miss rate below 1%% (3000 for 0.1%%) on %s." % cfg,
+            "A bound you can state: 'below 1%% at 95%% confidence'.%s" % c300,
+            "Tokens and time; one miss restarts the argument (the bound rises, you fix the cause, you add the case)."),
+    ]
+
+
+def ways_estimate(est, best_model="claude-sonnet-5-5"):
+    return [
+        way("Measure instead of predict: tbr.py gate --spent auto reads the real spend from the session log at every step; the only guess left is the request count T.",
+            "The measured figure replaces the estimate for everything already spent; only the next step is a forecast.",
+            "Nothing extra; one gate call per step."),
+        way("Let the calibration correct the bias: once 3 or more steps are measured, tbr.py multiplies its expected figure by the observed actual/expected ratio (evaluator.py model shows it).",
+            "Removes the average over- or under-estimate (signed error above), leaving only the scatter.",
+            "None beyond keeping history (tasks.jsonl); it needs about 3 measured steps first."),
+        way("Hold a reserve equal to the worst relative error seen, and gate step by step instead of once at the start.",
+            "The budget survives an estimate that is off by the worst case seen so far.",
+            "That reserve is unspent budget."),
+        way("Have claude-sonnet-5-5 at medium effort (or claude-opus-5-5 at medium) predict the request count T, and double a Haiku figure.",
+            "RESULTS.md section 2: Sonnet and Opus were off by a median of about 10 to 20%; Haiku was more than 1.5 times too low in 14 of 38 executions.",
+            "One short call per plan."),
+        way("Split any step bigger than about a fifth of the budget, and take plan figures from tbr.py estimate, not from the model's own guess.",
+            "Smaller steps have smaller absolute error and the gate can stop sooner.",
+            "A longer plan."),
+    ]
+
+
+def ways_plan_pct():
+    return [
+        way("Use measured tokens (or credits) as the primary figure and treat plan % as a conversion: the token counter matched Claude Code's own totals exactly in 430 of 433 sessions (RESULTS.md section 4).",
+            "Removes the whole-percent rounding from the number you decide on.",
+            "None; set display.unit to tokens or credits with prefs.py."),
+        way("Calibrate what one point is worth with a fixed workload while nothing else uses the account (evaluator.py calibrate --points 1; or evaluator.py percent --save from readings already taken).",
+            "Gives dollars-per-point, so tokens convert to points without relying on a single noisy reading.",
+            "A little real usage and idle time on the other sessions and platforms."),
+        way("Only compare plan-% results over 5 points or more (rounding is then at most 20%), and subtract known outside use with evaluator.py external add; evaluator.py sessions shows each session's share.",
+            "Shrinks the rounding error to 1/points and the sharing error to what you cannot see.",
+            "Bigger test workloads."),
+    ]
+
+
+def ways_energy():
+    return [
+        way("Nothing here can close it: no model, effort or run in this skill measures energy; the figures are a scaling guess from one published per-query estimate.",
+            "Honesty: keep reading it as relative order of magnitude only, and never as a measurement or a total.",
+            "If a provider publishes per-token energy, replace the energy block in models.json; otherwise keep it off (display.energy off)."),
+    ]
+
+
+def build_gaps(a):
+    inputs, sources = {}, []
+    recs, files = raw_runs(a.evals)
+    ra = analyse_runs(recs) if recs else None
+    inputs["runs"] = {"path": evals_root(a.evals), "files": len(files), "records": len(recs),
+                      "scored": ra["runs"] if ra else 0, "not_scored": ra["runs_not_scored"] if ra else 0}
+    best = cheapest_ok(ra["configs"]) if ra and ra["tasks"] else None
+    if ra and ra["tasks"]:
+        k, n = ra["misses"], ra["tasks"]
+        lo, hi = ra["ci95"]
+        shown = ra["configs"] if a.advanced else [x for x in ra["configs"] if x["misses"]][:6]
+        sources.append({
+            "id": "task_failures", "title": "Task failures per model and effort",
+            "measured": "%d graded runs (%d tasks) over %d settings" % (ra["runs"], n, len(ra["configs"])),
+            "sample_size": n, "errors": k, "rate": ra["rate"], "ci95": [lo, hi], "target": 0.0,
+            "configs": ra["configs"], "shown": [x["model"] + ":" + x["effort"] for x in shown],
+            "runs_not_scored": ra["runs_not_scored"], "model_mismatch": ra["model_mismatch"],
+            "ways": ways_failures(ra, best)})
+        pairs = []
+        rates = [x["rate"] for x in ra["configs"]]
+        if rates and max(rates) != min(rates):
+            pairs.append(("the best and worst setting seen here", min(rates), max(rates)))
+        for lab, p1, p2 in (("20% vs 10%", 0.20, 0.10), ("10% vs 5%", 0.10, 0.05), ("5% vs 1%", 0.05, 0.01), ("1% vs 0.1%", 0.01, 0.001)):
+            pairs.append((lab, p1, p2))
+        tpr = statistics.median(x["tasks_per_run"] for x in ra["configs"]) or 1
+        need = []
+        for lab, p1, p2 in pairs:
+            nn = power_n(p1, p2)
+            need.append({"difference": lab if p1 > 1 or lab[0].isdigit() else "%s (%s vs %s)" % (lab, pct(p2), pct(p1)), "tasks_per_setting": nn,
+                         "runs_per_setting": int(math.ceil(nn / float(tpr))) if nn else None})
+        zero = [x for x in ra["configs"] if x["misses"] == 0]
+        sources.append({
+            "id": "uncertainty", "title": "Statistical uncertainty",
+            "measured": "%d tasks per setting at most (smallest %d); settings with 0 misses: %d of %d" % (
+                max(x["tasks"] for x in ra["configs"]), min(x["tasks"] for x in ra["configs"]), len(zero), len(ra["configs"])),
+            "sample_size": n, "settings": len(ra["configs"]),
+            "rule_of_three": {"overall_upper_bound": min(1.0, 3.0 / n), "applies_overall": k == 0,
+                              "settings": [{"model": x["model"], "effort": x["effort"], "tasks": x["tasks"], "upper_bound": min(1.0, 3.0 / x["tasks"])} for x in zero]},
+            "needed": need, "needed_note": "approximate: two-proportion normal approximation, two-sided 5%, 80% power; tasks in one run are not fully independent",
+            "target": 0.0, "ways": ways_uncertainty(ra, best)})
+
+    # task folder
+    root = a.root
+    if not root and os.path.isdir(os.path.join(os.getcwd(), "handoff")):
+        root = os.getcwd()
+    est_rows, est_src, pct_read, sessions = [], None, {}, set()
+    inputs["task_folder"] = {"path": os.path.abspath(root) if root else None, "found": False}
+    if root and os.path.isdir(os.path.join(root, "handoff")):
+        est_rows, est_src, pct_read, sessions = metrics_estimates(root)
+        inputs["task_folder"] = {"path": os.path.abspath(root), "found": True, "steps_with_estimate_and_actual": len(est_rows), "source": est_src}
+    hist_path = a.history or os.path.join(tc.data_dir(), "history", "tasks.jsonl")
+    hist_rows = history_estimates(hist_path) if os.path.isfile(hist_path) else []
+    inputs["history"] = {"path": hist_path, "found": os.path.isfile(hist_path), "steps": len(hist_rows)}
+    te, he = estimate_error(est_rows), estimate_error(hist_rows)
+    if te or he:
+        sources.append({"id": "estimate_error", "title": "Cost and time estimate error",
+                        "measured": "; ".join(x for x in (
+                            "%d steps in this task folder" % te["steps"] if te else "",
+                            "%d steps in past tasks (history)" % he["steps"] if he else "") if x),
+                        "sample_size": (te["steps"] if te else 0) + (he["steps"] if he else 0), "this_task": te, "this_task_source": est_src if te else None,
+                        "history": he, "target": 0.0, "time_note": "Time is not recorded per step, so time estimate error is not measured here.",
+                        "ways": ways_estimate(te or he)})
+    # plan % resolution
+    pts = None
+    for w, v in pct_read.items():
+        if len(v) >= 2 and v[-1] >= v[0]:
+            d = v[-1] - v[0]
+            if pts is None or d > pts[1]:
+                pts = (w, d)
+    sources.append({"id": "plan_percent", "title": "Plan-% resolution and shared limits",
+                    "measured": ("this task moved %s by %.0f points (readings %d)" % (pts[0], pts[1], len(pct_read[pts[0]]))) if pts else "no plan-% readings in a task folder",
+                    "sample_size": len(pct_read.get(pts[0], [])) if pts else 0,
+                    "task_points": pts[1] if pts else None,
+                    "worst_rounding_error": (1.0 / pts[1]) if pts and pts[1] >= 1 else None,
+                    "examples": [{"points": p, "worst_relative_error": 1.0 / p} for p in (1, 2, 5, 10)],
+                    "sessions_seen": len(sessions), "target": 0.0, "ways": ways_plan_pct()})
+    em = load_models().get("energy") or {}
+    sources.append({"id": "energy", "title": "Energy figures", "measured": "not measured: a scaling guess (confidence: %s)" % em.get("confidence", "rough"),
+                    "wh_per_1k_output_tokens": em.get("wh_per_1k_output_tokens_by_family"), "closable_by_measurement": False,
+                    "target": None, "ways": ways_energy()})
+    p = pref_value("x.gaps.after_task", None)
+    return {"inputs": inputs, "sources": sources, "honest": HONEST,
+            "saved_choices": {"x.gaps.after_task": p if p is not None else "ask", "set": p is not None,
+                              "options": ["on", "off", "ask"],
+                              "also": ["x.gaps.golden.models", "x.gaps.golden.efforts", "x.gaps.golden.reps"]}}
+
+
+def render_gaps(g, less=False, advanced=False):
+    L = []
+    srcs = {s["id"]: s for s in g["sources"]}
+    inp = g["inputs"]
+    nf = []
+    if not inp["runs"]["records"]:
+        nf.append("no evaluation runs found under %s (run evaluate.py, or pass --evals DIR)" % inp["runs"]["path"])
+    elif inp["runs"]["not_scored"]:
+        nf.append("%d run(s) failed or timed out and are not counted as misses or passes" % inp["runs"]["not_scored"])
+    if not inp["task_folder"]["found"]:
+        nf.append("no task folder (pass --root R) so no estimate-vs-actual")
+    elif not inp["task_folder"].get("steps_with_estimate_and_actual"):
+        nf.append("the task folder has no step with both an estimate and a measured spend")
+    if not inp["history"]["found"]:
+        nf.append("no evaluator history (tasks.jsonl)")
+    L.append("Ways to close the gap to 0% error (numbers are measured on your data; the power figures are approximate)")
+    if less:
+        for s in g["sources"]:
+            L.append("- " + gap_line(s, short=True) + (" Best fix: %s" % SHORT_FIX[s["id"]] if s["id"] in SHORT_FIX else ""))
+        if nf:
+            L.append("Not found: " + "; ".join(nf) + ".")
+        L.append("0% is never proven by testing; the plan bounds the true rate (3/n rule). Save: prefs.py set x.gaps.after_task on --scope project|alltime")
+        return "\n".join(L)
+    if nf:
+        L.append("Not found: " + "; ".join(nf) + ".")
+    L.append("")
+    maxways = None if advanced else 5
+    for i, s in enumerate(g["sources"], 1):
+        L.append("%d. %s" % (i, s["title"]))
+        L.append("   Measured: %s" % s["measured"])
+        for line in gap_detail(s, advanced):
+            L.append("   " + line)
+        L.append("   Target: 0%." if s["id"] != "energy" else "   Target: not reachable by measurement here.")
+        L.append("   Ways to close it, most effective first:")
+        for j, w in enumerate(s["ways"][:maxways], 1):
+            L.append("   %d) %s" % (j, w["name"]))
+            L.append("      Buys: %s" % w["buys"])
+            L.append("      Costs: %s" % w["costs"])
+        if maxways and len(s["ways"]) > maxways:
+            L.append("   (%d more with --advanced)" % (len(s["ways"]) - maxways))
+        L.append("")
+    L.append("Be honest about 0%%: %s" % g["honest"])
+    L.append("")
+    sc = g["saved_choices"]
+    L.append("Run this after every task? Saved choice x.gaps.after_task = %s%s (on, off or ask)." % (sc["x.gaps.after_task"], "" if sc["set"] else ", the built-in default"))
+    L.append("To save it: prefs.py set x.gaps.after_task on --scope project   (this project)")
+    L.append("            prefs.py set x.gaps.after_task on --scope alltime   (All Time)")
+    L.append("Golden-set defaults saved the same way (the scaffold writes them into check_golden.py): prefs.py set x.gaps.golden.models claude-sonnet-5-5 --scope project; likewise x.gaps.golden.efforts and x.gaps.golden.reps.")
+    return "\n".join(L)
+
+
+SHORT_FIX = {
+    "task_failures": "script checks for every output a script can verify, then a golden set run on every change (report.py gaps --scaffold DIR).",
+    "uncertainty": "quote the upper end of the 95% range, and add verified tasks until it is under your target.",
+    "estimate_error": "measure with tbr.py gate --spent auto instead of predicting.",
+    "plan_percent": "decide on measured tokens, and only trust plan-% results over 5 points or more.",
+}
+
+
+def first_sentence(t):
+    return t
+
+
+def gap_line(s, short=False):
+    i = s["id"]
+    if i == "task_failures":
+        return "Task failures: %d of %d tasks missed (%s, 95%% range %s); target 0%%." % (s["errors"], s["sample_size"], pct(s["rate"]), rng(*s["ci95"]))
+    if i == "uncertainty":
+        r = s["rule_of_three"]
+        t = "Uncertainty: %d tasks" % s["sample_size"]
+        t += "; 0 misses so the true rate is below about %s (3/n)." % pct(r["overall_upper_bound"]) if r["applies_overall"] else \
+            ", spread over %d settings, so each setting alone is known only roughly; telling 10%% from 5%% needs about %s tasks per setting (approximate)." % (
+                s["settings"],
+                next((x["tasks_per_setting"] for x in s["needed"] if x["difference"].startswith("10%")), "?"))
+        return t
+    if i == "estimate_error":
+        e = s["this_task"] or s["history"]
+        return "Estimates: mean error %s, worst %+.0f%% over %d steps." % (pct(e["mean_abs_relative_error"]), 100 * e["worst_relative_error"], e["steps"])
+    if i == "plan_percent":
+        return "Plan %: readings are whole percents, so a 1-point result could be off by 100%, a 5-point one by 20%; other sessions on the account add to it."
+    return "Energy: a rough guess; cannot be closed by measurement here."
+
+
+def gap_detail(s, advanced):
+    i, L = s["id"], []
+    if i == "task_failures":
+        L.append("Current: %d of %d tasks missed = %s, 95%% range %s (Wilson). Runs not scored: %d." % (
+            s["errors"], s["sample_size"], pct(s["rate"]), rng(*s["ci95"]), s["runs_not_scored"]))
+        rows = s["configs"] if advanced else [x for x in s["configs"] if x["misses"]][:6]
+        for x in rows:
+            L.append("  %s / %s: %d of %d tasks missed (%s, 95%% range %s)%s" % (
+                x["model"], x["effort"], x["misses"], x["tasks"], pct(x["rate"]), rng(*x["ci95"]),
+                "; %d of %d runs had a miss" % (x["runs_with_a_miss"], x["runs"]) if advanced else ""))
+        if not rows:
+            L.append("  No setting missed a task.")
+        elif not advanced and len([x for x in s["configs"] if x["misses"]]) > 6:
+            L.append("  (more settings missed; --advanced lists all %d)" % len(s["configs"]))
+        if s["model_mismatch"]:
+            L.append("  %d run(s) were answered by a different model than requested." % s["model_mismatch"])
+    elif i == "uncertainty":
+        r = s["rule_of_three"]
+        if r["applies_overall"]:
+            L.append("Current: 0 misses in %d tasks. Rule of three: the true miss rate is below about 3/%d = %s at 95%%." % (s["sample_size"], s["sample_size"], pct(r["overall_upper_bound"])))
+        else:
+            L.append("Rule of three: a setting with 0 misses in n tasks has a true rate below about 3/n at 95%.")
+        for x in r["settings"][: (None if advanced else 4)]:
+            L.append("  %s / %s: 0 misses in %d tasks, so below about %s" % (x["model"], x["effort"], x["tasks"], pct(x["upper_bound"])))
+        if not advanced and len(r["settings"]) > 4:
+            L.append("  (%d more settings with 0 misses; --advanced lists them)" % (len(r["settings"]) - 4))
+        L.append("To tell two rates apart (approximate, two-sided 5%, 80% power):")
+        for x in s["needed"]:
+            L.append("  %s: about %s tasks per setting (about %s runs)" % (x["difference"], x["tasks_per_setting"], x["runs_per_setting"]))
+    elif i == "estimate_error":
+        for lab, e in (("this task", s["this_task"]), ("past tasks", s["history"])):
+            if not e:
+                continue
+            L.append("Current (%s, %d steps): mean error %s, worst %+.0f%% (step %s), %s; bias %+.0f%% (positive = actual above estimate)." % (
+                lab, e["steps"], pct(e["mean_abs_relative_error"]), 100 * e["worst_relative_error"], e["worst_step"] or "?",
+                "%d of %d went above the high estimate" % (e["above_high_estimate"], e["with_high_estimate"]) if e["with_high_estimate"] else "no high estimates recorded",
+                100 * e["mean_signed_relative_error"]))
+        if s.get("this_task_source"):
+            L.append("Source: %s." % s["this_task_source"])
+        L.append(s["time_note"])
+    elif i == "plan_percent":
+        if s["task_points"] is not None:
+            L.append("Current: this task moved the plan by %.0f points; whole-percent readings put its true size within +-1 point%s." % (
+                s["task_points"], ", so up to +-%s of the figure" % pct(s["worst_rounding_error"]) if s["worst_rounding_error"] else ", more than the figure itself"))
+        L.append("Worst-case rounding error of a difference of two whole-percent readings: " + ", ".join(
+            "%d point%s = +-%s" % (e["points"], "" if e["points"] == 1 else "s", pct(e["worst_relative_error"])) for e in s["examples"]) + ".")
+        L.append("Other sessions, platforms and people sharing the limit move the same reading, so a plan-%% change can include their use.%s" % (
+            " This task folder logged %d session(s) of its own." % s["sessions_seen"] if s["sessions_seen"] else ""))
+    elif i == "energy":
+        wh = s.get("wh_per_1k_output_tokens") or {}
+        L.append("Current: %s Wh per 1k output tokens (models.json), marked rough: one published ChatGPT-query estimate scaled by price. It cannot be closed by measurement here." % (
+            ", ".join("%s %s" % (k, v) for k, v in wh.items()) or "no figures"))
+    return L
+
+
+KIT_FILES = (("README.md", "README.md"), ("cases.jsonl", "cases.jsonl"), ("check_golden.py", "check_golden.py"),
+             ("human_review.md", "human_review.md"), ("golden.yml", os.path.join(".github", "workflows", "golden.yml")))
+
+
+def pref_text(key, default):
+    v = pref_value(key, None)
+    if isinstance(v, list):
+        v = ",".join(str(x) for x in v)
+    return str(v) if v not in (None, "") else default
+
+
+def scaffold(dest, force=False):
+    dest = os.path.abspath(dest)
+    if os.path.exists(dest) and (not os.path.isdir(dest) or os.listdir(dest)) and not force:
+        sys.stderr.write("%s exists and is not empty. Pick a new folder, or add --force to write the kit files over it.\n" % dest)
+        return 2
+    defaults = {"DEFAULT_EVALUATE": os.path.join(HERE, "evaluate.py"),
+                "DEFAULT_MODELS": pref_text("x.gaps.golden.models", "claude-sonnet-5-5"),
+                "DEFAULT_EFFORTS": pref_text("x.gaps.golden.efforts", "medium"),
+                "DEFAULT_REPS": pref_text("x.gaps.golden.reps", "1")}
+    written = []
+    for src, rel in KIT_FILES:
+        with open(os.path.join(GOLDEN_SRC, src), encoding="utf-8") as f:
+            text = f.read()
+        if src == "check_golden.py":
+            for k, v in defaults.items():
+                val = int(v) if k == "DEFAULT_REPS" and str(v).isdigit() else (1 if k == "DEFAULT_REPS" else v)
+                text = re.sub(r"^%s = .*$" % k, lambda m, k=k, val=val: "%s = %r" % (k, val), text, flags=re.M)
+        path = os.path.join(dest, rel)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+        if src == "check_golden.py":
+            os.chmod(path, 0o755)
+        written.append(path)
+    return written
+
+
+def cmd_gaps(a):
+    if a.scaffold:
+        res = scaffold(a.scaffold, a.force)
+        if res == 2:
+            return 2
+        if a.json:
+            out(json.dumps({"dir": os.path.abspath(a.scaffold), "files": res}, indent=1))
+            return 0
+        out("Golden-set kit written to %s:" % os.path.abspath(a.scaffold))
+        for p in res:
+            out("  " + os.path.relpath(p, os.path.abspath(a.scaffold)))
+        out("Next: 1) replace the two example cases in cases.jsonl with cases whose answers you verified yourself;")
+        out("      2) python3 check_golden.py --validate, then python3 check_golden.py --reps 3;")
+        out("      3) keep the folder out of every prompt; enable the CI workflow only when you have an API key or a signed-in Claude CLI for it.")
+        out(HONEST)
+        return 0
+    g = build_gaps(a)
+    if a.json:
+        out(json.dumps(g, indent=1, default=str))
+        return 0
+    out(render_gaps(g, a.less, a.advanced or bool(pref_value("display.advanced", False))))
+    return 0
+
+
 # ------------------------------------------------------------------ main
 
 def build_parser():
@@ -1074,12 +1627,19 @@ def build_parser():
     u.add_argument("--since", default="7d")
     u.add_argument("--project")
     common(u)
+    g = sub.add_parser("gaps", help="measured errors and ordered ways to close the gap to 0% error; --scaffold DIR writes a golden-set kit")
+    g.add_argument("--root", help="task folder (handoff/metrics.jsonl, PLAN.md, LEDGER.md); default: current folder if it has handoff/")
+    g.add_argument("--history", help="evaluator tasks.jsonl (default: history/tasks.jsonl in the skill data folder)")
+    g.add_argument("--less", action="store_true", help="one line per error source")
+    g.add_argument("--scaffold", metavar="DIR", help="write a golden-set kit (cases, checker, human review, CI workflow) into DIR")
+    g.add_argument("--force", action="store_true", help="with --scaffold: write into a folder that is not empty")
+    common(g)
     return ap
 
 
 def main(argv=None):
     a = build_parser().parse_args(argv)
-    return {"whatif": cmd_whatif, "summary": cmd_summary, "tips": cmd_tips, "credits": cmd_credits, "eta": cmd_eta, "audit": cmd_audit}[a.cmd](a)
+    return {"whatif": cmd_whatif, "summary": cmd_summary, "tips": cmd_tips, "credits": cmd_credits, "eta": cmd_eta, "audit": cmd_audit, "gaps": cmd_gaps}[a.cmd](a)
 
 
 if __name__ == "__main__":

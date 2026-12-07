@@ -63,7 +63,11 @@ check("link", rc == 0 and sj[0]["session_id"] == "session_abc" and sj[0]["status
 rc, out = sh(sys.executable, os.path.join(HERE, "tbr.py"), "--root", ROOT, "verify")
 check("tbr verify still ok", rc == 0, out)
 
-# 3 decide-open / set-auto
+# 3 decide-open / set-auto (no task mode: prefs decide)
+_modef = os.path.join(ROOT, "handoff", "MODE")
+_saved_mode = open(_modef).read() if os.path.exists(_modef) else None
+if _saved_mode is not None:
+    os.remove(_modef)
 rc, out = orch("decide-open", "--root", ROOT, "--step", "1")
 check("default ASK", out.startswith("ASK") and "built-in" in out, out)
 rc, out = orch("set-auto", "--root", ROOT, "--on", "--scope", "alltime")
@@ -74,6 +78,29 @@ rc, out = orch("set-auto", "--root", ROOT, "--off")
 check("set-auto project wording", "this project" in out, out)
 rc, out = orch("decide-open", "--root", ROOT, "--step", "1", "--json")
 check("project overrides: NO", json.loads(out)["decision"] == "NO" and json.loads(out)["from"] == "this project", out)
+
+# 3b task mode opens child sessions unless the user saved "off"
+for m, name in (("interactive", "Interactive"), ("go", "Make It Go"), ("project", "Interactive"), ("skip", "Make It Go")):
+    with open(_modef, "w") as f:
+        f.write(m + "\n")
+    rc, out = orch("decide-open", "--root", ROOT, "--step", "1")
+    check("MODE %s: a saved off still wins" % m, out.startswith("NO"), out)
+orch("set-auto", "--root", ROOT, "--on")
+for m, name in (("interactive", "Interactive"), ("go", "Make It Go"), ("project", "Interactive"), ("skip", "Make It Go")):
+    with open(_modef, "w") as f:
+        f.write(m + "\n")
+    rc, out = orch("decide-open", "--root", ROOT, "--step", "1")
+    check("MODE %s: OPEN_NOW" % m, out.startswith("OPEN_NOW") and name in out, out)
+import prefs as _p  # noqa: E402
+os.chdir(ROOT)
+for sc in ("project", "alltime"):
+    _p.reset("sessions.auto_open", sc)
+    _p.reset("sessions.auto_switch_model", sc)
+rc, out = orch("decide-open", "--root", ROOT, "--step", "1")
+check("MODE: OPEN_NOW by mode when nothing is saved", out.startswith("OPEN_NOW") and "task's mode" in out, out)
+if _saved_mode is not None:
+    with open(_modef, "w") as f:
+        f.write(_saved_mode)
 
 # 4 wait-plan
 rc, out = orch("wait-plan", "--root", ROOT)
