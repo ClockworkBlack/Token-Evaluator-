@@ -202,14 +202,17 @@ def grade_e1(workdir, hidden):
     if not isinstance(obj, dict):
         return 0.0, ["summary.json is not a JSON object"]
     bad = []
+    # spec: `region_cents`: for each region, the sum in cents of the amounts of the rows that count (the winning row of each order is counted in the region of the file it is in). Integers, not floats.
     rc = obj.get("region_cents")
     exp = key["region_cents"]
     ok = (isinstance(rc, dict) and sorted(rc.keys()) == sorted(exp.keys())
           and all(type(rc[k]) is int and rc[k] == exp[k] for k in exp))
     if not ok:
         bad.append("region_cents")
+    # spec: `orders`: the number of distinct `order_id` values over all three files.
     if not (type(obj.get("orders")) is int and obj["orders"] == key["orders"]):
         bad.append("orders")
+    # spec: `top_customer`: the customer with the largest total amount over the rows that count; on a tie, the alphabetically first. Names are compared exactly as written.
     if not (isinstance(obj.get("top_customer"), str) and obj["top_customer"] == key["top_customer"]):
         bad.append("top_customer")
     score = (3 - len(bad)) / 3.0
