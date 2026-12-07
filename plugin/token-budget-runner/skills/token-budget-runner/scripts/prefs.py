@@ -18,7 +18,7 @@ DEFAULTS = {
     "compare.models": ["claude-sonnet-5-5:medium", "claude-opus-5-5:high", "claude-haiku-5-5:low"],
     "report.summary": "on", "calibrate.auto": "on", "tips": "on", "sessions.auto_open": "ask",
     "sessions.auto_switch_model": "ask", "tests.auto": "ask", "checkin.interval": "off",
-    "make_it_go": False, "handover.suggest": "on", "handover.cleanup": "on", "handover.auto_archive": "ask", "handover.auto_archive_idle_min": 10, "handover.cleanup_hours": 6, "session.hook": "ask", "handover.preflight": "on", "handover.always_card": "on", "handover.plan_warn_pct": 75, "handover.min_percent": 25, "handover.context_pct": 30, "handover.context_window": 1000000, "handover.auto_pct": 25, "handover.auto_basis": "saving", "handover.depth_limit": 8, "handover.trigger_fresh": "unknown", "setup.probe": "ask", "handover.min_tokens": 50000, "handover.action": "ask", "handover.format": "ask", "handover.location": "ask", "session.ask_setup": "always", "logs.location": "home", "plan.name": "unknown",
+    "make_it_go": False, "handover.suggest": "on", "handover.cleanup": "on", "handover.auto_archive": "ask", "handover.auto_archive_idle_min": 10, "handover.cleanup_hours": 6, "session.hook": "ask", "handover.preflight": "on", "handover.always_card": "on", "handover.plan_warn_pct": 75, "handover.min_percent": 15, "handover.context_pct": 30, "handover.context_window": 1000000, "handover.auto_pct": 25, "handover.auto_basis": "saving", "handover.depth_limit": 8, "handover.trigger_fresh": "unknown", "setup.probe": "ask", "handover.min_tokens": 50000, "handover.action": "ask", "handover.format": "ask", "handover.location": "ask", "session.ask_setup": "always", "logs.location": "home", "plan.name": "unknown",
 }
 OPEN_PREFIXES = ("visuals.chart.", "x.")
 

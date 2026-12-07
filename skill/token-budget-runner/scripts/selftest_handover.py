@@ -175,7 +175,7 @@ def main():
 
         # custom threshold
         rc, out = sh(env, proj, H, "threshold")
-        check("threshold with no options shows the defaults 25% and 50,000", "25%" in out and "50,000" in out, out)
+        check("threshold with no options shows the defaults 15% and 50,000", "15%" in out and "50,000" in out, out)
         sh(env, proj, H, "threshold", "--window", "100000000", "--scope", "project")   # saving rule only for these checks
         rc, out = sh(env, proj, H, "check", "--json", "--turns", "6")
         base = json.loads(out)
@@ -246,7 +246,7 @@ def main():
         rc, out = sh(env, proj, H, "threshold")
         check("the session threshold wins and is named as such", "7%" in out and "this session only" in out, out)
         rc, out = sh(env, proj, os.path.join(HERE, "prefs.py"), "get", "handover.min_percent")
-        check("a session-only threshold does not touch the saved defaults", "25" in out, out)
+        check("a session-only threshold does not touch the saved defaults", "15" in out, out)
         rc, out = sh(env, proj, H, "threshold", "--percent", "9", "--scope", "alltime")
         rc, out = sh(env, proj, H, "threshold")
         check("session beats All Time while it lasts", "7%" in out, out)

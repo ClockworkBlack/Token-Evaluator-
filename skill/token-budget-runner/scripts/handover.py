@@ -207,10 +207,10 @@ def session_thresholds(sid):
 
 def thresholds(sid=None):
     """(percent, tokens): a fresh session is suggested when it saves at least this share of the cost of continuing
-    AND at least this many weighted tokens. Order: this session only, this project, All Time, built-in 25% and 50,000."""
+    AND at least this many weighted tokens. Order: this session only, this project, All Time, built-in 15% and 50,000."""
     own = session_thresholds(sid)
     out = []
-    for key, short, default in (("handover.min_percent", "percent", 25.0), ("handover.min_tokens", "tokens", float(MIN_SAVING))):
+    for key, short, default in (("handover.min_percent", "percent", 15.0), ("handover.min_tokens", "tokens", float(MIN_SAVING))):
         try:
             v = float(own[short]) if short in own else float(pref(key))
             out.append(v if v >= 0 else default)
@@ -586,7 +586,7 @@ def threshold_cards(sid=None):
     mp, mt = thresholds(sid)
     saving_card = {"key": "saving_pct", "header": "Saving %",
                    "question": "SAVING THRESHOLD (a percent of the cost of continuing, not a window size): how big a saving should count? Now: %s%% (and at least %s tokens)." % (format(mp, "g"), format(int(mt), ",")),
-                   "options": pct_opts(mp, (25.0, 15.0, 51.0, 10.0), "A fresh session counts as worth it once it saves this share of the cost of continuing here (and the token floor).")}
+                   "options": pct_opts(mp, (15.0, 25.0, 30.0, 10.0), "A fresh session counts as worth it once it saves this share of the cost of continuing here (and the token floor).")}
     basis_card = {"key": "auto_basis", "header": "Auto basis",
                   "question": "AUTO-SESSION BASIS (pick one, not both): what should open a different session automatically (Make It Go, or a saved 'open')? Now: %s." % (
                       "the context window filling %s%%" % format(ap, "g") if basis == "context" else "the saving threshold (%s%% and %s tokens)" % (format(mp, "g"), format(int(mt), ","))),
