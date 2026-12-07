@@ -1549,8 +1549,9 @@ def test_calibration_features(tmp):
     c5, o5, _ = run("tbr.py", ["mode"], env_m, None, tmp)
     ok("mode: the first task asks with the full explanation, later ones with one line, until a default is saved; "
        "the default is then used by every task until cleared",
-       "ASK the user, showing this once" in o1 and "Make It Go   I run straight through" in o1
-       and o2.startswith("ASK: ") and "DEFAULT go" in o3 and "Mode: go" in o4 and o5.startswith("ASK: "), (o1, o2, o3, o4, o5))
+       "ASK the user, as a card" in o1 and "Make It Go   I run straight through" in o1
+       and o2.startswith("ASK, as a card, every time") and "DEFAULT go" in o3 and "Mode: go" in o4
+       and o5.startswith("ASK, as a card, every time"), (o1, o2, o3, o4, o5))
 
 
 def main():

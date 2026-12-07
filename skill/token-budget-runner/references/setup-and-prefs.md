@@ -1,19 +1,21 @@
 # Setup cards and saved defaults
 
-Read this at first use, or when the user asks to change a default.
+Read this at every session load, or when the user asks to change a default.
 
 ## When to ask
 
-- Run `prefs.py list` first. Anything it shows as "this project" or "All Time" is already answered: do not ask it again.
-- Make It Go (`tbr.py mode` prints `DEFAULT go`, or `make_it_go` is true, or the user said "make it go"): ask nothing. Use the saved defaults, else the built-in ones.
-- Otherwise ask only the unanswered cards, all at once.
+- At every session load, run `tbr.py setup` and ask what it prints, as cards. Claude never picks for the user.
+- A card is skipped only when the user saved an answer for it ("this project" or "All Time" in `prefs.py list`, or a saved mode in `tbr.py mode`), and the whole set is skipped only after "Never ask setup again" (`session.ask_setup` never).
+- Make It Go (chosen in the card, saved with `tbr.py mode go`, or `make_it_go` true): after the cards, ask nothing more. Use the saved defaults, else the built-in ones.
+- Ask all the unanswered cards at once, then the "Keep these answers for later?" card.
 
 ## How to ask
 
-- Where the surface has a question tool (AskUserQuestion in Claude Code), ask one call with up to 4 questions. Each option is a short label plus one plain line. The recommended option is first and ends in "(Recommended)".
+- Where the surface has a question tool (AskUserQuestion in Claude Code), ask one call with up to 4 questions. Each option is a short label plus one plain line. The recommended option is first and ends in "(Recommended)". Five cards plus the keep card take two calls.
 - Where it has none (some app surfaces), ask a short numbered list the user can answer in one line, such as "1a 2a 3b 4a".
-- After each answer, ask in the same card or line: keep it for "this project" or for "All Time"? Write "All Time" with a capital A and T, every time.
-- Save with `prefs.py set KEY VALUE --scope project` or `--scope alltime`.
+- The "Keep these answers for later?" card: Ask me again next session (default), Keep for this project, Keep for All Time, Never ask setup again. Write "All Time" with a capital A and T, every time.
+- Save with `tbr.py setup --apply --scope project|alltime ...` (it writes the mode and the prefs together), or one key at a time with `prefs.py set KEY VALUE --scope project|alltime`.
+- Back to being asked: `tbr.py mode ask` and `tbr.py setup --ask-again`.
 
 ## The four setup cards
 
@@ -37,6 +39,7 @@ Questions asked later, the first time they come up (each also offers this projec
 | Run evaluation tests on its own, without asking? | `tests.auto` (ask, on, off) |
 | Scheduled check-ins? | `checkin.interval` (off, or a number plus m, h, d, w or mo, for example 45m or 2w) |
 | Tips on my usage? | `tips` (on, off) |
+| Ask the setup cards at every session load? | `session.ask_setup` (always, never) |
 | Show advanced stats? | `display.advanced` (true, false) |
 | Show the rough energy estimate? (optional, advanced) | `display.energy` (off, on); also shown by `--advanced`; always labelled rough |
 | Where should logs go? | `logs.location` (home, project, or a folder path) |

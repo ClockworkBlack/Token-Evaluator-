@@ -1542,7 +1542,7 @@ def cmd_mode(a):
     import token_counter as tc
     user, proj = standards_paths()
     if a.clear:
-        for path in ((os.path.join(os.getcwd(), ".claude", "tbr-standards.json") if a.project else user),):
+        for path in ([os.path.join(os.getcwd(), ".claude", "tbr-standards.json")] if a.project else [p for p in (user, proj) if p]):
             try:
                 with open(path, encoding="utf-8") as f:
                     cur = json.load(f)
@@ -1551,8 +1551,11 @@ def cmd_mode(a):
                     json.dump(cur, f, indent=1, sort_keys=True)
             except (OSError, ValueError):
                 pass
-        print("Default mode cleared: the next task asks again.")
+        print("Default mode cleared: every session load asks again, in a card.")
         return 0
+    if a.set == "ask":
+        a.clear = True
+        return cmd_mode(a)
     if a.set:
         target = os.path.join(os.getcwd(), ".claude", "tbr-standards.json") if a.project else user
         try:
@@ -1564,28 +1567,142 @@ def cmd_mode(a):
         os.makedirs(os.path.dirname(target), exist_ok=True)
         with open(target, "w", encoding="utf-8") as f:
             json.dump(cur, f, indent=1, sort_keys=True)
-        print("Default mode is now %s for %s. Every later task uses it without asking; change it any time with "
-              "`tbr.py mode interactive|go`, or by telling Claude." % (
+        print("Default mode is now %s for %s. Every later session uses it without asking, because you chose that; "
+              "go back to being asked at every session load with `tbr.py mode ask` (add --project to match), or by telling Claude." % (
                   {"go": "Make It Go", "interactive": "Interactive"}[a.set], "this project" if a.project else "all projects"))
         return 0
     merged, src = standards()
     mode = merged.get("mode_default")
     if mode in ("go", "interactive"):
-        print("DEFAULT %s (%s). Use it without asking; say in one line which mode is running and that the user can "
-              "switch (`tbr.py mode interactive|go`)." % (mode, src.get("mode_default")))
+        print("DEFAULT %s (%s). The user chose to stop being asked, so use it without asking; say in one line which mode "
+              "is running and that they can go back to being asked with `tbr.py mode ask`." % (mode, src.get("mode_default")))
+        return 0
+    if setup_never_ask():
+        print("DEFAULT interactive (built-in). The user chose never to be asked about setup (`tbr.py setup --ask-again` "
+              "undoes it), so do not ask; say in one line that Interactive is running.")
         return 0
     flag = os.path.join(tc.data_dir(), "mode_explained")
     if os.path.exists(flag) and not a.explain:
-        print("ASK: " + MODE_SHORT + " Also ask whether to keep the answer as the default for future tasks.")
+        print("ASK, as a card, every time a session loads this skill (never choose for the user): " + MODE_SHORT
+              + " Run `tbr.py setup` for the whole session-setup card set, including the choice to keep an answer.")
         return 0
-    print("ASK the user, showing this once:\n\n" + MODE_TEXT + "\n\nAlso ask whether to keep the answer as the "
-          "default for future tasks; if yes, run `tbr.py mode go` or `tbr.py mode interactive`.")
+    print("ASK the user, as a card, showing this explanation (it is shown in full only the first time; every session "
+          "load still asks, and Claude never picks for them):\n\n" + MODE_TEXT + "\n\nRun `tbr.py setup` for the "
+          "whole session-setup card set, including the choice to keep an answer.")
     try:
         os.makedirs(os.path.dirname(flag), exist_ok=True)
         with open(flag, "w") as f:
             f.write(now_iso() + "\n")
     except OSError:
         pass
+    return 0
+
+
+# ---------------------------------------------------------------- session setup cards
+SETUP_CARDS = [
+    {"key": "mode", "question": "How should this session run?", "header": "Mode", "options": [
+        ("Interactive (Recommended)", "Plan and estimate first, wait for your go-ahead, report at the end.", "interactive"),
+        ("Make It Go", "Run by your saved defaults with no more questions.", "go")]},
+    {"key": "budget", "question": "How much may this task use before a handoff?", "header": "Budget", "options": [
+        ("Just use normal amount (Recommended)", "The plan's estimate plus a 10% reserve.", "normal"),
+        ("A % of my plan", "Pick Other and type, for example 3% of the weekly limit.", None),
+        ("A token amount", "Pick Other and type, for example 2M.", None),
+        ("A dollar amount at list price", "Pick Other and type, for example 20 usd.", None)]},
+    {"key": "unit", "question": "Show numbers as?", "header": "Numbers", "options": [
+        ("Usage % of my plan (Recommended)", "Percent of your plan limit; tokens shown when no reading exists yet.", "usage_percent"),
+        ("Tokens", "Raw counts.", "tokens"),
+        ("Credits", "What you would buy at API list price.", "credits"),
+        ("Dollars", "List prices only.", "dollars")]},
+    {"key": "calibrate", "question": "Auto check-in and calibration? (PREVIEW, in testing)", "header": "Calibration", "options": [
+        ("On (Recommended)", "Changes a model or effort only when a statistically significant difference is found.", "on"),
+        ("Off", "Reports only; never suggests a change by itself.", "off")]},
+    {"key": "verbosity", "question": "How much detail?", "header": "Detail", "options": [
+        ("Normal (Recommended)", "Short explanations and a summary.", "normal"),
+        ("Less verbose", "Five-line summaries, no extras.", "less")]},
+]
+KEEP_CARD = {"question": "Keep these answers for later?", "header": "Keep", "options": [
+    ("Ask me again next session (Recommended)", "Use them for this session only; the cards come back every time you load the skill."),
+    ("Keep for this project", "Use them in this project and stop asking about them here."),
+    ("Keep for All Time", "Use them everywhere and stop asking about them."),
+    ("Never ask setup again", "Always use what is saved, else the built-in defaults, with no cards in any session.")]}
+SETUP_PREF = {"budget": "budget.default", "unit": "display.unit", "calibrate": "calibrate.auto", "verbosity": "display.verbosity"}
+
+
+def setup_never_ask():
+    try:
+        import prefs
+        return str(prefs.get("session.ask_setup") or "always").lower() == "never"
+    except Exception:
+        return False
+
+
+def setup_unanswered():
+    """The cards still to ask: whatever has no saved choice (this project or All Time)."""
+    import prefs
+    merged, _src = standards()
+    src = prefs.sources()
+    todo = []
+    for c in SETUP_CARDS:
+        if c["key"] == "mode":
+            if merged.get("mode_default") in ("go", "interactive"):
+                continue
+        elif src.get(SETUP_PREF[c["key"]], (None, "built-in"))[1] != "built-in":
+            continue
+        todo.append(c)
+    return todo
+
+
+def cmd_setup(a):
+    """The session-setup cards: asked at EVERY session load unless the user saved an answer or chose never to be asked."""
+    sys.path.insert(0, HERE)
+    import prefs
+    scope = "project" if getattr(a, "project", False) else "alltime"
+    if a.ask_again:
+        prefs.reset("session.ask_setup", "alltime")
+        prefs.reset("session.ask_setup", "project")
+        print("Setup cards will be asked at every session load again.")
+        return 0
+    if a.apply:
+        sc = a.scope or "project"
+        if a.never_ask:
+            prefs.set_("session.ask_setup", "never", "alltime")
+        for key, val in (("budget", a.budget), ("unit", a.unit), ("calibrate", a.calibrate), ("verbosity", a.verbosity)):
+            if val:
+                prefs.set_(SETUP_PREF[key], val, sc)
+        if a.mode:
+            cmd_mode(argparse.Namespace(set=a.mode, project=(sc == "project"), clear=False, explain=False))
+        label = "All Time" if sc == "alltime" else "this project"
+        print("Saved for %s%s. Change any of it by telling Claude, or `prefs.py set KEY VALUE`, `tbr.py mode ask`, "
+              "`tbr.py setup --ask-again`." % (label, "; and you will not be asked about setup again" if a.never_ask else ""))
+        return 0
+    if setup_never_ask():
+        merged, src = standards()
+        mode = merged.get("mode_default") if merged.get("mode_default") in ("go", "interactive") else "interactive"
+        print("NONE: you chose never to be asked about session setup. Mode %s; every other setting uses your saved "
+              "choice, else the built-in default. Undo with `tbr.py setup --ask-again`." % mode)
+        return 0
+    todo = setup_unanswered()
+    if a.json:
+        print(json.dumps({"ask": [dict(c, options=[{"label": o[0], "description": o[1], "value": o[2] if len(o) > 2 else None}
+                                                       for o in c["options"]]) for c in todo],
+                          "keep": KEEP_CARD if todo else None}, indent=1))
+        return 0
+    if not todo:
+        print("NONE: every setup choice is already saved (this project or All Time), so ask nothing. Show them with "
+              "`prefs.py list`; change one by telling Claude.")
+        return 0
+    print("ASK these as cards now. Ask them in the order shown, in one question call of up to 4 cards (a second call "
+          "for the rest). Never answer for the user. The first option of each card is the recommended one.\n")
+    for i, c in enumerate(todo, 1):
+        print("%d. %s  [%s]" % (i, c["question"], c["header"]))
+        for o in c["options"]:
+            print("     - %s: %s" % (o[0], o[1]))
+    print("\nThen one last card, %s [%s]:" % (KEEP_CARD["question"], KEEP_CARD["header"]))
+    for o in KEEP_CARD["options"]:
+        print("     - %s: %s" % o)
+    print("\nThen run: tbr.py setup --apply --scope project|alltime [--mode interactive|go] [--budget V] [--unit V] "
+          "[--calibrate V] [--verbosity V] [--never-ask] (only for the choices they asked to keep; \"ask me again\" "
+          "saves nothing: pass the answers to `tbr.py init --mode ...` for this session instead).")
     return 0
 
 
@@ -1798,10 +1915,21 @@ def main(argv=None):
     p.add_argument("--probe", action="store_true", help="take a fresh plan reading first (one small request)")
     p.add_argument("--json", action="store_true")
     p = sub.add_parser("mode", help="the saved default mode, or the question to ask the user")
-    p.add_argument("set", nargs="?", choices=("interactive", "go"), help="save this as the default for every later task")
+    p.add_argument("set", nargs="?", choices=("interactive", "go", "ask"), help="save this as the default for every later session; ask = go back to being asked each time")
     p.add_argument("--project", action="store_true", help="for this project only")
     p.add_argument("--clear", action="store_true", help="forget the default: ask again next time")
     p.add_argument("--explain", action="store_true", help="print the full explanation again")
+    p = sub.add_parser("setup", help="the session-setup cards to ask now (at every session load unless saved or turned off)")
+    p.add_argument("--apply", action="store_true", help="save answers the user chose to keep")
+    p.add_argument("--scope", choices=("project", "alltime"), help="where to keep them (default: this project)")
+    p.add_argument("--mode", choices=("interactive", "go"))
+    p.add_argument("--budget")
+    p.add_argument("--unit", choices=("usage_percent", "tokens", "credits", "dollars"))
+    p.add_argument("--calibrate", choices=("on", "off"))
+    p.add_argument("--verbosity", choices=("normal", "less"))
+    p.add_argument("--never-ask", action="store_true", help="never show the setup cards again")
+    p.add_argument("--ask-again", action="store_true", help="undo --never-ask")
+    p.add_argument("--json", action="store_true")
     p = sub.add_parser("standards")
     p.add_argument("--set", action="append", help="key=value; repeat for several")
     p.add_argument("--project", action="store_true", help="write to this project's .claude/tbr-standards.json")
@@ -1829,6 +1957,8 @@ def main(argv=None):
           "complete": cmd_complete, "schedule": cmd_schedule, "plan": cmd_plan, "report": cmd_report}
     if a.cmd == "standards":
         return cmd_standards(a)
+    if a.cmd == "setup":
+        return cmd_setup(a)
     if a.cmd == "mode":
         return cmd_mode(a)
     if a.cmd == "permissions":

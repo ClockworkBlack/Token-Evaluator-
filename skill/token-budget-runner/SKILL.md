@@ -1,6 +1,6 @@
 ---
 name: token-budget-runner
-description: "Run any task inside a token or plan-usage budget in Claude Code or the Claude apps: measure usage and show it as usage % (or tokens or credits), estimate cost and time, pick model and effort for itself and every subagent, stop before the limit with a checked handoff, resume after a reset, and run one orchestrator session with named child sessions. After a task: summary report, model comparison on other models and efforts (tokens, usage %, credits, rough energy, time) and charts with previews. Evaluates every model and effort on built-in or custom tasks, with check-ins and calibration (preview). Interactive mode plans and waits for a go-ahead; Make It Go mode runs on saved defaults. Use whenever a budget, usage limit, usage %, token count, credits, handoff, resume, model or effort choice, model comparison, chart, check-in, usage audit, 'make it go', or token evaluation comes up."
+description: "Run any task inside a token or plan-usage budget in Claude Code or the Claude apps: measure usage and show it as usage % (or tokens or credits), estimate cost and time, pick model and effort for itself and every subagent, stop before the limit with a checked handoff, resume after a reset, and run one orchestrator session with named child sessions. After a task: summary report, model comparison on other models and efforts (tokens, usage %, credits, rough energy, time) and charts with previews. Evaluates every model and effort on built-in or custom tasks, with check-ins and calibration (preview). Asks Interactive or Make It Go in a card at every session load, never choosing for you, unless you save a choice. Use whenever a budget, usage limit, usage %, token count, credits, handoff, resume, model or effort choice, model comparison, chart, check-in, usage audit, 'make it go', or token evaluation comes up."
 ---
 
 # Token Budget Runner
@@ -30,23 +30,26 @@ Longer detail is in `references/`: setup-and-prefs.md, measuring.md, routing.md,
 
 Always in the user's own folders, never in the skill folder or the skill repo. All Time data: `$TBR_HOME`, else `~/.claude/token-budget-runner/`. This project's data: `<project>/.tbr/`, which writes its own `.gitignore` so it is never committed or pushed back to anyone's repo (friends who clone the skill keep their data local). `logs.location` picks home, project or a folder the user names. `prefs.py where` prints the folders.
 
-## Start: mode and setup cards
+## Start: session setup cards (asked at every session load)
 
-1. Run `tbr.py mode` and `prefs.py list`.
-   - `DEFAULT go` or `DEFAULT interactive`: use it unless the user's words name the other mode.
-   - `ASK ...`: show the explanation it prints once, ask which mode, and whether to keep it as the default.
-   - The user's words always win: "make it go" means Make It Go; "plan it first" means Interactive. "Always make it go": `tbr.py mode go` (`--project` for this project) and `prefs.py set make_it_go true --scope project|alltime`.
-2. Setup cards, at first use only, for anything `prefs.py list` shows as "built-in". Ask them as cards: one AskUserQuestion call with up to 4 questions where the surface has it, otherwise a short numbered list answered in one line. The recommended option is first.
+Never choose the mode or any setup answer for the user. Every time this skill loads in a session:
 
-| Card | Options, default first | Saved as |
-|---|---|---|
-| Budget | Just use normal amount; a % of my plan; tokens; dollars at list price | `budget.default` |
-| Show numbers as | Usage % of my plan; tokens; credits; dollars (list prices only) | `display.unit` |
-| Auto check-in and calibration (PREVIEW, in testing) | On for All Time; this project only; off | `calibrate.auto` |
-| How much detail | Normal; less verbose | `display.verbosity` |
+1. Run `tbr.py setup`. It prints exactly which cards to ask now (and `tbr.py setup --json` the same as data):
+   - the mode card (Interactive or Make It Go), then budget, show numbers as, auto check-in and calibration (PREVIEW, in testing), and how much detail; then one last card, "Keep these answers for later?";
+   - a card is left out only when the user already saved an answer for it (this project or All Time), and the whole set is left out only when they chose "Never ask setup again".
+2. Ask them as cards: one AskUserQuestion call with up to 4 questions where the surface has it (a second call for the rest), otherwise a short numbered list answered in one line. Put the recommended option first, but never answer for the user. The user's own words in this session still win: "make it go" means Make It Go, "plan it first" means Interactive, and they answer those cards.
+3. The last card decides how long the answers last:
 
-3. Every default can be kept for "this project" or "All Time" (capital A and T, always): `prefs.py set KEY VALUE --scope project|alltime`. Card wording and every key: references/setup-and-prefs.md.
-4. **Make It Go** skips every question, the cards included, and uses saved defaults, else built-in ones.
+| Answer | What you run |
+|---|---|
+| Ask me again next session (the default) | Nothing is saved. Pass the mode to `tbr.py init --mode ...`; the others apply to this session only. |
+| Keep for this project | `tbr.py setup --apply --scope project --mode ... --budget ... --unit ... --calibrate ... --verbosity ...` |
+| Keep for All Time (capital A and T, always) | The same with `--scope alltime` |
+| Never ask setup again | The same, plus `--never-ask`: no cards in any session, saved choices else built-in defaults (mode: Interactive) |
+
+4. Going back is always one sentence away: "ask me again" runs `tbr.py mode ask` and `tbr.py setup --ask-again`. A single saved answer changes with `prefs.py set KEY VALUE --scope project|alltime`. `tbr.py mode` alone prints `ASK ...` (never decide), `DEFAULT go|interactive` (the user chose to stop being asked: use it without asking and say in one line which mode runs and how to be asked again), or says the user chose never to be asked.
+5. "Always make it go" / "always plan it first": `tbr.py setup --apply --scope project|alltime --mode go|interactive` (ask which scope), plus `prefs.py set make_it_go true` for Make It Go.
+6. **Make It Go** (chosen by the user, now or saved) skips every question after the cards and uses saved defaults, else built-in ones. Card wording and every key: references/setup-and-prefs.md.
 
 - **Interactive**: `tbr.py init "<name>" --mode interactive --probe`, estimate and route (sections 3 and 4), write the plan (5), show the plan table, the total against the budget in the user's unit, the time estimate and the plan reading. Wait for a go-ahead; record changes with `tbr.py decision`. Then run the steps (6). The report (11) is mandatory.
 - **Make It Go**: `tbr.py init "<name>" --mode go --probe`, then run without questions by `tbr.py standards` (budget, reserve, `max_tier`, `stop_at_plan_pct`). When `apply_permissions` is auto, run `tbr.py permissions --apply --project <folder>` (and the `fewer-permission-prompts` skill if listed). A question only the user can answer goes under Open questions with the assumption you made. At the end, `tbr.py complete` says whether to show the report.

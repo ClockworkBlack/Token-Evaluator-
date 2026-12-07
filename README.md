@@ -35,7 +35,8 @@ Not using a terminal? Use the Claude desktop app, claude.ai or the phone app: se
 | One orchestrator with child sessions | One session plans and tracks. Other sessions do the steps. Each has a clear name such as `myapp · step 2 Tests · sonnet/medium`. |
 | Change the budget on the fly | Raise or lower the cap in the middle of a task. It tells you whether the next step still fits. |
 | Less verbose mode | Say "less verbose" for short answers. Warnings and stops are never dropped. |
-| Make It Go | Hands-off mode. It asks nothing and runs on your saved settings. Say "make it go". |
+| Session setup cards | Every time you load the skill in a session, it asks in cards: Interactive or Make It Go, your budget, how to show numbers, calibration and detail. It never picks for you. On the last card you choose how long your answers last: this session only (the default), this project, All Time, or never ask setup again. |
+| Make It Go | Hands-off mode, chosen by you in the first card. After the cards it asks nothing and runs on your saved settings. |
 
 ## Settings you can save
 
@@ -45,6 +46,8 @@ Every setting can be saved two ways:
 - **All Time**: applies in every project, for as long as you use the skill.
 
 This project wins over All Time. All Time wins over the built-in default.
+
+The setup cards come back at every session load until you save an answer. To stop being asked, pick "Keep for this project" or "Keep for All Time" on the last card (or "Never ask setup again"). To be asked again: `python3 skill/token-budget-runner/scripts/tbr.py mode ask` and `tbr.py setup --ask-again`, or just tell Claude "ask me again".
 
 ```
 python3 ~/.claude/skills/token-budget-runner/scripts/prefs.py list
