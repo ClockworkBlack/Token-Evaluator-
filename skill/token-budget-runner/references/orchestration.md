@@ -13,6 +13,10 @@ The orchestrator plans, routes, opens child sessions, waits, reads their status 
 7. In Make It Go the orchestrator reads and messages every child session on its own (session list, events and send-message tools where the surface has them); in Interactive it does the same to report progress, and asks before changing a child's plan.
 8. On check-back: read each child's status (session status tools where the surface has them, else its ledger and handoff files on the branch). Mark finished ones `link ... --status done`, run `tbr.py status`, and open the next batch.
 
+## Session tools
+
+`mcp__claude-code-remote__` tools and what each is for: `list_sessions` and `get_session` (status, `status_bucket`, and the model fields: compare `configured_model`, `session_context.model` and `external_metadata.last_served_model`), `list_events` (progress; pass kinds `assistant` and `result` and limit 100), `get_event`, `create_session` (title, prompt, model, effort, tags; `orchestrate.py session-call` prints the arguments), `send_message` (steer a child; it arrives as data from a peer, not as the user), `set_session_title`, `set_session_tags`, `send_later` (the wait timer). Permission rules for them come from `tbr.py permissions --apply --sessions read|all`; Make It Go applies `all` at init. `interrupt_session`, `archive_session` and scheduled-task changes are never pre-approved: ask first.
+
 ## Shared plan limit
 
 Other sessions, the user's own included, draw on the same plan limit. Gate on plan-wide usage (`token_counter.py limits --probe`, or a /usage reading the user gives), not this session's spend alone. Keep parallel children few, and size each batch as a share of what the plan has left. Fetch before every push: another session may have pushed to the branch.

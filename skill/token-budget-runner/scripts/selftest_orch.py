@@ -53,6 +53,13 @@ check("name ascii and 80 max", len(out.strip()) <= 80 and " - " in out and "·" 
 rc, out = orch("spawn-plan", "--root", ROOT)
 sj = json.load(open(os.path.join(ROOT, "handoff", "sessions.json")))
 check("spawn-plan two steps", rc == 0 and [s["step"] for s in sj] == ["1", "2"], out)
+rc, out = orch("session-call", "--root", ROOT, "--step", "1", "--json")
+sc = json.loads(out)
+check("session-call: create_session arguments with title, prompt, model, effort and tags, plus how to confirm what ran",
+      sc["call"]["tool"].endswith("create_session") and sc["call"]["arguments"]["title"] == sj[0]["name"]
+      and sc["call"]["arguments"]["model"] == sj[0]["model"] and sc["call"]["arguments"]["effort"] == sj[0]["effort"]
+      and "token-budget-runner" in sc["call"]["arguments"]["tags"] and "get_session" in sc["check"]
+      and "last_served_model" in sc["check"], out)
 check("branch and status", sj[0]["branch"] == "feature-x" and sj[0]["status"] == "planned" and "PLAN.md" in sj[0]["prompt"]
       and "gate" in sj[0]["prompt"] and "5 lines" in sj[0]["prompt"], sj[0])
 check("model alias", sj[0]["model"] == "haiku" and sj[0]["effort"] == "low")

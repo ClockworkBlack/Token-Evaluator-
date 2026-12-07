@@ -1340,6 +1340,12 @@ def test_task_report(tmp):
     ok("init --mode skip (old name of Make It Go): says what it does, adds the skill's permission rules, and says plainly it cannot change "
        "Claude Code's own permission mode", code == 0 and "Mode: go" in out and "cannot change Claude Code's own permission mode" in out
        and "--permission-mode" in out and os.path.exists(os.path.join(root4, ".claude", "settings.json")), out)
+    st4 = json.load(open(os.path.join(root4, ".claude", "settings.json")))["permissions"]["allow"]
+    ok("Make It Go init allows the session tools (read, open, name, tag, message, send later) and never interrupt or archive",
+       all("mcp__claude-code-remote__%s" % n in st4 for n in ("list_sessions", "get_session", "list_events", "create_session", "send_message", "set_session_title"))
+       and not any(("interrupt" in r or "archive" in r) for r in st4), st4)
+    code, out, _ = run("tbr.py", ["permissions", "--sessions", "read"], env, None, root4)
+    ok("permissions --sessions read lists only the reading tools", "list_events" in out and "create_session" not in out, out)
     code, out, _ = run("tbr.py", ["complete", "--force"], env, None, root4)
     ok("complete: Make It Go reports by default", "Make It Go mode: run `tbr.py report`" in out, out)
     proj = os.path.join(tmp, "perm-proj")

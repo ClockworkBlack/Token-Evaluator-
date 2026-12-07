@@ -129,6 +129,26 @@ def test_sources(home):
           and any("other computers" in m["name"].lower() for m in d["not_reachable"]))
 
 
+def test_import(home):
+    import subprocess
+    f = os.path.join(home, "export.csv")
+    with open(f, "w") as fh:
+        fh.write("usage_date_utc,model,workspace,uncached_input_tokens,cache_read_input_tokens,cache_creation_5m_input_tokens,output_tokens\n"
+                 "2026-12-01,claude-sonnet-5-5,default,1000000,2000000,100000,200000\n"
+                 "2026-12-01,claude-sonnet-5-5,other,1000000,0,0,0\n"
+                 "2026-12-02,claude-opus-5-5,default,\"500,000\",0,0,10000\n")
+    out = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "token_counter.py"),
+                          "import", f, "--json"], capture_output=True, text=True, env=dict(os.environ, TBR_HOME=home)).stdout
+    d = json.loads(out)
+    by = {t["model"]: t for t in d["totals"]}
+    sn = by["claude-sonnet-5-5"]
+    check("import: sums rows by model, finds columns by name, reads quoted thousands",
+          sn["input"] == 2000000 and sn["cache_read"] == 2000000 and sn["cache_write"] == 100000 and sn["output"] == 200000
+          and by["claude-opus-5-5"]["input"] == 500000)
+    check("import: list price from the table, cache reads discounted",
+          abs(sn["list_price_usd"] - (2000000 + 1.25 * 100000 + 0.05 * 2000000 + 5 * 200000) * 2.0 / 1e6) < 0.01)
+
+
 def main():
     with tempfile.TemporaryDirectory() as home, tempfile.TemporaryDirectory() as proj:
         os.environ["TBR_HOME"] = home
@@ -136,6 +156,7 @@ def main():
         test_units(home)
         test_stats()
         test_sources(home)
+        test_import(home)
     n, ok = len(RESULTS), sum(RESULTS)
     print("%d checks, %d passed, %d failed" % (n, ok, n - ok))
     return 0 if ok == n else 1

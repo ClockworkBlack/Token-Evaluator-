@@ -43,6 +43,42 @@ Not using a terminal? Use the Claude desktop app, claude.ai or the phone app: se
 | Fresh session to save tokens | When a very large context or a cold cache makes continuing cost more than starting over, it asks in cards: write a handover and open a fresh session, as a document, a memory file or an artifact page, saved where you choose (and kept as your default if you want). The current session tells you the new session's name, for example `my-app · resume 1 · csv merger · sonnet/medium`. |
 | Closing error gaps | `report.py gaps` lists each measured error (failed tasks, estimate error, sample size, plan-% rounding) and how to close it toward 0%: script checks, golden sets, reviewers, human checks. `--scaffold DIR` writes a starter golden-set kit. |
 
+## Data it can read, and how to add the rest
+
+Run `python3 ~/.claude/skills/token-budget-runner/scripts/token_counter.py sources` at any time. It lists every data source the skill can read on this computer (your Claude Code session logs, helper-agent logs, Codex logs, plan readings, your saved data and evaluation results) with counts and dates, and then what it cannot reach. Everything is read-only, stays on your computer, and is never uploaded or committed.
+
+Three things are outside what a script can see. Here is how to add each one.
+
+**1. Other computers.** Usage is logged on the computer where Claude Code ran.
+- *Easiest:* on the other computer, install the skill (`python3 install.py`) and run `python3 ~/.claude/skills/token-budget-runner/scripts/token_counter.py --since 7d --by project`. Add the figures to the ones here.
+- *Or copy the logs here:* the Claude folder is `~/.claude` on Mac and Linux, and `%USERPROFILE%\.claude` on Windows (or wherever `CLAUDE_CONFIG_DIR` points). Copy its `projects` folder to a private place, for example `~/other-pc/.claude/projects`, then run `token_counter.py --claude-dir ~/other-pc/.claude --since 7d --by project`. For Codex use `--codex-dir`.
+- The logs contain your prompts, so copy them somewhere private and never into a repo. Run once per folder and add the totals; do not count the same session twice. Your plan percent already includes every computer, because the limit is shared: `token_counter.py limits --probe` reads it.
+
+**2. Usage in the Claude apps and claude.ai chats.** These are not written to Claude Code's logs, but they use the same plan limit.
+- Open `/usage` in Claude Code, or Settings > Usage in the app or on claude.ai. Tell Claude the numbers, for example "weekly 37%, resets Thursday 9am" and the 5-hour figure if your account shows one.
+- Claude records each reading with `units.py calibrate --percent 37 --window week` (or `--window 5h`). Those readings are how tokens become a percent of your plan. Anything worked out from a reading you typed is labelled ESTIMATED; a reading the skill took itself (`token_counter.py limits --probe`, or the status line from `python3 install.py --statusline`) is labelled MEASURED.
+- Take a reading before and after a task and the report shows the change. Other sessions and apps move the number too, and the report says so.
+
+**3. API or Console billing, and other people's usage.** The skill never logs in anywhere, so it cannot fetch these.
+- Export a usage report from your Console (or ask your admin for one) as a CSV file. The menu names differ by account; look for Usage or Cost and an export button.
+- Then run `python3 ~/.claude/skills/token-budget-runner/scripts/token_counter.py import export.csv --by model` (`--by date` or `--by both` also work), or give Claude the file path. It finds the columns by name (date, model, input, output, cache read, cache write), totals them, and shows the list price. The list price is the table price, not what you were billed. It was tested on a made-up file with common column names; if your export uses other names it prints the headers it saw, and Claude can map them.
+- API usage is billed separately from your plan, so it does not move your plan percent. Someone else's usage is only visible if they or your admin export it.
+
+## Session tools
+
+When the skill runs inside Claude Code with session tools available, it uses them itself instead of asking you to do things by hand:
+
+| What | Tool | Used for |
+|---|---|---|
+| See your sessions | `list_sessions`, `get_session` | Track child sessions; confirm the model and effort a session ran on (configured model against the model actually served) |
+| Read a session | `list_events`, `get_event` | Read a child's progress and results without opening it |
+| Open one | `create_session` | Open a child or a fresh session with a name, model, effort and tags (`orchestrate.py session-call --step N` prints the exact arguments) |
+| Talk to one | `send_message` | Steer a child session |
+| Name and tag | `set_session_title`, `set_session_tags` | Keep sessions findable |
+| Come back later | `send_later` | One timer per batch; it never polls |
+
+Make It Go adds permission rules for all of these to your project's `.claude/settings.json`, along with the skill's own scripts. It never allows interrupting or archiving a session. In Interactive you are asked as usual; `tbr.py permissions --apply --sessions read` (or `all`) allows them ahead of time. No setting can approve prompts that Claude Code itself owns: for those, choose the permission mode yourself (for example auto-accept) in Claude Code.
+
 ## Settings you can save
 
 Every setting can be saved two ways:

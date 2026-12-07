@@ -10,6 +10,7 @@
   orchestrate.py checkin --interval <N>m|h|d|w|mo|off [--scope S]   |   checkin --run --root R
   orchestrate.py budget-live --root R (--amount X | --normal)
   orchestrate.py permissions-carry --root R
+  orchestrate.py session-call --root R --step N   ready arguments for the create_session tool, and how to check what ran
 
 All commands take --json (machine output) and --less (terse). Python 3.8+, standard library only.
 """
@@ -276,6 +277,31 @@ def cmd_decide_open(a):
         lines.append("Switching model automatically: %s (from %s)." % ("on" if model_auto else
                      "off" if str(mv).lower() in ("off", "false", "no") else "ask", "built-in default" if mo == "built-in" else mo))
     emit(a, {"decision": res, "reason": why, "from": where, "auto_switch_model": str(mv), "auto_switch_from": mo}, lines)
+    return 0
+
+
+EFFORTS = ("low", "medium", "high", "xhigh", "max")
+
+
+def cmd_session_call(a):
+    """The exact arguments for the session tools: create_session to open step N, then get_session to confirm what ran."""
+    root = need_root(a)
+    it = next((s for s in load_sessions(root) if s["step"] == str(a.step)), None)
+    if it is None:
+        die("Step %s is not in handoff/sessions.json; run spawn-plan first." % a.step)
+    model = str(it["model"])   # a family name (opus, sonnet, haiku) or an exact model id: create_session takes either
+    effort = str(it["effort"]).lower()
+    args = {"title": it["name"], "prompt": it["prompt"], "model": model,
+            "tags": [project_name(root), "token-budget-runner", "step-%s" % it["step"]]}
+    if effort in EFFORTS:
+        args["effort"] = effort
+    call = {"tool": "mcp__claude-code-remote__create_session", "arguments": args}
+    check = ("After it opens: `mcp__claude-code-remote__get_session` with its session_id. Compare configured_model with "
+             "session_context.model and external_metadata.last_served_model (a difference means a fallback), then "
+             "`orchestrate.py link --root %s --step %s --session-id ID`. Read its progress with "
+             "`mcp__claude-code-remote__list_events` (kinds [\"assistant\", \"result\"]); steer it with "
+             "`mcp__claude-code-remote__send_message`." % (root, it["step"]))
+    emit(a, {"call": call, "check": check}, ["Open step %s with:" % it["step"], json.dumps(call, indent=1), "", check])
     return 0
 
 
@@ -555,6 +581,8 @@ def main(argv=None):
     p.add_argument("--amount")
     p.add_argument("--normal", action="store_true")
     add("permissions-carry", cmd_permissions_carry)
+    p = add("session-call", cmd_session_call)
+    p.add_argument("--step", required=True)
     a = ap.parse_args(argv)
     try:
         return a.fn(a) or 0

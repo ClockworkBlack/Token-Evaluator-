@@ -189,9 +189,10 @@ def cmd_init(a):
             import contextlib
             proj = project_root_of(root)  # Claude Code reads .claude/settings.json at the project (git) root
             with contextlib.redirect_stdout(io.StringIO()):
-                cmd_permissions(argparse.Namespace(apply=True, project=proj, user=False, readonly=False))
-            print("Permission rules for the skill's own scripts (tbr.py, token_counter.py, evaluator.py) were added "
-                  "to %s." % os.path.join(proj, ".claude", "settings.json"))
+                cmd_permissions(argparse.Namespace(apply=True, project=proj, user=False, readonly=False, sessions="all"))
+            print("Permission rules for the skill's own scripts (tbr.py, token_counter.py, evaluator.py) and for the "
+                  "session tools (list, read, open, name, tag and message sessions, send later) were added to %s." %
+                  os.path.join(proj, ".claude", "settings.json"))
         except BaseException as e:
             print("Could not add the permission rules for the skill's scripts (%s); run `tbr.py permissions --apply`." % e)
         print("Important: this skill cannot change Claude Code's own permission mode. For prompts outside the skill's "
@@ -1917,6 +1918,16 @@ def cmd_setup(a):
 
 
 READONLY = ("ls", "wc", "head", "tail", "grep", "sort", "uniq", "diff")
+# The session tools of the Claude Code remote server, so the orchestrator can use them without a prompt each time.
+# "read" only looks; "all" also opens, names, tags and messages sessions. Never included: interrupt, archive,
+# unarchive, scheduled-task changes, environment changes.
+SESSION_READ = ("list_sessions", "get_session", "list_events", "get_event", "list_environments")
+SESSION_WRITE = ("create_session", "send_message", "set_session_title", "set_session_tags", "send_later")
+
+
+def session_rules(level):
+    names = SESSION_READ + (SESSION_WRITE if level == "all" else ())
+    return ["mcp__claude-code-remote__%s" % n for n in names]
 
 
 def cmd_permissions(a):
@@ -1924,6 +1935,8 @@ def cmd_permissions(a):
     rules = ["Bash(%s %s *)" % (py, os.path.join(HERE, n)) for n in ("tbr.py", "token_counter.py", "evaluator.py")]
     if a.readonly:
         rules += ["Bash(%s *)" % c for c in READONLY]
+    if getattr(a, "sessions", None):
+        rules += session_rules(a.sessions)
     if a.user:
         sys.path.insert(0, HERE)
         import token_counter as tc
@@ -2149,6 +2162,8 @@ def main(argv=None):
     p.add_argument("--project")
     p.add_argument("--user", action="store_true", help="write to ~/.claude/settings.json instead of the project's")
     p.add_argument("--readonly", action="store_true", help="also allow ls, wc, head, tail, grep, sort, uniq, diff")
+    p.add_argument("--sessions", choices=("read", "all"),
+                   help="also allow the session tools: read = list and read sessions; all = also open, name, tag and message them")
     p = sub.add_parser("schedule")
     p.add_argument("--tool", choices=("claude", "codex"), required=True)
     p.add_argument("--at")

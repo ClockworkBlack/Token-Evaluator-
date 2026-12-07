@@ -20,6 +20,7 @@ Usage
   token_counter.py --span 1d --by effort            also --by model, project, session, tool
   token_counter.py session [--tool codex] [--id ID] [--json]
   token_counter.py session --spent                  the measured spend alone, on the last line
+  token_counter.py import FILE.csv [--by model|date|both]   totals a Console or admin usage export (read only)
   token_counter.py sources [--json]                 every data source it can read here, and what it cannot reach
   token_counter.py rates [--save]                   price table against Claude Code's own cost figures;
                                                     learns the price of a model that is not in the table
@@ -1235,9 +1236,9 @@ def collect_sources(claude_dir, codex_dir, cwd=None):
         {"name": "Usage from other computers", "why": "logs live on the computer that ran them",
          "how": "Run `token_counter.py` there, or copy that .claude folder and pass --claude-dir."},
         {"name": "Usage in the Claude apps and claude.ai chats", "why": "not written to Claude Code logs",
-         "how": "Give a /usage or Settings > Usage reading (or the explain-usage skill); figures are then labelled ESTIMATED."},
+         "how": "Give a /usage or Settings > Usage reading; it is recorded with `units.py calibrate --percent P --window week|5h`, and figures from it are labelled ESTIMATED."},
         {"name": "API or Console billing and other people's usage", "why": "needs your organization's own export",
-         "how": "Export usage from the Console or your admin and give the file; the skill does not log in for you."},
+         "how": "Export a usage CSV from the Console or your admin, then `token_counter.py import FILE.csv --by model`; the skill does not log in for you."},
     ]
     return {"found": found, "not_reachable": missing, "claude_dir": show_path(claude_dir)}
 
@@ -1259,6 +1260,88 @@ def cmd_sources(argv):
     return 0
 
 
+# ---------------------------------------------------------------- import: a usage export from the Console or an admin
+
+def _numeric(x):
+    try:
+        return float(str(x).replace(",", "").strip() or 0)
+    except ValueError:
+        return None
+
+
+def classify_column(h):
+    """Which token kind a CSV header holds: input, cache_write (5m or 1h), cache_read, output, or None."""
+    h = h.lower().replace("-", "_").replace(" ", "_")
+    if "token" not in h and not any(k in h for k in ("input", "output", "cache")):
+        return None
+    if "output" in h or "completion" in h:
+        return "output"
+    if "cache" in h and "read" in h:
+        return "cache_read"
+    if "cache" in h and any(k in h for k in ("write", "creat")):
+        return "cache_write_1h" if "1h" in h or "1_h" in h or "hour" in h else "cache_write"
+    if "input" in h or "prompt" in h:
+        return "input"
+    return None
+
+
+def cmd_import(argv):
+    ap = argparse.ArgumentParser(description="Totals a usage export (CSV) from the Console or an admin, by model and date. "
+                                 "Columns are found by name: a date or day column, a model column, and token columns "
+                                 "(input, output, cache read, cache write). Nothing is uploaded; the file is only read.")
+    ap.add_argument("file")
+    ap.add_argument("--by", choices=("model", "date", "both"), default="model")
+    ap.add_argument("--json", action="store_true")
+    a = ap.parse_args(argv)
+    try:
+        with open(a.file, encoding="utf-8-sig", newline="") as f:
+            rows = list(csv.DictReader(f))
+    except OSError as e:
+        die("Cannot read %s: %s" % (a.file, e), 1)
+    if not rows:
+        die("%s has no data rows." % a.file, 1)
+    heads = list(rows[0].keys())
+    kinds = {h: classify_column(h) for h in heads}
+    kinds = {h: k for h, k in kinds.items() if k}
+    if not kinds:
+        die("No token columns found in: %s. Expected headers such as input_tokens, output_tokens, cache_read_input_tokens." % ", ".join(heads), 1)
+    mcol = next((h for h in heads if "model" in h.lower()), None)
+    dcol = next((h for h in heads if any(k in h.lower() for k in ("date", "day", "time", "start"))), None)
+    tot = {}
+    for r in rows:
+        v = {"input": 0.0, "cache_write": 0.0, "cache_write_1h": 0.0, "cache_read": 0.0, "output": 0.0}
+        for h, k in kinds.items():
+            n = _numeric(r.get(h))
+            if n is not None:
+                v[k] += n
+        model = (r.get(mcol) or "unknown").strip() if mcol else "unknown"
+        day = (r.get(dcol) or "")[:10] if dcol else ""
+        key = (model if a.by in ("model", "both") else "all models", day if a.by in ("date", "both") else "")
+        cur = tot.setdefault(key, [0.0] * 6)
+        cur[0] += v["input"]
+        cur[1] += v["cache_write"] + v["cache_write_1h"]
+        cur[2] += v["cache_read"]
+        cur[3] += v["output"]
+        cur[5] += v["cache_write_1h"]
+    out = []
+    for (model, day), vec in sorted(tot.items(), key=lambda kv: (kv[0][1], kv[0][0])):
+        usd = list_usd(vec, model) if model != "all models" else None
+        out.append({"model": model, "date": day, "input": int(vec[0]), "cache_write": int(vec[1]), "cache_read": int(vec[2]),
+                    "output": int(vec[3]), "total": int(sum(vec[:4])), "list_price_usd": None if usd is None else round(usd, 2)})
+    if a.json:
+        print(json.dumps({"file": a.file, "rows": len(rows), "columns_used": kinds, "totals": out}, indent=1))
+        return 0
+    print("Imported %d rows from %s. Columns used: %s." % (len(rows), a.file, ", ".join("%s=%s" % (h, k) for h, k in kinds.items())))
+    print("%-28s %-11s %12s %12s %14s %12s %14s %10s" % ("model", "date", "input", "cache_write", "cache_read", "output", "total", "list USD"))
+    for o in out:
+        print("%-28s %-11s %12s %12s %14s %12s %14s %10s" % (o["model"][:28], o["date"], format(o["input"], ","), format(o["cache_write"], ","),
+              format(o["cache_read"], ","), format(o["output"], ","), format(o["total"], ","),
+              "-" if o["list_price_usd"] is None else "$%.2f" % o["list_price_usd"]))
+    print("MEASURED from the file you gave; list USD is the table price (cache reads discounted), not what you were billed, and "
+          "a model with no price on file shows '-'. Another account's or workspace's usage is not part of your plan percent.")
+    return 0
+
+
 # ---------------------------------------------------------------- main
 
 def common_parser(desc):
@@ -1274,9 +1357,9 @@ def main(argv=None):
     if argv and argv[0] in ("-h", "--help"):
         print(__doc__)
         return 0
-    cmd = argv.pop(0) if argv and argv[0] in ("usage", "limits", "session", "rates", "textrate", "sources") else "usage"
+    cmd = argv.pop(0) if argv and argv[0] in ("usage", "limits", "session", "rates", "textrate", "sources", "import") else "usage"
     return {"usage": cmd_usage, "limits": cmd_limits, "session": cmd_session, "rates": cmd_rates,
-            "textrate": cmd_textrate, "sources": cmd_sources}[cmd](argv)
+            "textrate": cmd_textrate, "sources": cmd_sources, "import": cmd_import}[cmd](argv)
 
 
 load_rates()
