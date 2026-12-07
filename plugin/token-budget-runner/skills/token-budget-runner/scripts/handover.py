@@ -260,11 +260,12 @@ def threshold_cards(sid=None):
     def pct_opts(cur, choices, what):
         opts = []
         for v in (cur,) + choices:
-            if v not in [o[2] for o in opts] and len(opts) < 4:
+            if v not in [o[2] for o in opts] and len(opts) < 3:
                 if v == cur:
                     opts.append(("Keep %s%% (current, set by %s) (Recommended)" % (format(cur, "g"), src), what, v))
                 else:
                     opts.append(("%s%%" % format(v, "g"), "Sooner" if v < cur else "Later", v))
+        opts.append(("Custom percentage", "Pick Other and type any percent of the window, for example 35.", None))
         return opts
     first = {"key": "threshold", "header": "Suggest at %",
              "question": "SUGGEST THRESHOLD (a percent, not a size): at what share of the context window should a fresh session be suggested? Now: %s%% of %s tokens, set by %s. (Other: type any percent, 1 to 100.)" % (format(fp, "g"), format(int(win), ","), src),
@@ -277,7 +278,7 @@ def threshold_cards(sid=None):
     wopts += [(l, d, v) for l, d, v in sizes if v != win]
     window_card = {"key": "context_window", "header": "Window size",
                    "question": "WINDOW SIZE (tokens, not a percent): how big is your context window? Now: %s tokens. (Other: type any custom token count, e.g. 350000.)" % format(int(win), ","),
-                   "options": wopts[:4]}
+                   "options": wopts[:3] + [("Custom amount", "Pick Other and type any token count, for example 350000.", None)]}
     auto_card = {"key": "auto_pct", "header": "Auto at %",
                  "question": "AUTO-SESSION THRESHOLD (a percent, not a size): at what share of the window should a different session open automatically (Make It Go, or a saved 'open')? Now: %s%%. Below that it only asks. (Other: type any percent.)" % format(ap, "g"),
                  "options": pct_opts(ap, (25.0, 20.0, 30.0, 50.0), "A new named session opens by itself at this fill, with the handover written.")}
