@@ -423,6 +423,48 @@ def depth_text(info):
     return base
 
 
+START_CAP = 120000                  # a first request larger than this was a resumed session, not a fresh start
+HANDOVER_READ_DEFAULT = 15000       # tokens to read a typical sealed handover plus the files it names, when none is on disk
+
+
+def fresh_start(s):
+    """(tokens, source) a new session in this project starts at, before reading the handover. In order: a saved figure
+    (handover.start_tokens), the median first request of this project's other sessions on this machine, this session's own
+    first request (always measured, and in a cloud container usually the only log there is), else the built-in figure."""
+    try:
+        v = float(pref("handover.start_tokens") or 0)
+        if v > 0:
+            return v, "saved handover.start_tokens"
+    except ValueError:
+        pass
+    if s.get("project_start") and s["project_start"] > 0:
+        return float(s["project_start"]), "MEASURED: median first request of %d other session(s) here" % s.get("project_start_sessions", 0)
+    first, now = s.get("context_first") or 0, s.get("context_now") or 0
+    # a resumed or compacted session's first request already carries old history, so it is not a fresh start
+    if 0 < first <= START_CAP and (not now or first <= 0.6 * now):
+        return float(first), "MEASURED: this session's own first request"
+    return float(FRESH_BASE), "built-in ESTIMATE"
+
+
+def handover_read_tokens(root):
+    """(tokens, source) to read the handover in the new session: the sealed HANDOFF.md and the newest handover document, at about
+    3.5 characters per token, else the built-in figure."""
+    paths = []
+    if root:
+        paths.append(os.path.join(root, "handoff", "HANDOFF.md"))
+        try:
+            hd = os.path.join(root, "handoff", "handovers")
+            docs = sorted((os.path.join(hd, f) for f in os.listdir(hd)), key=os.path.getmtime)
+            if docs:
+                paths.append(docs[-1])
+        except OSError:
+            pass
+    size = sum(os.path.getsize(p) for p in paths if os.path.isfile(p))
+    if size:
+        return max(size / 3.5, 2000.0), "MEASURED size of the handover on disk"
+    return float(HANDOVER_READ_DEFAULT), "built-in ESTIMATE"
+
+
 def sealed_current(root):
     """A sealed handover is on disk and no step was logged after it (the task has nothing left to run now)."""
     try:
@@ -462,9 +504,10 @@ def check(a):
     reset_wait = waiting_for_reset(root)
     cold = reset_wait or (idle is not None and idle >= CACHE_MINUTES)
     keep_going = cost(ctx, g, o, turns, cold)
-    ps = s.get("project_start")
-    measured_start = bool(ps) and ps > FRESH_BASE
-    fresh_ctx = (ps if measured_start else FRESH_BASE) + DOC_TOKENS    # a new session starts where this project's sessions start
+    ps, start_src = fresh_start(s)
+    measured_start = start_src != "built-in"
+    read_tok, read_src = handover_read_tokens(root)
+    fresh_ctx = ps + read_tok           # a new session starts where this project's sessions start, then reads the handover
     write_it = cost(ctx, 0, DOC_TOKENS / 5.0, 1, cold)          # the one request that writes the handover here
     fresh = write_it + cost(fresh_ctx, g, o, turns, True)        # a new session always starts with a cold cache
     saving = keep_going - fresh
@@ -482,7 +525,8 @@ def check(a):
     d = {"decision": "SUGGEST" if suggest else ("HOLD" if hold else "NO"), "context_fill_percent": round(fill, 1), "context_window": int(window),
          "auto_ready": bool(by_auto), "auto_basis": basis, "context_now": int(ctx), "requests_ahead": turns,
          "idle_minutes": None if idle is None else round(idle, 1), "cache_cold": cold, "waiting_for_reset": reset_wait,
-         "fresh_start_tokens": int(ps) if measured_start else FRESH_BASE, "fresh_start_measured": measured_start,
+         "fresh_start_tokens": int(ps), "fresh_start_measured": measured_start, "fresh_start_source": start_src,
+         "handover_read_tokens": int(read_tok), "handover_read_source": read_src,
          "continue_weighted": int(keep_going), "fresh_weighted": int(fresh), "saving_weighted": int(saving),
          "saving_percent": round(100.0 * saving / keep_going, 1) if keep_going else 0.0, "session": s.get("session"),
          "model": s.get("model")}
@@ -501,8 +545,10 @@ def check(a):
     if hold:
         d["why"] = ("HOLD: the work is sealed and nothing can run before the plan reset, so a fresh session now would have nothing to do and would "
                     "only spend plan. The sealed handover is the fresh start; no alert. (%s)" % d["why"])
-    elif measured_start:
-        d["why"] += " The fresh-session start is this project's measured %s tokens, not the built-in %s." % (format(int(ps), ","), format(FRESH_BASE, ","))
+    else:
+        d["why"] += (" A fresh session is priced at a start of %s tokens (%s) plus %s to read the handover (%s). These are the skill's figures: "
+                     "do not recompute them by hand; if one looks wrong, fix the input (`prefs.py set handover.start_tokens N`)." % (
+                         format(int(ps), ","), start_src, format(int(read_tok), ","), read_src))
     d["cards"] = cards_to_ask(root) if suggest else []
     return d
 
@@ -1497,7 +1543,10 @@ def archive_safe(data, idle_min=10.0, now=None):
     pts = s.get("post_turn_summary") or {}
     if isinstance(pts, dict) and pts.get("needs_action"):
         return False, "it is waiting on something (needs_action)"
+    me = data.get("this_session")
     for c in data.get("children") or []:
+        if me and me in (c.get("id"), c.get("session_id")):
+            continue      # the session asking is the handover's successor, opened from this chat: its own work does not keep the old chat busy
         cs, cb = str(c.get("status") or "").lower(), str(c.get("status_bucket") or "").lower()
         if cs in BUSY_STATUS or cb in ("working", "blocked") or c.get("foreground_active"):
             return False, "its child session %s is still working" % str(c.get("id") or c.get("session_id") or "?")[-8:]
@@ -1521,6 +1570,71 @@ def archive_safe(data, idle_min=10.0, now=None):
     if quiet < idle_min:
         return False, "it was active %.0f minute(s) ago; wait until it has been idle %g minutes" % (quiet, idle_min)
     return True, "idle for %.0f minutes, nothing running in it or under it" % quiet
+
+
+def related_sessions(rows, this_id, repo=None):
+    """Sessions related to this one, from list_sessions rows: its parent and ancestors, its children and their children,
+    its siblings (same parent), and sessions on the same repository. [(row, relation)], this session and archived ones left out."""
+    by_id = {}
+    for r in rows:
+        rid = r.get("id") or r.get("session_id")
+        if rid:
+            by_id[rid] = r
+    par = lambda r: r.get("parent_session_id") or (r.get("external_metadata") or {}).get("parent_session_id")
+    me = by_id.get(this_id) or {}
+    rel = {}
+    p, seen = par(me), set()
+    while p and p not in seen:            # ancestors
+        seen.add(p)
+        rel.setdefault(p, "parent" if p == par(me) else "ancestor")
+        p = par(by_id.get(p) or {})
+    frontier = [this_id]
+    while frontier:                      # descendants
+        nxt = []
+        for rid, r in by_id.items():
+            if par(r) in frontier and rid not in rel and rid != this_id:
+                rel[rid] = "child" if par(r) == this_id else "descendant"
+                nxt.append(rid)
+        frontier = nxt
+    if par(me):                          # siblings
+        for rid, r in by_id.items():
+            if par(r) == par(me) and rid != this_id:
+                rel.setdefault(rid, "sibling")
+    if repo:
+        rl = repo.lower()
+        for rid, r in by_id.items():
+            blob = json.dumps({k: r.get(k) for k in ("sources", "repo", "repository", "repos", "session_context", "environment")}).lower()
+            if rid != this_id and rl in blob:
+                rel.setdefault(rid, "same repository")
+    out = []
+    for rid, how in rel.items():
+        r = by_id.get(rid)
+        if not r or rid == this_id or r.get("archived") or str(r.get("status") or "").lower() == "archived":
+            continue
+        out.append((r, how))
+    return out
+
+
+def related_idle(rows, this_id, repo, idle_min, now=None):
+    """(archivable, skipped): related sessions quiet for idle_min minutes and not busy by their list_sessions row. Each one still
+    goes through --safe-check (get_session, children, events) before it is archived."""
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    ok, skip = [], []
+    for r, how in related_sessions(rows, this_id, repo):
+        rid = r.get("id") or r.get("session_id")
+        st, bk = str(r.get("status") or "").lower(), str(r.get("status_bucket") or "").lower()
+        t = _parse_time(r.get("updated_at") or r.get("last_activity_at"))
+        quiet = None if t is None else (now - t).total_seconds() / 60.0
+        item = {"id": rid, "title": r.get("title") or "", "relation": how, "idle_minutes": None if quiet is None else round(quiet)}
+        if st in BUSY_STATUS or bk in ("working", "blocked") or r.get("foreground_active"):
+            skip.append(dict(item, why="still working (%s)" % (st or bk)))
+        elif quiet is None:
+            skip.append(dict(item, why="no updated_at, so it cannot be confirmed idle"))
+        elif quiet < idle_min:
+            skip.append(dict(item, why="active %.0f minute(s) ago" % quiet))
+        else:
+            ok.append(item)
+    return ok, skip
 
 
 def archive_steps(idle_min):
@@ -1553,6 +1667,44 @@ def cmd_cleanup(a):
         hours = float(pref("handover.cleanup_hours") or 6)
     except ValueError:
         pass
+    if a.related:
+        try:
+            with open(a.related, encoding="utf-8") if a.related != "-" else sys.stdin as f:
+                data = json.load(f)
+        except (OSError, ValueError) as e:
+            print("SKIP: could not read the list_sessions rows (%s)." % e)
+            return 5
+        rows = data.get("sessions") if isinstance(data, dict) else data
+        this_id = (data.get("this_session") if isinstance(data, dict) else None) or a.this_session or os.environ.get("CLAUDE_CODE_SESSION_ID")
+        if not this_id:
+            print("SKIP: give this session's id (get_session with no id) as this_session or --this-session.")
+            return 5
+        auto = effective_archive(root) == "on"
+        try:
+            idle = a.idle_min if a.idle_min is not None else (float(pref("handover.auto_archive_idle_min", root) or 10) if auto else hours * 60.0)
+        except ValueError:
+            idle = 10.0 if auto else 360.0
+        repo = (data.get("repo") if isinstance(data, dict) else None) or a.repo
+        ok, skip = related_idle(rows or [], this_id, repo, idle)
+        if a.json:
+            print(json.dumps({"archivable": ok, "skipped": skip, "idle_minutes": idle, "auto": auto,
+                              "cards": [] if auto or not ok else [{"key": "related", "header": "Idle sessions", "multiSelect": True,
+                                  "question": "%d related session(s) have been idle at least %g minutes. Archive which? (Archiving hides a chat; unarchive brings it back.)" % (len(ok), idle),
+                                  "options": [{"label": ("%s %s" % (x["relation"], x["title"] or x["id"][-8:]))[:60],
+                                               "description": "idle %s min, id %s" % (x["idle_minutes"], x["id"][-8:]), "value": x["id"]} for x in ok[:4]]}]}, indent=1))
+            return 0
+        if not ok:
+            print("NONE: no related session is idle enough to archive.%s" % ("" if not skip else " Skipped: " + "; ".join(
+                "%s %s (%s)" % (x["relation"], x["id"][-8:], x["why"]) for x in skip[:6])))
+            return 0
+        print("%s %d related idle session(s):" % ("AUTO-ARCHIVE is on, so without a card archive" if auto else "Ask the user (cleanup --related - --json gives a multi-select card) before archiving", len(ok)))
+        for x in ok:
+            print("  - %s %s  %s  idle %s min" % (x["relation"], x["id"], x["title"][:50], x["idle_minutes"]))
+        for x in skip:
+            print("  skip %s %s: %s" % (x["relation"], x["id"][-8:], x["why"]))
+        print("\nFor each one archived, the same safety check as old chats (an agent, subagent, task, child session or background job still "
+              "running means it is never archived):\n" + archive_steps(idle) + "Never archive this session or one the user is using.")
+        return 0
     if a.mark_session:
         n = 0
         for p in log_paths(a):
@@ -1567,7 +1719,8 @@ def cmd_cleanup(a):
             with open(p, "w", encoding="utf-8") as f:
                 json.dump(log, f, indent=2)
                 f.write("\n")
-        print("Marked %d handover(s) from session %s as archived%s." % (n, a.mark_session, " and deleted their files" if a.delete_file else ""))
+        print("Marked %d handover(s) from session %s as archived%s." % (n, a.mark_session, " and deleted their files" if a.delete_file else "")
+              if n else "Recorded: session %s archived (it had no handover in the log, e.g. a related idle session)." % a.mark_session)
         return 0
     if a.auto:
         mode = effective_archive(root)
@@ -1605,6 +1758,8 @@ def cmd_cleanup(a):
               "Then, for each old chat, in order (a chat with an agent, subagent, task, child session or background job still running is never archived):\n"
               + archive_steps(idle) +
               "Never delete handover files here; deleting files stays a card.\n"
+              "Then clear related clutter too: `list_sessions` (limit 100, mine true) and pipe {\"sessions\": rows, \"this_session\": THIS_ID, "
+              "\"repo\": \"OWNER/REPO\"} into `handover.py cleanup --related -`; follow it.\n"
               "Report one line to the user: which chats were archived and which were skipped and why. An archive can be undone with unarchive.")
         return 0
     if pref("handover.cleanup", root) == "off":
@@ -1977,6 +2132,10 @@ def main(argv=None):
     p.add_argument("--auto", action="store_true", help="archive without a card when the user turned on handover.auto_archive in setup")
     p.add_argument("--safe-check", metavar="FILE", help="FILE (or - for stdin) holds {session, children, events, this_session}: prints SAFE or SKIP with the reason, exit 5 on SKIP")
     p.add_argument("--idle-min", type=float, help="with --safe-check: minutes the chat must have been quiet (default handover.auto_archive_idle_min, 10)")
+    p.add_argument("--related", metavar="FILE", help="FILE (or - for stdin) holds list_sessions rows, or {sessions, this_session, repo}: lists related "
+                   "idle sessions (parent, ancestors, children, siblings, same repository) to archive, each still behind --safe-check")
+    p.add_argument("--this-session", help="with --related: this session's id")
+    p.add_argument("--repo", help="with --related: OWNER/REPO, so sessions on the same repository count as related")
     p.add_argument("--mark-session", help="record that this old session was archived")
     p.add_argument("--delete-file", action="store_true", help="with --mark-session: also delete the handover files for it")
     a = ap.parse_args(argv)

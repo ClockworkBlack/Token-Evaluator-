@@ -1009,7 +1009,7 @@ def cmd_session(argv):
     for r in recs:
         if r["tool"] == tool and r["session"] != sid and r["project"] == sel[0]["project"] and not r.get("subagent") and not r.get("unlogged"):
             by_sid.setdefault(r["session"], []).append(r)
-    firsts = sorted(sum(min(rs, key=lambda r: r["ts"])["v"][:3]) for rs in by_sid.values())
+    firsts = sorted(x for x in (sum(min(rs, key=lambda r: r["ts"])["v"][:3]) for rs in by_sid.values()) if x <= 120000)  # larger: a resume
     s["project_start"] = firsts[len(firsts) // 2] if len(firsts) >= 2 else None
     s["project_start_sessions"] = len(firsts)
     s["next"] = {str(t): round(project_cost(s["context_now"], s["growth_per_request"], s["output_per_request"], t))

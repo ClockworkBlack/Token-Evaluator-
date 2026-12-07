@@ -177,12 +177,12 @@ def main():
         rc, out = sh(env, proj, H, "threshold")
         check("threshold with no options shows the defaults 25% and 50,000", "25%" in out and "50,000" in out, out)
         sh(env, proj, H, "threshold", "--window", "100000000", "--scope", "project")   # saving rule only for these checks
-        rc, out = sh(env, proj, H, "check", "--json", "--turns", "4")
+        rc, out = sh(env, proj, H, "check", "--json", "--turns", "6")
         base = json.loads(out)
         check("a 3% saving is NO at the default threshold", base["decision"] == "NO", out)
         rc, out = sh(env, proj, H, "threshold", "--percent", "2", "--tokens", "1000", "--scope", "project")
         check("threshold --percent 2 --tokens 1000 saves for the project", "2%" in out and "1,000" in out, out)
-        rc, out = sh(env, proj, H, "check", "--json", "--turns", "4")
+        rc, out = sh(env, proj, H, "check", "--json", "--turns", "6")
         d2 = json.loads(out)
         check("a lower threshold makes a smaller saving SUGGEST, and the text names the threshold",
               d2["decision"] == "SUGGEST" and d2["saving_percent"] >= 2 and d2["threshold"]["percent"] == 2 and "a saving of 2%" in d2["why"], out)
@@ -191,30 +191,30 @@ def main():
         sh(env, proj, os.path.join(HERE, "prefs.py"), "reset", "handover.min_percent", "--scope", "project")
         sh(env, proj, os.path.join(HERE, "prefs.py"), "reset", "handover.min_tokens", "--scope", "project")
         # the context-fill rule: 30% of the window by default, the window and the auto-session % are settable
-        rc, out = sh(env, proj, H, "check", "--json", "--turns", "4")
+        rc, out = sh(env, proj, H, "check", "--json", "--turns", "6")
         check("a huge window means no fill trigger and a 3% saving stays NO", json.loads(out)["decision"] == "NO", out)
         sh(env, proj, H, "threshold", "--window", "200000", "--auto-basis", "context", "--scope", "project")
-        rc, out = sh(env, proj, H, "check", "--json", "--turns", "4")
+        rc, out = sh(env, proj, H, "check", "--json", "--turns", "6")
         d3 = json.loads(out)
         check("default 30% of a 200,000 window: a 150k context SUGGESTs, and the fill is shown",
               d3["decision"] == "SUGGEST" and d3["context_fill_percent"] >= 30 and d3["threshold"]["context_pct"] == 30
               and d3["threshold"]["context_window"] == 200000 and "window" in d3["why"], out)
         check("past the 25% auto threshold the different session is ready to open by itself", d3["auto_ready"] is True, out)
         sh(env, proj, H, "threshold", "--auto-pct", "100", "--window", "400000", "--scope", "project")
-        rc, out = sh(env, proj, H, "check", "--json", "--turns", "4")
+        rc, out = sh(env, proj, H, "check", "--json", "--turns", "6")
         check("auto-pct 100 keeps it asking (fill 108% here, so ask for 100 and window 400k) (SUGGEST but not auto_ready)", json.loads(out)["decision"] == "SUGGEST" and json.loads(out)["auto_ready"] is False, out)
         sh(env, proj, os.path.join(HERE, "prefs.py"), "reset", "handover.auto_pct", "--scope", "project")
         # one basis, not both: context window % OR the saving threshold
         rc, out = sh(env, proj, H, "threshold", "--auto-basis", "saving", "--scope", "project")
-        rc, out = sh(env, proj, H, "check", "--json", "--turns", "4")
+        rc, out = sh(env, proj, H, "check", "--json", "--turns", "6")
         d4 = json.loads(out)
         check("auto basis saving: a 108% full window with a 3% saving is SUGGEST (by fill) but NOT auto_ready, and says so",
               d4["decision"] == "SUGGEST" and d4["auto_ready"] is False and d4["auto_basis"] == "saving" and "saving" in d4["why"], out)
         sh(env, proj, H, "threshold", "--percent", "2", "--tokens", "1000", "--scope", "project")
-        rc, out = sh(env, proj, H, "check", "--json", "--turns", "4")
+        rc, out = sh(env, proj, H, "check", "--json", "--turns", "6")
         check("auto basis saving: ready once the saving threshold is met, whatever the fill", json.loads(out)["auto_ready"] is True, out)
         sh(env, proj, H, "threshold", "--auto-basis", "context", "--auto-pct", "100", "--scope", "project")
-        rc, out = sh(env, proj, H, "check", "--json", "--turns", "4")
+        rc, out = sh(env, proj, H, "check", "--json", "--turns", "6")
         check("auto basis context: the saving threshold alone no longer opens a session", json.loads(out)["auto_ready"] is (d4["context_fill_percent"] >= 100), out)
         rc, out = sh(env, proj, H, "threshold", "--auto-basis", "both")
         check("auto basis must be context or saving", rc != 0, out)
@@ -486,6 +486,30 @@ def main():
               hold_d["decision"] == "HOLD" and hv.alert_level(hold_d) == "none" and "HOLD" in hold_d["why"], hold_d["why"][:300])
         check("the fresh start used is the project's measured 72,873 tokens, and the text says so",
               open_d["fresh_start_tokens"] == 72873 and open_d["fresh_start_measured"] and "72,873" in open_d["why"], open_d["why"][:300])
+
+        # old chat whose only running child is the session doing the archiving: SAFE (it was always SKIP before)
+        old = {"id": "s_old", "status": "idle", "updated_at": "2026-12-07T00:00:00Z"}
+        okk, why = hv.archive_safe({"session": old, "children": [{"id": "s_new", "status": "running"}], "events": [], "this_session": "s_new"}, 10,
+                                   now=datetime.datetime(2026, 12, 7, 12, tzinfo=datetime.timezone.utc))
+        check("old chat whose only running child is this session is SAFE to archive", okk, why)
+        okk2, why2 = hv.archive_safe({"session": old, "children": [{"id": "s_other", "status": "running"}], "events": [], "this_session": "s_new"}, 10,
+                                     now=datetime.datetime(2026, 12, 7, 12, tzinfo=datetime.timezone.utc))
+        check("old chat with another running child is still SKIP", not okk2, why2)
+        # related idle sessions: parent, sibling, same repo found; busy child, unrelated and archived left alone
+        rows = [{"id": "me", "status": "running", "updated_at": "2026-12-07T11:55:00Z", "parent_session_id": "par"},
+                {"id": "par", "status": "idle", "updated_at": "2026-12-07T01:00:00Z"},
+                {"id": "sib", "status": "idle", "updated_at": "2026-12-07T01:00:00Z", "parent_session_id": "par"},
+                {"id": "kid", "status": "running", "updated_at": "2026-12-07T11:59:00Z", "parent_session_id": "me"},
+                {"id": "rep", "status": "idle", "updated_at": "2026-12-06T01:00:00Z", "sources": [{"repo": "o/r"}]},
+                {"id": "far", "status": "idle", "updated_at": "2026-12-01T01:00:00Z"},
+                {"id": "arc", "status": "archived", "updated_at": "2026-12-01T01:00:00Z", "parent_session_id": "me"}]
+        ok_r, skip_r = hv.related_idle(rows, "me", "o/r", 60, now=datetime.datetime(2026, 12, 7, 12, tzinfo=datetime.timezone.utc))
+        check("related idle: parent, sibling and same-repo found; busy child skipped; unrelated and archived ignored",
+              sorted(x["id"] for x in ok_r) == ["par", "rep", "sib"] and [x["id"] for x in skip_r] == ["kid"], (ok_r, skip_r))
+        # fresh start: this session's own first request when no other session log exists (a cloud container)
+        hv_s = {"context_first": 72873}
+        st, src = hv.fresh_start(hv_s)
+        check("fresh start falls back to this session's measured first request, not the built-in 22,000", st == 72873 and "own first" in src, (st, src))
 
         # turning suggestions off
         sh(env, proj, os.path.join(HERE, "prefs.py"), "set", "handover.suggest", "off", "--scope", "alltime")
