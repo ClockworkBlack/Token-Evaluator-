@@ -5,6 +5,8 @@
                                                         with the numbers, and the cards to ask when it is SUGGEST
   handover.py alert [--root R] [--force] [--hook]       one-line ALERT when context is getting large or a fresh session
                                                         would pay (levels WATCH, SUGGEST, URGENT); silent otherwise
+  handover.py threshold [--percent P] [--tokens N] [--scope project|alltime]
+                                                        show or set how big a saving triggers SUGGEST (default 15% and 50,000)
   handover.py snooze [--root R]                         "no, continue here": no alert again until context grows 30k more
   handover.py hook --apply|--remove|--status [--user]   run `alert` before every prompt (a UserPromptSubmit hook), so the
                                                         alert shows even when nobody remembers to run `check`
@@ -142,6 +144,19 @@ def remaining_turns(root):
     return max(6 * len(left), 6) if rows else 15
 
 
+def thresholds():
+    """(percent, tokens): a fresh session is suggested when it saves at least this share of the cost of continuing
+    AND at least this many weighted tokens. Saved as handover.min_percent and handover.min_tokens; bad values fall back."""
+    out = []
+    for key, default, lo in (("handover.min_percent", 15.0, 0.0), ("handover.min_tokens", float(MIN_SAVING), 0.0)):
+        try:
+            v = float(pref(key))
+            out.append(v if v >= lo else default)
+        except (TypeError, ValueError):
+            out.append(default)
+    return out[0], out[1]
+
+
 def check(a):
     root = task_root(a)
     if pref("handover.suggest") == "off":
@@ -160,17 +175,20 @@ def check(a):
     write_it = cost(ctx, 0, DOC_TOKENS / 5.0, 1, cold)          # the one request that writes the handover here
     fresh = write_it + cost(fresh_ctx, g, o, turns, True)        # a new session always starts with a cold cache
     saving = keep_going - fresh
-    suggest = saving >= MIN_SAVING and saving >= 0.15 * keep_going
+    min_pct, min_tok = thresholds()
+    suggest = saving >= min_tok and saving >= (min_pct / 100.0) * keep_going
     d = {"decision": "SUGGEST" if suggest else "NO", "context_now": int(ctx), "requests_ahead": turns,
          "idle_minutes": None if idle is None else round(idle, 1), "cache_cold": cold,
          "continue_weighted": int(keep_going), "fresh_weighted": int(fresh), "saving_weighted": int(saving),
          "saving_percent": round(100.0 * saving / keep_going, 1) if keep_going else 0.0, "session": s.get("session"),
          "model": s.get("model")}
+    d["threshold"] = {"percent": min_pct, "tokens": int(min_tok)}
     d["why"] = ("MEASURED context %s tokens per request now; about %d requests ahead (ESTIMATED). Continuing here ~%s weighted "
                 "tokens, a fresh session ~%s%s: %s %s tokens (%.0f%%)." % (
                     format(int(ctx), ","), turns, format(int(keep_going), ","), format(int(fresh), ","),
                     ", after a %d-minute pause the cache is probably cold" % idle if cold else "",
-                    "saves about" if saving >= 0 else "costs about", format(abs(int(saving)), ","), abs(d["saving_percent"])))
+                    "saves about" if saving >= 0 else "costs about", format(abs(int(saving)), ","), abs(d["saving_percent"]))
+                + " Threshold: at least %s%% and %s tokens (change: `handover.py threshold`)." % (format(min_pct, "g"), format(int(min_tok), ",")))
     d["cards"] = cards_to_ask(root) if suggest else []
     return d
 
@@ -565,6 +583,26 @@ def cmd_alert(a):
     return 0
 
 
+def cmd_threshold(a):
+    if a.percent is None and a.tokens is None:
+        p, t = thresholds()
+        print("A fresh session is suggested when it saves at least %s%% of the cost of continuing and at least %s weighted tokens."
+              % (format(p, "g"), format(int(t), ",")))
+        print("Change it: `handover.py threshold --percent 5 --tokens 20000 --scope project|alltime` (percent 0 = any saving; "
+              "the tokens floor stops tiny savings from triggering).")
+        return 0
+    for key, val, hi in (("handover.min_percent", a.percent, 100.0), ("handover.min_tokens", a.tokens, None)):
+        if val is None:
+            continue
+        if val < 0 or (hi is not None and val > hi):
+            die("%s must be between 0 and %s." % (key, format(hi, "g") if hi else "a large number"))
+        prefs.set_(key, int(val) if float(val).is_integer() else val, a.scope, os.getcwd())
+    p, t = thresholds()
+    print("Saved for %s: a fresh session is suggested at a saving of %s%% and %s weighted tokens or more." % (
+        "All Time" if a.scope == "alltime" else "this project", format(p, "g"), format(int(t), ",")))
+    return 0
+
+
 def cmd_snooze(a):
     d = check(a)
     sid = d.get("session") or "unknown"
@@ -659,6 +697,10 @@ def main(argv=None):
     p.add_argument("--force", action="store_true", help="print even if this level was already said")
     p.add_argument("--hook", action="store_true", help="wrap the line for a prompt hook")
     p.add_argument("--turns", type=int, help="requests still ahead (default: from the plan, else 15)")
+    p = add("threshold", cmd_threshold)
+    p.add_argument("--percent", type=float, help="minimum saving as %% of the cost of continuing (default 15)")
+    p.add_argument("--tokens", type=float, help="minimum saving in weighted tokens (default 50000)")
+    p.add_argument("--scope", choices=("project", "alltime"), default="project")
     add("snooze", cmd_snooze).set_defaults(turns=None)
     p = add("hook", cmd_hook)
     p.add_argument("--apply", action="store_true")

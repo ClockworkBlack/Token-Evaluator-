@@ -54,7 +54,7 @@ Questions asked later, the first time they come up (each also offers this projec
 | Scheduled check-ins? | `checkin.interval` (off, or a number plus m, h, d, w or mo, for example 45m or 2w) |
 | Tips on my usage? | `tips` (on, off) |
 | Ask the setup cards at every session load? | `session.ask_setup` (always, never) |
-| Start a fresh session when it saves tokens? Handover format and location? | `handover.suggest` (on, off), `handover.action` (ask, open, write, off), `handover.format` (ask, document, memory, artifact), `handover.location` (ask, task, project, alltime, memory, or a folder path) |
+| Start a fresh session when it saves tokens? Handover format and location? | `handover.suggest` (on, off), `handover.min_percent` (default 15: the saving, as a share of the cost of continuing, that triggers SUGGEST; for example 10 or 5) and `handover.min_tokens` (default 50000, a floor so tiny savings never trigger), `handover.action` (ask, open, write, off), `handover.format` (ask, document, memory, artifact), `handover.location` (ask, task, project, alltime, memory, or a folder path) |
 | Show advanced stats? | `display.advanced` (true, false) |
 | Show the rough energy estimate? (optional, advanced) | `display.energy` (off, on); also shown by `--advanced`; always labelled rough |
 | Where should logs go? | `logs.location` (home, project, or a folder path) |
