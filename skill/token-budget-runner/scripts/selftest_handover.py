@@ -126,7 +126,7 @@ def main():
         rc, out = sh(env, proj, H, "alert", "--force")
         check("alert --force says it again", out.startswith("ALERT"), out)
         rc, out = sh(env, proj, H, "alert", "--hook", "--force")
-        check("alert --hook wraps the line so a prompt hook can show it", out.startswith("<handover-alert>") and out.strip().endswith("</handover-alert>"), out)
+        check("alert --hook wraps the line so a prompt hook can show it", "<handover-alert>" in out and out.strip().endswith("</handover-alert>"), out)
         with open(os.path.join(claude, "projects", "-w-app", "big.jsonl"), "a") as f:
             f.write(log_row(99, now.strftime("%Y-%m-%dT%H:%M:%SZ"), 215000) + "\n")
         rc, out = sh(env, proj, H, "alert")

@@ -837,7 +837,20 @@ def alert_text(d, level, act):
     return line
 
 
+def setup_due_line():
+    """The prompt hook also makes sure the setup cards run: prints their reminder while they are due in this session."""
+    try:
+        r = subprocess.run([sys.executable, TBR, "setup", "--due", "--hook"], capture_output=True, text=True, timeout=20)
+        return r.stdout.strip() if r.returncode == 0 else ""
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
 def cmd_alert(a):
+    if a.hook:
+        line = setup_due_line()
+        if line:
+            print(line)
     root = task_root(a)
     if pref("handover.suggest") == "off" or pref("handover.action") == "off":
         return 0

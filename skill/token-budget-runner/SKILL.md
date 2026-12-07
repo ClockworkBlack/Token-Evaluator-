@@ -43,6 +43,7 @@ Never choose the mode or any setup answer for the user. Every time this skill lo
    - the mode card (Interactive or Make It Go), then budget, show numbers as, auto check-in and calibration (PREVIEW, in testing), and how much detail; then one last card, "Keep these answers for later?";
    - a card is left out only when the user already saved an answer for it (this project or All Time), and the whole set is left out only when they chose "Never ask setup again".
 2. Ask them as cards: one AskUserQuestion call with up to 4 questions where the surface has it (a second call for the rest), otherwise a short numbered list answered in one line. Put the recommended option first, but never answer for the user. The user's own words in this session still win: "make it go" means Make It Go, "plan it first" means Interactive, and they answer those cards.
+   The cards are enforced, not just remembered: `tbr.py setup --due` says DUE until they are recorded for this session; the prompt hook prints a reminder before every prompt while they are due; `tbr.py init` warns when they were skipped, and notes a second task that never got `setup --new-task`. Record them with `tbr.py setup --done` after asking (`--apply` records it too). One more card, Reminders, offers to install that hook (this project, all projects, or no) while it is missing: `tbr.py setup --apply --hook-choice project|user|no`.
 3. The last card decides how long the answers last:
 
 | Answer | What you run |

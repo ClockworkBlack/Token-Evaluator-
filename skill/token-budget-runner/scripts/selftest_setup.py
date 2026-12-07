@@ -19,7 +19,7 @@ def check(name, ok):
 
 def tbr(env, cwd, *args):
     p = subprocess.run([sys.executable, os.path.join(HERE, "tbr.py")] + list(args), cwd=cwd, env=env,
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, input="a task\n")
     return p.returncode, p.stdout + p.stderr
 
 
@@ -98,6 +98,32 @@ check("new-task: never ask prints NONE with the mode", o.startswith("NONE") and 
 rc, o = tbr(env, other, "setup", "--new-task", "--json")
 check("new-task json: never ask is valid json", json.loads(o)["mode"] == "interactive")
 tbr(env, proj, "setup", "--ask-again")
+
+# the cards must run when due: due until recorded, hook line, init warning, hook card
+env2 = dict(env, CLAUDE_CODE_SESSION_ID="sess-A", HOME=home)
+fresh = tempfile.mkdtemp(); subprocess.run(["git", "init", "-q"], cwd=fresh)
+rc, o = tbr(env2, fresh, "setup", "--due")
+check("due: a fresh session with nothing asked is DUE (exit 4)", rc == 4 and o.startswith("DUE"))
+rc, o = tbr(env2, fresh, "setup", "--due", "--hook")
+check("due --hook: prints a prompt-hook reminder naming the command to run", "<setup-cards-due>" in o and "setup" in o and "AskUserQuestion" in o)
+rc, o = tbr(env2, fresh, "setup")
+check("the card set includes the reminder-hook card while no hook is installed", "[Reminders]" in o and "Yes, in this project (Recommended)" in o)
+rc, o = tbr(env2, fresh, "init", "t1", "--mode", "interactive")
+check("init before the cards were recorded warns that they were not asked", "WARNING: the setup cards were not recorded as asked" in o)
+tbr(env2, fresh, "setup", "--done")
+rc, o = tbr(env2, fresh, "setup", "--due")
+check("after --done: NOT_DUE, and the hook line is silent", o.startswith("NOT_DUE") and tbr(env2, fresh, "setup", "--due", "--hook")[1].strip() == "")
+rc, o = tbr(dict(env2, CLAUDE_CODE_SESSION_ID="sess-B"), fresh, "setup", "--due")
+check("a different session is due again (asked at every load)", rc == 4)
+rc, o = tbr(env2, fresh, "setup", "--apply", "--hook-choice", "project")
+settings = os.path.join(fresh, ".claude", "settings.json")
+check("--hook-choice project installs the prompt hook", os.path.exists(settings) and "alert --hook" in open(settings).read())
+rc, o = tbr(dict(env2, CLAUDE_CODE_SESSION_ID="sess-C"), fresh, "setup")
+check("once the hook is installed its card is no longer asked", "[Reminders]" not in o)
+rc, o = tbr(dict(env2, CLAUDE_CODE_SESSION_ID="sess-D"), proj, "setup", "--ask-again")
+tbr(dict(env2, CLAUDE_CODE_SESSION_ID="sess-D"), proj, "setup", "--apply", "--hook-choice", "no")
+rc, o = tbr(dict(env2, CLAUDE_CODE_SESSION_ID="sess-E"), proj, "setup")
+check("'no, and do not ask again' stops the reminder card", "[Reminders]" not in o)
 
 print("selftest_setup: %d passed, %d failed" % (PASS, FAIL))
 sys.exit(1 if FAIL else 0)

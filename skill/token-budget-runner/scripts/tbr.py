@@ -174,7 +174,26 @@ def apply_go_setup(root):
           "Code's mode switcher, or the `--permission-mode` flag. It has not approved everything for you.")
 
 
+def setup_init_notes():
+    """Reminders printed by init when the cards were skipped: first task, or a later task with no saved mode."""
+    try:
+        due, _why = setup_due()
+        if due:
+            print("WARNING: the setup cards were not recorded as asked in this session. Run `tbr.py setup`, ask them as cards, "
+                  "then `tbr.py setup --done` (or `--apply`). The mode below was not chosen by the user through a card.")
+        else:
+            sid = current_session_id()
+            merged, _src = standards()
+            if sid and int(setup_marker().get(sid, {}).get("tasks", 0)) >= 1 and merged.get("mode_default") not in MODES:
+                print("NOTE: this session has already started a task. If this is a different task and the user was not asked, "
+                      "run `tbr.py setup --new-task` and ask its two cards (mode, keep).")
+        setup_mark(tasks_delta=1, asked=False)
+    except Exception:
+        pass
+
+
 def cmd_init(a):
+    setup_init_notes()
     root = os.path.abspath(a.root or os.getcwd())
     req = hp(root, "context", "request.md")
     if os.path.exists(req) and not a.force:
@@ -1909,6 +1928,90 @@ def setup_never_ask():
         return False
 
 
+def setup_marker_path():
+    import prefs
+    return os.path.join(prefs.alltime_dir(), "setup-asked.json")
+
+
+def current_session_id():
+    sid = os.environ.get("CLAUDE_CODE_SESSION_ID")
+    if sid:
+        return sid
+    try:
+        sid, _stats = measured_session(None, quiet=True)
+        return sid
+    except SystemExit:
+        return None
+
+
+def setup_marker():
+    try:
+        with open(setup_marker_path(), encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def setup_mark(tasks_delta=0, asked=True):
+    """Record that the setup cards were asked in this session (and how many tasks it has started)."""
+    sid = current_session_id()
+    if not sid:
+        return
+    m = setup_marker()
+    row = m.get(sid, {})
+    if asked:
+        row["asked"] = datetime.now().isoformat(timespec="seconds")
+    row["tasks"] = int(row.get("tasks", 0)) + tasks_delta
+    m[sid] = row
+    # keep the file small: the 50 newest sessions
+    if len(m) > 50:
+        for k in sorted(m, key=lambda k: m[k].get("asked", ""))[:len(m) - 50]:
+            del m[k]
+    try:
+        os.makedirs(os.path.dirname(setup_marker_path()), exist_ok=True)
+        with open(setup_marker_path(), "w", encoding="utf-8") as f:
+            json.dump(m, f)
+    except OSError:
+        pass
+
+
+def setup_due():
+    """(due, reason): the setup cards are due when this session has not recorded them as asked, something is unanswered
+    and the user did not choose never to be asked."""
+    if setup_never_ask():
+        return False, "never"
+    sid = current_session_id()
+    if sid and setup_marker().get(sid, {}).get("asked"):
+        return False, "asked"
+    if not setup_unanswered():
+        return False, "all saved"
+    return True, "not asked yet"
+
+
+HOOK_CARD = {"key": "hook", "question": "Install the reminder hook, so the setup cards and fresh-session alerts always show before a prompt?",
+             "header": "Reminders", "options": [
+    ("Yes, in this project (Recommended)", "Adds a prompt hook to this project's .claude/settings.json; it prints a line only when the cards are due or a fresh session would pay.", "project"),
+    ("Yes, for all my projects", "Adds it to your user-level ~/.claude/settings.json.", "user"),
+    ("No, and do not ask again", "The skill still checks when it loads and after every gate and log.", "no")]}
+
+
+def hook_installed():
+    """True when the prompt hook is in this project's or the user's settings."""
+    sys.path.insert(0, HERE)
+    try:
+        import handover as hv
+        for user in (False, True):
+            try:
+                with open(hv.settings_path(user), encoding="utf-8") as f:
+                    if hv.hook_entries(json.load(f)):
+                        return True
+            except (OSError, ValueError):
+                pass
+    except Exception:
+        return True      # cannot tell: do not nag
+    return False
+
+
 def setup_unanswered():
     """The cards still to ask: whatever has no saved choice (this project or All Time)."""
     import prefs
@@ -1922,6 +2025,11 @@ def setup_unanswered():
         elif src.get(SETUP_PREF[c["key"]], (None, "built-in"))[1] != "built-in":
             continue
         todo.append(c)
+    try:
+        if not hook_installed() and str(prefs.get("session.hook") or "ask").lower() == "ask":
+            todo.append(HOOK_CARD)
+    except Exception:
+        pass
     return todo
 
 
@@ -1935,8 +2043,29 @@ def cmd_setup(a):
         prefs.reset("session.ask_setup", "project")
         print("Setup cards will be asked at every session load again.")
         return 0
+    if a.done:
+        setup_mark()
+        print("Recorded: the setup cards were asked in this session.")
+        return 0
+    if a.due:
+        due, why = setup_due()
+        if a.hook:
+            if due:
+                print("<setup-cards-due>The skill's setup cards have not been asked in this session yet. Before anything else run "
+                      "`python3 %s setup`, ask exactly the cards it prints (one AskUserQuestion call, never answer for the user), "
+                      "then `tbr.py setup --done` (or `--apply` for answers they keep).</setup-cards-due>" % os.path.join(HERE, "tbr.py"))
+            return 0
+        print("DUE: setup cards not asked in this session yet. Run `tbr.py setup` and ask them." if due else "NOT_DUE (%s)" % why)
+        return 0 if not due else 4
     if a.apply:
+        setup_mark()
         sc = a.scope or "project"
+        if a.hook_choice:
+            if a.hook_choice == "no":
+                prefs.set_("session.hook", "no", "alltime")
+            else:
+                subprocess.run([sys.executable, os.path.join(HERE, "handover.py"), "hook", "--apply"] + (["--user"] if a.hook_choice == "user" else []),
+                               cwd=project_root_of(os.getcwd()), timeout=30)
         if a.never_ask:
             prefs.set_("session.ask_setup", "never", "alltime")
         for key, val in (("budget", a.budget), ("unit", a.unit), ("calibrate", a.calibrate), ("verbosity", a.verbosity)):
@@ -2224,8 +2353,12 @@ def main(argv=None):
     p.add_argument("--unit", choices=("usage_percent", "tokens", "credits", "dollars"))
     p.add_argument("--calibrate", choices=("on", "off"))
     p.add_argument("--verbosity", choices=("normal", "less"))
+    p.add_argument("--hook-choice", choices=("project", "user", "no"), help="answer to the reminder-hook card")
     p.add_argument("--never-ask", action="store_true", help="never show the setup cards again")
     p.add_argument("--ask-again", action="store_true", help="undo --never-ask")
+    p.add_argument("--due", action="store_true", help="is the card set due in this session? DUE (exit 4) or NOT_DUE")
+    p.add_argument("--hook", action="store_true", help="with --due: print a prompt-hook line only when due")
+    p.add_argument("--done", action="store_true", help="record that the cards were asked in this session (also for 'ask me again')")
     p.add_argument("--json", action="store_true")
     p = sub.add_parser("standards")
     p.add_argument("--set", action="append", help="key=value; repeat for several")
