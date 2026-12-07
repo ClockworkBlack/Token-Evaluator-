@@ -241,7 +241,7 @@ def format_section(fmt):
              "# A replacement runs inside the module it replaces and can use every name that module already has.",
              "# Anything else it needs (standard-library imports, helpers of your own) goes at the top of answers.py",
              "# or inside the function. Do not import the task packages in answers.py.",
-             "# String answers are compared exactly after removing leading and trailing newlines: do not indent them.",
+             "# String answers are compared after removing leading and trailing newlines and the spaces at the end of each line: do not indent them.",
              "# B, C and D tasks: the shape of each value is given in the task text and shown here.",
              "ANSWERS = {"]
     for k in ["b1", "b2", "b3", "c1", "c2", "c3", "d1", "d2", "d3"]:
