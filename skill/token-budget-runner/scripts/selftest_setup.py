@@ -125,5 +125,42 @@ tbr(dict(env2, CLAUDE_CODE_SESSION_ID="sess-D"), proj, "setup", "--apply", "--ho
 rc, o = tbr(dict(env2, CLAUDE_CODE_SESSION_ID="sess-E"), proj, "setup")
 check("'no, and do not ask again' stops the reminder card", "[Reminders]" not in o)
 
+# shipped hooks: frontmatter hook in SKILL.md, plugin hooks.json, marketplace, installer
+skill_md = open(os.path.join(HERE, "..", "SKILL.md"), encoding="utf-8").read().split("\n---\n")[0]
+check("SKILL.md frontmatter ships a UserPromptSubmit hook that never errors and falls back to the user install",
+      "UserPromptSubmit:" in skill_md and "handover.py\" alert --hook" in skill_md and "|| true" in skill_md and "$HOME/.claude/skills/token-budget-runner" in skill_md)
+build = os.path.join(HERE, "..", "..", "..", "tools", "build_dist.py")
+if os.path.exists(build):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("build_dist", build)
+    bd = importlib.util.module_from_spec(spec); spec.loader.exec_module(bd)
+    md = open(os.path.join(HERE, "..", "SKILL.md"), encoding="utf-8").read()
+    stripped = bd.strip_frontmatter_hooks(md)
+    check("plugin copy of SKILL.md drops the frontmatter hook (the plugin hook is always on) and keeps the rest",
+          "hooks:" not in stripped.split("\n---\n")[0] and stripped.split("\n---\n", 1)[1] == md.split("\n---\n", 1)[1] and "description:" in stripped.split("\n---\n")[0])
+    hj = json.load(open(os.path.join(bd.PLUGIN, "hooks", "hooks.json")))
+    h0 = hj["hooks"]["UserPromptSubmit"][0]["hooks"][0]
+    check("plugin hooks.json runs handover.py alert --hook from the plugin root",
+          h0["command"] == "python3" and h0["args"][0].startswith("${CLAUDE_PLUGIN_ROOT}/skills/token-budget-runner/scripts/handover.py") and h0["args"][1:] == ["alert", "--hook"])
+    pj = json.load(open(os.path.join(bd.PLUGIN, ".claude-plugin", "plugin.json")))
+    mk = json.load(open(bd.MARKET))
+    check("marketplace lists the plugin at the directory that holds it", pj["name"] == "token-budget-runner" and mk["plugins"][0]["source"] == "./plugin/token-budget-runner"
+          and os.path.isdir(os.path.join(bd.ROOT, "plugin", "token-budget-runner", "skills", "token-budget-runner", "scripts")))
+    same = all(open(os.path.join(bd.PLUGIN, "skills", "token-budget-runner", "scripts", n), "rb").read() == open(os.path.join(bd.SRC, "scripts", n), "rb").read()
+               for n in ("handover.py", "tbr.py", "prefs.py"))
+    check("the plugin's scripts match skill/ (rebuild with tools/build_dist.py when they differ)", same)
+    plug_env = dict(env2, TBR_HOME=tempfile.mkdtemp())
+    p = subprocess.run([sys.executable, os.path.join(bd.PLUGIN, "skills", "token-budget-runner", "scripts", "tbr.py"), "setup"], cwd=fresh, env=plug_env, capture_output=True, text=True)
+    check("installed as a plugin, the Reminders card is not asked (its hook is already on)", "[Reminders]" not in p.stdout and "[Mode]" in p.stdout)
+inst = tempfile.mkdtemp()
+ip = os.path.join(HERE, "..", "..", "..", "install.py")
+if os.path.exists(ip):
+    r = subprocess.run([sys.executable, ip, "--project", inst], capture_output=True, text=True, env=dict(env2, CLAUDE_CONFIG_DIR=os.path.join(inst, "cfg")), timeout=300)
+    cfgp = os.path.join(inst, ".claude", "settings.json")
+    check("install.py installs the prompt hook by default", os.path.exists(cfgp) and "alert --hook" in open(cfgp).read())
+    inst2 = tempfile.mkdtemp()
+    subprocess.run([sys.executable, ip, "--project", inst2, "--no-hook"], capture_output=True, text=True, env=dict(env2, CLAUDE_CONFIG_DIR=os.path.join(inst2, "cfg")), timeout=300)
+    check("install.py --no-hook leaves settings alone", not os.path.exists(os.path.join(inst2, ".claude", "settings.json")))
+
 print("selftest_setup: %d passed, %d failed" % (PASS, FAIL))
 sys.exit(1 if FAIL else 0)

@@ -1,0 +1,39 @@
+# Golden-set regression check. Copy this file to .github/workflows/golden.yml in your repository.
+#
+# IT DOES NOTHING UNTIL YOU ENABLE IT. The job needs a model to run, so you must provide one of:
+#   - an Anthropic API key stored as the repository secret ANTHROPIC_API_KEY (use runner "api"), or
+#   - a signed-in Claude CLI on a self-hosted runner (use runner "cli").
+# To enable: set the repository variable GOLDEN_ENABLED to "true" (Settings > Secrets and variables > Actions > Variables).
+# Each run spends tokens: cases x reps x models x efforts calls. Start small, and keep cases.jsonl private.
+#
+# Edit the two paths below: where this kit lives, and where evaluate.py lives
+# (from the token-budget-runner skill, committed or installed on the runner).
+name: golden
+on:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 5 * * 1"   # weekly: catches a silent model change even when nothing in the repo changed
+env:
+  KIT_DIR: golden
+  TBR_EVALUATE: .claude/skills/token-budget-runner/scripts/evaluate.py
+jobs:
+  golden:
+    if: ${{ vars.GOLDEN_ENABLED == 'true' }}
+    runs-on: ubuntu-latest   # use a self-hosted runner label here if you use the signed-in CLI
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run golden cases
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python3 "$KIT_DIR/check_golden.py" --runner api --models claude-sonnet-5-5 --efforts medium --reps 3
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: golden-results
+          path: ${{ env.KIT_DIR }}/results

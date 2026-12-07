@@ -1,0 +1,928 @@
+{
+ "about": "Measured per-run cost and time by suite, model and effort, from this repo's own evaluation (tests/eval-mass). n is runs per setting; at n=1 it is one observation, not a typical value. Refresh with `evaluate.py priors --write`.",
+ "runs": 123,
+ "suites": {
+  "tier1": {
+   "claude-fable-5": {
+    "high": {
+     "cost_usd": 0.51415,
+     "n": 1,
+     "passed": 6,
+     "seconds": 97.1,
+     "total": 6
+    },
+    "low": {
+     "cost_usd": 0.33622,
+     "n": 1,
+     "passed": 5,
+     "seconds": 56.2,
+     "total": 6
+    },
+    "max": {
+     "cost_usd": 1.06573,
+     "n": 1,
+     "passed": 6,
+     "seconds": 207.8,
+     "total": 6
+    },
+    "medium": {
+     "cost_usd": 0.36707,
+     "n": 1,
+     "passed": 6,
+     "seconds": 61.5,
+     "total": 6
+    },
+    "xhigh": {
+     "cost_usd": 0.58209,
+     "n": 1,
+     "passed": 6,
+     "seconds": 110.3,
+     "total": 6
+    }
+   },
+   "claude-fable-5-1": {
+    "high": {
+     "cost_usd": 0.22905,
+     "n": 1,
+     "passed": 5,
+     "seconds": 55.8,
+     "total": 6
+    },
+    "low": {
+     "cost_usd": 0.30201,
+     "n": 1,
+     "passed": 5,
+     "seconds": 51.4,
+     "total": 6
+    },
+    "max": {
+     "cost_usd": 0.67816,
+     "n": 1,
+     "passed": 6,
+     "seconds": 152.9,
+     "total": 6
+    },
+    "medium": {
+     "cost_usd": 0.27676,
+     "n": 1,
+     "passed": 6,
+     "seconds": 43.9,
+     "total": 6
+    },
+    "xhigh": {
+     "cost_usd": 0.34953,
+     "n": 1,
+     "passed": 6,
+     "seconds": 83.8,
+     "total": 6
+    }
+   },
+   "claude-fable-5-2": {
+    "high": {
+     "cost_usd": 0.21834,
+     "n": 1,
+     "passed": 6,
+     "seconds": 45.8,
+     "total": 6
+    },
+    "low": {
+     "cost_usd": 0.12693,
+     "n": 1,
+     "passed": 6,
+     "seconds": 26.8,
+     "total": 6
+    },
+    "max": {
+     "cost_usd": 0.87743,
+     "n": 1,
+     "passed": 6,
+     "seconds": 190.6,
+     "total": 6
+    },
+    "medium": {
+     "cost_usd": 0.15134,
+     "n": 1,
+     "passed": 6,
+     "seconds": 34.0,
+     "total": 6
+    },
+    "xhigh": {
+     "cost_usd": 0.3869,
+     "n": 1,
+     "passed": 6,
+     "seconds": 83.8,
+     "total": 6
+    }
+   },
+   "claude-haiku-4-5": {
+    "default": {
+     "cost_usd": 0.1488,
+     "n": 1,
+     "passed": 3,
+     "seconds": 177.9,
+     "total": 6
+    }
+   },
+   "claude-haiku-5-5": {
+    "high": {
+     "cost_usd": 0.00564,
+     "n": 1,
+     "passed": 6,
+     "seconds": 44.8,
+     "total": 6
+    },
+    "low": {
+     "cost_usd": 0.00292,
+     "n": 1,
+     "passed": 5,
+     "seconds": 23.1,
+     "total": 6
+    },
+    "max": {
+     "cost_usd": 0.01792,
+     "n": 1,
+     "passed": 6,
+     "seconds": 138.2,
+     "total": 6
+    },
+    "medium": {
+     "cost_usd": 0.00477,
+     "n": 1,
+     "passed": 5,
+     "seconds": 41.0,
+     "total": 6
+    },
+    "xhigh": {
+     "cost_usd": 0.0071,
+     "n": 1,
+     "passed": 6,
+     "seconds": 55.6,
+     "total": 6
+    }
+   },
+   "claude-opus-4-5": {
+    "high": {
+     "cost_usd": 0.46986,
+     "n": 1,
+     "passed": 5,
+     "seconds": 226.7,
+     "total": 6
+    },
+    "low": {
+     "cost_usd": 0.39019,
+     "n": 1,
+     "passed": 5,
+     "seconds": 198.9,
+     "total": 6
+    },
+    "medium": {
+     "cost_usd": 0.42059,
+     "n": 1,
+     "passed": 5,
+     "seconds": 189.6,
+     "total": 6
+    }
+   },
+   "claude-opus-4-6": {
+    "high": {
+     "cost_usd": 0.66246,
+     "n": 1,
+     "passed": 5,
+     "seconds": 403.3,
+     "total": 6
+    },
+    "low": {
+     "cost_usd": 0.20827,
+     "n": 1,
+     "passed": 5,
+     "seconds": 111.3,
+     "total": 6
+    },
+    "max": {
+     "cost_usd": 0.61798,
+     "n": 1,
+     "passed": 6,
+     "seconds": 358.3,
+     "total": 6
+    },
+    "medium": {
+     "cost_usd": 0.21628,
+     "n": 1,
+     "passed": 5,
+     "seconds": 117.7,
+     "total": 6
+    }
+   },
+   "claude-opus-4-7": {
+    "high": {
+     "cost_usd": 0.32242,
+     "n": 1,
+     "passed": 6,
+     "seconds": 122.6,
+     "total": 6
+    },
+    "low": {
+     "cost_usd": 0.15624,
+     "n": 1,
+     "passed": 6,
+     "seconds": 56.1,
+     "total": 6
+    },
+    "max": {
+     "cost_usd": 0.63591,
+     "n": 1,
+     "passed": 6,
+     "seconds": 256.8,
+     "total": 6
+    },
+    "medium": {
+     "cost_usd": 0.16814,
+     "n": 1,
+     "passed": 5,
+     "seconds": 63.5,
+     "total": 6
+    },
+    "xhigh": {
+     "cost_usd": 0.45755,
+     "n": 1,
+     "passed": 5,
+     "seconds": 188.3,
+     "total": 6
+    }
+   },
+   "claude-opus-4-8": {
+    "high": {
+     "cost_usd": 0.21419,
+     "n": 1,
+     "passed": 5,
+     "seconds": 77.8,
+     "total": 6
+    },
+    "low": {
+     "cost_usd": 0.239,
+     "n": 1,
+     "passed": 6,
+     "seconds": 102.0,
+     "total": 6
+    },
+    "max": {
+     "cost_usd": 0.69952,
+     "n": 1,
+     "passed": 6,
+     "seconds": 319.5,
+     "total": 6
+    },
+    "medium": {
+     "cost_usd": 0.65322,
+     "n": 1,
+     "passed": 5,
+     "seconds": 351.9,
+     "total": 6
+    },
+    "xhigh": {
+     "cost_usd": 0.50843,
+     "n": 1,
+     "passed": 6,
+     "seconds": 232.7,
+     "total": 6
+    }
+   },
+   "claude-opus-5": {
+    "high": {
+     "cost_usd": 0.20708,
+     "n": 1,
+     "passed": 6,
+     "seconds": 73.2,
+     "total": 6
+    },
+    "low": {
+     "cost_usd": 0.10187,
+     "n": 1,
+     "passed": 5,
+     "seconds": 21.8,
+     "total": 6
+    },
+    "max": {
+     "cost_usd": 0.30298,
+     "n": 1,
+     "passed": 6,
+     "seconds": 107.6,
+     "total": 6
+    },
+    "medium": {
+     "cost_usd": 0.18149,
+     "n": 1,
+     "passed": 6,
+     "seconds": 63.8,
+     "total": 6
+    },
+    "xhigh": {
+     "cost_usd": 0.42628,
+     "n": 1,
+     "passed": 6,
+     "seconds": 169.4,
+     "total": 6
+    }
+   },
+   "claude-opus-5-5": {
+    "high": {
+     "cost_usd": 0.08747,
+     "n": 1,
+     "passed": 5,
+     "seconds": 36.0,
+     "total": 6
+    },
+    "low": {
+     "cost_usd": 0.07845,
+     "n": 1,
+     "passed": 5,
+     "seconds": 21.3,
+     "total": 6
+    },
+    "max": {
+     "cost_usd": 0.40102,
+     "n": 1,
+     "passed": 6,
+     "seconds": 161.5,
+     "total": 6
+    },
+    "medium": {
+     "cost_usd": 0.083,
+     "n": 1,
+     "passed": 6,
+     "seconds": 35.5,
+     "total": 6
+    },
+    "xhigh": {
+     "cost_usd": 0.13414,
+     "n": 1,
+     "passed": 6,
+     "seconds": 54.0,
+     "total": 6
+    }
+   },
+   "claude-sonnet-4-6": {
+    "high": {
+     "cost_usd": 0.76818,
+     "n": 1,
+     "passed": 5,
+     "seconds": 690.7,
+     "total": 6
+    },
+    "low": {
+     "cost_usd": 0.12255,
+     "n": 1,
+     "passed": 5,
+     "seconds": 98.4,
+     "total": 6
+    },
+    "max": {
+     "cost_usd": 1.45848,
+     "n": 1,
+     "passed": 5,
+     "seconds": 1284.2,
+     "total": 6
+    },
+    "medium": {
+     "cost_usd": 0.24585,
+     "n": 1,
+     "passed": 5,
+     "seconds": 213.5,
+     "total": 6
+    }
+   },
+   "claude-sonnet-5": {
+    "high": {
+     "cost_usd": 0.17884,
+     "n": 1,
+     "passed": 6,
+     "seconds": 157.9,
+     "total": 6
+    },
+    "low": {
+     "cost_usd": 0.12287,
+     "n": 1,
+     "passed": 5,
+     "seconds": 107.3,
+     "total": 6
+    },
+    "max": {
+     "cost_usd": 0.36517,
+     "n": 1,
+     "passed": 6,
+     "seconds": 318.5,
+     "total": 6
+    },
+    "medium": {
+     "cost_usd": 0.10485,
+     "n": 1,
+     "passed": 6,
+     "seconds": 78.5,
+     "total": 6
+    },
+    "xhigh": {
+     "cost_usd": 0.16491,
+     "n": 1,
+     "passed": 6,
+     "seconds": 138.2,
+     "total": 6
+    }
+   },
+   "claude-sonnet-5-5": {
+    "high": {
+     "cost_usd": 0.0405,
+     "n": 1,
+     "passed": 6,
+     "seconds": 26.6,
+     "total": 6
+    },
+    "low": {
+     "cost_usd": 0.04327,
+     "n": 1,
+     "passed": 6,
+     "seconds": 20.5,
+     "total": 6
+    },
+    "max": {
+     "cost_usd": 0.22822,
+     "n": 1,
+     "passed": 6,
+     "seconds": 140.3,
+     "total": 6
+    },
+    "medium": {
+     "cost_usd": 0.03209,
+     "n": 1,
+     "passed": 6,
+     "seconds": 20.8,
+     "total": 6
+    },
+    "xhigh": {
+     "cost_usd": 0.06712,
+     "n": 1,
+     "passed": 6,
+     "seconds": 44.1,
+     "total": 6
+    }
+   }
+  },
+  "tier2": {
+   "claude-fable-5": {
+    "high": {
+     "cost_usd": 0.49347,
+     "n": 1,
+     "passed": 5,
+     "seconds": 94.0,
+     "total": 5
+    },
+    "low": {
+     "cost_usd": 0.3156,
+     "n": 1,
+     "passed": 5,
+     "seconds": 57.4,
+     "total": 5
+    },
+    "max": {
+     "cost_usd": 1.00382,
+     "n": 1,
+     "passed": 5,
+     "seconds": 187.7,
+     "total": 5
+    },
+    "medium": {
+     "cost_usd": 0.4244,
+     "n": 1,
+     "passed": 5,
+     "seconds": 75.5,
+     "total": 5
+    },
+    "xhigh": {
+     "cost_usd": 0.76238,
+     "n": 1,
+     "passed": 5,
+     "seconds": 146.2,
+     "total": 5
+    }
+   },
+   "claude-fable-5-1": {
+    "high": {
+     "cost_usd": 0.22504,
+     "n": 1,
+     "passed": 5,
+     "seconds": 51.9,
+     "total": 5
+    },
+    "low": {
+     "cost_usd": 0.31524,
+     "n": 1,
+     "passed": 5,
+     "seconds": 52.1,
+     "total": 5
+    },
+    "max": {
+     "cost_usd": 0.75779,
+     "n": 1,
+     "passed": 5,
+     "seconds": 171.5,
+     "total": 5
+    },
+    "medium": {
+     "cost_usd": 0.32354,
+     "n": 1,
+     "passed": 5,
+     "seconds": 56.0,
+     "total": 5
+    },
+    "xhigh": {
+     "cost_usd": 0.55471,
+     "n": 1,
+     "passed": 5,
+     "seconds": 118.1,
+     "total": 5
+    }
+   },
+   "claude-fable-5-2": {
+    "high": {
+     "cost_usd": 0.24311,
+     "n": 1,
+     "passed": 5,
+     "seconds": 51.0,
+     "total": 5
+    },
+    "low": {
+     "cost_usd": 0.16656,
+     "n": 1,
+     "passed": 5,
+     "seconds": 37.0,
+     "total": 5
+    },
+    "max": {
+     "cost_usd": 1.78447,
+     "n": 1,
+     "passed": 5,
+     "seconds": 397.3,
+     "total": 5
+    },
+    "medium": {
+     "cost_usd": 0.18496,
+     "n": 1,
+     "passed": 5,
+     "seconds": 40.1,
+     "total": 5
+    },
+    "xhigh": {
+     "cost_usd": 0.6219,
+     "n": 1,
+     "passed": 5,
+     "seconds": 138.4,
+     "total": 5
+    }
+   },
+   "claude-haiku-4-5": {
+    "default": {
+     "cost_usd": 0.2696,
+     "n": 1,
+     "passed": 4,
+     "seconds": 284.0,
+     "total": 5
+    }
+   },
+   "claude-haiku-5-5": {
+    "high": {
+     "cost_usd": 0.00774,
+     "n": 1,
+     "passed": 5,
+     "seconds": 63.1,
+     "total": 5
+    },
+    "low": {
+     "cost_usd": 0.00692,
+     "n": 1,
+     "passed": 5,
+     "seconds": 52.4,
+     "total": 5
+    },
+    "max": {
+     "cost_usd": 0.03674,
+     "n": 1,
+     "passed": 5,
+     "seconds": 283.1,
+     "total": 5
+    },
+    "medium": {
+     "cost_usd": 0.0056,
+     "n": 1,
+     "passed": 5,
+     "seconds": 45.1,
+     "total": 5
+    },
+    "xhigh": {
+     "cost_usd": 0.01182,
+     "n": 1,
+     "passed": 4,
+     "seconds": 96.5,
+     "total": 5
+    }
+   },
+   "claude-opus-4-5": {
+    "high": {
+     "cost_usd": 0.63732,
+     "n": 1,
+     "passed": 4,
+     "seconds": 303.7,
+     "total": 5
+    },
+    "low": {
+     "cost_usd": 0.42675,
+     "n": 1,
+     "passed": 5,
+     "seconds": 200.0,
+     "total": 5
+    },
+    "medium": {
+     "cost_usd": 0.3199,
+     "n": 1,
+     "passed": 4,
+     "seconds": 118.1,
+     "total": 5
+    }
+   },
+   "claude-opus-4-6": {
+    "high": {
+     "cost_usd": 0.65826,
+     "n": 1,
+     "passed": 5,
+     "seconds": 349.4,
+     "total": 5
+    },
+    "low": {
+     "cost_usd": 0.19976,
+     "n": 1,
+     "passed": 5,
+     "seconds": 102.9,
+     "total": 5
+    },
+    "max": {
+     "cost_usd": 0.81892,
+     "n": 1,
+     "passed": 5,
+     "seconds": 482.3,
+     "total": 5
+    },
+    "medium": {
+     "cost_usd": 0.29157,
+     "n": 1,
+     "passed": 4,
+     "seconds": 159.3,
+     "total": 5
+    }
+   },
+   "claude-opus-4-7": {
+    "high": {
+     "cost_usd": 0.30188,
+     "n": 1,
+     "passed": 5,
+     "seconds": 116.0,
+     "total": 5
+    },
+    "low": {
+     "cost_usd": 0.26737,
+     "n": 1,
+     "passed": 5,
+     "seconds": 115.2,
+     "total": 5
+    },
+    "max": {
+     "cost_usd": 0.67936,
+     "n": 1,
+     "passed": 5,
+     "seconds": 264.9,
+     "total": 5
+    },
+    "medium": {
+     "cost_usd": 0.23387,
+     "n": 1,
+     "passed": 5,
+     "seconds": 92.5,
+     "total": 5
+    },
+    "xhigh": {
+     "cost_usd": 0.61867,
+     "n": 1,
+     "passed": 5,
+     "seconds": 265.8,
+     "total": 5
+    }
+   },
+   "claude-opus-4-8": {
+    "high": {
+     "cost_usd": 0.42635,
+     "n": 1,
+     "passed": 5,
+     "seconds": 181.0,
+     "total": 5
+    },
+    "low": {
+     "cost_usd": 0.2133,
+     "n": 1,
+     "passed": 5,
+     "seconds": 81.7,
+     "total": 5
+    },
+    "max": {
+     "cost_usd": 1.02653,
+     "n": 1,
+     "passed": 5,
+     "seconds": 463.5,
+     "total": 5
+    },
+    "medium": {
+     "cost_usd": 0.27623,
+     "n": 1,
+     "passed": 5,
+     "seconds": 113.7,
+     "total": 5
+    },
+    "xhigh": {
+     "cost_usd": 0.62428,
+     "n": 1,
+     "passed": 5,
+     "seconds": 267.9,
+     "total": 5
+    }
+   },
+   "claude-opus-5": {
+    "high": {
+     "cost_usd": 0.2904,
+     "n": 1,
+     "passed": 5,
+     "seconds": 110.4,
+     "total": 5
+    },
+    "low": {
+     "cost_usd": 0.14132,
+     "n": 1,
+     "passed": 5,
+     "seconds": 51.0,
+     "total": 5
+    },
+    "max": {
+     "cost_usd": 0.41209,
+     "n": 1,
+     "passed": 4,
+     "seconds": 158.8,
+     "total": 5
+    },
+    "medium": {
+     "cost_usd": 0.21741,
+     "n": 1,
+     "passed": 5,
+     "seconds": 78.0,
+     "total": 5
+    },
+    "xhigh": {
+     "cost_usd": 0.34435,
+     "n": 1,
+     "passed": 5,
+     "seconds": 132.3,
+     "total": 5
+    }
+   },
+   "claude-opus-5-5": {
+    "high": {
+     "cost_usd": 0.14692,
+     "n": 1,
+     "passed": 5,
+     "seconds": 61.3,
+     "total": 5
+    },
+    "low": {
+     "cost_usd": 0.08274,
+     "n": 1,
+     "passed": 5,
+     "seconds": 26.9,
+     "total": 5
+    },
+    "max": {
+     "cost_usd": 0.88019,
+     "n": 1,
+     "passed": 5,
+     "seconds": 361.4,
+     "total": 5
+    },
+    "medium": {
+     "cost_usd": 0.08695,
+     "n": 1,
+     "passed": 5,
+     "seconds": 33.8,
+     "total": 5
+    },
+    "xhigh": {
+     "cost_usd": 0.29081,
+     "n": 1,
+     "passed": 5,
+     "seconds": 119.7,
+     "total": 5
+    }
+   },
+   "claude-sonnet-4-6": {
+    "high": {
+     "cost_usd": 0.86253,
+     "n": 1,
+     "passed": 5,
+     "seconds": 683.4,
+     "total": 5
+    },
+    "low": {
+     "cost_usd": 0.19248,
+     "n": 1,
+     "passed": 4,
+     "seconds": 172.5,
+     "total": 5
+    },
+    "medium": {
+     "cost_usd": 0.3234,
+     "n": 1,
+     "passed": 4,
+     "seconds": 247.5,
+     "total": 5
+    }
+   },
+   "claude-sonnet-5": {
+    "high": {
+     "cost_usd": 0.29201,
+     "n": 1,
+     "passed": 5,
+     "seconds": 263.9,
+     "total": 5
+    },
+    "low": {
+     "cost_usd": 0.21995,
+     "n": 1,
+     "passed": 5,
+     "seconds": 213.8,
+     "total": 5
+    },
+    "max": {
+     "cost_usd": 1.21738,
+     "n": 1,
+     "passed": 5,
+     "seconds": 1121.9,
+     "total": 5
+    },
+    "medium": {
+     "cost_usd": 0.13655,
+     "n": 1,
+     "passed": 5,
+     "seconds": 117.1,
+     "total": 5
+    },
+    "xhigh": {
+     "cost_usd": 0.40167,
+     "n": 1,
+     "passed": 5,
+     "seconds": 367.7,
+     "total": 5
+    }
+   },
+   "claude-sonnet-5-5": {
+    "high": {
+     "cost_usd": 0.0578,
+     "n": 1,
+     "passed": 5,
+     "seconds": 36.4,
+     "total": 5
+    },
+    "low": {
+     "cost_usd": 0.05527,
+     "n": 1,
+     "passed": 5,
+     "seconds": 30.9,
+     "total": 5
+    },
+    "max": {
+     "cost_usd": 0.43572,
+     "n": 1,
+     "passed": 5,
+     "seconds": 272.1,
+     "total": 5
+    },
+    "medium": {
+     "cost_usd": 0.04758,
+     "n": 1,
+     "passed": 5,
+     "seconds": 30.1,
+     "total": 5
+    },
+    "xhigh": {
+     "cost_usd": 0.10891,
+     "n": 1,
+     "passed": 5,
+     "seconds": 67.8,
+     "total": 5
+    }
+   }
+  }
+ },
+ "updated": "2026-12-07"
+}

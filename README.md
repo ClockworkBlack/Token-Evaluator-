@@ -135,14 +135,15 @@ You can also just tell Claude: "keep that for All Time". The full list of settin
 |---|---|
 | `skill/token-budget-runner/` | The skill: `SKILL.md`, `scripts/` and `references/`. |
 | `dist/token-budget-runner.skill` | The same skill as one file, for uploading in Claude settings. |
-| `install.py` | One-command installer for Claude Code. |
+| `install.py` | One-command installer for Claude Code (skill plus the prompt hook). |
+| `tools/build_dist.py` | Builds `dist/token-budget-runner.skill`, the plugin in `plugin/token-budget-runner/` and `.claude-plugin/marketplace.json` from `skill/`. Run it after any change. |
 | `docs/platforms.md` | Step by step for each Claude surface. |
 | `docs/ideas.md` | Nifty ideas: ways to use it. |
 | `docs/privacy.md` | Where your data goes (only to your own folders). |
 | `RESULTS.md` | Test results. |
 | `tests/` | The checks behind the results. |
 
-`install.py` options: `--project DIR` (this project only), `--statusline` (records plan usage on every refresh), `--permissions` (lets the skill's own scripts run without asking). Running it again replaces the scripts and never touches your data.
+`install.py` options: the prompt hook (fresh-session alerts and setup-card reminders before every prompt) is installed by default, `--no-hook` skips it; `--project DIR` (this project only), `--statusline` (records plan usage on every refresh), `--permissions` (lets the skill's own scripts run without asking). Running it again replaces the scripts and never touches your data.
 
 ## Results
 
@@ -153,3 +154,14 @@ Evaluation results are in [RESULTS.md](RESULTS.md).
 - [Platforms: step by step for desktop, web, phone and IDE](docs/platforms.md)
 - [Nifty ideas](docs/ideas.md)
 - [Privacy: where your data lives](docs/privacy.md)
+
+
+## Getting the prompt hook with the skill
+
+The hook prints a reminder before a prompt only when the setup cards are due or a fresh session would pay, and stays silent otherwise. Three ways to have it, from most to least automatic:
+
+1. **As a plugin (always on, nothing to edit).** `/plugin marketplace add ClockworkBlack/Token-Evaluator-`, then `/plugin install token-budget-runner@token-evaluator`. The plugin carries the skill and its `hooks/hooks.json`, so the hook fires in every session. Claude Code has no documented install from a zip, so the plugin comes from this repo (or a marketplace you host). In cloud sessions, add the plugin to your claude.ai account first (claude.ai/customize/plugins).
+2. **`python3 install.py`.** Installs the skill and writes the hook to your user settings (`--project DIR` for one project, `--no-hook` to skip).
+3. **The `.skill` file alone.** The skill's own header carries the hook, but Claude Code runs a skill's hooks only after the skill is invoked, so it cannot fire before the first prompt. For always-on, use 1 or 2, or answer the Reminders card at setup, or `handover.py hook --apply`.
+
+Not verified in a live Claude Code or cloud session: whether `${CLAUDE_SKILL_DIR}` is expanded inside a skill's hook command (the command falls back to `~/.claude/skills/token-budget-runner`), and whether plugin hooks run in cloud sessions.

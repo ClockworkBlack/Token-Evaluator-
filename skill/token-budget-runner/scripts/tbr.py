@@ -1998,6 +1998,9 @@ HOOK_CARD = {"key": "hook", "question": "Install the reminder hook, so the setup
 def hook_installed():
     """True when the prompt hook is in this project's or the user's settings."""
     sys.path.insert(0, HERE)
+    # installed as a plugin: <plugin>/skills/token-budget-runner/scripts, with <plugin>/hooks/hooks.json always on
+    if os.path.exists(os.path.join(HERE, "..", "..", "..", "hooks", "hooks.json")):
+        return True
     try:
         import handover as hv
         for user in (False, True):

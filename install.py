@@ -5,6 +5,7 @@
   python3 install.py --project DIR   one project:  DIR/.claude/skills/token-budget-runner
   python3 install.py --statusline    also set the status line that records plan usage on every refresh
   python3 install.py --permissions   also let Claude Code run the skill's own scripts without asking
+  python3 install.py --no-hook       skip the prompt hook (installed by default: fresh-session alerts, setup-card reminders)
 
 An existing copy is replaced (its scripts only; your data in ~/.claude/token-budget-runner is never touched).
 Python 3.8+, standard library only.
@@ -29,6 +30,7 @@ def main():
     ap.add_argument("--project", help="install into this project only")
     ap.add_argument("--statusline", action="store_true", help="set the plan-usage status line in ~/.claude/settings.json")
     ap.add_argument("--permissions", action="store_true", help="allow the skill's scripts without prompts")
+    ap.add_argument("--no-hook", action="store_true", help="do not install the prompt hook (fresh-session alerts and setup-card reminders)")
     a = ap.parse_args()
     base = os.path.join(os.path.abspath(a.project), ".claude") if a.project else claude_dir()
     dest = os.path.join(base, "skills", "token-budget-runner")
@@ -59,6 +61,9 @@ def main():
         cmd = [sys.executable, os.path.join(scripts, "tbr.py"), "permissions", "--apply"]
         cmd += ["--project", os.path.abspath(a.project)] if a.project else ["--user"]
         subprocess.call(cmd)
+    if not a.no_hook:
+        cmd = [sys.executable, os.path.join(scripts, "handover.py"), "hook", "--apply"] + ([] if a.project else ["--user"])
+        subprocess.call(cmd, cwd=os.path.abspath(a.project) if a.project else None)
     print("Checking the install (offline, no usage spent)...")
     r = subprocess.run([sys.executable, os.path.join(scripts, "selftest.py")], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     last = r.stdout.decode("utf-8", "replace").strip().splitlines()[-1:]

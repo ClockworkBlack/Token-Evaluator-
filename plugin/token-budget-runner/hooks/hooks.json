@@ -1,0 +1,20 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/skills/token-budget-runner/scripts/handover.py",
+              "alert",
+              "--hook"
+            ],
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}
