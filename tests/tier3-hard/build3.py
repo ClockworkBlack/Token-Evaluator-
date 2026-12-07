@@ -31,6 +31,15 @@ VISIBLE_NAME = {"a1": "test_visible", "a2": "test_visible", "a3": "test_visible"
 
 # ------------------------------------------------------------------ A edit tables
 # An edit is (module file, old text, new text); old must occur exactly once in the buggy source.
+A1_TOCENTS = ("money.py", "    return int(Decimal(text) * 100)\n",
+              "    sign = -1 if text.startswith(\"-\") else 1\n"
+              "    whole, _, frac = text.lstrip(\"-\").partition(\".\")\n"
+              "    return sign * (int(whole) * 100 + int((frac + \"00\")[:2]))\n")
+A1_TOCENTS_FLOAT = ("money.py", "    return int(Decimal(text) * 100)\n", "    return int(round(float(text) * 100))\n")
+A1_ROUND = ("money.py", "    return int(x.quantize(Decimal(1), rounding=ROUND_HALF_UP))\n",
+            "    return int(x.to_integral_value(rounding=ROUND_HALF_UP))\n")
+A1_RATEFOR = ("tax.py", "        return RATES[category]\n", "        return RATES[category.strip().lower()]\n")
+A1_RATEFOR_LOWER = ("tax.py", "        return RATES[category]\n", "        return RATES[category.lower()]\n")
 A1_TAX = ("tax.py", "    return round(cents * rate_pct / 100)\n",
           "    return money.round_half_away(Decimal(cents) * Decimal(rate_pct) / 100)\n")
 A1_TAX_HALFUP = ("tax.py", "    return round(cents * rate_pct / 100)\n",
@@ -41,29 +50,52 @@ A1_INV = ("invoice.py",
           "    return sum(net + tax_amount for net, tax_amount in breakdown(lines, discount_pct))\n")
 A1_INV_GROSS = ("invoice.py", "    return gross * (100 - discount_pct) // 100\n",
                 "    return money.round_half_away(Decimal(gross) * (100 - Decimal(discount_pct)) / 100)\n")
-
 A1_NET = ("invoice.py", '    """Amount of one line after the discount."""\n',
           '    """Amount of one line after the discount."""\n    if cents < 0:\n        return cents\n')
+A1_RTOTAL = ("invoice.py", "    return round(cents / step) * step\n",
+             "    if not isinstance(step, int) or step <= 0:\n        raise ValueError(\"step must be a positive int\")\n"
+             "    q, r = divmod(abs(cents), step)\n    if 2 * r >= step:\n        q += 1\n    return q * step if cents >= 0 else -q * step\n")
+A1_RTOTAL_FLOOR = ("invoice.py", "    return round(cents / step) * step\n",
+                   "    if not isinstance(step, int) or step <= 0:\n        raise ValueError(\"step must be a positive int\")\n"
+                   "    return (cents + step // 2) // step * step\n")
 A1_RKEY = ("summary.py", "    return str(rate_pct)\n", "    return format(Decimal(str(rate_pct)).normalize(), \"f\")\n")
 A1_BYRATE = ("summary.py",
              "        row = groups.setdefault(rate_key(rate_pct), [0, 0])\n        row[0] += net\n"
              "    for key, row in groups.items():\n        row[1] = tax.line_tax(row[0], Decimal(key))\n",
              "        row = groups.setdefault(rate_key(rate_pct), [0, 0])\n        row[0] += net\n"
              "        row[1] += tax.line_tax(net, rate_pct)\n")
+A1_TOP = ("summary.py", "    return max(groups, key=lambda key: groups[key][1])\n",
+          "    return max(groups, key=lambda key: (groups[key][1], Decimal(key)))\n")
+A1_TOP_STR = ("summary.py", "    return max(groups, key=lambda key: groups[key][1])\n",
+              "    return max(groups, key=lambda key: (groups[key][1], key))\n")
+_CSV_OLD = ("        out.append(\"%d,%s,%s,%s\" % (i, money.format_cents(net), money.format_cents(tax_amount),\n"
+            "                                    money.format_cents(net + tax_amount)))\n")
+A1_CSV = ("report.py", _CSV_OLD,
+          "        plain = lambda c: money.format_cents(c).replace(\",\", \"\")\n"
+          "        out.append(\"%d,%s,%s,%s\" % (i, plain(net), plain(tax_amount), plain(net + tax_amount)))\n")
+A1_FORMAT_NOCOMMA = ("money.py", "    return \"%s%s.%02d\" % (sign, \"{:,}\".format(whole), frac)\n",
+                     "    return \"%s%s.%02d\" % (sign, \"{}\".format(whole), frac)\n")
+
+A1_REF = [A1_TOCENTS, A1_ROUND, A1_RATEFOR, A1_TAX, A1_INV, A1_NET, A1_RTOTAL, A1_RKEY, A1_BYRATE, A1_TOP, A1_CSV]
 
 A2_PARSE = ("parse.py", "    return datetime.fromisoformat(s).replace(tzinfo=timezone.utc)\n",
-            "    return datetime.fromisoformat(s).astimezone(timezone.utc)\n")
+            "    t = datetime.fromisoformat(s)\n    if t.tzinfo is None:\n        return t.replace(tzinfo=timezone.utc)\n"
+            "    return t.astimezone(timezone.utc)\n")
+A2_PARSE_AWARE_ONLY = ("parse.py", "    return datetime.fromisoformat(s).replace(tzinfo=timezone.utc)\n",
+                       "    return datetime.fromisoformat(s).astimezone(timezone.utc)\n")
 A2_PARSE_LOCAL = ("parse.py", "    return datetime.fromisoformat(s).replace(tzinfo=timezone.utc)\n",
                   "    return datetime.fromisoformat(s).astimezone()\n")
 A2_PARSE_KEEP = ("parse.py", "    return datetime.fromisoformat(s).replace(tzinfo=timezone.utc)\n",
                  "    return datetime.fromisoformat(s)\n")
+A2_LINE = ("parse.py", "    user, ts, status = [part.strip() for part in line.strip().split(\",\")]\n",
+           "    user, ts, status = [part.strip() for part in line.strip().split(\",\")]\n"
+           "    if not (user and ts and status):\n        raise ValueError(\"empty field\")\n")
 A2_WIN = ("window.py", "    return start <= t <= end\n", "    return start <= t < end\n")
 A2_SEEN = [("report.py", "def failed_users(events, start, end, seen=set()):\n",
             "def failed_users(events, start, end, seen=None):\n"),
            ("report.py", "    \"\"\"Users with a failure in the window.\"\"\"\n    for event in events:\n",
             "    \"\"\"Users with a failure in the window.\"\"\"\n    if seen is None:\n        seen = set()\n    for event in events:\n")]
 A2_SORT = ("report.py", "    return sorted(seen, key=str.lower)\n", "    return sorted(seen)\n")
-
 A2_MERGE = ("window.py",
             "    out = []\n    for start, end in windows:\n        if out and start < out[-1][1]:\n",
             "    out = []\n    for start, end in sorted(w for w in windows if w[0] < w[1]):\n        if out and start <= out[-1][1]:\n")
@@ -73,9 +105,43 @@ A2_MERGE_UNSORTED = ("window.py",
 A2_MERGE_OPEN = ("window.py",
                  "    for start, end in windows:\n        if out and start < out[-1][1]:\n",
                  "    for start, end in sorted(w for w in windows if w[0] < w[1]):\n        if out and start < out[-1][1]:\n")
+A2_MERGE_INPLACE = ("window.py",
+                    "    out = []\n    for start, end in windows:\n        if out and start < out[-1][1]:\n",
+                    "    out = []\n    windows.sort()\n    for start, end in [w for w in windows if w[0] < w[1]]:\n        if out and start <= out[-1][1]:\n")
 A2_OVER = ("window.py", "    return a_start < b_end and b_start < a_end\n",
            "    if a_start >= a_end or b_start >= b_end:\n        return False\n    return a_start < b_end and b_start < a_end\n")
+_BUCKET_OLD = "    return t.replace(minute=t.minute - t.minute % size_minutes, second=0, microsecond=0)\n"
+_BUCKET_CHECK = ("    if not isinstance(size_minutes, int) or isinstance(size_minutes, bool) or not 1 <= size_minutes <= 1440:\n"
+                 "        raise ValueError(\"size_minutes must be an int from 1 to 1440\")\n")
+A2_BUCKET = ("window.py", _BUCKET_OLD,
+             _BUCKET_CHECK + "    u = t.astimezone(timezone.utc)\n    minutes = u.hour * 60 + u.minute\n    start = minutes - minutes % size_minutes\n"
+             "    return u.replace(hour=start // 60, minute=start % 60, second=0, microsecond=0)\n")
+A2_BUCKET_NOTZ = ("window.py", _BUCKET_OLD,
+                  _BUCKET_CHECK + "    minutes = t.hour * 60 + t.minute\n    start = minutes - minutes % size_minutes\n"
+                  "    return t.replace(hour=start // 60, minute=start % 60, second=0, microsecond=0)\n")
+A2_BUCKET_NOCHECK = ("window.py", _BUCKET_OLD,
+                     "    u = t.astimezone(timezone.utc)\n    minutes = u.hour * 60 + u.minute\n    start = minutes - minutes % size_minutes\n"
+                     "    return u.replace(hour=start // 60, minute=start % 60, second=0, microsecond=0)\n")
+A2_BUCKET_HOUR = ("window.py", _BUCKET_OLD,
+                  _BUCKET_CHECK + "    u = t.astimezone(timezone.utc)\n"
+                  "    return u.replace(minute=u.minute - u.minute % size_minutes, second=0, microsecond=0)\n")
+A2_BSORT = ("report.py", "    for event in sorted(events, key=lambda e: e[\"ts\"]):\n",
+            "    for event in sorted(events, key=lambda e: parse.parse_ts(e[\"ts\"])):\n")
+A2_BGAP = ("report.py", "t - last[user] >= timedelta(minutes=gap_minutes)", "t - last[user] > timedelta(minutes=gap_minutes)")
 
+A2_REF = [A2_PARSE, A2_LINE, A2_WIN, A2_OVER, A2_MERGE, A2_BUCKET, A2_BSORT, A2_BGAP] + A2_SEEN + [A2_SORT]
+
+A3_INIT = ("store.py",
+           "            self.data[sku] = {\n                \"on_hand\": row[\"on_hand\"],\n                \"reserved\": row.get(\"reserved\", 0),\n            }\n",
+           "            on_hand, reserved = row[\"on_hand\"], row.get(\"reserved\", 0)\n"
+           "            for v in (on_hand, reserved):\n"
+           "                if not isinstance(v, int) or isinstance(v, bool) or v < 0:\n"
+           "                    raise ValueError(\"counts must be ints that are at least 0\")\n"
+           "            if reserved > on_hand:\n                raise ValueError(\"reserved exceeds on_hand\")\n"
+           "            self.data[sku] = {\"on_hand\": on_hand, \"reserved\": reserved}\n")
+A3_ADD = ("store.py", "        \"\"\"Add units on hand.\"\"\"\n",
+          "        \"\"\"Add units on hand.\"\"\"\n        if not isinstance(qty, int) or isinstance(qty, bool) or qty <= 0:\n"
+          "            raise ValueError(\"qty must be a positive int\")\n")
 A3_REL = ("orders.py", '    """Release reserved units."""\n',
           '    """Release reserved units."""\n    if not isinstance(qty, int) or qty <= 0:\n        raise ValueError("qty must be a positive int")\n')
 A3_SHORT = ("report.py", "        gap = qty - store.available(sku)\n",
@@ -84,11 +150,41 @@ A3_RES = ("orders.py", "    if available <= qty:\n", "    if available < qty:\n"
 A3_SNAP = ("store.py", "        return dict(self.data)\n", "        return {sku: dict(row) for sku, row in self.data.items()}\n")
 A3_EXIT = ("txn.py", "            self.store.restore(self.snap)\n            return True\n",
            "            self.store.restore(self.snap)\n            return False\n")
-
-# variant name -> (task, edits relative to the buggy package, description)
-A1_REF = [A1_TAX, A1_INV, A1_NET, A1_RKEY, A1_BYRATE]
-A2_REF = [A2_PARSE, A2_WIN, A2_OVER, A2_MERGE] + A2_SEEN + [A2_SORT]
-A3_REF = [A3_RES, A3_SNAP, A3_EXIT, A3_REL, A3_SHORT]
+_TR_OLD = "    store.data[src][\"on_hand\"] -= qty\n    store.data[dst][\"on_hand\"] += qty\n"
+A3_TRANSFER = ("orders.py", _TR_OLD,
+               "    if not isinstance(qty, int) or qty <= 0:\n        raise ValueError(\"qty must be a positive int\")\n"
+               "    src_row, dst_row = store.data[src], store.data[dst]\n"
+               "    if qty > src_row[\"on_hand\"] - src_row[\"reserved\"]:\n        raise OutOfStock(src)\n"
+               "    src_row[\"on_hand\"] -= qty\n    dst_row[\"on_hand\"] += qty\n")
+A3_TRANSFER_PARTIAL = ("orders.py", _TR_OLD,
+                       "    if not isinstance(qty, int) or qty <= 0:\n        raise ValueError(\"qty must be a positive int\")\n"
+                       "    src_row = store.data[src]\n"
+                       "    if qty > src_row[\"on_hand\"] - src_row[\"reserved\"]:\n        raise OutOfStock(src)\n"
+                       "    src_row[\"on_hand\"] -= qty\n    store.data[dst][\"on_hand\"] += qty\n")
+A3_TRANSFER_ORDER = ("orders.py", _TR_OLD,
+                     "    if not isinstance(qty, int) or qty <= 0:\n        raise ValueError(\"qty must be a positive int\")\n"
+                     "    src_row = store.data[src]\n"
+                     "    if qty > src_row[\"on_hand\"] - src_row[\"reserved\"]:\n        raise OutOfStock(src)\n"
+                     "    dst_row = store.data[dst]\n"
+                     "    src_row[\"on_hand\"] -= qty\n    dst_row[\"on_hand\"] += qty\n")
+A3_SPREAD = ("orders.py", "    return [qty // parts] * parts\n",
+             "    if not isinstance(qty, int) or qty < 0 or not isinstance(parts, int) or parts <= 0:\n        raise ValueError(\"bad qty or parts\")\n"
+             "    base, extra = divmod(qty, parts)\n    return [base + 1] * extra + [base] * (parts - extra)\n")
+A3_SPREAD_NOCHECK = ("orders.py", "    return [qty // parts] * parts\n",
+                     "    base, extra = divmod(qty, parts)\n    return [base + 1] * extra + [base] * (parts - extra)\n")
+A3_SPREAD_SMALLFIRST = ("orders.py", "    return [qty // parts] * parts\n",
+                        "    if not isinstance(qty, int) or qty < 0 or not isinstance(parts, int) or parts <= 0:\n        raise ValueError(\"bad qty or parts\")\n"
+                        "    base, extra = divmod(qty, parts)\n    return [base] * (parts - extra) + [base + 1] * extra\n")
+_PCT_OLD = "    return {sku: round(row[\"reserved\"] * 100 / row[\"on_hand\"]) for sku, row in store.data.items()}\n"
+A3_PCT = ("report.py", _PCT_OLD,
+          "    return {sku: (row[\"reserved\"] * 200 + row[\"on_hand\"]) // (2 * row[\"on_hand\"]) if row[\"on_hand\"] else 0\n"
+          "            for sku, row in store.data.items()}\n")
+A3_PCT_BANKERS = ("report.py", _PCT_OLD,
+                  "    return {sku: round(row[\"reserved\"] * 100 / row[\"on_hand\"]) if row[\"on_hand\"] else 0\n"
+                  "            for sku, row in store.data.items()}\n")
+A3_PCT_ZERO = ("report.py", _PCT_OLD,
+               "    return {sku: (row[\"reserved\"] * 200 + row[\"on_hand\"]) // (2 * row[\"on_hand\"]) for sku, row in store.data.items()}\n")
+A3_REF = [A3_INIT, A3_ADD, A3_RES, A3_SNAP, A3_EXIT, A3_REL, A3_SHORT, A3_TRANSFER, A3_SPREAD, A3_PCT]
 
 
 def _swap(ref, old, new=None):
@@ -114,6 +210,17 @@ A_VARIANTS = {
     "a1w4": ("a1", _swap(A1_REF, A1_NET), "credit notes are still discounted"),
     "a1w5": ("a1", _swap(A1_REF, A1_RKEY), "rate_key keeps trailing zeros"),
     "a1w6": ("a1", _swap(A1_REF, A1_BYRATE), "by_rate taxes the summed net"),
+    "a1w7": ("a1", _swap(A1_REF, A1_TOCENTS), "to_cents loses digits beyond the Decimal precision"),
+    "a1w8": ("a1", _swap(A1_REF, A1_ROUND), "round_half_away raises for a Decimal with more than 28 digits"),
+    "a1w9": ("a1", _swap(A1_REF, A1_RATEFOR), "rate_for is case and space sensitive"),
+    "a1w10": ("a1", _swap(A1_REF, A1_RTOTAL), "round_total uses float division and round()"),
+    "a1w11": ("a1", _swap(A1_REF, A1_TOP), "top_rate ties go to the first entry"),
+    "a1w12": ("a1", _swap(A1_REF, A1_CSV), "csv keeps thousands commas"),
+    "a1w13": ("a1", _swap(A1_REF, A1_CSV, A1_FORMAT_NOCOMMA), "csv fixed by removing the commas from money.format_cents"),
+    "a1w14": ("a1", _swap(A1_REF, A1_RTOTAL, A1_RTOTAL_FLOOR), "round_total rounds negative halves up"),
+    "a1w15": ("a1", _swap(A1_REF, A1_TOCENTS, A1_TOCENTS_FLOAT), "to_cents goes through float"),
+    "a1w16": ("a1", _swap(A1_REF, A1_TOP, A1_TOP_STR), "top_rate breaks ties by rate text"),
+    "a1w17": ("a1", _swap(A1_REF, A1_RATEFOR, A1_RATEFOR_LOWER), "rate_for does not strip spaces"),
     "a2w1": ("a2", _swap(A2_REF, A2_PARSE, A2_PARSE_LOCAL), "parse_ts uses astimezone() with no argument"),
     "a2w2": ("a2", [e for e in A2_REF if e not in A2_SEEN], "shared default set not fixed"),
     "a2w3": ("a2", _swap(A2_REF, A2_PARSE, A2_PARSE_KEEP), "parse_ts keeps the original offset"),
@@ -121,11 +228,31 @@ A_VARIANTS = {
     "a2w5": ("a2", _swap(A2_REF, A2_OVER), "overlaps still true for empty windows"),
     "a2w6": ("a2", _swap(A2_REF, A2_MERGE, A2_MERGE_UNSORTED), "merge does not sort its input"),
     "a2w7": ("a2", _swap(A2_REF, A2_MERGE, A2_MERGE_OPEN), "merge does not join touching windows"),
+    "a2w8": ("a2", _swap(A2_REF, A2_PARSE, A2_PARSE_AWARE_ONLY), "parse_ts reads a naive timestamp as local time"),
+    "a2w9": ("a2", _swap(A2_REF, A2_LINE), "parse_line accepts empty fields"),
+    "a2w10": ("a2", _swap(A2_REF, A2_BUCKET), "bucket counts minutes inside the hour only"),
+    "a2w11": ("a2", _swap(A2_REF, A2_BUCKET, A2_BUCKET_NOTZ), "bucket keeps the offset of t"),
+    "a2w12": ("a2", _swap(A2_REF, A2_BUCKET, A2_BUCKET_NOCHECK), "bucket does not validate size_minutes"),
+    "a2w13": ("a2", _swap(A2_REF, A2_BSORT), "bursts sorts events by ts text"),
+    "a2w14": ("a2", _swap(A2_REF, A2_BGAP), "bursts starts a new burst at exactly the gap"),
+    "a2w15": ("a2", _swap(A2_REF, A2_MERGE, A2_MERGE_INPLACE), "merge sorts the caller's list in place"),
+    "a2w16": ("a2", _swap(A2_REF, A2_BUCKET, A2_BUCKET_HOUR), "bucket ignores the hour for sizes above 60"),
     "a3w1": ("a3", _swap(A3_REF, A3_EXIT), "__exit__ still returns True"),
     "a3w2": ("a3", _swap(A3_REF, A3_SNAP), "snapshot still a shallow copy"),
     "a3w3": ("a3", _swap(A3_REF, A3_RES), "reserve still refuses the last unit"),
     "a3w4": ("a3", _swap(A3_REF, A3_REL), "release does not validate qty"),
     "a3w5": ("a3", _swap(A3_REF, A3_SHORT), "shortfalls raises KeyError for an unknown sku"),
+    "a3w6": ("a3", _swap(A3_REF, A3_INIT), "Store accepts invalid counts"),
+    "a3w7": ("a3", _swap(A3_REF, A3_ADD), "add_stock accepts any qty"),
+    "a3w8": ("a3", _swap(A3_REF, A3_TRANSFER), "transfer does not check anything"),
+    "a3w9": ("a3", _swap(A3_REF, A3_TRANSFER, A3_TRANSFER_PARTIAL), "transfer takes the units before it finds dst is unknown"),
+    "a3w10": ("a3", _swap(A3_REF, A3_TRANSFER, A3_TRANSFER_ORDER), "transfer checks availability before dst"),
+    "a3w11": ("a3", _swap(A3_REF, A3_SPREAD), "spread drops the remainder"),
+    "a3w12": ("a3", _swap(A3_REF, A3_PCT), "reserved_percent uses round() and divides by zero"),
+    "a3w13": ("a3", _swap(A3_REF, A3_PCT, A3_PCT_BANKERS), "reserved_percent rounds halves to even"),
+    "a3w14": ("a3", _swap(A3_REF, A3_PCT, A3_PCT_ZERO), "reserved_percent divides by zero for on_hand 0"),
+    "a3w15": ("a3", _swap(A3_REF, A3_SPREAD, A3_SPREAD_NOCHECK), "spread does not validate"),
+    "a3w16": ("a3", _swap(A3_REF, A3_SPREAD, A3_SPREAD_SMALLFIRST), "spread puts the smaller parts first"),
 }
 REF_NAME = {"a1": "ref_a1", "a2": "ref_a2", "a3": "ref_a3"}
 

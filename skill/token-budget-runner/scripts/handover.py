@@ -7,6 +7,8 @@
                                                         when a fresh session is worth a look it names the threshold cards
   handover.py auto [--root R] [--force]                 Make It Go, any session (orchestrator, child, sub-agent parent): writes the
                                                         handover with saved answers and prints the create_session call; asks nothing
+  handover.py preflight [--root R] [--probe] [--json]   FIRST thing at every skill load, before any card: plan usage % (weekly and
+                                                        5-hour) plus context size -> OK, PLAN_TIGHT, FRESH_NOW or WAIT_FOR_RESET, with the action
   handover.py alert [--root R] [--force] [--hook]       one-line ALERT when context is getting large or a fresh session
                                                         would pay (levels WATCH, SUGGEST, URGENT); silent otherwise
   handover.py threshold [--percent P] [--tokens N] [--scope session|project|alltime]
@@ -369,6 +371,108 @@ def cmd_auto(a):
     print("Then `mcp__claude-code-remote__get_session` to confirm the model, `handover.py link --session-id ID`, tell the user the "
           "name, and stop work in this session. Sub-agents cannot open sessions: a sub-agent that sees this returns the handover "
           "path and name in its reply, and its parent or the orchestrator opens the session with this call.")
+# ------------------------------------------------------------------ preflight: before the first card or prompt
+
+STALE_HOURS = 6.0       # a plan reading older than this is not used to decide anything
+PLAN_WARN_DEFAULT = 75.0
+
+
+def plan_windows(probe=False):
+    """([window rows still open], read_at, age_hours) from the last plan reading; ([], None, None) when there is none."""
+    try:
+        import token_counter as tc
+        if probe:
+            try:
+                tc.probe(tc.default_claude_dir())
+            except SystemExit:
+                pass
+        lim = tc.read_limits(tc.default_claude_dir(), tc.default_codex_dir())["claude"]
+    except Exception:
+        return [], None, None
+    if not lim:
+        return [], None, None
+    age = None
+    try:
+        t = datetime.datetime.fromisoformat(lim["read_at"])
+        age = (datetime.datetime.now(t.tzinfo) - t).total_seconds() / 3600.0
+    except (TypeError, ValueError, KeyError):
+        pass
+    rows = [w for w in lim.get("windows", []) if w.get("used_pct") is not None and not w.get("reset_passed")]
+    return rows, lim.get("read_at"), age
+
+
+def stop_pct():
+    try:
+        import tbr
+        return float(tbr.standards()[0].get("stop_at_plan_pct") or 90)
+    except Exception:
+        return 90.0
+
+
+def preflight(a):
+    """Decide before anything else: is this session the right place to start, or should work wait or move?"""
+    root = task_root(a)
+    if pref("handover.preflight") == "off":
+        return {"decision": "OFF", "why": "Preflight is turned off (handover.preflight off).", "windows": []}
+    rows, read_at, age = plan_windows(getattr(a, "probe", False))
+    fresh_reading = bool(rows) and age is not None and age <= STALE_HOURS
+    ctx = check(a)
+    level = alert_level(ctx) if ctx.get("context_now") is not None else "none"
+    stop = stop_pct()
+    try:
+        warn = float(pref("handover.plan_warn_pct") or PLAN_WARN_DEFAULT)
+    except ValueError:
+        warn = PLAN_WARN_DEFAULT
+    worst = max(rows, key=lambda w: w["used_pct"]) if fresh_reading else None
+    used = [("%s %g%%" % (w["window"], round(w["used_pct"], 1))) for w in rows] if fresh_reading else []
+    d = {"windows": rows if fresh_reading else [], "read_at": read_at, "reading_age_hours": None if age is None else round(age, 1),
+         "plan_warn_pct": warn, "plan_stop_pct": stop, "context": ctx.get("context_now"), "context_level": level}
+    if worst and worst["used_pct"] >= stop:
+        d["decision"] = "WAIT_FOR_RESET"
+        d["resets_at_local"] = worst.get("resets_at_local")
+        d["why"] = ("MEASURED plan usage %s is at or above the stop line (%g%%). A new session shares the same plan limit, so it will not "
+                    "help: write the handover and resume after the %s window resets (%s)." % (
+                        ", ".join(used), stop, worst["window"], worst.get("resets_at_local") or "reset time unknown"))
+        d["action"] = ("handover.py write --auto --notes -  then  tbr.py schedule --tool claude --at <reset time>")
+    elif level in ("suggest", "urgent"):
+        d["decision"] = "FRESH_NOW"
+        d["why"] = "Context is large: " + ctx["why"] + (" Plan usage: %s." % ", ".join(used) if used else "")
+        d["action"] = "handover.py write --auto --notes -  (new named session, then continue there)"
+    elif worst and worst["used_pct"] >= warn:
+        d["decision"] = "PLAN_TIGHT"
+        d["why"] = ("MEASURED plan usage %s is at or above %g%%. Keep going, but route to cheaper model and effort where the "
+                    "step allows, keep batches small, and re-check before every step (stop line %g%%)." % (", ".join(used), warn, stop))
+        d["action"] = "continue; lean routing (defaults/routing.json); tbr.py gate before each step"
+    elif not fresh_reading:
+        d["decision"] = "NO_READING"
+        d["why"] = ("No plan reading from the last %g hours%s, so plan usage is unknown. Context: %s. Get one with `handover.py preflight --probe` "
+                    "(one small request) or the status line logger, or give a /usage figure to `units.py calibrate`." % (
+                        STALE_HOURS, "" if read_at is None else " (last was %s)" % read_at,
+                        "MEASURED %s tokens per request" % format(int(ctx["context_now"]), ",") if ctx.get("context_now") else "not measured"))
+        d["action"] = "continue; ask for a reading when a decision needs it"
+    else:
+        d["decision"] = "OK"
+        d["why"] = "MEASURED plan usage %s, under %g%%; context %s tokens per request. Start here." % (
+            ", ".join(used), warn, format(int(ctx["context_now"]), ",") if ctx.get("context_now") else "not yet measured")
+        d["action"] = "continue here"
+    return d
+
+
+def cmd_preflight(a):
+    d = preflight(a)
+    if a.json:
+        print(json.dumps(d, indent=1, default=str))
+        return 0
+    print("Preflight: %s. %s" % (d["decision"], d["why"]))
+    dec = d["decision"]
+    if dec in ("FRESH_NOW", "WAIT_FOR_RESET"):
+        print("Make It Go (or a saved choice): do it now without asking: %s." % d["action"])
+        print("Interactive: before the setup cards, ask ONE card: \"%s\" with options: %s (Recommended), Continue here anyway, Continue and "
+              "do not ask again this session (`handover.py snooze`). Never answer for the user." % (
+                  "Plan usage is high. Pause until the reset?" if dec == "WAIT_FOR_RESET" else "Start a fresh named session now?",
+                  "Write the handover and resume after the reset" if dec == "WAIT_FOR_RESET" else "Write the handover and open a fresh session"))
+    elif dec == "PLAN_TIGHT":
+        print("Tell the user in one line, then carry on with the setup cards; in Make It Go lean routing is applied without asking.")
     return 0
 
 
@@ -895,6 +999,9 @@ def main(argv=None):
     p.add_argument("--notes", help="file with notes, or - for stdin (default: the task's own status)")
     p.add_argument("--force", action="store_true", help="write even when the saving is below the threshold")
     p.add_argument("--json-out", action="store_true", help="print the result as JSON")
+    p = add("preflight", cmd_preflight)
+    p.add_argument("--turns", type=int)
+    p.add_argument("--probe", action="store_true", help="take a fresh plan reading first (one small request)")
     p = add("alert", cmd_alert)
     p.add_argument("--force", action="store_true", help="print even if this level was already said")
     p.add_argument("--hook", action="store_true", help="wrap the line for a prompt hook")

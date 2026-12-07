@@ -9,12 +9,14 @@ def to_cents(text):
     text = text.strip()
     if not _PLAIN.match(text):
         raise ValueError("not a money amount: %r" % text)
-    return int(Decimal(text) * 100)
+    sign = -1 if text.startswith("-") else 1
+    whole, _, frac = text.lstrip("-").partition(".")
+    return sign * (int(whole) * 100 + int((frac + "00")[:2]))
 
 
 def round_half_away(x):
     """Round a Decimal to an int."""
-    return int(x.quantize(Decimal(1), rounding=ROUND_HALF_UP))
+    return int(x.to_integral_value(rounding=ROUND_HALF_UP))
 
 
 def format_cents(cents):

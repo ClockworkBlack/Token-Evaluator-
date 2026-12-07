@@ -1,27 +1,17 @@
-# E1. Merge four CSV files
+# E1. RCF record files
 
-Four regional order files are in `data/`: `north.csv`, `south.csv`, `west.csv` and `east.csv`. They come from four different systems, so their formats differ: encoding, separator, header order, number format, line endings and timestamp format. Read each file the way it is written. A field that contains the separator or a double quote is quoted in the usual CSV way (a quote inside a quoted field is doubled).
+`samples/` holds files in the RCF format, version 2, written by a program we no longer have (the *writer*). Each `sNN.rcf` comes with `sNN.json`: the same records as JSON. `samples/bad/` holds files that are not valid. `FORMAT.md` is the only documentation. It was written for version 1 and never updated: version 2 changed some things and added others. Where `FORMAT.md` and the samples disagree, the samples are right.
 
-- `north.csv`, `south.csv`, `west.csv`: UTF-8 (`south.csv` starts with a byte order mark), and `updated_at` is an ISO 8601 UTC time ending in `Z`.
-- `east.csv`: UTF-16 with a byte order mark, separator `|`. Its `updated_at` is local time written as `YYYY-MM-DD HH:MM:SS` followed directly by a UTC offset such as `+05:30` or `-05:00`; the UTC instant is the local time minus that offset.
+Write `rcodec.py` in this folder (importable as `from rcodec import decode, encode` from inside it), standard library only, with:
 
-Every row has `order_id`, `customer`, `amount` and `updated_at`. The header row names the columns; their order can differ between files. A row's region is the file it is in: `north.csv` is North, `south.csv` is South, `west.csv` is West, `east.csv` is East.
+- `encode(records)`: `records` is a list of dicts. Returns the bytes the writer would write for it, exactly.
+- `decode(data)`: `data` is a `bytes` object. Returns the list of records, with the same values and the same types as the JSON files show: an integer is an `int`, `1.0` is a `float`, `true` is a `bool`, `null` is `None`, and dict keys keep the order they have in the file.
 
-Amounts are exact money amounts with two decimals; work in cents. Each file has its own style: thousands separators (comma, dot or space), a currency sign or code, a decimal comma or a decimal point. A refund is a negative amount, written as a leading minus, a trailing minus or in parentheses, depending on the file.
+Rules (the hidden tests check all of them):
 
-An `order_id` can appear more than once, in one file or in several (a correction replaces an earlier row). Only its row with the latest `updated_at`, compared as UTC instants and not as text, counts; call it the winning row of the order. No two rows of one order are at the same instant. A row that is not a winning row is superseded. The order of rows inside a file means nothing.
+1. The writer is deterministic: for a given list of records there is exactly one byte string it writes. Wherever the format could express a value in more than one way, the samples show which way the writer picks; they include the boundary cases. Every kind of value in the hidden tests also occurs in the samples.
+2. `decode(encode(r)) == r` (with equal types) for every list `r` that `encode` accepts, and `encode(decode(b)) == b` for every `b` that `decode` accepts.
+3. `decode` accepts exactly the byte strings that the writer could have written: for anything else (wrong magic or version, bad checksum, a truncated file, extra bytes, an unknown tag, invalid UTF-8, or a value written in a way the writer would not have written it) it raises `ValueError`. It never raises any other exception type.
+4. `encode` raises `ValueError` when `records` is not a list, a record is not a dict, a dict key is not a str, an int is outside `-2**63 .. 2**63 - 1`, or a value is of any type other than dict, list, str, int, float, bool or `None`.
 
-Write `out/summary.json` (relative to this folder) with exactly these keys:
-
-    {"region_cents": {"North": <int>, "South": <int>, "West": <int>, "East": <int>},
-     "orders": <int>, "top_customer": "<name>", "refund_orders": <int>,
-     "superseded_rows": <int>, "largest_order": {"order_id": "<id>", "cents": <int>}}
-
-- `region_cents`: for each region, the sum in cents of the amounts of the winning rows in that region's file. Integers, not floats.
-- `orders`: the number of distinct `order_id` values over all four files.
-- `top_customer`: the customer with the largest total amount over the winning rows; on a tie, the first in plain code-point order (Python's default string order). Names are compared exactly as written.
-- `refund_orders`: the number of orders whose winning row has a negative amount.
-- `superseded_rows`: the number of data rows over all four files that are superseded.
-- `largest_order`: the winning row with the largest amount in cents (an order id and that amount); on a tie, the first `order_id` in plain code-point order.
-
-Use the standard library only.
+Values in the records are JSON values: dict (str keys), list, str, int, float, bool, `None`. Floats are finite.

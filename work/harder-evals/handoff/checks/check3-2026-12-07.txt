@@ -1,18 +1,18 @@
 PASS C0 TASKS.md, variants/ and keys.json match their sources (default knobs)
-PASS C1 tier3 reference grades 12/12, every TASKS score 1.0 (MEASURED: grade3.py on variants/ref, 0.2 s)
-PASS C1 tier3tools reference grades 4/4 (MEASURED, 0.1 s)
-PASS C2 24 required wrong variants (W1 and W2 of 12 tasks) exist; 47 variants in all
-PASS C2 each of 47 wrong variants fails exactly its own task
+PASS C1 tier3 reference grades 12/12, every TASKS score 1.0 (MEASURED: grade3.py on variants/ref, 0.3 s)
+PASS C1 tier3tools reference grades 4/4 (MEASURED, 8.4 s)
+PASS C2 24 required wrong variants (W1 and W2 of 12 tasks) exist; 86 variants in all
+PASS C2 each of 86 wrong variants fails exactly its own task
 PASS C2 untouched buggy packages: A1, A2, A3 all below 1.0 (got 9/12, failed ['A1', 'A2', 'A3'])
 PASS C2 tool variants: given 0/4, each of 8 wrong variants fails exactly its own task
-PASS C3 ANSWERS missing: 0/12 first line has k/n, no traceback (MEASURED 0.2 s)
+PASS C3 ANSWERS missing: 0/12 first line has k/n, no traceback (MEASURED 0.3 s)
 PASS C3 empty file: 0/12 first line has k/n, no traceback (MEASURED 0.0 s)
 PASS C3 endless loop at import: 0/12 first line has k/n, no traceback (MEASURED 30.1 s)
 PASS C3 import error: 0/12 first line has k/n, no traceback (MEASURED 0.1 s)
 PASS C3 syntax error: 0/12 first line has k/n, no traceback (MEASURED 0.1 s)
 PASS C3 empty work folder: 0/12 (MEASURED 0.0 s)
 PASS C3 folder that does not exist: 0/12
-PASS C3 endless loop in a1 line_tax: 11/12, only A1 fails, graded in 8.2 s (MEASURED)
+PASS C3 endless loop in a1 line_tax: 11/12, only A1 fails, graded in 8.3 s (MEASURED)
 PASS C3 a FIXES key that names no function fails that task with a reason
 PASS C3 a forged result marker printed by answers.py does not change the grade
 PASS C3 tier3tools: empty folder grades 0/4 with a k/n first line
@@ -26,21 +26,22 @@ PASS C4 python3.11 grades ref, a2w1 and nofix identically to python3 (MEASURED)
 PASS C4 python3.12 grades ref, a2w1 and nofix identically to python3 (MEASURED)
 PASS C4 python3.13 grades ref, a2w1 and nofix identically to python3 (MEASURED)
 PASS C5 bcd.selfcheck(): all pass (two-way keys for B1-B3, C1-C3, D, generator assertions, December 2026 check)
-PASS C5 A case ids are unique (132 cases)
+PASS C5 A case ids are unique (253 cases)
 PASS C5 A1 expected values agree with an independent Fraction oracle
-PASS C5 tier3tools build3t.py selfcheck exit 0 (11.9 s). selfcheck OK
+PASS C5 tier3tools build3t.py selfcheck exit 0 (291.2 s). selfcheck OK
 PASS C6 every A case carries a spec sentence that occurs in the prompt text
-PASS C6 bcd.py has 36 '# spec:' comments (B, C, D checklist items)
-PASS C6 tool suite scripts carry 149 '# spec:' comments
-PASS C7 no line (>= 25 chars, not in pkgs/) of hidden/ or variants/ occurs in the prompt (155 files; prompt via evaluate.tier_prompt)
+PASS C6 bcd.py has 53 '# spec:' comments (B, C, D checklist items)
+NOTE C6 12 quoted spec fragments of bcd.py are not verbatim in the prompt (first: 'List the 12 actual billing dates')
+PASS C6 tool suite scripts carry 12 '# spec:' comments
+PASS C7 no line (>= 25 chars, not in pkgs/) of hidden/ or variants/ occurs in the prompt (351 files; prompt via evaluate.tier_prompt)
 PASS C7 no reference value of B, C, D (>= 25 chars) occurs in the prompt
 PASS C7 A code blocks in the prompt match pkgs/ byte for byte (15 blocks, 15 expected)
-PASS C7 prompt size MEASURED 99834 chars, ESTIMATED 35911 tokens at 2.78 chars/token (limit 40000)
+PASS C7 prompt size MEASURED 108521 chars, ESTIMATED 39036 tokens at 2.78 chars/token (limit 40000)
 PASS C7 tier3tools given/ holds no hidden material
-PASS C8 selftest_eval.py exit 0 in 4 s (MEASURED): selftest_eval: 100 passed, 0 failed
+PASS C8 selftest_eval.py exit 0 in 16 s (MEASURED): selftest_eval: 100 passed, 0 failed
 PASS C8 selftest.py exit 0 in 23 s (MEASURED): 173 checks, 173 passed, 0 failed (Python 3.13.18)
 PASS C9 dry-run plans (MEASURED): pilot tier3 6 + tier3tools 6 (want 12 in all), full tier3 48, tier3tools 48 (want 48 each), no max effort
-PASS C10 FIXES patching and editing the files on disk give identical per-case results for ref and 18 A wrong variants (21 comparisons)
+PASS C10 FIXES patching and editing the files on disk give identical per-case results for ref and 49 A wrong variants (52 comparisons)
 PASS C11 easy knobs b2easy,d2easy: knob reference grades 12/12 under BUILD3_KNOB
 PASS C11 the default (hard) reference fails exactly B2 and D2 under the easy knobs (failed ['B2', 'D2'])
 PASS C11 easy-knob wrong variants of B2 and D2 each fail exactly their task

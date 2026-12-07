@@ -26,3 +26,13 @@ def merge(windows):
         else:
             out.append((start, end))
     return out
+
+
+def bucket(t, size_minutes):
+    """Start of the bucket holding t."""
+    if not isinstance(size_minutes, int) or isinstance(size_minutes, bool) or not 1 <= size_minutes <= 1440:
+        raise ValueError("size_minutes must be an int from 1 to 1440")
+    u = t.astimezone(timezone.utc)
+    minutes = u.hour * 60 + u.minute
+    start = minutes - minutes % size_minutes
+    return u.replace(hour=start // 60, minute=start % 60, second=0, microsecond=0)

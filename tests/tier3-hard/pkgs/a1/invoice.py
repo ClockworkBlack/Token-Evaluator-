@@ -24,3 +24,8 @@ def total(lines, discount_pct=0):
     for cents, rate_pct in lines:
         gross += cents + tax.line_tax(cents, rate_pct)
     return gross * (100 - discount_pct) // 100
+
+
+def round_total(cents, step):
+    """Round a total to a multiple of step."""
+    return round(cents / step) * step

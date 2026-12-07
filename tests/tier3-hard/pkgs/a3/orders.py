@@ -35,3 +35,14 @@ def cancel(store, lines):
         for sku, qty in lines:
             release(store, sku, qty)
     return sum(qty for _, qty in lines)
+
+
+def transfer(store, src, dst, qty):
+    """Move on-hand units from one sku to another."""
+    store.data[src]["on_hand"] -= qty
+    store.data[dst]["on_hand"] += qty
+
+
+def spread(qty, parts):
+    """Split qty into parts."""
+    return [qty // parts] * parts

@@ -75,6 +75,50 @@ def sc_call(mods, mod, fn, args):
     return _call(mods, mod, fn, args)
 
 
+def sc_callmut(mods, mod, fn, args):
+    """Call and also report the arguments after the call (to see whether the function changed them)."""
+    a = conv(args)
+    try:
+        r = jsonable(getattr(mods[mod], fn)(*a))
+    except Exception as e:
+        r = {"exc": type(e).__name__}
+    return [r, jsonable(a)]
+
+
+def sc_a3_meth(mods, data, method, args):
+    s = fresh(mods, data)
+    out = {"ret": None, "exc": None}
+    try:
+        out["ret"] = jsonable(getattr(s, method)(*conv(args)))
+    except Exception as e:
+        out["exc"] = type(e).__name__
+    out["data"] = snap_json(s.data)
+    return out
+
+
+def sc_a3_nested(mods, data, inner_fails):
+    """Outer Transaction reserves A once, inner reserves A once; the inner block fails (or the outer does)."""
+    s = fresh(mods, data)
+    T = mods["txn"].Transaction
+    out = {"exc": None}
+    try:
+        with T(s):
+            s.data["A"]["reserved"] += 1
+            try:
+                with T(s):
+                    s.data["A"]["reserved"] += 1
+                    if inner_fails:
+                        raise ValueError("inner")
+            except ValueError:
+                pass
+            if not inner_fails:
+                raise KeyError("outer")
+    except Exception as e:
+        out["exc"] = type(e).__name__
+    out["data"] = snap_json(s.data)
+    return out
+
+
 def sc_seq(mods, items):
     return [_call(mods, m, f, a) for m, f, a in items]
 

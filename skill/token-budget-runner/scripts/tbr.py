@@ -152,6 +152,28 @@ def project_root_of(path):
     return path
 
 
+def apply_go_setup(root):
+    """Make It Go setup for a task: allow rules for the skill's scripts and session tools, and the prompt hook."""
+    try:
+        import io
+        import contextlib
+        proj = project_root_of(root)  # Claude Code reads .claude/settings.json at the project (git) root
+        with contextlib.redirect_stdout(io.StringIO()):
+            cmd_permissions(argparse.Namespace(apply=True, project=proj, user=False, readonly=False, sessions="all"))
+        hk = subprocess.run([sys.executable, os.path.join(HERE, "handover.py"), "hook", "--apply"], capture_output=True,
+                            text=True, cwd=proj, timeout=30)
+        if hk.returncode == 0:
+            print(hk.stdout.strip())
+        print("Permission rules for the skill's own scripts (tbr.py, token_counter.py, evaluator.py) and for the "
+              "session tools (list, read, open, name, tag and message sessions, send later) were added to %s." %
+              os.path.join(proj, ".claude", "settings.json"))
+    except BaseException as e:
+        print("Could not add the permission rules for the skill's scripts (%s); run `tbr.py permissions --apply`." % e)
+    print("Important: this skill cannot change Claude Code's own permission mode. For prompts outside the skill's "
+          "own scripts you must choose it yourself, for example auto-accept or bypass permissions in Claude "
+          "Code's mode switcher, or the `--permission-mode` flag. It has not approved everything for you.")
+
+
 def cmd_init(a):
     root = os.path.abspath(a.root or os.getcwd())
     req = hp(root, "context", "request.md")
@@ -184,24 +206,7 @@ def cmd_init(a):
     print("Started '%s' in %s; request saved verbatim (%d bytes). Mode: %s." % (a.name, root, len(data), mode))
     print(MODE_INIT[mode])
     if mode == "go":
-        try:
-            import io
-            import contextlib
-            proj = project_root_of(root)  # Claude Code reads .claude/settings.json at the project (git) root
-            with contextlib.redirect_stdout(io.StringIO()):
-                cmd_permissions(argparse.Namespace(apply=True, project=proj, user=False, readonly=False, sessions="all"))
-            hk = subprocess.run([sys.executable, os.path.join(HERE, "handover.py"), "hook", "--apply"], capture_output=True,
-                                text=True, cwd=proj, timeout=30)
-            if hk.returncode == 0:
-                print(hk.stdout.strip())
-            print("Permission rules for the skill's own scripts (tbr.py, token_counter.py, evaluator.py) and for the "
-                  "session tools (list, read, open, name, tag and message sessions, send later) were added to %s." %
-                  os.path.join(proj, ".claude", "settings.json"))
-        except BaseException as e:
-            print("Could not add the permission rules for the skill's scripts (%s); run `tbr.py permissions --apply`." % e)
-        print("Important: this skill cannot change Claude Code's own permission mode. For prompts outside the skill's "
-              "own scripts you must choose it yourself, for example auto-accept or bypass permissions in Claude "
-              "Code's mode switcher, or the `--permission-mode` flag. It has not approved everything for you.")
+        apply_go_setup(root)
     return 0
 
 
@@ -1742,6 +1747,67 @@ MODE_SHORT = ("Interactive (plan first, option cards from the evaluation, child 
               "task) or Make It Go (best defaults chosen, no questions, child sessions open as needed, report every task)?")
 
 
+def cmd_switch(a):
+    """Change the mode at any point: this task now, and optionally this project or All Time. Make It Go uses the
+    saved settings, asks nothing, and opens child sessions per remaining step at the model and effort the plan names."""
+    mode = norm_mode(a.mode)
+    sys.path.insert(0, HERE)
+    import prefs
+    scope = a.scope or "session"
+    try:
+        root = find_root(a.root)
+    except SystemExit:
+        root = None
+    if root is None and scope == "session":
+        print("No task folder here, so there is nothing to switch yet. Re-run with --scope project or --scope alltime to "
+              "save %s for every later task, or start one with `tbr.py init \"name\" --mode %s`." % (MODE_NAMES[mode], mode))
+        return 1
+    if scope in ("project", "alltime"):
+        cmd_mode(argparse.Namespace(set=mode, project=(scope == "project"), clear=False, explain=False))
+        prefs.set_("make_it_go", "true" if mode == "go" else "false", scope)
+    if root is None:
+        print("Saved: %s for %s. Every later task starts in it without asking." % (MODE_NAMES[mode], "this project" if scope == "project" else "All Time"))
+        return 0
+    before = task_mode(root)
+    with open(hp(root, "MODE"), "w", encoding="utf-8") as f:
+        f.write(mode + "\n")
+    note = "Mode switched from %s to %s at %s%s (saved settings in force; nothing re-asked)." % (
+        MODE_NAMES[before], MODE_NAMES[mode], now_iso(), "" if scope == "session" else ", kept for " + ("this project" if scope == "project" else "All Time"))
+    with open(hp(root, "context", "decisions.md"), "ab") as f:
+        f.write(("\n--- %s ---\n%s\n" % (now_iso(), note)).encode("utf-8"))
+    checkpoint(root)
+    print(note)
+    print(MODE_INIT[mode])
+    if mode != "go":
+        print("Plan, ledger and finished steps are untouched. Child sessions already open keep running.")
+        return 0
+    apply_go_setup(root)
+    merged, src = standards()
+    keys = ("budget", "unit", "reserve", "max_tier", "stop_at_plan_pct")
+    print("Saved settings used from here: " + ", ".join("%s=%s (%s)" % (k, merged.get(k), src.get(k, "built-in")) for k in keys if k in merged) + ".")
+    orch = [sys.executable, os.path.join(HERE, "orchestrate.py")]
+    if not plan_steps(root):
+        print("No plan yet: estimate and write it now (`tbr.py estimate`, then PLAN.md with a model and effort per step), "
+              "then run `orchestrate.py spawn-plan --root %s`; each step then opens in its own session." % root)
+        return 0
+    for sub in (["spawn-plan"], ["permissions-carry"]):
+        r = subprocess.run(orch + sub + ["--root", root, "--less"], capture_output=True, text=True, timeout=120)
+        print((r.stdout or r.stderr).strip())
+    try:
+        steps = [x for x in json.load(open(hp(root, "sessions.json"), encoding="utf-8"))] if os.path.exists(hp(root, "sessions.json")) else []
+    except (OSError, ValueError):
+        steps = []
+    for it in steps:
+        if it.get("status") in ("done", "opened"):
+            continue
+        r = subprocess.run(orch + ["decide-open", "--root", root, "--step", str(it["step"]), "--less"], capture_output=True, text=True, timeout=60)
+        print("Step %s: %s" % (it["step"], (r.stdout or "").strip().splitlines()[0] if r.stdout.strip() else "?"))
+    print("Now, without asking: for each OPEN_NOW step run `orchestrate.py session-call --root %s --step N` and open it with "
+          "create_session at that model and effort, link it, set the wait timer (`orchestrate.py wait-plan`), then read the "
+          "children and keep the ledger. Sub-agents get model and effort on every call from the same plan." % root)
+    return 0
+
+
 def cmd_mode(a):
     """Which mode to use: the saved default, or the question to ask (explained in full the first time only)."""
     sys.path.insert(0, HERE)
@@ -2146,6 +2212,9 @@ def main(argv=None):
     p.add_argument("--project", action="store_true", help="for this project only")
     p.add_argument("--clear", action="store_true", help="forget the default: ask again next time")
     p.add_argument("--explain", action="store_true", help="print the full explanation again")
+    p = sub.add_parser("switch", help="change the mode at any point (e.g. to Make It Go mid-task) using the saved settings")
+    p.add_argument("mode", choices=MODE_CHOICES)
+    p.add_argument("--scope", choices=("session", "project", "alltime"), help="session = this task only (default); project / alltime also save it for later tasks")
     p = sub.add_parser("setup", help="the session-setup cards to ask now (at every session load unless saved or turned off)")
     p.add_argument("--apply", action="store_true", help="save answers the user chose to keep")
     p.add_argument("--scope", choices=("project", "alltime"), help="where to keep them (default: this project)")
@@ -2191,6 +2260,8 @@ def main(argv=None):
         return cmd_setup(a)
     if a.cmd == "mode":
         return cmd_mode(a)
+    if a.cmd == "switch":
+        return cmd_switch(a)
     if a.cmd == "permissions":
         return cmd_permissions(a)
     if a.cmd == "check":

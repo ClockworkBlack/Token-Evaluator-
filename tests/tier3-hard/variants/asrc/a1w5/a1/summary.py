@@ -18,3 +18,11 @@ def by_rate(lines, discount_pct=0):
         row[0] += net
         row[1] += tax.line_tax(net, rate_pct)
     return dict((key, tuple(row)) for key, row in groups.items())
+
+
+def top_rate(lines, discount_pct=0):
+    """Rate with the largest tax."""
+    groups = by_rate(lines, discount_pct)
+    if not groups:
+        return None
+    return max(groups, key=lambda key: (groups[key][1], Decimal(key)))

@@ -1,20 +1,29 @@
 {
  "a_case_counts": {
-  "a1": 55,
-  "a2": 40,
-  "a3": 37
+  "a1": 105,
+  "a2": 68,
+  "a3": 80
  },
  "a_fix_keys": {
   "a1": [
    "a1:invoice.discounted_net",
+   "a1:invoice.round_total",
    "a1:invoice.total",
+   "a1:money.round_half_away",
+   "a1:money.to_cents",
+   "a1:report.csv",
    "a1:summary.by_rate",
    "a1:summary.rate_key",
-   "a1:tax.line_tax"
+   "a1:summary.top_rate",
+   "a1:tax.line_tax",
+   "a1:tax.rate_for"
   ],
   "a2": [
+   "a2:parse.parse_line",
    "a2:parse.parse_ts",
+   "a2:report.bursts",
    "a2:report.failed_users",
+   "a2:window.bucket",
    "a2:window.in_window",
    "a2:window.merge",
    "a2:window.overlaps"
@@ -22,7 +31,12 @@
   "a3": [
    "a3:orders.release",
    "a3:orders.reserve",
+   "a3:orders.spread",
+   "a3:orders.transfer",
+   "a3:report.reserved_percent",
    "a3:report.shortfalls",
+   "a3:store.Store.__init__",
+   "a3:store.Store.add_stock",
    "a3:store.Store.snapshot",
    "a3:txn.Transaction.__exit__"
   ]
@@ -30,31 +44,56 @@
  "bcd": {
   "B1": "2.25",
   "B2": {
-   "dates": [
-    "2027-02-01",
-    "2027-03-01",
-    "2027-03-30",
-    "2027-05-03",
-    "2027-05-31",
-    "2027-06-30",
-    "2027-07-30",
-    "2027-08-31",
-    "2027-09-30",
-    "2027-11-01",
-    "2027-11-30",
-    "2028-01-03"
+   "billing": [
+    "2028-01-31",
+    "2028-03-02",
+    "2028-03-30",
+    "2028-05-02",
+    "2028-05-30",
+    "2028-06-30",
+    "2028-07-31",
+    "2028-08-30",
+    "2028-10-02",
+    "2028-10-30",
+    "2028-11-30",
+    "2029-01-03"
+   ],
+   "business_days": 250,
+   "due": [
+    "2028-02-14",
+    "2028-03-16",
+    "2028-04-13",
+    "2028-05-16",
+    "2028-06-13",
+    "2028-07-17",
+    "2028-08-14",
+    "2028-09-14",
+    "2028-10-16",
+    "2028-11-13",
+    "2028-12-14",
+    "2029-01-17"
    ],
    "empty_months": [
-    "2027-01",
-    "2027-04",
-    "2027-10",
-    "2027-12"
+    "2028-02",
+    "2028-04",
+    "2028-09",
+    "2028-12"
    ],
    "holidays": [
-    "2027-04-30",
-    "2027-08-30",
-    "2027-12-30",
-    "2027-12-31"
+    "2028-01-03",
+    "2028-02-29",
+    "2028-03-01",
+    "2028-05-01",
+    "2028-05-29",
+    "2028-07-01",
+    "2028-07-04",
+    "2028-09-04",
+    "2028-11-23",
+    "2028-12-25",
+    "2028-12-29",
+    "2028-12-31",
+    "2029-01-01",
+    "2029-01-02"
    ]
   },
   "B2easy": {
@@ -77,7 +116,7 @@
     "2027-10"
    ]
   },
-  "B3": 2969,
+  "B3": 6416,
   "C1": {
    "decoy_closer": "j.li",
    "first_closer": "p.silva",
@@ -152,20 +191,23 @@
    ]
   },
   "C_corpus": {
-   "displaced_lines": 71,
-   "event_lines": 797,
+   "displaced_lines": 73,
+   "duplicates": 21,
+   "event_lines": 820,
    "seed": 20270314,
-   "tickets": 216
+   "tickets": 227
   },
   "D2_ids": [
    101,
-   103,
-   107,
-   109,
    113,
-   127,
    131,
-   149
+   137,
+   151,
+   157,
+   173,
+   179,
+   191,
+   197
   ]
  },
  "floor_tasks": [

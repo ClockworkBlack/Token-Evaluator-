@@ -21,3 +21,13 @@ def breakdown(lines, discount_pct=0):
 def total(lines, discount_pct=0):
     """Invoice total in cents."""
     return sum(net + tax_amount for net, tax_amount in breakdown(lines, discount_pct))
+
+
+def round_total(cents, step):
+    """Round a total to a multiple of step."""
+    if not isinstance(step, int) or step <= 0:
+        raise ValueError("step must be a positive int")
+    q, r = divmod(abs(cents), step)
+    if 2 * r >= step:
+        q += 1
+    return q * step if cents >= 0 else -q * step
