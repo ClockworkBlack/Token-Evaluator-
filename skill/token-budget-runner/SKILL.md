@@ -11,6 +11,7 @@ Scripts do the measuring, arithmetic and checking; you answer one routing questi
 
 | Script | Does |
 |---|---|
+| `handover.py` | preflight at every load (plan usage % + context), fresh-session handover |
 | `tbr.py` | task folder, mode switch at any point (`switch go`), ledger, budget gate, estimate, checks, handoff seal, resume brief and schedule, mode, standards, permissions, report |
 | `token_counter.py` | measured tokens from Claude Code's logs by span, project, model, effort or session; plan readings; context size; `sources` lists every data source it can reach and what it cannot |
 | `statusline_logger.py` | status line that records plan usage %, reset times and effort |
@@ -35,6 +36,7 @@ Always in the user's own folders, never in the skill folder or the skill repo. A
 
 Never choose the mode or any setup answer for the user. Every time this skill loads in a session:
 
+0. **Preflight, before any card and before the first prompt is worked on:** run `handover.py preflight`. It reads MEASURED plan usage % (weekly and 5-hour; a reading over 6 hours old is ignored) and context size, and prints one of: `OK` (start here); `PLAN_TIGHT` (usage at or above `handover.plan_warn_pct`, default 75%: say so in one line, route lean); `FRESH_NOW` (the context is large: a fresh named session would save more than the threshold); `WAIT_FOR_RESET` (usage at or above `stop_at_plan_pct`: a new session shares the same plan limit and will not help, so write the handover and resume after the reset with `tbr.py schedule`); `NO_READING` (usage unknown: `--probe` takes one small reading). On FRESH_NOW or WAIT_FOR_RESET, Make It Go (or a saved choice) acts at once with `handover.py write --auto`; Interactive asks ONE card first, before the setup cards. `handover.preflight off` turns it off.
 1. Run `tbr.py setup`. It prints exactly which cards to ask now (and `tbr.py setup --json` the same as data):
    - the mode card (Interactive or Make It Go), then budget, show numbers as, auto check-in and calibration (PREVIEW, in testing), and how much detail; then one last card, "Keep these answers for later?";
    - a card is left out only when the user already saved an answer for it (this project or All Time), and the whole set is left out only when they chose "Never ask setup again".
