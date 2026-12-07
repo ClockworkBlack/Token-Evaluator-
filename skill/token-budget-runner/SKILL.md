@@ -1,6 +1,6 @@
 ---
 name: token-budget-runner
-description: "Run any task inside a token or plan-usage budget in Claude Code or the Claude apps: measure usage and show it as usage % (or tokens or credits), estimate cost and time, pick model and effort for itself and every subagent, stop before the limit with a checked handoff, resume after a reset, and run one orchestrator session with named child sessions. After a task: summary report, model comparison on other models and efforts (tokens, usage %, credits, rough energy, time) and charts with previews. Evaluates every model and effort on built-in or custom tasks, with check-ins and calibration (preview). Asks Interactive or Make It Go in a card at every session load and new task, never choosing for you, unless you save a choice. Plans to close error gaps toward 0%. Use whenever a budget, usage limit, usage %, token count, credits, handoff, resume, model or effort choice, model comparison, chart, check-in, usage audit, 'make it go', or token evaluation comes up."
+description: "Run any task inside a token or plan-usage budget in Claude Code or the Claude apps: measure usage and show it as usage % (or tokens or credits), estimate cost and time, pick model and effort for itself and every subagent, stop before the limit with a checked handoff, resume after a reset, and run one orchestrator session with named child sessions. After a task: summary report, model comparison on other models and efforts and charts with previews. Evaluates every model and effort on built-in or custom tasks, with check-ins and calibration (preview). Asks Interactive or Make It Go in a card at every session load and new task, never choosing for you, unless you save a choice. Offers a fresh named session with a handover when that saves tokens. Plans to close error gaps toward 0%. Use whenever a budget, usage limit, usage %, token count, credits, handoff, resume, model or effort choice, model comparison, chart, check-in, usage audit, 'make it go', or token evaluation comes up."
 ---
 
 # Token Budget Runner
@@ -22,6 +22,7 @@ Scripts do the measuring, arithmetic and checking; you answer one routing questi
 | `report.py` | what-if, summary, tips, credits, time estimate, usage audit |
 | `charts.py` | charts: 1 default + 2 alternates per function, previews, custom charts |
 | `orchestrate.py` | child session names, briefs, auto-open, wait timers, check-ins, live budget |
+| `handover.py` | a fresh session to save tokens: is it worth it, handover as document, memory or artifact, where it goes, the new session's name |
 | `selftest.py` | offline checks of all the scripts |
 
 Longer detail is in `references/`: setup-and-prefs.md, measuring.md, routing.md, handoff-resume.md, orchestration.md, after-task.md, platforms.md. Read one only when its topic comes up.
@@ -163,6 +164,17 @@ Where the work is a script, chain the step in one Bash call (`tbr.py gate ... &&
 3. `tbr.py check N -- <done-when command>`. The check must be able to fail on a wrong result.
 4. `tbr.py log N done "MEASURED|ESTIMATED <spend>" <files>`.
 5. Anything the user says mid-task that changes the work: `tbr.py decision`, verbatim, then follow it.
+6. After each step (and whenever a long pause or a very large context shows), run `handover.py check`. It compares MEASURED context size and ESTIMATED requests ahead, and says SUGGEST only when a fresh session saves real tokens (section 7b). NO: carry on.
+
+## 7b. A fresh session to save tokens
+
+Each request re-reads the whole session, so a very large context or a cold cache makes every later request costlier. When `handover.py check` says SUGGEST:
+
+1. Ask `handover.py cards` as cards (one AskUserQuestion call; never answer for the user): start a fresh session? (write the handover and open it / write only / no / no and stop suggesting), then what it should be (handover document / memory file / artifact page), then where it goes (this task's handoff folder / this project's private `.tbr` / All Time folder / Claude's memory folder / Other: any folder you type), then "keep these answers": ask me again (default) / this project / All Time. A card is left out when its answer is saved (`handover.action`, `handover.format`, `handover.location`; `handover.suggest off` stops the suggestion).
+2. Write the previous session's notes (done, in progress, next action, open questions, things to avoid), then `handover.py write --format F --where W [--keep project|alltime] --notes -`. In Make It Go, ask nothing: `handover.py write --auto --notes -` (saved answers, else a document in the task folder).
+3. **Tell the user the name of the new session**, printed as `NEW SESSION NAME`, and where the file is. Name format: `<project> · resume N · <task> · <model>/<effort>`; model and effort follow the highest tier of the remaining steps (default sonnet/medium).
+4. Open it when the answer was "open" (or `handover.action open`): `create_session` with the name as title, that model and effort, and the prompt. A new cloud session starts from a fresh clone, so use the embedded prompt (`--json`: `prompt_embedded`) unless the file is pushed. In a terminal: `claude --model M --effort E "<prompt>"`. In an app: tell the user the name and give the prompt to paste. Then `handover.py link --session-id ID`.
+5. Stop work in this session after the handover; the new one continues. Handovers hold the user's request and decisions: they stay in the user's own folders and are never committed or uploaded unless the user says so (`.tbr` is gitignored; elsewhere the script warns).
 
 ## 7. Handoff
 

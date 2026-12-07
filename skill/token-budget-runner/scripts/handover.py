@@ -1,0 +1,512 @@
+#!/usr/bin/env python3
+"""Fresh-session handover for token-budget-runner: move on in a new session when that saves tokens.
+
+  handover.py check [--root R] [--turns T] [--json]     would a fresh session save tokens? Prints SUGGEST or NO
+                                                        with the numbers, and the cards to ask when it is SUGGEST
+  handover.py cards [--json]                            the cards still to ask (what is not saved yet)
+  handover.py write --format document|memory|artifact --where task|project|alltime|memory|PATH
+                    [--root R] [--notes FILE|-] [--model M --effort E] [--keep project|alltime] [--json]
+                                                        writes the handover, names the new session, prints how to open it
+  handover.py link --session-id ID [--root R]           records the id of the session that was opened
+  handover.py where [--root R]                          the folders each location means
+
+Saved defaults (prefs.py, this project or All Time): handover.suggest on|off, handover.action ask|open|write|off,
+handover.format ask|document|memory|artifact, handover.location ask|task|project|alltime|memory|<folder>.
+Everything is written to the user's own folders; nothing is uploaded. Python 3.8+, standard library only.
+"""
+import argparse
+import datetime
+import html
+import json
+import os
+import re
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import prefs  # noqa: E402
+
+TBR = os.path.join(HERE, "tbr.py")
+COUNTER = os.path.join(HERE, "token_counter.py")
+WRITE_WEIGHT, READ_WEIGHT = 2.0, 0.1       # a cache write costs 2x a fresh token, a cache read 0.1x (token_counter)
+FRESH_BASE = 22000                          # tool and system prompt of a new session, before the handover is read
+DOC_TOKENS = 3000                           # output tokens to write the handover (the one request that writes it)
+CACHE_MINUTES = 5                           # a pause this long can cool the prompt cache
+MIN_SAVING = 50000                          # weighted tokens; below this a fresh session is not worth the switch
+
+CARDS = [
+    {"key": "action", "pref": "handover.action", "header": "Fresh session",
+     "question": "Each request re-reads this whole session. Start a fresh session to save tokens?",
+     "options": [("Write the handover and open a fresh session (Recommended)", "Saves a handover, opens a new named session at the right model and effort, and continues there.", "open"),
+                 ("Write the handover only", "You open the new session yourself; this session tells you its name.", "write"),
+                 ("No, continue here", "Keep going in this session.", "no"),
+                 ("No, and stop suggesting it", "Turns the suggestion off (handover.suggest off); `prefs.py set handover.suggest on` brings it back.", "off")]},
+    {"key": "format", "pref": "handover.format", "header": "Format",
+     "question": "What should the handover be?",
+     "options": [("Handover document (Recommended)", "A markdown file with the request, decisions, state, next action and a resume prompt.", "document"),
+                 ("Memory file", "The same content as a memory note in Claude's memory folder for this project, with an index line.", "memory"),
+                 ("Artifact page", "A self-contained HTML page; Claude can publish it privately as an artifact if you want a link.", "artifact")]},
+    {"key": "location", "pref": "handover.location", "header": "Location",
+     "question": "Where should it be saved? (Other: type any folder)",
+     "options": [("This task's handoff folder (Recommended)", "<task>/handoff/handovers/, next to the plan and ledger.", "task"),
+                 ("This project's private .tbr folder", "Never committed: .tbr/ writes its own .gitignore.", "project"),
+                 ("My All Time folder", "Under your skill data folder, shared by every project.", "alltime"),
+                 ("Claude's memory folder for this project", "Where memory notes live; best with the memory format.", "memory")]},
+]
+KEEP = {"key": "keep", "header": "Keep answers",
+        "question": "Keep these answers for later fresh-session handovers?",
+        "options": [("Ask me again next time (Recommended)", "Nothing is saved.", "ask"),
+                    ("Keep for this project", "Saved as handover.* for this project.", "project"),
+                    ("Keep for All Time", "Saved as handover.* everywhere.", "alltime")]}
+
+
+def die(msg, code=2):
+    print(msg, file=sys.stderr)
+    sys.exit(code)
+
+
+def run(cmd, timeout=60):
+    try:
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        return p.returncode, (p.stdout or "") + (p.stderr or "")
+    except (OSError, subprocess.SubprocessError) as e:
+        return 99, str(e)
+
+
+def task_root(a):
+    root = os.path.abspath(a.root or os.getcwd())
+    return root if os.path.isfile(os.path.join(root, "handoff", "ROOT")) else None
+
+
+def read(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return f.read().strip()
+    except OSError:
+        return ""
+
+
+def pref(key, cwd=None):
+    return str(prefs.sources(cwd)[key][0]) if key in prefs.sources(cwd) else ""
+
+
+def saved(key, cwd=None):
+    """The saved value, or None while it is still the built-in default (so the card must be asked)."""
+    v, src = prefs.sources(cwd)[key]
+    return None if src == "built-in" else str(v)
+
+
+# ------------------------------------------------------------------ is a fresh session worth it?
+
+def cost(context, growth, output, turns, cold):
+    """Weighted tokens for `turns` requests: each re-reads the context (which grows), plus output; a cold cache
+    first writes the whole context once instead of reading it."""
+    base = turns * context * READ_WEIGHT + growth * WRITE_WEIGHT * turns + growth * READ_WEIGHT * turns * (turns - 1) / 2.0 + turns * output * 5
+    return base + (context * (WRITE_WEIGHT - READ_WEIGHT) if cold else 0)
+
+
+def session_numbers():
+    rc, out = run([sys.executable, COUNTER, "session", "--json"], 90)
+    try:
+        s = json.loads(out[out.index("{"):])
+    except (ValueError, KeyError):
+        return None
+    idle = None
+    try:
+        last = datetime.datetime.fromisoformat(str(s["last"]).replace("Z", "+00:00"))
+        idle = (datetime.datetime.now(datetime.timezone.utc) - last).total_seconds() / 60.0
+    except (ValueError, KeyError, TypeError):
+        pass
+    s["idle_minutes"] = idle
+    return s
+
+
+def remaining_turns(root):
+    """Requests still to come: the plan's remaining steps at about 6 each, else a default of 15."""
+    if not root:
+        return 15
+    sys.path.insert(0, HERE)
+    import orchestrate
+    rows = orchestrate.plan_rows(root)
+    done = orchestrate.ledger_status(root)
+    left = [r for r in rows if done.get(r["n"]) != "done"]
+    return max(6 * len(left), 6) if rows else 15
+
+
+def check(a):
+    root = task_root(a)
+    if pref("handover.suggest") == "off":
+        return {"decision": "NO", "why": "Fresh-session suggestions are turned off (handover.suggest off).", "cards": []}
+    if pref("handover.action") == "off":
+        return {"decision": "NO", "why": "Fresh sessions are turned off (handover.action off).", "cards": []}
+    s = session_numbers()
+    if not s:
+        return {"decision": "NO", "why": "No measured session found here, so nothing to compare (ESTIMATED figures need a measured context).", "cards": []}
+    turns = a.turns or remaining_turns(root)
+    ctx, g, o = s["context_now"], max(s["growth_per_request"], 0), max(s["output_per_request"], 0)
+    idle = s.get("idle_minutes")
+    cold = idle is not None and idle >= CACHE_MINUTES
+    keep_going = cost(ctx, g, o, turns, cold)
+    fresh_ctx = FRESH_BASE + DOC_TOKENS
+    write_it = cost(ctx, 0, DOC_TOKENS / 5.0, 1, cold)          # the one request that writes the handover here
+    fresh = write_it + cost(fresh_ctx, g, o, turns, True)        # a new session always starts with a cold cache
+    saving = keep_going - fresh
+    suggest = saving >= MIN_SAVING and saving >= 0.15 * keep_going
+    d = {"decision": "SUGGEST" if suggest else "NO", "context_now": int(ctx), "requests_ahead": turns,
+         "idle_minutes": None if idle is None else round(idle, 1), "cache_cold": cold,
+         "continue_weighted": int(keep_going), "fresh_weighted": int(fresh), "saving_weighted": int(saving),
+         "saving_percent": round(100.0 * saving / keep_going, 1) if keep_going else 0.0, "session": s.get("session"),
+         "model": s.get("model")}
+    d["why"] = ("MEASURED context %s tokens per request now; about %d requests ahead (ESTIMATED). Continuing here ~%s weighted "
+                "tokens, a fresh session ~%s%s: %s %s tokens (%.0f%%)." % (
+                    format(int(ctx), ","), turns, format(int(keep_going), ","), format(int(fresh), ","),
+                    ", after a %d-minute pause the cache is probably cold" % idle if cold else "",
+                    "saves about" if saving >= 0 else "costs about", format(abs(int(saving)), ","), abs(d["saving_percent"])))
+    d["cards"] = cards_to_ask(root) if suggest else []
+    return d
+
+
+# ------------------------------------------------------------------ cards
+
+def cards_to_ask(root=None):
+    out = []
+    for c in CARDS:
+        if saved(c["pref"], root) in (None, "ask"):
+            out.append(c)
+    return out
+
+
+def card_json(c):
+    return dict(c, options=[{"label": o[0], "description": o[1], "value": o[2]} for o in c["options"]])
+
+
+def cmd_cards(a):
+    todo = cards_to_ask(task_root(a))
+    if a.json:
+        print(json.dumps({"ask": [card_json(c) for c in todo], "keep": card_json(KEEP) if todo else None}, indent=1))
+        return 0
+    if not todo:
+        print("NONE: every handover answer is saved. Use `handover.py write` with the saved defaults.")
+        return 0
+    print("ASK these as cards (one AskUserQuestion call; the recommended option is first; never answer for the user):\n")
+    for i, c in enumerate(todo, 1):
+        print("%d. %s [%s]" % (i, c["question"], c["header"]))
+        for o in c["options"]:
+            print("     - %s: %s" % (o[0], o[1]))
+    print("\nThen: %s" % KEEP["question"])
+    for o in KEEP["options"]:
+        print("     - %s: %s" % (o[0], o[1]))
+    print("\nThen run: handover.py write --format F --where W [--keep project|alltime] (add --keep only when they chose to keep answers)")
+    return 0
+
+
+# ------------------------------------------------------------------ locations
+
+def memory_dir(project):
+    enc = re.sub(r"[^A-Za-z0-9]", "-", os.path.abspath(project))
+    base = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(os.path.expanduser("~"), ".claude")
+    return os.path.join(base, "projects", enc, "memory")
+
+
+def resolve_where(where, root, cwd):
+    project = prefs.project_dir(cwd)
+    if where == "task":
+        return os.path.join(root, "handoff", "handovers") if root else os.path.join(project, ".tbr", "handovers")
+    if where == "project":
+        return os.path.join(project, ".tbr", "handovers")
+    if where == "alltime":
+        return os.path.join(prefs.alltime_dir(), "handovers")
+    if where == "memory":
+        return memory_dir(project)
+    return os.path.abspath(os.path.expanduser(where))
+
+
+def ensure_private(folder):
+    """A .tbr folder keeps its own .gitignore; elsewhere say when the folder could be committed."""
+    os.makedirs(folder, exist_ok=True)
+    parts = os.path.abspath(folder).split(os.sep)
+    if ".tbr" in parts:
+        tbr_dir = os.sep.join(parts[:parts.index(".tbr") + 1]) or os.sep
+        gi = os.path.join(tbr_dir, ".gitignore")
+        if not os.path.exists(gi):
+            with open(gi, "w") as f:
+                f.write("*\n")
+        return None
+    rc, _ = run(["git", "-C", folder, "rev-parse", "--is-inside-work-tree"], 10)
+    if rc == 0:
+        rc2, _ = run(["git", "-C", folder, "check-ignore", "-q", folder], 10)
+        if rc2 != 0:
+            return ("Note: %s is inside a git repository and is not ignored. The handover holds your request and "
+                    "decisions: do not commit or push it unless you mean to." % folder)
+    return None
+
+
+def cmd_where(a):
+    root, cwd = task_root(a), os.path.abspath(a.root or os.getcwd())
+    rows = {k: resolve_where(k, root, cwd) for k in ("task", "project", "alltime", "memory")}
+    sv = saved("handover.location", root or cwd)
+    if a.json:
+        print(json.dumps({"folders": rows, "saved_default": sv}, indent=1))
+    else:
+        for k, v in rows.items():
+            print("%-8s %s" % (k, v))
+        print("saved default: %s" % (sv or "none (asked each time)"))
+    return 0
+
+
+# ------------------------------------------------------------------ the handover
+
+def slug(text, n=40):
+    return re.sub(r"[^A-Za-z0-9]+", "-", text).strip("-").lower()[:n] or "task"
+
+
+def make_name(project, n, task, model, effort, ascii_only=False, limit=80):
+    sep, ell = (" - ", "...") if ascii_only else (" · ", "…")
+    task = " ".join(str(task).split())
+    tail = "%s%s/%s" % (sep, model, effort)
+
+    def build(p, t):
+        return "%s%sresume %s%s%s" % (p, sep, n, (sep + t) if t else "", tail)
+    name = build(project, task)
+    if len(name) > limit:
+        room = limit - len(build(project, ""))
+        task = (task[:max(room - len(sep) - len(ell), 0)].rstrip() + ell) if room > len(sep) + len(ell) + 3 else ""
+        name = build(project, task)
+    if len(name) > limit:
+        room = limit - len(build("", task))
+        project = project[:max(room - len(ell), 1)] + ell
+        name = build(project, task)
+    return name[:limit]
+
+
+def next_model(root, a):
+    """The model and effort the fresh session needs: the highest tier of the remaining steps, else sonnet/medium."""
+    if a.model and a.effort:
+        return a.model, a.effort
+    model, effort, rank = "sonnet", "medium", 0
+    if root:
+        sys.path.insert(0, HERE)
+        import orchestrate
+        order = {"haiku": 1, "sonnet": 2, "opus": 3, "fable": 4}
+        done = orchestrate.ledger_status(root)
+        for r in orchestrate.plan_rows(root):
+            if done.get(r["n"]) == "done":
+                continue
+            fam = next((k for k in order if k in str(r["model"]).lower()), None)
+            if fam and order[fam] > rank:
+                rank, model, effort = order[fam], str(r["model"]), str(r["effort"])
+    return a.model or model, a.effort or effort
+
+
+def handovers_log(root_or_dir):
+    return os.path.join(root_or_dir, "handovers.json")
+
+
+def load_log(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            d = json.load(f)
+        return d if isinstance(d, list) else []
+    except (OSError, ValueError):
+        return []
+
+
+def build_document(root, a, name, model, effort, numbers, task):
+    notes = ""
+    if a.notes:
+        notes = sys.stdin.read().strip() if a.notes == "-" else read(a.notes)
+    parts = ["# Handover: %s" % task,
+             "Written %s for the session named: %s" % (datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), name),
+             "Run the next session as %s / %s." % (model, effort)]
+    if numbers:
+        parts += ["", "## Why a fresh session", numbers]
+    if root:
+        parts += ["", "## Original request (verbatim)", read(os.path.join(root, "handoff", "context", "request.md")) or "(none saved)"]
+        dec = read(os.path.join(root, "handoff", "context", "decisions.md"))
+        if dec:
+            parts += ["", "## Decisions (verbatim)", dec]
+        rc, out = run([sys.executable, TBR, "--root", root, "status"], 90)
+        parts += ["", "## State (from `tbr.py status`: plan against ledger, checkpoint, next step)", "```", out.strip(), "```"]
+        hf = read(os.path.join(root, "handoff", "HANDOFF.md"))
+        if hf:
+            parts += ["", "## Earlier HANDOFF.md", hf]
+    parts += ["", "## Notes from the previous session (done, in progress, next action, open questions, things to avoid)",
+              notes or "(none given. Read the state above and continue from its next step.)"]
+    return "\n".join(parts) + "\n"
+
+
+def resume_prompt(root, path, name):
+    status = ("then run `python3 %s --root %s status` and follow it. " % (TBR, root)) if root else ""
+    return ("You are the fresh session '%s', started to save tokens. Say that name to the user first. Read the handover at %s, %s"
+            "Do not redo finished work. Continue from the Next action, keep the same budget and mode, and "
+            "label every figure MEASURED or ESTIMATED." % (name, path, status))
+
+
+def render(fmt, task, body, name):
+    stamp = datetime.date.today().isoformat()
+    if fmt == "memory":
+        return ("---\nname: Handover %s\ndescription: Fresh-session handover for %s (%s): request, decisions, state and next action\ntype: project\n---\n\n%s"
+                % (stamp, task, name, body))
+    if fmt == "artifact":
+        esc = html.escape(body)
+        return ("<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Handover: %s</title>\n"
+                "<style>body{font:15px/1.5 system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;color:#1a1a1a}"
+                "pre{white-space:pre-wrap;background:#f6f6f6;padding:1rem;border-radius:6px}@media(prefers-color-scheme:dark){"
+                "body{background:#161616;color:#eee}pre{background:#222}}</style></head><body>\n<h1>Handover: %s</h1>\n<pre>%s</pre>\n</body></html>\n"
+                % (html.escape(task), html.escape(task), esc))
+    return body
+
+
+def cmd_write(a):
+    root, cwd = task_root(a), os.path.abspath(a.root or os.getcwd())
+    fmt = a.format or saved("handover.format", root or cwd)
+    where = a.where or saved("handover.location", root or cwd)
+    if a.auto:                      # Make It Go: saved answers, else the built-in ones; no cards
+        fmt = fmt if fmt not in (None, "ask") else "document"
+        where = where if where not in (None, "ask") else "task"
+    if fmt in (None, "ask") or where in (None, "ask"):
+        die("The format and the location are not chosen yet: ask the cards (`handover.py cards`) or pass --format and --where.")
+    if fmt not in ("document", "memory", "artifact"):
+        die("Unknown format %r (document, memory or artifact)." % fmt)
+    if fmt == "memory" and a.where is None and where != "memory":
+        where = "memory"
+    project = os.path.basename(prefs.project_dir(cwd).rstrip("/\\")) or "project"
+    folder = resolve_where(where, root, cwd)
+    warn = ensure_private(folder)
+    log_path = handovers_log(os.path.join(root, "handoff")) if root else handovers_log(os.path.join(prefs.project_dir(cwd), ".tbr"))
+    if not root:
+        os.makedirs(os.path.dirname(log_path), exist_ok=True)
+    log = load_log(log_path)
+    n = len(log) + 1
+    model, effort = next_model(root, a)
+    numbers = ""
+    if a.numbers:
+        numbers = a.numbers
+    else:
+        c = check(argparse.Namespace(root=a.root, turns=None))
+        numbers = c.get("why", "")
+    if a.task:
+        task_hint = a.task
+    elif root:
+        task_hint = (read(os.path.join(root, "handoff", "ROOT")).splitlines() + ["", ""])[1]
+    else:
+        task_hint = project
+    name = make_name(project, n, task_hint or project, model, effort, a.ascii)
+    body = build_document(root, a, name, model, effort, numbers, task_hint or project)
+    task = task_hint or project
+    ext = {"document": "md", "memory": "md", "artifact": "html"}[fmt]
+    fname = ("handover_%s_%d.%s" % (slug(task), n, ext)) if fmt == "memory" else ("%s-%s-%d.%s" % (datetime.date.today().isoformat(), slug(task), n, ext))
+    path = os.path.join(folder, fname)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(render(fmt, task, body, name))
+    index = None
+    if fmt == "memory":
+        index = os.path.join(folder, "MEMORY.md")
+        line = "- [Handover %s %d](%s) — fresh-session handover for %s\n" % (datetime.date.today().isoformat(), n, fname, task)
+        with open(index, "a", encoding="utf-8") as f:
+            f.write(line)
+    prompt = resume_prompt(root, path, name)
+    embedded = ("You are the fresh session '%s', started to save tokens. Say that name to the user first. The handover is below "
+                "(its file may not exist on this machine). Do not redo finished work; continue from the Next action; keep the same "
+                "budget and mode.\n\n%s" % (name, body)) if len(body) <= 24000 else None
+    log.append({"n": n, "name": name, "path": path, "format": fmt, "model": model, "effort": effort,
+                "time": datetime.datetime.now().isoformat(timespec="seconds"), "session_id": None})
+    with open(log_path, "w", encoding="utf-8") as f:
+        json.dump(log, f, indent=2)
+        f.write("\n")
+    if a.keep:
+        sc = prefs.normalize_scope(a.keep)
+        for k, v in (("handover.format", fmt), ("handover.location", where)):
+            prefs.set_(k, v, sc, cwd)
+    out = {"name": name, "path": path, "format": fmt, "where": where, "model": model, "effort": effort,
+           "prompt": prompt, "prompt_embedded": embedded, "warning": warn, "memory_index": index,
+           "kept": a.keep or None,
+           "open": {"title": name, "model": model, "effort": effort, "prompt": prompt},
+           "terminal": "claude --model %s --effort %s \"<prompt>\"" % (model, effort)}
+    if a.json:
+        print(json.dumps(out, indent=1))
+        return 0
+    print("NEW SESSION NAME: %s" % name)
+    print("Handover saved (%s): %s" % (fmt, path))
+    if index:
+        print("Memory index updated: %s" % index)
+    if warn:
+        print(warn)
+    if a.keep:
+        print("Format and location kept for %s (change with `prefs.py set handover.format|handover.location VALUE`)." %
+              ("All Time" if prefs.normalize_scope(a.keep) == "alltime" else "this project"))
+    print("\nTell the user the name above. To open it:")
+    print("  - Claude Code on the web or the desktop app with session tools: create_session with title = the name, model %s, effort %s, prompt below." % (model, effort))
+    print("    A new cloud session starts from a fresh clone, so the file is not there unless it is pushed: use the embedded prompt (--json: prompt_embedded).")
+    print("  - Terminal: `claude --model %s --effort %s \"<prompt>\"` in the project folder; the file is on this machine." % (model, effort))
+    print("  - Any app: open a new chat or session named as above, pick the model and effort, paste the prompt.")
+    print("After it is open: `handover.py link --session-id ID`.")
+    print("\nPrompt:\n" + prompt)
+    return 0
+
+
+def cmd_link(a):
+    root, cwd = task_root(a), os.path.abspath(a.root or os.getcwd())
+    path = handovers_log(os.path.join(root, "handoff")) if root else handovers_log(os.path.join(prefs.project_dir(cwd), ".tbr"))
+    log = load_log(path)
+    if not log:
+        die("No handover has been written here yet.")
+    log[-1]["session_id"] = a.session_id
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(log, f, indent=2)
+        f.write("\n")
+    print("Linked session %s to %s." % (a.session_id, log[-1]["name"]))
+    return 0
+
+
+def cmd_check(a):
+    d = check(a)
+    if a.json:
+        print(json.dumps(d, indent=1, default=str))
+        return 0
+    print(d["decision"])
+    print(d["why"])
+    if d["decision"] == "SUGGEST":
+        act = saved("handover.action", task_root(a) or os.getcwd())
+        if act in ("open", "write"):
+            print("Saved choice: %s. Do it without asking: `handover.py write` (then %s)." % (
+                act, "open the new session and tell the user its name" if act == "open" else "tell the user its name"))
+        else:
+            print("Ask the cards: `handover.py cards` (add --json for the data).")
+    return 0
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    def add(name, fn):
+        p = sub.add_parser(name)
+        p.add_argument("--root")
+        p.add_argument("--json", action="store_true")
+        p.set_defaults(fn=fn)
+        return p
+    p = add("check", cmd_check)
+    p.add_argument("--turns", type=int)
+    add("cards", cmd_cards)
+    add("where", cmd_where)
+    p = add("write", cmd_write)
+    p.add_argument("--format", choices=("document", "memory", "artifact"))
+    p.add_argument("--where", help="task, project, alltime, memory, or a folder")
+    p.add_argument("--notes", help="file with the previous session's notes, or - for stdin")
+    p.add_argument("--task", help="task name when there is no task folder")
+    p.add_argument("--model")
+    p.add_argument("--effort")
+    p.add_argument("--numbers", help="the saving line to put in the document (default: measured now)")
+    p.add_argument("--keep", help="keep format and location for: project or All Time (an answer to the keep card)")
+    p.add_argument("--ascii", action="store_true")
+    p.add_argument("--auto", action="store_true", help="Make It Go: use saved answers, else document in the task folder; ask nothing")
+    p = add("link", cmd_link)
+    p.add_argument("--session-id", required=True)
+    a = ap.parse_args(argv)
+    return a.fn(a) or 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

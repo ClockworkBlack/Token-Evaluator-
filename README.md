@@ -40,6 +40,7 @@ Not using a terminal? Use the Claude desktop app, claude.ai or the phone app: se
 | Make It Go | Hands-off mode, chosen by you in the first card. It asks nothing, picks the best model and effort from the evaluation, adds permission rules for its own scripts, opens and messages child sessions itself, and reports at the end. It cannot change Claude Code's own permission mode; you choose that. |
 | New task, same session | Starting a different task asks the mode card again, unless you saved a mode. |
 | Every task's report | Steps, usage, time estimated against actual, weekly % before and after, and the 5-hour window where your account reports one. |
+| Fresh session to save tokens | When a very large context or a cold cache makes continuing cost more than starting over, it asks in cards: write a handover and open a fresh session, as a document, a memory file or an artifact page, saved where you choose (and kept as your default if you want). The current session tells you the new session's name, for example `my-app · resume 1 · csv merger · sonnet/medium`. |
 | Closing error gaps | `report.py gaps` lists each measured error (failed tasks, estimate error, sample size, plan-% rounding) and how to close it toward 0%: script checks, golden sets, reviewers, human checks. `--scaffold DIR` writes a starter golden-set kit. |
 
 ## Settings you can save
