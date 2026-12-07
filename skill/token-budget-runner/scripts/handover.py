@@ -49,9 +49,13 @@ WRITE_WEIGHT, READ_WEIGHT = 2.0, 0.1       # a cache write costs 2x a fresh toke
 FRESH_BASE = 22000                          # tool and system prompt of a new session, before the handover is read
 DOC_TOKENS = 3000                           # output tokens to write the handover (the one request that writes it)
 CACHE_MINUTES = 5                           # a pause this long can cool the prompt cache
-WATCH_CTX = 100000                          # context per request at which a first, soft alert appears
-URGENT_CTX = 200000                         # context per request at which the alert is urgent whatever the estimate says
-ALERT_STEP = 30000                          # after an alert, say nothing more until the context has grown this much (or the level rises)
+WATCH_PCT = 25.0                            # % of the context window filled at which a first, soft alert appears
+ALERT_STEP_PCT = 5.0                        # after an alert, say nothing more until the window has filled this many more % (or the level rises)
+
+
+def alert_step(d):
+    """The alert step in tokens, from its % of this session's context window."""
+    return int(ALERT_STEP_PCT / 100.0 * float(d.get("context_window") or CTX_DEFAULTS["context_window"]))
 MIN_SAVING = 50000                          # weighted tokens; below this a fresh session is not worth the switch
 
 CARDS = [
@@ -174,7 +178,7 @@ def thresholds(sid=None):
     return out[0], out[1]
 
 
-CTX_DEFAULTS = {"context_pct": 37.0, "context_window": 200000.0, "auto_pct": 50.0}
+CTX_DEFAULTS = {"context_pct": 37.0, "context_window": 1000000.0, "auto_pct": 50.0}
 
 
 def ctx_settings(sid=None):
@@ -265,8 +269,11 @@ def threshold_cards(sid=None):
     first = {"key": "threshold", "header": "Fresh at",
              "question": "At what share of the context window should a fresh session be suggested? Now: %s%% of %s tokens, set by %s. (Other: type any percent, 1 to 100.)" % (format(fp, "g"), format(int(win), ","), src),
              "options": pct_opts(fp, (30.0, 20.0, 40.0, 50.0), "Suggest a fresh session once the context fills this much of the window (and a fresh one would not cost more).")}
-    sizes = (("200,000 tokens", "Standard window; %s%% of it is %s tokens." % (format(fp, "g"), format(int(fp * 2000), ",")), 200000.0), ("500,000 tokens", "Mid-size window; %s%% of it is %s tokens." % (format(fp, "g"), format(int(fp * 5000), ",")), 500000.0),
-             ("1,000,000 tokens", "Extended window (the [1m] models); %s%% of it is %s tokens." % (format(fp, "g"), format(int(fp * 10000), ",")), 1000000.0))
+    def at(v):
+        return "%s%% of it is %s tokens; Claude auto-compacts near 80%%." % (format(fp, "g"), format(int(fp * v / 100), ","))
+    sizes = (("1,000,000 tokens (1M)", "The 1M window. " + at(1000000.0), 1000000.0),
+             ("400,000 tokens (400k)", "The 400k window. " + at(400000.0), 400000.0),
+             ("200,000 tokens (200k)", "The standard window. " + at(200000.0), 200000.0))
     wopts = [("Keep %s tokens (current) (Recommended)" % format(int(win), ","), "The size the fill %% is measured against: %s%% of it is %s tokens." % (format(fp, "g"), format(int(fp * win / 100), ",")), win)]
     wopts += [(l, d, v) for l, d, v in sizes if v != win]
     window_card = {"key": "context_window", "header": "Window",
@@ -970,11 +977,11 @@ def alert_level(d):
         return "none"
     if d.get("auto_ready") and d["decision"] == "SUGGEST":
         return "urgent"
-    if (ctx >= URGENT_CTX and d.get("saving_weighted", 0) > 0) or (d["decision"] == "SUGGEST" and d.get("saving_percent", 0) >= 40):
+    if d["decision"] == "SUGGEST" and d.get("saving_percent", 0) >= 40:
         return "urgent"
     if d["decision"] == "SUGGEST":
         return "suggest"
-    return "watch" if ctx >= WATCH_CTX else "none"
+    return "watch" if d.get("context_fill_percent", 0) >= WATCH_PCT else "none"
 
 
 def alert_state_path():
@@ -1002,8 +1009,8 @@ def alert_text(d, level, act):
     head = {"watch": "ALERT (watch)", "suggest": "ALERT (a fresh session would save tokens)",
             "urgent": "ALERT (URGENT: start a fresh session)"}[level]
     if level == "watch":
-        return ("%s: %s. Not worth switching yet; you will be told again when it is, or when the context grows %s more tokens."
-                % (head, d["why"].split(" Continuing")[0].rstrip("."), format(ALERT_STEP, ",")))
+        return ("%s: %s. Not worth switching yet; you will be told again when it is, or when the window fills %s%% more."
+                % (head, d["why"].split(" Continuing")[0].rstrip("."), format(ALERT_STEP_PCT, "g")))
     line = "%s: %s" % (head, d["why"])
     if act in ("open", "write"):
         line += " Saved choice: %s. Run `handover.py write` now%s." % (act, " and open the new session" if act == "open" else "")
@@ -1061,7 +1068,7 @@ def cmd_alert(a):
     ctx = d["context_now"]
     rank = LEVELS.index
     quiet = (not a.force and last and rank(level) <= rank(last.get("level", "none"))
-             and ctx < last.get("context", 0) + ALERT_STEP)
+             and ctx < last.get("context", 0) + alert_step(d))
     if quiet:
         return 0
     act = saved("handover.action", root or os.getcwd())
@@ -1121,7 +1128,7 @@ def cmd_snooze(a):
     st = load_alert_state()
     st[sid] = {"level": "urgent", "context": d.get("context_now", 0), "time": datetime.datetime.now().isoformat(timespec="seconds")}
     save_alert_state(st)
-    print("Snoozed: no alert again for this session until its context grows by %s tokens." % format(ALERT_STEP, ","))
+    print("Snoozed: no alert again for this session until its window fills %s%% more." % format(ALERT_STEP_PCT, "g"))
     return 0
 
 

@@ -36,6 +36,12 @@ def main():
         env = dict(os.environ, TBR_HOME=home, CLAUDE_CONFIG_DIR=claude, HOME=tmp)
         env.pop("CLAUDE_CODE_SESSION_ID", None)
         subprocess.run(["git", "init", "-q"], cwd=proj)
+        # the built-in window is 1,000,000 tokens; these fixtures use 150k+ contexts, so pin a 200,000 window for them
+        fresh_home = os.path.join(tmp, "defaults-home")
+        os.makedirs(fresh_home)
+        rc, out = sh(dict(env, TBR_HOME=fresh_home), proj, H, "threshold")
+        check("the built-in window is 1,000,000 tokens", "1,000,000-token window" in out, out)
+        sh(env, proj, H, "threshold", "--window", "200000", "--scope", "alltime")
 
         rc, out = sh(env, proj, H, "check")
         check("no measured session: NO, says why", out.startswith("NO") and "No measured session" in out, out)
@@ -187,7 +193,7 @@ def main():
         # the context-fill rule: 30% of the window by default, the window and the auto-session % are settable
         rc, out = sh(env, proj, H, "check", "--json", "--turns", "4")
         check("a huge window means no fill trigger and a 3% saving stays NO", json.loads(out)["decision"] == "NO", out)
-        sh(env, proj, os.path.join(HERE, "prefs.py"), "reset", "handover.context_window", "--scope", "project")
+        sh(env, proj, H, "threshold", "--window", "200000", "--scope", "project")
         rc, out = sh(env, proj, H, "check", "--json", "--turns", "4")
         d3 = json.loads(out)
         check("default 37% of a 200,000 window: a 150k context SUGGESTs, and the fill is shown",
@@ -198,6 +204,8 @@ def main():
         rc, out = sh(env, proj, H, "check", "--json", "--turns", "4")
         check("auto-pct 100 keeps it asking (fill 108% here, so ask for 100 and window 400k) (SUGGEST but not auto_ready)", json.loads(out)["decision"] == "SUGGEST" and json.loads(out)["auto_ready"] is False, out)
         sh(env, proj, os.path.join(HERE, "prefs.py"), "reset", "handover.auto_pct", "--scope", "project")
+        sh(env, proj, os.path.join(HERE, "prefs.py"), "reset", "handover.context_window", "--scope", "project")
+
         sh(env, proj, os.path.join(HERE, "prefs.py"), "reset", "handover.context_window", "--scope", "project")
 
         # start: the check at every activation, threshold cards when a fresh session is worth a look
