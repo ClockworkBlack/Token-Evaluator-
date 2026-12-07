@@ -103,10 +103,15 @@ def main():
         out = run(env, proj, tbr + ["begin"])
         check("big context: preflight shows the context as a percent of the window", re.search(r"context [\d.]+% of your window", out), out)
         check("big context: the fresh-session cards ask the suggest %, window size, auto % and how long, each with a custom option",
-              all(h in out for h in ("[Suggest at %]", "[Window size]", "[Auto at %]", "[Keep it for]", "Custom percentage", "Custom amount")), out)
+              all(h in out for h in ("[Suggest at %]", "[Window size]", "[Auto based on]", "[Auto at %]", "[Keep it for]", "Custom percentage", "Custom amount")), out)
         check("big context: defaults are 30% suggest, 25% auto, 1,000,000-token window",
-              "30% of the window" in out and "at 25%" in out and "1,000,000" in out, out)
+              "30% of the window" in out and "when the window is 25% full" in out and "1,000,000" in out, out)
 
+        out = run(env, proj, tbr + ["setup", "--apply", "--scope", "project", "--auto-archive", "on"])
+        settings = os.path.join(proj, ".claude", "settings.json")
+        allow = json.load(open(settings)).get("permissions", {}).get("allow", []) if os.path.exists(settings) else []
+        check("choosing Archive automatically adds the allow rules, archive_session included, so no permission prompt stops it",
+              "mcp__claude-code-remote__archive_session" in allow and "mcp__claude-code-remote__get_session" in allow, out)
         env2 = dict(env, CLAUDE_CODE_SESSION_ID="s-load")
         run(env2, proj, tbr + ["setup", "--done"])
         out = run(env2, proj, tbr + ["begin"])

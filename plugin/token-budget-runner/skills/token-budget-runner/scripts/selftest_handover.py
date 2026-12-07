@@ -204,6 +204,22 @@ def main():
         rc, out = sh(env, proj, H, "check", "--json", "--turns", "4")
         check("auto-pct 100 keeps it asking (fill 108% here, so ask for 100 and window 400k) (SUGGEST but not auto_ready)", json.loads(out)["decision"] == "SUGGEST" and json.loads(out)["auto_ready"] is False, out)
         sh(env, proj, os.path.join(HERE, "prefs.py"), "reset", "handover.auto_pct", "--scope", "project")
+        # one basis, not both: context window % OR the saving threshold
+        rc, out = sh(env, proj, H, "threshold", "--auto-basis", "saving", "--scope", "project")
+        rc, out = sh(env, proj, H, "check", "--json", "--turns", "4")
+        d4 = json.loads(out)
+        check("auto basis saving: a 108% full window with a 3% saving is SUGGEST (by fill) but NOT auto_ready, and says so",
+              d4["decision"] == "SUGGEST" and d4["auto_ready"] is False and d4["auto_basis"] == "saving" and "saving" in d4["why"], out)
+        sh(env, proj, H, "threshold", "--percent", "2", "--tokens", "1000", "--scope", "project")
+        rc, out = sh(env, proj, H, "check", "--json", "--turns", "4")
+        check("auto basis saving: ready once the saving threshold is met, whatever the fill", json.loads(out)["auto_ready"] is True, out)
+        sh(env, proj, H, "threshold", "--auto-basis", "context", "--auto-pct", "100", "--scope", "project")
+        rc, out = sh(env, proj, H, "check", "--json", "--turns", "4")
+        check("auto basis context: the saving threshold alone no longer opens a session", json.loads(out)["auto_ready"] is (d4["context_fill_percent"] >= 100), out)
+        rc, out = sh(env, proj, H, "threshold", "--auto-basis", "both")
+        check("auto basis must be context or saving", rc != 0, out)
+        for k in ("handover.auto_basis", "handover.min_percent", "handover.min_tokens", "handover.auto_pct"):
+            sh(env, proj, os.path.join(HERE, "prefs.py"), "reset", k, "--scope", "project")
         sh(env, proj, os.path.join(HERE, "prefs.py"), "reset", "handover.context_window", "--scope", "project")
 
         sh(env, proj, os.path.join(HERE, "prefs.py"), "reset", "handover.context_window", "--scope", "project")
@@ -216,10 +232,10 @@ def main():
         keys = [c["key"] for c in cards]
         labels = " ".join(o["label"] for o in cards[1]["options"])
         check("start (SUGGEST): asks the fresh-session action card, the threshold card and the keep-for card",
-              keys == ["start_action", "threshold", "context_window", "auto_pct", "threshold_scope"] and j["todo"] == "cards", out)
+              keys == ["start_action", "threshold", "context_window", "auto_basis", "auto_pct", "threshold_scope"] and j["todo"] == "cards", out)
         check("start: the card shows the current default and where it comes from", "30%" in labels and "built-in default" in cards[1]["question"], out)
         check("start: keep-for offers this session, this project (all related sessions) and All Time",
-              [o["value"] for o in cards[4]["options"]] == ["session", "project", "alltime"], out)
+              [o["value"] for o in cards[5]["options"]] == ["session", "project", "alltime"], out)
         sh(env, proj, os.path.join(HERE, "prefs.py"), "set", "handover.action", "write", "--scope", "alltime")
         rc, out = sh(env, proj, H, "start", "--json", "--turns", "15")
         first = json.loads(out)["cards"][0]["options"][0]
@@ -314,6 +330,13 @@ def main():
         rc, out = sh(env, proj, H, "cleanup", "--auto", "--old-session", "session_OLD2")
         check("cleanup --auto names the safety check, the child sessions and the idle time",
               "--safe-check" in out and "child sessions" in out and "idle" in out and "SAFE or SKIP" in out, out)
+        settings = os.path.join(proj, ".claude", "settings.json")
+        allow = json.load(open(settings)).get("permissions", {}).get("allow", []) if os.path.exists(settings) else []
+        check("cleanup --auto allows archive_session, the read tools and the skill's scripts so no permission prompt stops it",
+              "mcp__claude-code-remote__archive_session" in allow and "mcp__claude-code-remote__get_session" in allow
+              and "mcp__claude-code-remote__list_sessions" in allow and "mcp__claude-code-remote__list_events" in allow
+              and any(x.startswith("Bash(python3 ") and "handover.py" in x for x in allow), allow)
+        check("auto-archive permissions never include interrupt or unarchive", not any("interrupt" in x or "unarchive" in x for x in allow), allow)
         sh(env, proj, P, "reset", "handover.auto_archive", "--scope", "alltime")
 
         # archive safety: never archive a chat that still has an agent, subagent, task or child running; only when idle

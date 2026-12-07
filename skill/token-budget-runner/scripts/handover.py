@@ -195,8 +195,18 @@ def ctx_settings(sid=None):
     return tuple(out)
 
 
+AUTO_BASES = ("context", "saving")
+
+
+def auto_basis(sid=None):
+    """What opens a different session by itself: 'context' (the window fills auto %) or 'saving' (the saving threshold is met).
+    One or the other, never both. Order: this session, this project, All Time, built-in context."""
+    v = str(session_thresholds(sid).get("auto_basis") or pref("handover.auto_basis") or "context").lower()
+    return v if v in AUTO_BASES else "context"
+
+
 def threshold_source(sid=None):
-    if any(k in session_thresholds(sid) for k in ("percent", "context_pct", "context_window", "auto_pct")):
+    if any(k in session_thresholds(sid) for k in ("percent", "context_pct", "context_window", "auto_pct", "auto_basis")):
         return "this session only"
     try:
         v, src = prefs.sources(os.getcwd())["handover.context_pct"]
@@ -230,22 +240,26 @@ def check(a):
     fill = 100.0 * ctx / window
     by_saving = saving >= min_tok and saving >= (min_pct / 100.0) * keep_going
     by_fill = fill >= fill_pct and saving > 0          # the window is filling and a fresh session would not cost more
-    suggest = by_fill or by_saving or (fill >= auto_pct and saving > 0)
+    basis = auto_basis(s.get("session"))
+    by_auto = (fill >= auto_pct and saving > 0) if basis == "context" else by_saving    # the one basis the user picked
+    suggest = by_fill or by_saving or by_auto
     d = {"decision": "SUGGEST" if suggest else "NO", "context_fill_percent": round(fill, 1), "context_window": int(window),
-         "auto_ready": bool(suggest and (fill >= auto_pct or by_saving)), "context_now": int(ctx), "requests_ahead": turns,
+         "auto_ready": bool(by_auto), "auto_basis": basis, "context_now": int(ctx), "requests_ahead": turns,
          "idle_minutes": None if idle is None else round(idle, 1), "cache_cold": cold,
          "continue_weighted": int(keep_going), "fresh_weighted": int(fresh), "saving_weighted": int(saving),
          "saving_percent": round(100.0 * saving / keep_going, 1) if keep_going else 0.0, "session": s.get("session"),
          "model": s.get("model")}
-    d["threshold"] = {"percent": min_pct, "tokens": int(min_tok), "context_pct": fill_pct, "context_window": int(window), "auto_pct": auto_pct}
+    d["threshold"] = {"percent": min_pct, "tokens": int(min_tok), "context_pct": fill_pct, "context_window": int(window), "auto_pct": auto_pct, "auto_basis": basis}
     d["why"] = ("MEASURED context %s%% of your window (%s tokens) per request now; about %d requests ahead (ESTIMATED). Continuing here ~%s weighted "
                 "tokens, a fresh session ~%s%s: %s %s tokens (%.0f%%)." % (
                     format(round(fill, 1), "g"), format(int(ctx), ","), turns, format(int(keep_going), ","), format(int(fresh), ","),
                     ", after a %d-minute pause the cache is probably cold" % idle if cold else "",
                     "saves about" if saving >= 0 else "costs about", format(abs(int(saving)), ","), abs(d["saving_percent"]))
                 + " Window size %s tokens (your setting)." % format(int(window), ",")
-                + " Threshold: suggest at %s%% of the window filled, or a saving of %s%% and %s tokens; a different session opens by itself at %s%% (change: `handover.py threshold`)." % (
-                    format(fill_pct, "g"), format(min_pct, "g"), format(int(min_tok), ","), format(auto_pct, "g")))
+                + " Threshold: suggest at %s%% of the window filled, or a saving of %s%% and %s tokens; a different session opens by itself %s (change: `handover.py threshold`)." % (
+                    format(fill_pct, "g"), format(min_pct, "g"), format(int(min_tok), ","),
+                    "when the window is %s%% full" % format(auto_pct, "g") if basis == "context"
+                    else "when a fresh session saves %s%% and %s tokens" % (format(min_pct, "g"), format(int(min_tok), ","))))
     d["cards"] = cards_to_ask(root) if suggest else []
     return d
 
@@ -279,15 +293,26 @@ def threshold_cards(sid=None):
     window_card = {"key": "context_window", "header": "Window size",
                    "question": "WINDOW SIZE (tokens, not a percent): how big is your context window? Now: %s tokens. (Other: type any custom token count, e.g. 350000.)" % format(int(win), ","),
                    "options": wopts[:3] + [("Custom amount", "Pick Other and type any token count, for example 350000.", None)]}
+    basis = auto_basis(sid)
+    mp, mt = thresholds(sid)
+    basis_card = {"key": "auto_basis", "header": "Auto based on",
+                  "question": "AUTO-SESSION BASIS (pick one, not both): what should open a different session automatically (Make It Go, or a saved 'open')? Now: %s." % (
+                      "the context window filling %s%%" % format(ap, "g") if basis == "context" else "the saving threshold (%s%% and %s tokens)" % (format(mp, "g"), format(int(mt), ","))),
+                  "options": [("Context window %% (Recommended)", "Opens when the window is %s%% full (%s tokens of %s) and a fresh session would not cost more." % (format(ap, "g"), format(int(ap * win / 100), ","), format(int(win), ",")), "context"),
+                              ("Saving threshold", "Opens when a fresh session saves at least %s%% of the cost of continuing and %s tokens, whatever the window fill." % (format(mp, "g"), format(int(mt), ",")), "saving")]}
+    if basis == "saving":
+        basis_card["options"].reverse()
+        basis_card["options"][0] = (basis_card["options"][0][0] + " (Recommended)", basis_card["options"][0][1], "saving")
+        basis_card["options"][1] = ("Context window %", basis_card["options"][1][1], "context")
     auto_card = {"key": "auto_pct", "header": "Auto at %",
-                 "question": "AUTO-SESSION THRESHOLD (a percent, not a size): at what share of the window should a different session open automatically (Make It Go, or a saved 'open')? Now: %s%%. Below that it only asks. (Other: type any percent.)" % format(ap, "g"),
+                 "question": "AUTO-SESSION THRESHOLD (a percent, not a size; used only when the basis is the context window): at what share of the window should a different session open automatically? Now: %s%%. (Other: type any percent.)" % format(ap, "g"),
                  "options": pct_opts(ap, (25.0, 20.0, 30.0, 50.0), "A new named session opens by itself at this fill, with the handover written.")}
     second = {"key": "threshold_scope", "header": "Keep it for",
               "question": "How long should that threshold last?",
               "options": [("Just this session (Recommended)", "Only this session; the saved defaults stay as they are.", "session"),
                           ("This project, all related sessions", "Every session in this project, including the ones this skill opens: `--scope project`.", "project"),
                           ("All Time", "Every project and session: `--scope alltime`.", "alltime")]}
-    return [first, window_card, auto_card, second]
+    return [first, window_card, basis_card, auto_card, second]
 
 
 def is_go(root):
@@ -937,8 +962,9 @@ def archive_steps(idle_min):
     """The check every archive path (the auto one and the card one) runs for each old chat before archive_session."""
     return ("  1. Gather the facts for the OLD id: `mcp__claude-code-remote__get_session` (old id); `list_sessions` (limit 100, mine true) keeping the rows whose "
             "parent_session_id is the old id (its child sessions); `list_events` (old id, kinds assistant, user, result, limit 100).\n"
-            "  2. Save them as one JSON file {\"session\": ..., \"children\": [...], \"events\": [...], \"this_session\": THIS_ID} and run "
-            "`handover.py cleanup --safe-check FILE --idle-min %g`. It prints SAFE or SKIP with the reason.\n"
+            "  2. Pipe them as one JSON object {\"session\": ..., \"children\": [...], \"events\": [...], \"this_session\": THIS_ID} into "
+            "`handover.py cleanup --safe-check - --idle-min %g` with a heredoc (no file to write, so no extra permission prompt). "
+            "It prints SAFE or SKIP with the reason.\n"
             "  3. SKIP means do not archive now: nothing is running-down, no agent or subagent, no task, no child session and no background job may be "
             "active, and the chat must have been idle for %g minutes. Say why, and try again later (next load, or one `send_later` after the idle time).\n"
             "  4. Only on SAFE: `mcp__claude-code-remote__archive_session` with the old id, then `handover.py cleanup --mark-session OLD_ID`.\n" % (idle_min, idle_min))
@@ -989,6 +1015,16 @@ def cmd_cleanup(a):
             idle = float(pref("handover.auto_archive_idle_min", root) or 10)
         except ValueError:
             pass
+        # the user chose automatic archiving, so make sure no permission prompt can stop it: allow rules for the skill's scripts,
+        # the read-only session tools it uses and archive_session (the safety check below still decides each chat)
+        try:
+            r = subprocess.run([sys.executable, TBR, "permissions", "--apply", "--sessions", "read", "--archive",
+                                "--project", prefs.project_dir(os.path.abspath(a.root or os.getcwd()))],
+                               capture_output=True, text=True, timeout=30, stdin=subprocess.DEVNULL)
+            first = (r.stdout or r.stderr).strip().splitlines()
+            print("Permissions for auto-archive: %s" % (first[0] if first else "checked"))
+        except (OSError, subprocess.SubprocessError) as e:
+            print("Permissions for auto-archive could not be checked (%s); run `tbr.py permissions --apply --sessions read --archive`." % e)
         cands = cleanup_candidates(a)
         if a.old_session:     # a fresh session has no log of its own: the old id comes in its starting prompt
             cands = [c for c in cands if c.get("from_session_id") != a.old_session] + [
@@ -1172,17 +1208,22 @@ def cmd_alert(a):
 
 
 def cmd_threshold(a):
-    new = {"percent": a.percent, "tokens": a.tokens, "context_pct": a.context_pct, "context_window": a.window, "auto_pct": a.auto_pct}
+    new = {"percent": a.percent, "tokens": a.tokens, "context_pct": a.context_pct, "context_window": a.window, "auto_pct": a.auto_pct,
+           "auto_basis": a.auto_basis}
     s = session_numbers() if a.scope == "session" or all(v is None for v in new.values()) else None
     sid = (s or {}).get("session")
     if all(v is None for v in new.values()):
         p, t = thresholds(sid)
         fp, win, ap = ctx_settings(sid)
         print("A fresh session is suggested once the context fills %s%% of a %s-token window, or when it saves at least %s%% of the cost "
-              "of continuing and %s weighted tokens. A different session opens by itself at %s%% (set by %s)." % (
-                  format(fp, "g"), format(int(win), ","), format(p, "g"), format(int(t), ","), format(ap, "g"), threshold_source(sid)))
-        print("Change: `handover.py threshold --context-pct 30 --window 200000 --auto-pct 25 --scope session|project|alltime`.")
+              "of continuing and %s weighted tokens. A different session opens by itself %s (set by %s)." % (
+                  format(fp, "g"), format(int(win), ","), format(p, "g"), format(int(t), ","),
+                  "when the window is %s%% full" % format(ap, "g") if auto_basis(sid) == "context" else "when the saving threshold is met",
+                  threshold_source(sid)))
+        print("Change: `handover.py threshold --context-pct 30 --window 1000000 --auto-basis context|saving --auto-pct 25 --scope session|project|alltime`.")
         return 0
+    if a.auto_basis not in (None,) + AUTO_BASES:
+        die("--auto-basis is context (the window fills --auto-pct) or saving (the saving threshold is met): pick one.")
     for name, val, hi in (("percent", a.percent, 100.0), ("tokens", a.tokens, None), ("context-pct", a.context_pct, 100.0),
                           ("window", a.window, None), ("auto-pct", a.auto_pct, 100.0)):
         if val is not None and (val < 0 or (hi is not None and val > hi)):
@@ -1198,16 +1239,17 @@ def cmd_threshold(a):
         save_alert_state(st)
     else:
         for key, val in (("handover.min_percent", a.percent), ("handover.min_tokens", a.tokens), ("handover.context_pct", a.context_pct),
-                         ("handover.context_window", a.window), ("handover.auto_pct", a.auto_pct)):
+                         ("handover.context_window", a.window), ("handover.auto_pct", a.auto_pct), ("handover.auto_basis", a.auto_basis)):
             if val is not None:
-                prefs.set_(key, int(val) if float(val).is_integer() else val, a.scope, os.getcwd())
+                prefs.set_(key, val if isinstance(val, str) else (int(val) if float(val).is_integer() else val), a.scope, os.getcwd())
     if s is None:
         s = session_numbers()
     p, t = thresholds((s or {}).get("session"))
     fp, win, ap = ctx_settings((s or {}).get("session"))
-    print("Saved for %s: a fresh session is suggested at %s%% of a %s-token window (or a saving of %s%% and %s tokens); one opens by itself at %s%%." % (
+    print("Saved for %s: a fresh session is suggested at %s%% of a %s-token window (or a saving of %s%% and %s tokens); one opens by itself %s." % (
         {"alltime": "All Time", "project": "this project (all related sessions)", "session": "this session only"}[a.scope],
-        format(fp, "g"), format(int(win), ","), format(p, "g"), format(int(t), ","), ap and format(ap, "g")))
+        format(fp, "g"), format(int(win), ","), format(p, "g"), format(int(t), ","),
+        "at %s%% of the window" % format(ap, "g") if auto_basis((s or {}).get("session")) == "context" else "when the saving threshold is met"))
     return 0
 
 
@@ -1321,7 +1363,8 @@ def main(argv=None):
     p.add_argument("--tokens", type=float, help="minimum saving in weighted tokens (default 50000)")
     p.add_argument("--context-pct", type=float, help="suggest a fresh session when the context fills this %% of the window (default 30)")
     p.add_argument("--window", type=float, help="context window size in tokens (default 200000; 1000000 for the [1m] models)")
-    p.add_argument("--auto-pct", type=float, help="open a different session automatically at this %% of the window (default 50)")
+    p.add_argument("--auto-pct", type=float, help="open a different session automatically at this %% of the window (default 25); used when --auto-basis is context")
+    p.add_argument("--auto-basis", choices=AUTO_BASES, help="what opens a different session by itself: context (the window fills --auto-pct) or saving (the saving threshold is met); one, not both")
     p.add_argument("--scope", choices=("session", "project", "alltime"), default="project")
     add("snooze", cmd_snooze).set_defaults(turns=None)
     p = add("hook", cmd_hook)
