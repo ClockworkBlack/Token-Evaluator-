@@ -75,3 +75,7 @@ The SUGGEST threshold is yours to set: `handover.py threshold --percent 5 --toke
 ## The check at every activation
 
 `handover.py start` runs when the skill loads, including on the first prompt of a session. It always prints one line. When the answer is SUGGEST or URGENT it names two cards: the saving threshold (current value and where it was set; 10%, 5%, or any percent via Other) and how long it lasts (just this session, this project with all related sessions, or All Time). `handover.py threshold --scope session|project|alltime` stores it: session in `handover-alerts.json` (gone with the session), project and All Time as `handover.min_percent` and `handover.min_tokens`. Precedence: this session, then this project, then All Time, then the built-in 15% and 50,000 tokens. Make It Go skips the cards and uses what is saved.
+
+## Preflight at every load
+
+`handover.py preflight [--probe] [--json]` runs before the setup cards. Inputs: the last plan reading (weekly and 5-hour used %, at most 6 hours old) and the measured context. Output: OK, PLAN_TIGHT (>= `handover.plan_warn_pct`, default 75), FRESH_NOW (context saving over the threshold), WAIT_FOR_RESET (>= `stop_at_plan_pct`, default 90; a fresh session does not help because every session shares the plan limit) or NO_READING. Make It Go acts without asking; Interactive asks one card. `prefs.py set handover.preflight off` disables it.
