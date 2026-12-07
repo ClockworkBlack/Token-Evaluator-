@@ -26,3 +26,8 @@ def merge(windows):
         else:
             out.append((start, end))
     return out
+
+
+def bucket(t, size_minutes):
+    """Start of the bucket holding t."""
+    return t.replace(minute=t.minute - t.minute % size_minutes, second=0, microsecond=0)

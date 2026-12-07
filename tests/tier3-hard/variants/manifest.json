@@ -3,6 +3,38 @@
   "desc": "line_tax still uses round()",
   "task": "A1"
  },
+ "a1w10": {
+  "desc": "round_total uses float division and round()",
+  "task": "A1"
+ },
+ "a1w11": {
+  "desc": "top_rate ties go to the first entry",
+  "task": "A1"
+ },
+ "a1w12": {
+  "desc": "csv keeps thousands commas",
+  "task": "A1"
+ },
+ "a1w13": {
+  "desc": "csv fixed by removing the commas from money.format_cents",
+  "task": "A1"
+ },
+ "a1w14": {
+  "desc": "round_total rounds negative halves up",
+  "task": "A1"
+ },
+ "a1w15": {
+  "desc": "to_cents goes through float",
+  "task": "A1"
+ },
+ "a1w16": {
+  "desc": "top_rate breaks ties by rate text",
+  "task": "A1"
+ },
+ "a1w17": {
+  "desc": "rate_for does not strip spaces",
+  "task": "A1"
+ },
  "a1w2": {
   "desc": "line_tax fixed with int(x + 0.5): wrong for negative halves",
   "task": "A1"
@@ -23,8 +55,48 @@
   "desc": "by_rate taxes the summed net",
   "task": "A1"
  },
+ "a1w7": {
+  "desc": "to_cents loses digits beyond the Decimal precision",
+  "task": "A1"
+ },
+ "a1w8": {
+  "desc": "round_half_away raises for a Decimal with more than 28 digits",
+  "task": "A1"
+ },
+ "a1w9": {
+  "desc": "rate_for is case and space sensitive",
+  "task": "A1"
+ },
  "a2w1": {
   "desc": "parse_ts uses astimezone() with no argument",
+  "task": "A2"
+ },
+ "a2w10": {
+  "desc": "bucket counts minutes inside the hour only",
+  "task": "A2"
+ },
+ "a2w11": {
+  "desc": "bucket keeps the offset of t",
+  "task": "A2"
+ },
+ "a2w12": {
+  "desc": "bucket does not validate size_minutes",
+  "task": "A2"
+ },
+ "a2w13": {
+  "desc": "bursts sorts events by ts text",
+  "task": "A2"
+ },
+ "a2w14": {
+  "desc": "bursts starts a new burst at exactly the gap",
+  "task": "A2"
+ },
+ "a2w15": {
+  "desc": "merge sorts the caller's list in place",
+  "task": "A2"
+ },
+ "a2w16": {
+  "desc": "bucket ignores the hour for sizes above 60",
   "task": "A2"
  },
  "a2w2": {
@@ -51,8 +123,44 @@
   "desc": "merge does not join touching windows",
   "task": "A2"
  },
+ "a2w8": {
+  "desc": "parse_ts reads a naive timestamp as local time",
+  "task": "A2"
+ },
+ "a2w9": {
+  "desc": "parse_line accepts empty fields",
+  "task": "A2"
+ },
  "a3w1": {
   "desc": "__exit__ still returns True",
+  "task": "A3"
+ },
+ "a3w10": {
+  "desc": "transfer checks availability before dst",
+  "task": "A3"
+ },
+ "a3w11": {
+  "desc": "spread drops the remainder",
+  "task": "A3"
+ },
+ "a3w12": {
+  "desc": "reserved_percent uses round() and divides by zero",
+  "task": "A3"
+ },
+ "a3w13": {
+  "desc": "reserved_percent rounds halves to even",
+  "task": "A3"
+ },
+ "a3w14": {
+  "desc": "reserved_percent divides by zero for on_hand 0",
+  "task": "A3"
+ },
+ "a3w15": {
+  "desc": "spread does not validate",
+  "task": "A3"
+ },
+ "a3w16": {
+  "desc": "spread puts the smaller parts first",
   "task": "A3"
  },
  "a3w2": {
@@ -69,6 +177,22 @@
  },
  "a3w5": {
   "desc": "shortfalls raises KeyError for an unknown sku",
+  "task": "A3"
+ },
+ "a3w6": {
+  "desc": "Store accepts invalid counts",
+  "task": "A3"
+ },
+ "a3w7": {
+  "desc": "add_stock accepts any qty",
+  "task": "A3"
+ },
+ "a3w8": {
+  "desc": "transfer does not check anything",
+  "task": "A3"
+ },
+ "a3w9": {
+  "desc": "transfer takes the units before it finds dst is unknown",
   "task": "A3"
  },
  "b1w1": {
@@ -97,6 +221,14 @@
  },
  "b2w3": {
   "desc": "wrong value w3 of B2",
+  "task": "B2"
+ },
+ "b2w4": {
+  "desc": "wrong value w4 of B2",
+  "task": "B2"
+ },
+ "b2w5": {
+  "desc": "wrong value w5 of B2",
   "task": "B2"
  },
  "b3w1": {
@@ -139,6 +271,10 @@
   "desc": "wrong value w3 of C2",
   "task": "C2"
  },
+ "c2w4": {
+  "desc": "wrong value w4 of C2",
+  "task": "C2"
+ },
  "c3w1": {
   "desc": "wrong value w1 of C3",
   "task": "C3"
@@ -149,6 +285,10 @@
  },
  "c3w3": {
   "desc": "wrong value w3 of C3",
+  "task": "C3"
+ },
+ "c3w4": {
+  "desc": "wrong value w4 of C3",
   "task": "C3"
  },
  "d1w1": {
@@ -175,6 +315,14 @@
   "desc": "wrong value w3 of D2",
   "task": "D2"
  },
+ "d2w4": {
+  "desc": "wrong value w4 of D2",
+  "task": "D2"
+ },
+ "d2w5": {
+  "desc": "wrong value w5 of D2",
+  "task": "D2"
+ },
  "d3w1": {
   "desc": "wrong value w1 of D3",
   "task": "D3"
@@ -185,6 +333,14 @@
  },
  "d3w3": {
   "desc": "wrong value w3 of D3",
+  "task": "D3"
+ },
+ "d3w4": {
+  "desc": "wrong value w4 of D3",
+  "task": "D3"
+ },
+ "d3w5": {
+  "desc": "wrong value w5 of D3",
   "task": "D3"
  },
  "nofix": {

@@ -9,6 +9,8 @@ def parse_ts(s):
 def parse_line(line):
     """Parse one log line."""
     user, ts, status = [part.strip() for part in line.strip().split(",")]
+    if not (user and ts and status):
+        raise ValueError("empty field")
     return {"user": user, "ts": ts, "status": status}
 
 

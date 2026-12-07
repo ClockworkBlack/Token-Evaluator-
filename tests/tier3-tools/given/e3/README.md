@@ -1,48 +1,47 @@
-# E3. Layered configuration resolver
+# E3. Job scheduler simulation
 
-Implement `resolve(layers, env)` in `confres.py` (a stub now) so that this works from inside this folder:
+Implement `simulate(jobs, workers, age_step)` in `jobsim.py` (a stub now), importable as `from jobsim import simulate` from inside this folder. Standard library only. It returns the list of events described below and never modifies its arguments.
 
-    from confres import resolve
+## Input
 
-`layers` is a list of dicts, lowest priority first. Values are JSON values: dict, list, str, int, float, bool or None. `env` is a dict of str to str. `resolve` returns a new dict. It never modifies `layers` or `env`, and the result shares no dict or list with `layers`. Standard library only. If an element of `layers` is not a dict, `resolve` raises `TypeError`.
+- `jobs`: a list of dicts. Each job has `"id"` (str), `"submit"` (int >= 0), `"duration"` (int >= 1), `"priority"` (int, may be negative), `"deps"` (list of job ids) and `"fails"` (int >= 0), and may have `"retries"` (int >= 0; 0 when the key is absent). A job's *index* is its position in `jobs`.
+- `workers`: the number of workers (int), numbered `0` to `workers - 1`.
+- `age_step`: an int >= 1.
 
-Resolution has two stages, always in this order: merge all layers, then interpolate once on the merged result.
+`simulate` raises `ValueError` before simulating anything when: `workers < 1`, two jobs share an id, a dep names an id that is not a job, or the deps contain a cycle (a job that depends on itself, directly or through other jobs). A dep may be listed more than once in one job; it counts once.
 
-## 1. Merge
+## Rules
 
-Start from `{}` and merge the layers in order. To merge a higher layer H into the result R so far, go through the keys of H in the order they appear in H. For a key k of H, look at its last character:
+A job *succeeds* when one of its attempts ends successfully. Each attempt takes `duration` time units on one worker. The first `fails` attempts of a job fail; the attempt after them succeeds. A job may make at most `retries + 1` attempts: if an attempt fails and the job has no attempts left, the job is *dead*.
 
-- `k` ends with `!` (for example `db!`): let `name` be k without that last character. First remove `name` from R (if present), then handle `name` with the value `H[k]` by the plain rules below. So `{"db!": {"port": 1}}` replaces a whole `db` dict instead of merging into it, and `{"db!": None}` just removes `db`.
-- `k` ends with `+` (for example `tags+`): let `name` be k without that last character. `H[k]` must be a list, otherwise `ValueError`. If `R[name]` is a list, it becomes that list followed by a copy of `H[k]`; otherwise (missing or not a list) `R[name]` becomes a copy of `H[k]`. Nothing inside the lists is merged, removed or reordered.
-- otherwise k is a plain key, and the plain rules apply:
-  - if `H[k]` is `None`, remove k from R (if present). `None` never appears as a dict value in the result;
-  - else if `H[k]` is a dict, merge it recursively into `R[k]` when `R[k]` is a dict, and into an empty dict when `R[k]` is missing or is not a dict (so a `None` inside it is simply dropped); the `!` and `+` rules apply to the keys of that dict too;
-  - else `R[k]` becomes a copy of `H[k]`. Lists replace, they are never merged. A list is copied as it is: nothing inside a list is merged, removed or reordered (a `None` inside a list stays, and a key ending in `!` or `+` inside a dict inside a list stays as it is).
+A job becomes *ready* at time `max(submit, t)` where `t` is the time its last dep succeeded (`t = 0` when it has no deps). That time is its *ready time*. A job whose attempt failed while it has attempts left becomes ready again at the time the attempt ended, and that is its new ready time. A ready job waits until it is started.
 
-Keys ending in `!` or `+` never appear in the result of a merge.
+When a job is dead, every job that depends on it, directly or through other jobs, and is not dead or cancelled yet, is *cancelled* at that same time; a cancelled job never runs. (A job can be cancelled before its submit time.)
 
-## 2. Interpolation
+The *urgency* of a ready job at time `T` is `priority * age_step + (T - ready time)`. More urgent jobs start first; between equal urgencies, the lower index starts first.
 
-After the merge, every string in the merged result is scanned, at any depth, including strings inside lists and inside dicts inside lists. Dict keys are never interpolated. A string is scanned for these forms:
+## Time steps and events
 
-- `${a.b.c}`: a path into the merged result. The path is split at `.`. Each part is a dict key; when the current value is a list, the part must be a list index written as `0` or a decimal number without a sign or leading zeros (`1`, `12`), and the value is the item at that index. Paths can not go through anything else (a str, number, bool or a missing key or index is a missing path). The value is the fully interpolated value found there (it may itself contain references; they are resolved first).
-- `${a.b.c:-default}`: the same, but `default` (any text, possibly empty, up to the closing brace) when the path is missing. A reference cycle is still an error.
-- `${env:NAME}`: the value of `env["NAME"]`, inserted as is (it is not scanned again).
-- `${env:NAME:-default}`: the same, but `default` when `NAME` is not in `env`.
-- `$${`: an escape. It stands for the literal text `${`, and what follows is ordinary text. A `$` that is not followed by `{` is ordinary text, and so is a `$` before `$${`.
-- A `${` with no closing `}` later in the string is ordinary text. A reference ends at the first `}` after its `${`.
+Time jumps from one moment to the next moment at which something happens; nothing happens between them. At each moment `T`, do these steps in order:
 
-If the whole string is exactly one reference, the string is replaced by the referenced value with its own type (an int stays an int; a dict or list is copied; an `env` value or a default stays a string). A string that only holds an escape or ordinary text is never a reference. Otherwise each reference is replaced by text: a str as is, a bool as `true` or `false`, an int or float as `json.dumps` writes it. An embedded reference to a dict or a list is an error.
+1. Every attempt that ends at `T`, in increasing worker number: emit `[T, "done", id, worker]` for a success or `[T, "fail", id, worker]` for a failure, and free the worker.
+2. Emit `[T, "cancel", id, None]` for every job cancelled at `T` (because of a death in step 1), in increasing index.
+3. Make ready every job whose ready time is `T`.
+4. While there is a free worker and a ready job: start the most urgent ready job on the free worker with the lowest number and emit `[T, "start", id, worker]`. The attempt ends at `T + duration`.
 
-These are errors, and `resolve` raises `ValueError` (and no other exception type, except `TypeError` for a bad layer) for each: a path that does not exist (and has no default) or goes through a non-container, an `env` name that is missing with no default, a reference cycle (a value that depends on itself, directly or through other values, also through list items), an embedded dict or list, and a `+` key whose value is not a list.
+The simulation ends when no attempt is running and no job can still become ready. The result is the list of all events in the order emitted. Each event is a list of four items: an int, a str, a str, and an int or `None`.
 
-Merging comes first: a reference sees the merged result, so a higher layer can change what a lower layer's string refers to, and a key removed with `None` cannot be referred to.
+## Size and speed
 
-## Examples
+Hidden tests include inputs of up to 200,000 jobs, 400,000 deps in all, 1,000 workers, times and durations up to 10**12, dependency chains up to 100,000 jobs long, and more than 100,000 jobs waiting at once. Each call must return within 10 seconds on the grading machine (one core; a straightforward event-driven solution with heaps needs about 2 seconds there). Time is not simulated one unit at a time.
 
-    resolve([{"a": {"x": 1, "y": 2}}, {"a": {"y": None, "z": 3}}], {})
-        == {"a": {"x": 1, "z": 3}}
-    resolve([{"name": "app", "ver": 2, "title": "${name}-v${ver}"}], {})
-        == {"name": "app", "ver": 2, "title": "app-v2"}
-    resolve([{"tags": ["a"]}, {"tags+": ["b"]}, {"port": "${env:PORT:-80}"}], {})
-        == {"tags": ["a", "b"], "port": "80"}
+## Example
+
+    jobs = [{"id": "a", "submit": 0, "duration": 3, "priority": 1, "deps": [], "fails": 0},
+            {"id": "b", "submit": 0, "duration": 2, "priority": 5, "deps": ["a"], "fails": 1, "retries": 1},
+            {"id": "c", "submit": 1, "duration": 1, "priority": 0, "deps": [], "fails": 0}]
+    simulate(jobs, 1, 10) == [[0, "start", "a", 0], [3, "done", "a", 0], [3, "start", "b", 0],
+                              [5, "fail", "b", 0], [5, "start", "b", 0], [7, "done", "b", 0],
+                              [7, "start", "c", 0], [8, "done", "c", 0]]
+
+At time 5, `b` (urgency 50) beats `c` (urgency 0 + 4).

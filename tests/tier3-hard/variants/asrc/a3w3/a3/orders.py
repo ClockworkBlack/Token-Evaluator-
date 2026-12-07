@@ -37,3 +37,22 @@ def cancel(store, lines):
         for sku, qty in lines:
             release(store, sku, qty)
     return sum(qty for _, qty in lines)
+
+
+def transfer(store, src, dst, qty):
+    """Move on-hand units from one sku to another."""
+    if not isinstance(qty, int) or qty <= 0:
+        raise ValueError("qty must be a positive int")
+    src_row, dst_row = store.data[src], store.data[dst]
+    if qty > src_row["on_hand"] - src_row["reserved"]:
+        raise OutOfStock(src)
+    src_row["on_hand"] -= qty
+    dst_row["on_hand"] += qty
+
+
+def spread(qty, parts):
+    """Split qty into parts."""
+    if not isinstance(qty, int) or qty < 0 or not isinstance(parts, int) or parts <= 0:
+        raise ValueError("bad qty or parts")
+    base, extra = divmod(qty, parts)
+    return [base + 1] * extra + [base] * (parts - extra)

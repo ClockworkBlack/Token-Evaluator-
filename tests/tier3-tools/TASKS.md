@@ -2,30 +2,32 @@
 
 Complete the four tasks below inside the folder you were given. Only the files you leave behind are graded.
 
-Your current folder holds four independent task folders: `e1`, `e2`, `e3` and `e4`. Each has a `README.md`, and that README is the specification for the task: read it first. Hidden tests written from each README grade the files you leave behind when you finish. Your final reply is not graded, only the files are. Use only the Python standard library, and run everything with `python3`.
+Your current folder holds four independent task folders: `e1`, `e2`, `e3` and `e4`. Each has a `README.md`, and that README is the specification of its task: read it first, together with every file it points to. Hidden tests written from each README grade the files you leave behind when you finish. Your final reply is not graded, only the files are. Use only the Python standard library (there is no network and no package installation), and run everything with `python3`.
 
 Rules for all four tasks:
 
 - Work only inside the current folder. Leave each result at the exact path named below.
-- Do not change `e2/tests/test_visible.py` or `e4/tests/test_visible.py`. Put any tests of your own in other files.
+- Do not change `e2/tests/test_visible.py`. Put any tests of your own in other files.
 - Keep every task inside its own folder. Do not rename or move the task folders.
-- A visible test is a sample, not the specification. The README is the specification, and the hidden tests check everything it says.
+- A visible test or a sample is not the specification. The README (with the files it names) is, and the hidden tests check everything it says, including cases that no visible test or example shows.
+- Some facts are not written down directly but can be found in the given files; where a README says so, finding them is part of the task.
 - A task counts as solved only when all of its hidden checks pass. A task also earns partial credit for the share of checks it passes.
+- These tasks are hard and every detail counts. Test your work against the README, the samples and the data before you stop.
 
-## E1. Merge four CSV files
+## E1. Decode and encode a binary format
 
-Read `e1/README.md` and the four files in `e1/data/`. Write the result to `e1/out/summary.json` (create `e1/out/` if it is missing). The final contents of that one file are graded. You may leave your own script in `e1/`.
+Write `e1/rcodec.py` with `decode` and `encode` as `e1/README.md` specifies. The format notes in `e1/FORMAT.md` are out of date; the files in `e1/samples/` are the ground truth.
 
-## E2. Fix `textkit`
+## E2. Fix `paykit`
 
-`e2/textkit/` has bugs. Edit the code in place so that every function in it does what `e2/README.md` says. Run the visible test with `cd e2 && python3 -m unittest tests.test_visible`. Do not change that test file.
+`e2/paykit/` (13 modules) has several bugs. Edit the code in place so that every function does what `e2/README.md` says. Run the visible tests with `cd e2 && python3 -m unittest tests.test_visible`. Do not change that test file. The visible tests do not show every bug.
 
-## E3. Write the configuration resolver
+## E3. Write the job scheduler simulation
 
-Implement `resolve(layers, env)` in `e3/confres.py` as `e3/README.md` specifies. The file is a stub now. It must be importable as `confres` from inside `e3/`.
+Implement `simulate` in `e3/jobsim.py` (a stub now) as `e3/README.md` specifies. It must be importable as `jobsim` from inside `e3/`. Hidden tests include large inputs with a time limit per call; the README gives the sizes and the limit.
 
-## E4. Fix `pricing`
+## E4. Clean the meter exports
 
-`e4/pricing/` has bugs spread over its modules. Edit the code in place so that every function does what `e4/README.md` says. Run the visible test with `cd e4 && python3 -m unittest tests.test_visible`. Do not change that test file.
+Read `e4/README.md` and `e4/rules.md`, then the files in `e4/`. Write `e4/out/quarantine.json` and `e4/out/summary.json` (create `e4/out/` if it is missing). The final contents of those two files are graded. You may leave your own scripts in `e4/`.
 
 Work through the four tasks in any order. When all four folders are in their final state, stop.

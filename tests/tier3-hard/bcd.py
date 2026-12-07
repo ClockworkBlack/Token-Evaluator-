@@ -142,19 +142,99 @@ def _b2_compute_zeller(holidays):
 
 
 _B2_KEY_DATES, _B2_KEY_EMPTY = _b2_compute([])
-_B2H_KEY_DATES, _B2H_KEY_EMPTY = _b2_compute(_B2_HOLIDAYS)
+_B2N_HOL = ["2028-01-03", "2028-02-29", "2028-03-01", "2028-05-01", "2028-05-29", "2028-07-01", "2028-07-04", "2028-09-04",
+            "2028-11-23", "2028-12-25", "2028-12-29", "2028-12-31", "2029-01-01", "2029-01-02"]
+
+
+def _b2n_compute(holidays, due_days=10, feb=29, weekend_holidays_count=False):
+    """Way 1: datetime / calendar. Returns dict(billing, due, empty_months, business_days)."""
+    hol = set(holidays)
+
+    def bd(d):
+        return d.weekday() < 5 and d.isoformat() not in hol
+
+    billing, due = [], []
+    for m in range(1, 13):
+        last = calendar.monthrange(2028, m)[1] if (m != 2 or feb == 29) else 28
+        d = _dt.date(2028, m, min(30, last))
+        while not bd(d):
+            d += _dt.timedelta(days=1)
+        billing.append(d.isoformat())
+        x, n = d, 0
+        while n < due_days:
+            x += _dt.timedelta(days=1)
+            if bd(x):
+                n += 1
+        due.append(x.isoformat())
+    months = set(x[:7] for x in billing)
+    empty = ["2028-%02d" % m for m in range(1, 13) if ("2028-%02d" % m) not in months]
+    weekdays = sum(1 for i in range(366) if (_dt.date(2028, 1, 1) + _dt.timedelta(days=i)).weekday() < 5)
+    if weekend_holidays_count:   # the mistake: every listed 2028 date is taken off, even one on a weekend
+        cnt = weekdays - sum(1 for h in hol if h.startswith("2028"))
+    else:
+        cnt = weekdays - sum(1 for h in hol if h.startswith("2028") and _dt.date.fromisoformat(h).weekday() < 5)
+    return {"billing": billing, "due": due, "empty_months": empty, "business_days": cnt}
+
+
+def _b2n_compute_zeller(holidays):
+    """Way 2: Zeller weekday plus manual month arithmetic (no datetime weekday, no calendar module)."""
+    hol = set(holidays)
+    mlen = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]   # 2028 is a leap year (divisible by 4, not by 100)
+
+    def nxt(y, m, d):
+        d += 1
+        ml = mlen[m - 1] if y == 2028 else (31 if m == 1 else 28)
+        if d > ml:
+            d, m = 1, m + 1
+            if m > 12:
+                m, y = 1, y + 1
+        return y, m, d
+
+    def iso(y, m, d):
+        return "%04d-%02d-%02d" % (y, m, d)
+
+    def bd(y, m, d):
+        return _zeller_dow(y, m, d) not in (0, 1) and iso(y, m, d) not in hol
+
+    billing, due = [], []
+    for m in range(1, 13):
+        y, mm, d = 2028, m, min(30, mlen[m - 1])
+        while not bd(y, mm, d):
+            y, mm, d = nxt(y, mm, d)
+        billing.append(iso(y, mm, d))
+        n = 0
+        while n < 10:
+            y, mm, d = nxt(y, mm, d)
+            if bd(y, mm, d):
+                n += 1
+        due.append(iso(y, mm, d))
+    present = set(x[:7] for x in billing)
+    empty = [("2028-%02d" % m) for m in range(1, 13) if ("2028-%02d" % m) not in present]
+    cnt = 0
+    y, m, d = 2028, 1, 1
+    while y == 2028:
+        if bd(y, m, d):
+            cnt += 1
+        y, m, d = nxt(y, m, d)
+    return {"billing": billing, "due": due, "empty_months": empty, "business_days": cnt}
+
+
+_B2N_KEY = _b2n_compute(_B2N_HOL)
+
+_B2N_TEXT = """### B2. Billing dates
+
+A subscription bills on the 30th of each month of 2028, or on the last day of a month with fewer than 30 days. A business day is a day that is not a Saturday, not a Sunday and not one of these public holidays: %s. If the nominal billing date is not a business day, billing moves to the next business day, even when that day is in the next month or in 2029. The payment for each billing is due on the 10th business day after the billing date (the first business day after the billing date is day 1).
+
+List the 12 billing dates and the 12 due dates for the 12 nominal dates of 2028 (January to December), in order, as YYYY-MM-DD. List the months of 2028 (YYYY-MM) in which no billing happens (a billing date in 2029 does not count for any month of 2028). Give the number of business days from 1 January to 31 December 2028 inclusive.
+
+`ANSWERS["b2"]` is a dict: `{"billing": [...12 strings...], "due": [...12 strings...], "empty_months": [...strings...], "business_days": 0}`. `empty_months` is an empty list if every month has a billing.""" % ", ".join(_B2N_HOL)
+
 
 _B2_TEXT = """### B2. Billing dates
 
 A subscription bills on the 30th of each month, or on the last day of a month with fewer than 30 days. If that date is a Saturday or Sunday, billing moves to the following Monday, even when that Monday is in the next month. List the 12 actual billing dates for the 12 nominal dates of 2027 (January to December), in order, as YYYY-MM-DD. Also list the months of 2027 (YYYY-MM) in which no billing happens.
 
 `ANSWERS["b2"]` is a dict: `{"dates": [...12 strings...], "empty_months": [...strings...]}`. `empty_months` is an empty list if every month has a billing."""
-
-_B2H_TEXT = """### B2. Billing dates
-
-A subscription bills on the 30th of each month, or on the last day of a month with fewer than 30 days. If that date is a Saturday, a Sunday or one of the public holidays listed below, billing moves to the next day that is none of these, even when that day is in the next month or the next year. Public holidays: %s. List the 12 actual billing dates for the 12 nominal dates of 2027 (January to December), in order, as YYYY-MM-DD. Also list the months of 2027 (YYYY-MM) in which no billing happens (a billing date in 2028 does not count for any month of 2027).
-
-`ANSWERS["b2"]` is a dict: `{"dates": [...12 strings...], "empty_months": [...strings...]}`. `empty_months` is an empty list if every month has a billing.""" % ", ".join(_B2_HOLIDAYS)
 
 
 def _make_b2_grade(key_dates, key_empty):
@@ -183,7 +263,7 @@ def _make_b2_grade(key_dates, key_empty):
 
 
 _grade_b2 = _make_b2_grade(_B2_KEY_DATES, _B2_KEY_EMPTY)
-_grade_b2h = _make_b2_grade(_B2H_KEY_DATES, _B2H_KEY_EMPTY)
+_grade_b2 = _make_b2_grade(_B2_KEY_DATES, _B2_KEY_EMPTY)
 
 
 def _b2_wrong():
@@ -196,17 +276,56 @@ def _b2_wrong():
     }
 
 
-def _b2h_wrong():
+@_safe
+def _grade_b2n(v):
+    # spec: "List the 12 billing dates and the 12 due dates ... List the months of 2028 ... Give the number of business days"
+    if not isinstance(v, dict):
+        return 0.0, "b2: not a dict"
+    right, bad = 0, []
+    for name in ("billing", "due"):
+        got = v.get(name)
+        n = 0
+        if isinstance(got, (list, tuple)):
+            n = sum(1 for i in range(12) if i < len(got) and got[i] == _B2N_KEY[name][i])
+        if n == 12 and isinstance(got, (list, tuple)) and len(got) == 12:
+            right += 12
+        else:
+            right += n if n < 12 else 11
+            bad.append("%s %d/12" % (name, n))
+    e = v.get("empty_months")
+    if isinstance(e, (list, tuple)) and all(isinstance(x, str) for x in e) and sorted(e) == _B2N_KEY["empty_months"]:
+        right += 1
+    else:
+        bad.append("empty_months")
+    if _is_int(v.get("business_days")) and v["business_days"] == _B2N_KEY["business_days"]:
+        right += 1
+    else:
+        bad.append("business_days")
+    if not bad:
+        return 1.0, "b2 ok"
+    return right / 26.0, "b2: wrong parts: %s" % ", ".join(bad)
+
+
+def _b2n_wrong():
+    def val(r):
+        return {"billing": r["billing"], "due": r["due"], "empty_months": r["empty_months"], "business_days": r["business_days"]}
+    k = _B2N_KEY
     return {
-        "w1": {"dates": list(_B2_KEY_DATES), "empty_months": list(_B2_KEY_EMPTY)},   # holidays ignored
-        "w2": {"dates": list(_B2H_KEY_DATES), "empty_months": []},
-        "w3": {"dates": list(_B2H_KEY_DATES), "empty_months": ["2027-01", "2027-10"]},
+        "w1": val(_b2n_compute([])),                                     # holidays ignored
+        "w2": dict(val(k), due=_b2n_compute(_B2N_HOL, due_days=9)["due"]),   # the billing date counted as day 1
+        "w3": val(_b2n_compute(_B2N_HOL, feb=28)),                      # 2028 taken as a common year
+        "w4": dict(val(k), business_days=_b2n_compute(_B2N_HOL, weekend_holidays_count=True)["business_days"]),
+        "w5": dict(val(k), empty_months=[]),
     }
 
 
 # --- B3 -------------------------------------------------------------------------------------
 
-def _b3_brute(n=9, bad=("AA", "BCB", "ACB"), ends_differ=True):
+_B3_BAD = ("AA", "BCB", "ACB", "CAC", "CCC")
+_B3_N = 11
+
+
+def _b3_brute(n=_B3_N, bad=_B3_BAD, ends_differ=True, ends_same=False):
     c = 0
     for t in itertools.product("ABC", repeat=n):
         s = "".join(t)
@@ -214,11 +333,13 @@ def _b3_brute(n=9, bad=("AA", "BCB", "ACB"), ends_differ=True):
             continue
         if ends_differ and s[0] == s[-1]:
             continue
+        if ends_same and s[0] != s[-1]:
+            continue
         c += 1
     return c
 
 
-def _b3_dp(n=9):
+def _b3_dp(n=_B3_N, bad=_B3_BAD):
     """Transfer-state count: state = (first letter, last two letters)."""
     total = 0
     for first in "ABC":
@@ -228,9 +349,7 @@ def _b3_dp(n=9):
             for st, cnt in states.items():
                 for x in "ABC":
                     ns = st + (x,)
-                    if len(ns) >= 2 and ns[-2] + ns[-1] == "AA":
-                        continue
-                    if len(ns) >= 3 and "".join(ns[-3:]) in ("BCB", "ACB"):
+                    if any("".join(ns[-len(b):]) == b for b in bad if len(ns) >= len(b)):
                         continue
                     nxt[ns[-2:]] = nxt.get(ns[-2:], 0) + cnt
             states = nxt
@@ -238,9 +357,10 @@ def _b3_dp(n=9):
     return total
 
 
+_B3_KEY = 6416
 _B3_TEXT = """### B3. Strings with forbidden patterns
 
-How many strings of exactly 9 letters over {A, B, C} contain none of the substrings AA, BCB, ACB, and have a first letter different from the last letter?
+How many strings of exactly 11 letters over {A, B, C} contain none of the substrings AA, BCB, ACB, CAC, CCC, and have a first letter different from the last letter? (A substring is a run of consecutive letters; occurrences may overlap.)
 
 `ANSWERS["b3"]` is an integer."""
 
@@ -250,7 +370,7 @@ def _grade_b3(v):
     # spec: "`ANSWERS[\"b3\"]` is an integer."
     if not _is_int(v):
         return 0.0, "b3: not an integer"
-    return (1.0, "b3 ok") if v == 2969 else (0.0, "b3: wrong value")
+    return (1.0, "b3 ok") if v == _B3_KEY else (0.0, "b3: wrong value")
 
 
 # ---------------------------------------------------------------------------------------------
@@ -285,8 +405,8 @@ _TAG_POOL = ["network", "outage", "hardware", "onboarding", "vpn", "printer", "a
              "mobile", "email", "backup", "licence", "audit", "wifi"]
 _STATE_TYPES = ("opened", "closed", "reopened")
 C2_DAY = _dt.date(2027, 3, 14)
-C2_MISTAKES = ["local", "reopen", "updated", "sev", "order", "firstclose"]
-C3_MISTAKES = ["reopen", "firstclose", "updated", "order"]
+C2_MISTAKES = ["local", "reopen", "updated", "sev", "order", "firstclose", "keepdup"]
+C3_MISTAKES = ["reopen", "firstclose", "updated", "order", "keepdup"]
 _BASE = _dt.datetime(2027, 3, 1)
 _TARGET_TICKETS = 216
 
@@ -320,7 +440,7 @@ def _build_corpus():
     def add(region, evs, tags=None, pinned=True, role=""):
         if tags is None:
             tags = ",".join(sorted(rng.sample(_TAG_POOL, rng.choice([1, 2, 2, 3]))))
-        t = {"id": new_id(), "region": region, "tags": tags, "events": evs, "pinned": pinned, "role": role}
+        t = {"id": new_id(), "region": region, "tags": tags, "events": evs, "pinned": pinned, "role": role, "dup": None}
         tickets.append(t)
         return t
 
@@ -575,6 +695,24 @@ def _build_corpus():
                 evs.append(e(region, t, "updated", rng.randint(1, 4), anyown(region)))
         add(region, evs, pinned=False, role="noise")
 
+    # ---- merged duplicates (C2 and C3): tickets that look like qualifiers but are listed as duplicates ----
+    for region, hh in (("EU-North", 9), ("US-East", 15), ("EU-West", 11), ("APAC", 7), ("US-West", 18), ("APAC", 12)):
+        c2(region, [(at(13, 6, 30), "opened", 1, anyown(region)),
+                    (exact(14, hh, rng.randint(0, 59), rng.randint(0, 59)), "closed", 1, free(region), "+00:00")], "c2-dup")
+        tickets[-1]["dup"] = "planted"
+    for region in REGIONS:                       # an owner with 2 real closes gets a 3rd that is a duplicate
+        plain(region, owners(region)[1], "t2-dup")
+        tickets[-1]["dup"] = "planted"
+    keepers = [t for t in tickets if t["dup"] is None and not t["pinned"]]
+    for t in rng.sample(keepers, 10):             # noise tickets merged away
+        t["dup"] = "noise"
+    for t in tickets:
+        if t["dup"]:
+            pool = [u for u in tickets if u["region"] == t["region"] and u["dup"] is None and u is not t]
+            t["orig"] = rng.choice(pool)["id"]
+    links = ["%s -> %s" % (t["id"], t["orig"]) for t in tickets if t["dup"]]
+    rng.shuffle(links)
+
     # ---- export order: time order with displaced noise lines ----
     allev = []
     for tk in tickets:
@@ -598,7 +736,7 @@ def _build_corpus():
         lines.append("%s | %s%s | %s | sev=%d | %s | %s | %s" % (
             tk["id"], x["local"].strftime("%Y-%m-%dT%H:%M:%S"), x["off"], tk["region"], x["sev"], x["typ"],
             x["owner"], tk["tags"]))
-    return {"tickets": tickets, "lines": lines, "displaced": len(displaced)}
+    return {"tickets": tickets, "lines": lines, "displaced": len(displaced), "links": links}
 
 
 _C = _build_corpus()
@@ -622,6 +760,8 @@ def _solve_ticket(tk, flags):
 def _c2_solve(tickets, flags=frozenset()):
     out = set()
     for tk in tickets:
+        if tk["dup"] and "keepdup" not in flags:
+            continue
         closed, ce, s = _solve_ticket(tk, flags)
         if not closed or ce is None:
             continue
@@ -637,6 +777,8 @@ def _c2_solve(tickets, flags=frozenset()):
 def _c3_solve(tickets, flags=frozenset()):
     cnt = {}
     for tk in tickets:
+        if tk["dup"] and "keepdup" not in flags:
+            continue
         closed, ce, s = _solve_ticket(tk, flags)
         if closed and ce is not None:
             cnt[(tk["region"], ce["owner"])] = cnt.get((tk["region"], ce["owner"]), 0) + 1
@@ -677,10 +819,12 @@ def _mistake_value(solver, name, tickets):
 
 _C2_WRONG = {"w1": _mistake_value(_c2_solve, "local", _C["tickets"]),
              "w2": _mistake_value(_c2_solve, "reopen", _C["tickets"]),
-             "w3": _mistake_value(_c2_solve, "updated", _C["tickets"])}
+             "w3": _mistake_value(_c2_solve, "updated", _C["tickets"]),
+             "w4": _mistake_value(_c2_solve, "keepdup", _C["tickets"])}
 _C3_WRONG = {"w1": _mistake_value(_c3_solve, "reopen", _C["tickets"]),
              "w2": _mistake_value(_c3_solve, "firstclose", _C["tickets"]),
-             "w3": _mistake_value(_c3_solve, "updated", _C["tickets"])}
+             "w3": _mistake_value(_c3_solve, "updated", _C["tickets"]),
+             "w4": _mistake_value(_c3_solve, "keepdup", _C["tickets"])}
 
 _C_DICT = """## Service desk export (tasks C1 to C3)
 
@@ -700,8 +844,15 @@ Definitions that apply to C1, C2 and C3:
 - `sev` and `owner` belong to the event line they are written on. A ticket stays in one region, and every owner works in one region only.
 - `tags` is a comma-separated list. A ticket is tagged X if any of its events lists X as a whole item of that list.
 - Count tickets by ID, once each.
+- The list of merged duplicates below the export has lines `T-A -> T-B`: T-A is a duplicate of T-B. A duplicate ticket is ignored in every question: it is not counted as a ticket, and none of its events is used. T-B is counted on its own events only.
 
 Export (%d event lines):
+
+```
+%s
+```
+
+Merged duplicates (%d lines):
 
 ```
 %s
@@ -768,9 +919,10 @@ _LINE_RE = re.compile(r"^(T-\d{5}) \| (\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d)
                       r"\| sev=(\d) \| (\w+) \| ([a-z.]+) \| (\S+)$")
 
 
-def _reparse(text):
+def _reparse(text, links_text=""):
     """Independent solver: epoch arithmetic with calendar.timegm, plain dict-of-lists, no shared code."""
     by = {}
+    dups = set(ln.split(" -> ")[0] for ln in links_text.split("\n") if " -> " in ln)
     for ln, raw in enumerate(text.split("\n")):
         m = _LINE_RE.match(raw)
         if not m:
@@ -783,6 +935,8 @@ def _reparse(text):
     day0 = calendar.timegm((2027, 3, 14, 0, 0, 0, 0, 0, 0))
     c2, cnt, hold = [], {}, []
     for tid, rows in by.items():
+        if tid in dups:
+            continue
         rows.sort()
         assert len(set(r[0] for r in rows)) == len(rows), "shared instant in " + tid
         state = None
@@ -1054,6 +1208,109 @@ def _d2h_wrong():
     }
 
 
+_D2N_TEXT = """### D2. JSON with rule precedence
+
+`ANSWERS["d2"]` is a string holding a JSON array of exactly 10 objects (standard JSON: double quotes, no comments, no text outside the array). Each object has exactly the keys `id`, `title`, `slug`, `words`, in that order. `id` and `words` are JSON integers. Letters means A-Z and a-z only. When two rules conflict, the higher-numbered rule wins.
+
+1. The `id` values are distinct prime numbers between 100 and 200 inclusive, strictly increasing through the array, and the sum of the decimal digits of each `id` is also a prime number (101 qualifies: 1+0+1 = 2).
+2. Two consecutive `id` values differ by at least 6.
+3. Each `title` has exactly 3 words, made of letters only, separated by single spaces.
+4. `slug` is the title in lower case with the spaces replaced by hyphens.
+5. `words` is the number of words in the title.
+6. No title contains the letter a or e (either case).
+7. No word appears in more than one title (compare in lower case). A word may repeat inside one title.
+8. The titles are in case-insensitive alphabetical order through the array.
+9. The first word of the title at position k of the array (counting from 1) has exactly 3 + (k mod 3) letters.
+10. The sum of the `words` values is 32.
+11. The last title has exactly 5 words."""
+
+_D2N_N = 10
+
+
+def _digit_sum(n):
+    return sum(int(c) for c in str(n))
+
+
+def _d2n_items(s):
+    res = []
+
+    def put(name, ok):
+        res.append((name, bool(ok)))
+
+    names = ("keys", "1 ids", "2 gaps", "3 titles", "4 slug", "5 words", "6 no a or e", "7 unique words", "8 order",
+             "9 first words", "10 sum", "11 last title")
+    try:
+        arr = json.loads(s.strip())
+    except ValueError:
+        arr = None
+    # spec: "a string holding a JSON array of exactly 10 objects (standard JSON: double quotes, no comments, no text outside the array)"
+    okarr = isinstance(arr, list) and len(arr) == _D2N_N and all(isinstance(x, dict) for x in arr)
+    put("json array", okarr)
+    if not okarr:
+        for nm in names:
+            put(nm, False)
+        return res
+    # spec: "Each object has exactly the keys `id`, `title`, `slug`, `words`, in that order."
+    put("keys", all(list(x.keys()) == ["id", "title", "slug", "words"] for x in arr))
+    ids = [x.get("id") for x in arr]
+    # spec: "1. The `id` values are distinct prime numbers between 100 and 200 inclusive, strictly increasing through the array, and the sum of the decimal digits of each `id` is also a prime number"
+    put("1 ids", all(_is_int(i) and 100 <= i <= 200 and _is_prime(i) and _is_prime(_digit_sum(i)) for i in ids)
+        and all(ids[k] < ids[k + 1] for k in range(len(ids) - 1)))
+    # spec: "2. Two consecutive `id` values differ by at least 6."
+    put("2 gaps", all(_is_int(i) for i in ids) and all(ids[k + 1] - ids[k] >= 6 for k in range(len(ids) - 1)))
+    titles = [x.get("title") for x in arr]
+    tok = all(isinstance(t, str) and re.fullmatch(r"[A-Za-z]+( [A-Za-z]+)*", t) for t in titles)
+    wc = [len(t.split(" ")) if isinstance(t, str) else -1 for t in titles]
+    # spec: "3. Each `title` has exactly 3 words, made of letters only, separated by single spaces." (rule 11 overrides it for the last title)
+    put("3 titles", tok and all(c == 3 for c in wc[:-1]))
+    # spec: "4. `slug` is the title in lower case with the spaces replaced by hyphens."
+    put("4 slug", all(isinstance(x.get("title"), str) and x.get("slug") == x["title"].lower().replace(" ", "-") for x in arr))
+    # spec: "5. `words` is the number of words in the title."
+    put("5 words", all(_is_int(x.get("words")) and x.get("words") == c for x, c in zip(arr, wc)))
+    # spec: "6. No title contains the letter a or e (either case)."
+    put("6 no a or e", all(isinstance(t, str) and "e" not in t.lower() and "a" not in t.lower() for t in titles))
+    seen, dup = set(), False
+    for t in titles:
+        for w in set(t.lower().split(" ")) if isinstance(t, str) else []:
+            if w in seen:
+                dup = True
+            seen.add(w)
+    # spec: "7. No word appears in more than one title (compare in lower case)."
+    put("7 unique words", not dup)
+    low = [t.lower() if isinstance(t, str) else "" for t in titles]
+    # spec: "8. The titles are in case-insensitive alphabetical order through the array."
+    put("8 order", all(low[k] <= low[k + 1] for k in range(len(low) - 1)))
+    # spec: "9. The first word of the title at position k of the array (counting from 1) has exactly 3 + (k mod 3) letters."
+    put("9 first words", all(isinstance(t, str) and len(t.split(" ")[0]) == 3 + ((k + 1) % 3) for k, t in enumerate(titles)))
+    # spec: "10. The sum of the `words` values is 32."
+    put("10 sum", all(_is_int(x.get("words")) for x in arr) and sum(x["words"] for x in arr) == 32)
+    # spec: "11. The last title has exactly 5 words."
+    put("11 last title", wc[-1] == 5)
+    return res
+
+
+_grade_d2n = _mk_d_grade("d2", _d2n_items)
+_D2N_WORDS = ["Bold Hills Silk", "Crisp Fog Wind", "Dim Lot Joy", "Fork Onyx Moon", "Frost Noisy Hull", "Gun Pop Tusk",
+              "Iron Coin Dusk", "Lunch Blunt Stork", "Mix Rush Jury", "Pond Unit Vivid Month Grim"]
+_D2N_IDS = [101, 113, 131, 137, 151, 157, 173, 179, 191, 197]
+_D2N_REF = _d2_json(_D2N_WORDS, _D2N_IDS)
+
+
+def _d2n_wrong():
+    allthree = [t if i < 9 else "Pond Unit Vivid" for i, t in enumerate(_D2N_WORDS)]
+    dup = list(_D2N_WORDS)
+    dup[2] = "Dim Lot Hills"            # Hills is also in title 1
+    bad_a = list(_D2N_WORDS)
+    bad_a[5] = "Gun Pad Tusk"            # the letter a
+    return {
+        "w1": _d2_json(allthree, _D2N_IDS),                                                   # fails 10 and 11
+        "w2": _d2_json(_D2N_WORDS, [101, 113, 131, 143, 151, 157, 173, 179, 191, 197]),         # 143 = 11 x 13: fails 1
+        "w3": _d2_json(_D2N_WORDS, [101, 113, 131, 137, 139, 151, 157, 173, 179, 191]),         # 137, 139 are 2 apart: fails 2
+        "w4": _d2_json(bad_a, _D2N_IDS),                                                      # fails 6
+        "w5": _d2_json(dup, _D2N_IDS),                                                        # fails 7
+    }
+
+
 # --- D3 -------------------------------------------------------------------------------------
 
 _D3_TEXT = """### D3. Acrostic with exact counts
@@ -1065,10 +1322,17 @@ _D3_TEXT = """### D3. Acrostic with exact counts
 3. No word appears twice anywhere in the text (compare in lower case, ignoring commas and periods).
 4. Every line ends with a period, and there is no other period in the text.
 5. There are exactly 3 commas in the whole text, and all of them are on line 5.
-6. The total number of letters A-Z and a-z in the whole text is between 150 and 160 inclusive.
+6. The total number of letters A-Z and a-z in the whole text is between 150 and 155 inclusive.
 7. The word "budget" (any letter case) appears exactly once, on line 3.
 8. The text contains no characters other than letters, spaces, newlines, commas, periods, apostrophes and hyphens.
-9. Look at the last word of each line (without its period) and count its letters A-Z and a-z. From line 2 on, each of these counts is greater than the count of the line before it."""
+9. Look at the last word of each line (without its period) and count its letters A-Z and a-z. From line 2 on, each of these counts is greater than the count of the line before it.
+10. The first word of line i has exactly i + 1 letters (A-Z and a-z).
+11. The last letters of the last words of the 6 lines (before the period) are 6 different letters (compare in lower case).
+12. Exactly 5 words of the whole text have exactly 2 letters (A-Z and a-z)."""
+
+
+def _wl(w):
+    return sum(1 for c in w if ("a" <= c <= "z") or ("A" <= c <= "Z"))
 
 
 def _d3_items(s):
@@ -1091,32 +1355,41 @@ def _d3_items(s):
     put("4 periods", len(L) == 6 and all(x.endswith(".") for x in L) and t.count(".") == 6)
     # spec: "5. There are exactly 3 commas in the whole text, and all of them are on line 5."
     put("5 commas", len(L) == 6 and t.count(",") == 3 and L[4].count(",") == 3)
-    n = sum(1 for c in t if ("a" <= c <= "z") or ("A" <= c <= "Z"))
-    # spec: "6. The total number of letters A-Z and a-z ... is between 150 and 160 inclusive."
-    put("6 letters", 150 <= n <= 160)
+    n = _wl(t)
+    # spec: "6. The total number of letters A-Z and a-z in the whole text is between 150 and 155 inclusive."
+    put("6 letters", 150 <= n <= 155)
     # spec: "7. The word "budget" (any letter case) appears exactly once, on line 3."
     put("7 budget", allw.count("budget") == 1 and len(L) == 6 and "budget" in [re.sub(r"[,.]", "", w).lower() for w in wl[2]])
     # spec: "8. The text contains no characters other than letters, spaces, newlines, commas, periods, apostrophes and hyphens."
     put("8 characters", re.fullmatch(r"[A-Za-z ,.'\n-]*", t) is not None)
     # spec: "9. Look at the last word of each line (without its period) ... each of these counts is greater than the count of the line before it."
-    lastn = [sum(1 for c in (w[-1] if w else "") if c.isalpha()) for w in wl]
+    lastn = [_wl(w[-1]) if w else 0 for w in wl]
     put("9 last words", len(L) == 6 and all(lastn[i] < lastn[i + 1] for i in range(5)))
+    # spec: "10. The first word of line i has exactly i + 1 letters (A-Z and a-z)."
+    put("10 first words", len(L) == 6 and all(w and _wl(w[0]) == i + 2 for i, w in enumerate(wl)))
+    # spec: "11. The last letters of the last words of the 6 lines (before the period) are 6 different letters (compare in lower case)."
+    ends = [[c.lower() for c in w[-1] if c.isalpha()][-1:] for w in wl if w]
+    put("11 last letters", len(L) == 6 and all(len(e) == 1 for e in ends) and len(set(e[0] for e in ends)) == 6)
+    # spec: "12. Exactly 5 words of the whole text have exactly 2 letters (A-Z and a-z)."
+    put("12 two-letter words", sum(1 for ws in wl for w in ws if _wl(w) == 2) == 5)
     return res
 
 
 _grade_d3 = _mk_d_grade("d3", _d3_items)
 
 _D3_REF = """
-Two oaks sway low.
-Over hills hold pale mist.
-Kay with Ed guard budget twice.
-Each day brings us hope and dreams.
-Nobody knows where, when, or why, owls whisper.
-So dusk falls as ten lamps lit on hilltops.
+To all who see.
+One of them can sing.
+Kids often cut our budget bills.
+Eight tall men stood beside this garden.
+Nobody knew why, how, or if, they worried.
+Sailing was fun for him and you in daylight.
 """
-_D3_W1 = _D3_REF.replace("Over hills hold", "Over mountains hold")
-_D3_W2 = _D3_REF.replace("Two oaks", "Two hills")
-_D3_W3 = _D3_REF.replace("hope and dreams", "hope and joys")
+_D3_W1 = _D3_REF.replace("Eight tall men", "Eight enormous men")                  # 6: too many letters
+_D3_W2 = _D3_REF.replace("cut our budget", "cut all budget")                      # 3: all is repeated
+_D3_W3 = _D3_REF.replace("they worried", "they wished")                           # 9: last words 6, 6
+_D3_W4 = _D3_REF.replace("One of", "Over of")                                     # 10: first word of line 2 has 4 letters
+_D3_W5 = _D3_REF.replace("can sing", "can hogs")                                  # 11: two lines end in s
 
 
 # ---------------------------------------------------------------------------------------------
@@ -1128,7 +1401,7 @@ _D_NOTE = ("String answers are compared after removing leading and trailing newl
 
 FORMAT_ANSWERS = {
     "b1": '"b1": "0.00",',
-    "b2": '"b2": {"dates": ["YYYY-MM-DD", ...], "empty_months": ["YYYY-MM", ...]},',
+    "b2": '"b2": {"billing": ["YYYY-MM-DD", ...], "due": ["YYYY-MM-DD", ...], "empty_months": ["YYYY-MM", ...], "business_days": 0},',
     "b3": '"b3": 0,',
     "c1": '"c1": "x.surname",',
     "c2": '"c2": ["T-00000", ...],',
@@ -1141,41 +1414,41 @@ FORMAT_ANSWERS = {
 
 PROMPT = {
     "B1": _B1_TEXT,
-    "B2": _B2H_TEXT,
+    "B2": _B2N_TEXT,
     "B3": _B3_TEXT,
-    "C1": _C_DICT % (len(_C["lines"]), CORPUS_TEXT) + "\n" + _C1_TEXT,
+    "C1": _C_DICT % (len(_C["lines"]), CORPUS_TEXT, len(_C["links"]), "\n".join(_C["links"])) + "\n" + _C1_TEXT,
     "C2": _C2_TEXT,
     "C3": _C3_TEXT,
     "D1": _D1_TEXT,
-    "D2": _d2_text(8, 100, 150, 26),
+    "D2": _D2N_TEXT,
     "D3": _D3_TEXT,
 }
 
 REF = {
     "B1": "2.25",
-    "B2": {"dates": list(_B2H_KEY_DATES), "empty_months": list(_B2H_KEY_EMPTY)},
-    "B3": 2969,
+    "B2": dict((k, list(v) if isinstance(v, list) else v) for k, v in _B2N_KEY.items()),
+    "B3": _B3_KEY,
     "C1": _C1_KEY,
     "C2": list(_C2_KEY),
     "C3": dict((r, list(v)) for r, v in _C3_KEY.items()),
     "D1": _D1_REF,
-    "D2": _D2H_REF,
+    "D2": _D2N_REF,
     "D3": _D3_REF,
 }
 
-GRADE = {"B1": _grade_b1, "B2": _grade_b2h, "B3": _grade_b3, "C1": _grade_c1, "C2": _grade_c2, "C3": _grade_c3,
-         "D1": _grade_d1, "D2": _grade_d2h, "D3": _grade_d3}
+GRADE = {"B1": _grade_b1, "B2": _grade_b2n, "B3": _grade_b3, "C1": _grade_c1, "C2": _grade_c2, "C3": _grade_c3,
+         "D1": _grade_d1, "D2": _grade_d2n, "D3": _grade_d3}
 
 WRONG = {
     "B1": {"w1": "1.80", "w2": "2.10", "w3": "1.95", "w4": "2.15"},
-    "B2": _b2h_wrong(),
-    "B3": {"w1": 3239, "w2": 4512, "w3": 1202, "w4": 7337, "w5": 1543},
+    "B2": _b2n_wrong(),
+    "B3": {"w1": 2920, "w2": 9652, "w3": 11179, "w4": 14081, "w5": _b3_brute(ends_differ=False, ends_same=True)},
     "C1": {"w1": _C1_W1, "w2": _C1_W2},
     "C2": _C2_WRONG,
     "C3": _C3_WRONG,
     "D1": {"w1": _D1_W1, "w2": _D1_W2, "w3": _D1_W3},
-    "D2": _d2h_wrong(),
-    "D3": {"w1": _D3_W1, "w2": _D3_W2, "w3": _D3_W3},
+    "D2": _d2n_wrong(),
+    "D3": {"w1": _D3_W1, "w2": _D3_W2, "w3": _D3_W3, "w4": _D3_W4, "w5": _D3_W5},
 }
 
 # The harder B2 and D2 are the defaults; BUILD3_KNOB=b2easy,d2easy selects the easier originals.
@@ -1198,15 +1471,15 @@ HARD_KNOB = {
 
 KEYS = {
     "B1": "2.25",
-    "B2": {"dates": list(_B2H_KEY_DATES), "empty_months": list(_B2H_KEY_EMPTY), "holidays": list(_B2_HOLIDAYS)},
+    "B2": dict(_B2N_KEY, holidays=list(_B2N_HOL)),
     "B2easy": {"dates": list(_B2_KEY_DATES), "empty_months": list(_B2_KEY_EMPTY)},
-    "B3": 2969,
+    "B3": _B3_KEY,
     "C1": {"owner": _C1_KEY, "ticket": _C1_TICKET["id"], "first_closer": _C1_W1, "decoy_closer": _C1_W2},
     "C2": list(_C2_KEY),
     "C3": dict((r, list(v)) for r, v in _C3_KEY.items()),
-    "C_corpus": {"seed": SEED, "event_lines": len(_C["lines"]), "tickets": len(_C["tickets"]),
+    "C_corpus": {"seed": SEED, "event_lines": len(_C["lines"]), "tickets": len(_C["tickets"]), "duplicates": len(_C["links"]),
                  "displaced_lines": _C["displaced"]},
-    "D2_ids": _D2H_IDS,
+    "D2_ids": _D2N_IDS,
 }
 
 
@@ -1231,21 +1504,23 @@ def selfcheck():
     need(_b1_key_fraction() == "2.25" and _b1_key_decimal() == "2.25", "B1 key: Fraction/Decimal disagree with 2.25")
     for k, v in WRONG["B1"].items():
         need(Decimal(v) != Decimal("2.25"), "B1 wrong %s equals key" % k)
-    # B2 two ways, December 2026
-    need(_b2_compute([]) == (_B2_KEY_DATES, _B2_KEY_EMPTY), "B2 key moved")
+    # B2 two ways (easy knob and the default)
+    need(_b2_compute([]) == (_B2_KEY_DATES, _B2_KEY_EMPTY), "B2 easy key moved")
     need(_b2_compute([]) == _b2_compute_zeller([]), "B2 easy: datetime and Zeller disagree")
-    need(_b2_compute(_B2_HOLIDAYS) == _b2_compute_zeller(_B2_HOLIDAYS), "B2 hard: datetime and Zeller disagree")
-    need(_dt.date(2026, 12, 30).weekday() < 5 and _zeller_dow(2026, 12, 30) not in (0, 1),
-         "B2: 30 Dec 2026 would roll into January 2027")
-    need(_B2_KEY_EMPTY == ["2027-01", "2027-10"], "B2 empty months != Jan, Oct")
-    need(_B2_KEY_DATES[0] == "2027-02-01" and _B2_KEY_DATES[4] == "2027-05-31", "B2 key dates unexpected")
-    need(len(_B2H_KEY_DATES) == 12 and _B2H_KEY_DATES != _B2_KEY_DATES and _B2H_KEY_EMPTY != _B2_KEY_EMPTY,
-         "B2 hard key not harder")
+    need(_b2n_compute(_B2N_HOL) == _b2n_compute_zeller(_B2N_HOL), "B2: datetime and Zeller disagree")
+    need(_b2n_compute([]) == _b2n_compute_zeller([]), "B2 without holidays: datetime and Zeller disagree")
+    need(_dt.date(2028, 2, 29).weekday() == 1 and _zeller_dow(2028, 2, 29) == 3, "B2: 29 Feb 2028 is not a Tuesday")
+    k = _B2N_KEY
+    need(k["billing"][1] == "2028-03-02" and k["billing"][11].startswith("2029"), "B2 key: Feb must roll to March and December into 2029")
+    need(any(x.startswith("2029") for x in k["due"]) and len(k["empty_months"]) >= 3, "B2 key: due dates in 2029 and 3+ empty months expected")
+    need(any(_dt.date.fromisoformat(h).weekday() >= 5 for h in _B2N_HOL if h.startswith("2028")), "B2: no weekend holiday planted")
+    need(k["business_days"] == 250, "B2 business days != 250")
     # B3 two ways
-    need(_b3_brute() == 2969 and _b3_dp() == 2969, "B3: brute force / transfer count != 2969")
-    need(_b3_brute(8) == 1202 and _b3_brute(10) == 7337, "B3 length-8/10 wrong values changed")
-    need(_b3_brute(9, ("AA", "BCB", "ABC")) == 3239 and _b3_brute(9, ("AA", "CBC", "ACB")) == 3239, "B3 W1 pattern swaps")
-    need(_b3_brute(9, ends_differ=False) == 4512 and _b3_brute(9, ("AA", "BCB", "ACB"), True) == 2969, "B3 W2")
+    need(_b3_brute() == _B3_KEY and _b3_dp() == _B3_KEY, "B3: brute force / transfer count != key")
+    need(_b3_brute(10) == 2920 and _b3_dp(10) == 2920 and _b3_brute(12) == 14081 and _b3_dp(12) == 14081, "B3 length-10/12 wrong values changed")
+    need(_b3_brute(bad=("AA", "BCB", "ACB", "CAC")) == 11179 and _b3_dp(bad=("AA", "BCB", "ACB", "CAC")) == 11179, "B3 W3 pattern drop")
+    need(_b3_brute(ends_differ=False) == 9652, "B3 W2")
+    need(len(set([_B3_KEY] + list(WRONG["B3"].values()))) == 6, "B3 wrong values not distinct")
     # C: corpus properties
     tk = _C["tickets"]
     need(760 <= len(_C["lines"]) <= 840, "corpus lines %d not about 800" % len(_C["lines"]))
@@ -1262,9 +1537,9 @@ def selfcheck():
     allnames = [n for r in REGIONS for n in _OWNERS[r]]
     need(len(allnames) == len(set(allnames)), "duplicate owner names")
     # independent re-parse of the rendered prompt text
-    m = re.search(r"```\n(.*?)\n```", PROMPT["C1"], re.S)
-    need(m is not None, "C1 prompt has no corpus block")
-    rp = _reparse(m.group(1) if m else "")
+    blocks = re.findall(r"```\n(.*?)\n```", PROMPT["C1"], re.S)
+    need(len(blocks) == 2, "C1 prompt has no corpus and link blocks")
+    rp = _reparse(blocks[0] if blocks else "", blocks[1] if len(blocks) > 1 else "")
     need(rp["lines"] == len(_C["lines"]) and rp["tickets"] == len(tk), "re-parse line/ticket counts differ")
     need(rp["c1"] == [(_C1_TICKET["id"], _C1_KEY)], "re-parse C1 differs: %r" % (rp["c1"],))
     need(rp["c2"] == _C2_KEY, "re-parse C2 differs")
@@ -1311,17 +1586,27 @@ def selfcheck():
         return sorted(n for n, ok in items if not ok)
     need(failing(_d1_items(_D1_W1)) == ["4 bullet order"], "D1 W1 fails %s" % failing(_d1_items(_D1_W1)))
     need(failing(_d1_items(_D1_W2)) == ["6 version once"], "D1 W2 fails %s" % failing(_d1_items(_D1_W2)))
-    wd2 = _d2_wrong()
-    need(failing(_d2_items(wd2["w1"])) == ["8 sum", "9 last title"], "D2 W1 fails %s" % failing(_d2_items(wd2["w1"])))
-    need(failing(_d2_items(wd2["w2"])) == ["1 ids"], "D2 W2 fails %s" % failing(_d2_items(wd2["w2"])))
+    wd2 = _d2n_wrong()
+    need(failing(_d2n_items(wd2["w1"])) == ["10 sum", "11 last title"], "D2 W1 fails %s" % failing(_d2n_items(wd2["w1"])))
+    need(failing(_d2n_items(wd2["w2"])) == ["1 ids"], "D2 W2 fails %s" % failing(_d2n_items(wd2["w2"])))
+    need(failing(_d2n_items(wd2["w3"])) == ["2 gaps"], "D2 W3 fails %s" % failing(_d2n_items(wd2["w3"])))
+    need(failing(_d2n_items(wd2["w4"])) == ["6 no a or e"], "D2 W4 fails %s" % failing(_d2n_items(wd2["w4"])))
+    need(failing(_d2n_items(wd2["w5"])) == ["7 unique words"], "D2 W5 fails %s" % failing(_d2n_items(wd2["w5"])))
+    need(failing(_d2n_items(_D2N_REF)) == [], "D2 ref fails %s" % failing(_d2n_items(_D2N_REF)))
+    need(all(_is_prime(i) and _is_prime(_digit_sum(i)) for i in _D2N_IDS), "D2 reference ids not prime or digit sums not prime")
+    need(all(b - a >= 6 for a, b in zip(_D2N_IDS, _D2N_IDS[1:])), "D2 reference id gaps below 6")
+    cand = [p for p in range(100, 201) if _is_prime(p) and _is_prime(_digit_sum(p))]
+    sols = [c for c in itertools.combinations(cand, 10) if all(b - a >= 6 for a, b in zip(c, c[1:]))]
+    need(tuple(_D2N_IDS) in sols and 2 <= len(sols) <= 12, "D2 id solutions: %d (the reference must be one of a few)" % len(sols))
+    need(not any(_is_prime(i) for i in (111, 119, 133, 143, 161, 187)), "false primes are prime")
+    need(failing(_d3_items(_D3_REF)) == [], "D3 ref fails %s" % failing(_d3_items(_D3_REF)))
     need(failing(_d3_items(_D3_W1)) == ["6 letters"], "D3 W1 fails %s" % failing(_d3_items(_D3_W1)))
     need(failing(_d3_items(_D3_W2)) == ["3 no repeats"], "D3 W2 fails %s" % failing(_d3_items(_D3_W2)))
-    need(all(_is_prime(i) for i in _D2_IDS + _D2H_IDS), "D2 reference ids not prime")
-    need(not any(_is_prime(i) for i in (111, 119, 133, 143, 161, 187)), "false primes are prime")
     need(failing(_d3_items(_D3_W3)) == ["9 last words"], "D3 W3 fails %s" % failing(_d3_items(_D3_W3)))
-    need(failing(_d3_items(_D3_REF)) == [], "D3 ref fails %s" % failing(_d3_items(_D3_REF)))
-    dn = sum(1 for c in _D3_REF if c.isalpha())
-    need(150 <= dn <= 160, "D3 ref letter count %d" % dn)
+    need(failing(_d3_items(_D3_W4)) == ["10 first words"], "D3 W4 fails %s" % failing(_d3_items(_D3_W4)))
+    need(failing(_d3_items(_D3_W5)) == ["11 last letters"], "D3 W5 fails %s" % failing(_d3_items(_D3_W5)))
+    dn = _wl(_D3_REF)
+    need(150 <= dn <= 155, "D3 ref letter count %d" % dn)
     # hard knobs
     for kname, b in HARD_KNOB.items():
         for tid in b["REF"]:
@@ -1332,7 +1617,7 @@ def selfcheck():
                 need(s < 1.0, "easy-knob %s WRONG %s grades %.3f" % (kname, k, s))
     # cross knobs: easy REF must fail hard grader for B2
     need(HARD_KNOB["b2easy"]["GRADE"]["B2"](REF["B2"])[0] < 1.0, "easy B2 grader accepts the (default) hard key")
-    need(_grade_b2h(HARD_KNOB["b2easy"]["REF"]["B2"])[0] < 1.0, "hard B2 grader accepts the easy key")
+    need(_grade_b2n(HARD_KNOB["b2easy"]["REF"]["B2"])[0] < 1.0, "hard B2 grader accepts the easy key")
     # graders never raise
     junk = [None, 0, 1.5, True, "", "x", [], {}, [1, 2], {"dates": 5}, {"dates": [1] * 12, "empty_months": [3]},
             {"APAC": 1}, object(), b"bytes", ("a",), "\x00" * 5, {"a": {"b": [None]}}]

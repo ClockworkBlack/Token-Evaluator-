@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 import parse
 import window
 
@@ -34,3 +36,18 @@ def failed_on_day(events, day):
     """Users with a failure on one UTC day."""
     start, end = window.day_window(day)
     return failed_users(events, start, end)
+
+
+def bursts(events, gap_minutes):
+    """Number of bursts of failures per user."""
+    counts = {}
+    last = {}
+    for event in sorted(events, key=lambda e: parse.parse_ts(e["ts"])):
+        if event["status"] != "FAILED":
+            continue
+        t = parse.parse_ts(event["ts"])
+        user = event["user"]
+        if user not in last or t - last[user] > timedelta(minutes=gap_minutes):
+            counts[user] = counts.get(user, 0) + 1
+        last[user] = t
+    return counts

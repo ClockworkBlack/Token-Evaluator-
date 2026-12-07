@@ -12,7 +12,7 @@ RATES = {
 def rate_for(category):
     """Look up the percent rate of a category."""
     try:
-        return RATES[category]
+        return RATES[category.strip().lower()]
     except KeyError:
         raise ValueError("unknown category: %s" % category)
 
