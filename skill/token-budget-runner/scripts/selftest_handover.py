@@ -169,7 +169,8 @@ def main():
 
         # custom threshold
         rc, out = sh(env, proj, H, "threshold")
-        check("threshold with no options shows the defaults 15% and 50,000", "15%" in out and "50,000" in out, out)
+        check("threshold with no options shows the defaults 51% and 50,000", "51%" in out and "50,000" in out, out)
+        sh(env, proj, H, "threshold", "--window", "100000000", "--scope", "project")   # saving rule only for these checks
         rc, out = sh(env, proj, H, "check", "--json", "--turns", "4")
         base = json.loads(out)
         check("a 3% saving is NO at the default threshold", base["decision"] == "NO", out)
@@ -178,11 +179,26 @@ def main():
         rc, out = sh(env, proj, H, "check", "--json", "--turns", "4")
         d2 = json.loads(out)
         check("a lower threshold makes a smaller saving SUGGEST, and the text names the threshold",
-              d2["decision"] == "SUGGEST" and d2["saving_percent"] >= 2 and d2["threshold"]["percent"] == 2 and "Threshold: at least 2%" in d2["why"], out)
+              d2["decision"] == "SUGGEST" and d2["saving_percent"] >= 2 and d2["threshold"]["percent"] == 2 and "a saving of 2%" in d2["why"], out)
         rc, out = sh(env, proj, H, "threshold", "--percent", "150")
         check("percent over 100 is refused", rc != 0, out)
         sh(env, proj, os.path.join(HERE, "prefs.py"), "reset", "handover.min_percent", "--scope", "project")
         sh(env, proj, os.path.join(HERE, "prefs.py"), "reset", "handover.min_tokens", "--scope", "project")
+        # the context-fill rule: 30% of the window by default, the window and the auto-session % are settable
+        rc, out = sh(env, proj, H, "check", "--json", "--turns", "4")
+        check("a huge window means no fill trigger and a 3% saving stays NO", json.loads(out)["decision"] == "NO", out)
+        sh(env, proj, os.path.join(HERE, "prefs.py"), "reset", "handover.context_window", "--scope", "project")
+        rc, out = sh(env, proj, H, "check", "--json", "--turns", "4")
+        d3 = json.loads(out)
+        check("default 30% of a 200,000 window: a 150k context SUGGESTs, and the fill is shown",
+              d3["decision"] == "SUGGEST" and d3["context_fill_percent"] >= 30 and d3["threshold"]["context_pct"] == 30
+              and d3["threshold"]["context_window"] == 200000 and "window" in d3["why"], out)
+        check("past the 50% auto threshold the different session is ready to open by itself", d3["auto_ready"] is True, out)
+        sh(env, proj, H, "threshold", "--auto-pct", "100", "--window", "400000", "--scope", "project")
+        rc, out = sh(env, proj, H, "check", "--json", "--turns", "4")
+        check("auto-pct 100 keeps it asking (fill 108% here, so ask for 100 and window 400k) (SUGGEST but not auto_ready)", json.loads(out)["decision"] == "SUGGEST" and json.loads(out)["auto_ready"] is False, out)
+        sh(env, proj, os.path.join(HERE, "prefs.py"), "reset", "handover.auto_pct", "--scope", "project")
+        sh(env, proj, os.path.join(HERE, "prefs.py"), "reset", "handover.context_window", "--scope", "project")
 
         # start: the check at every activation, threshold cards when a fresh session is worth a look
         sh(env, proj, os.path.join(HERE, "prefs.py"), "reset", "handover.suggest", "--scope", "alltime")
@@ -192,10 +208,10 @@ def main():
         keys = [c["key"] for c in cards]
         labels = " ".join(o["label"] for o in cards[1]["options"])
         check("start (SUGGEST): asks the fresh-session action card, the threshold card and the keep-for card",
-              keys == ["start_action", "threshold", "threshold_scope"] and j["todo"] == "cards", out)
-        check("start: the card shows the current default and where it comes from", "15%" in labels and "built-in default" in cards[1]["question"], out)
+              keys == ["start_action", "threshold", "context_window", "auto_pct", "threshold_scope"] and j["todo"] == "cards", out)
+        check("start: the card shows the current default and where it comes from", "30%" in labels and "built-in default" in cards[1]["question"], out)
         check("start: keep-for offers this session, this project (all related sessions) and All Time",
-              [o["value"] for o in cards[2]["options"]] == ["session", "project", "alltime"], out)
+              [o["value"] for o in cards[4]["options"]] == ["session", "project", "alltime"], out)
         sh(env, proj, os.path.join(HERE, "prefs.py"), "set", "handover.action", "write", "--scope", "alltime")
         rc, out = sh(env, proj, H, "start", "--json", "--turns", "15")
         first = json.loads(out)["cards"][0]["options"][0]
@@ -206,7 +222,7 @@ def main():
         rc, out = sh(env, proj, H, "threshold")
         check("the session threshold wins and is named as such", "7%" in out and "this session only" in out, out)
         rc, out = sh(env, proj, os.path.join(HERE, "prefs.py"), "get", "handover.min_percent")
-        check("a session-only threshold does not touch the saved defaults", "15" in out, out)
+        check("a session-only threshold does not touch the saved defaults", "51" in out, out)
         rc, out = sh(env, proj, H, "threshold", "--percent", "9", "--scope", "alltime")
         rc, out = sh(env, proj, H, "threshold")
         check("session beats All Time while it lasts", "7%" in out, out)

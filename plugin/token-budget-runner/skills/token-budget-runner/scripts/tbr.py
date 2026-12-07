@@ -1999,6 +1999,13 @@ HOOK_CARD = {"key": "hook", "question": "Install the reminder hook, so the setup
     ("No, and do not ask again", "The skill still checks when it loads and after every gate and log.", "no")]}
 
 
+PROBE_CARD = {"key": "probe", "question": "Take a plan-usage reading now? It reads your plan's weekly and 5-hour usage % straight from Claude Code (one tiny Haiku request, a fraction of a percent of your plan). With it, budgets, stop-before-limit gates and the fresh-session check use your real plan usage instead of token estimates. Without it, every figure stays in tokens until you type a % from claude.ai/settings/usage.",
+              "header": "Plan reading", "options": [
+    ("Yes, take a reading now (Recommended)", "Runs `handover.py preflight --probe` once so the data is ready for this session. It can take a few minutes, and it reports nothing on API-key sign-ins.", "yes"),
+    ("No, not now", "Skip it this session; the cards come back next session.", "no"),
+    ("No, and do not ask again", "Saves setup.probe off. Type a % from claude.ai/settings/usage into `units.py calibrate` whenever you want one.", "never")]}
+
+
 def hook_installed():
     """True when the prompt hook is in this project's or the user's settings."""
     sys.path.insert(0, HERE)
@@ -2035,6 +2042,14 @@ def setup_unanswered():
     try:
         if not hook_installed() and str(prefs.get("session.hook") or "ask").lower() == "ask":
             todo.append(HOOK_CARD)
+    except Exception:
+        pass
+    try:
+        if str(prefs.get("setup.probe") or "ask").lower() == "ask":
+            import handover as hv
+            rows, _at, age = hv.plan_windows()
+            if not rows or age is None or age > hv.STALE_HOURS:
+                todo.append(PROBE_CARD)
     except Exception:
         pass
     return todo
@@ -2120,6 +2135,17 @@ def cmd_setup(a):
             else:
                 subprocess.run([sys.executable, os.path.join(HERE, "handover.py"), "hook", "--apply"] + (["--user"] if a.hook_choice == "user" else []),
                                cwd=project_root_of(os.getcwd()), timeout=30)
+        if a.probe_choice == "never":
+            prefs.set_("setup.probe", "off", "alltime")
+        elif a.probe_choice == "yes":
+            try:
+                r = subprocess.run([sys.executable, os.path.join(HERE, "handover.py"), "preflight", "--probe"],
+                                   stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=200, cwd=os.getcwd())
+                print((r.stdout or r.stderr or "").strip().splitlines()[0] if (r.stdout or r.stderr).strip() else "Probe finished with no output.")
+            except subprocess.TimeoutExpired:
+                print("The plan reading took longer than 5 minutes and was stopped; no reading yet. Type a % into `units.py calibrate` instead.")
+            except OSError as e:
+                print("Could not take the plan reading (%s)." % e)
         if a.never_ask:
             prefs.set_("session.ask_setup", "never", "alltime")
         for key, val in (("budget", a.budget), ("unit", a.unit), ("calibrate", a.calibrate), ("verbosity", a.verbosity), ("archive", a.auto_archive)):
@@ -2165,7 +2191,7 @@ def cmd_setup(a):
     for o in KEEP_CARD["options"]:
         print("     - %s: %s" % o)
     print("\nThen run: tbr.py setup --apply --scope project|alltime [--mode interactive|go] [--budget V] [--unit V] "
-          "[--calibrate V] [--verbosity V] [--auto-archive ask|on|off] [--never-ask] (only for the choices they asked to keep; \"ask me again\" "
+          "[--calibrate V] [--verbosity V] [--auto-archive ask|on|off] [--probe-choice yes|no|never] [--never-ask] (only for the choices they asked to keep; \"ask me again\" "
           "saves nothing: pass the answers to `tbr.py init --mode ...` for this session instead).")
     return 0
 
@@ -2410,6 +2436,7 @@ def main(argv=None):
     p.add_argument("--verbosity", choices=("normal", "less"))
     p.add_argument("--auto-archive", dest="auto_archive", choices=("ask", "on", "off"), help="old chats after a handover: ask, archive automatically, or never")
     p.add_argument("--hook-choice", choices=("project", "user", "no"), help="answer to the reminder-hook card")
+    p.add_argument("--probe-choice", choices=("yes", "no", "never"), help="answer to the plan-reading card (yes runs handover.py preflight --probe)")
     p.add_argument("--never-ask", action="store_true", help="never show the setup cards again")
     p.add_argument("--ask-again", action="store_true", help="undo --never-ask")
     p.add_argument("--due", action="store_true", help="is the card set due in this session? DUE (exit 4) or NOT_DUE")

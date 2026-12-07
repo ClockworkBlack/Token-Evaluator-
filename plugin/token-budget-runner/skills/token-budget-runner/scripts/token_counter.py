@@ -778,6 +778,17 @@ def reading_record(info, source):
                 rec[name + "_resets_at"] = w["resetsAt"]
             if w.get("status") is not None:
                 rec[name + "_status"] = w["status"]
+    # newer Claude Code: one window per event, reported at the top level (rateLimitType + utilization + resetsAt)
+    top = info.get("rateLimitType")
+    if top and info.get("utilization") is not None and (top + "_pct") not in rec:
+        try:
+            rec[top + "_pct"] = round(float(info["utilization"]) * 100.0, 4)
+            if info.get("resetsAt") is not None:
+                rec[top + "_resets_at"] = info["resetsAt"]
+            if info.get("status") is not None:
+                rec[top + "_status"] = info["status"]
+        except (TypeError, ValueError):
+            pass
     return rec
 
 
@@ -790,7 +801,7 @@ def probe(claude_dir, model="haiku"):
     try:
         r = subprocess.run([exe, "-p", "Reply with exactly: OK", "--model", model, "--tools", "",
                             "--output-format", "stream-json", "--verbose"], cwd=tempfile.gettempdir(),
-                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=300)
+                           stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=150)
     except (OSError, subprocess.TimeoutExpired) as e:
         die("Could not run Claude Code for a reading (%s)." % e, 1)
     info = None
@@ -806,7 +817,7 @@ def probe(claude_dir, model="haiku"):
             "(Pro, Max, Team); with an API key there is no plan window to read.", 1)
     rec = reading_record(info, "probe")
     windows = info.get("unifiedWindows") if isinstance(info.get("unifiedWindows"), dict) else {}
-    if not windows and info.get("rateLimitType") and info.get("resetsAt") is not None:
+    if not windows and info.get("rateLimitType") and info.get("resetsAt") is not None and info.get("utilization") is None:
         die("Claude Code reported a %s reset time but no percentage; nothing recorded." % info.get("rateLimitType"), 1)
     folder = data_dir(claude_dir)
     os.makedirs(folder, exist_ok=True)
