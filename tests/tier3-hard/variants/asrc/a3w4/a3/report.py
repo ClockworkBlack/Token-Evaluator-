@@ -1,0 +1,16 @@
+def shortfalls(store, lines):
+    """Units missing per sku."""
+    wanted = {}
+    for sku, qty in lines:
+        wanted[sku] = wanted.get(sku, 0) + qty
+    missing = {}
+    for sku, qty in wanted.items():
+        gap = qty - (store.available(sku) if sku in store.data else 0)
+        if gap > 0:
+            missing[sku] = gap
+    return missing
+
+
+def low_stock(store, threshold):
+    """Skus that are nearly sold out."""
+    return sorted(sku for sku in store.data if store.available(sku) <= threshold)

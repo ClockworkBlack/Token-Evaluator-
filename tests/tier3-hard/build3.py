@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the tier3 suite files from their sources.
 
-    python3 build3.py            write TASKS.md, keys.json, variants/ (default knobs, or BUILD3_KNOB=b2hard,d2hard)
+    python3 build3.py            write TASKS.md, keys.json, variants/ (default = the harder B2 and D2; BUILD3_KNOB=b2easy,d2easy selects the easier originals)
     python3 build3.py --print-size
 
 Sources: pkgs/ (the buggy A packages), the edit tables below (reference fix and wrong variants of A),
@@ -25,7 +25,7 @@ A_TASKS = ["a1", "a2", "a3"]
 A_TITLES = {"a1": "A1. Invoice package", "a2": "A2. Failed-login window package", "a3": "A3. Stock reservation package"}
 A_STATEMENT = ("The test below fails. Make every function in this package do what its README says. "
                "Hidden tests check each function against its README.")
-MODULE_ORDER = {"a1": ["money", "tax", "invoice", "report"], "a2": ["parse", "window", "report"],
+MODULE_ORDER = {"a1": ["money", "tax", "invoice", "summary", "report"], "a2": ["parse", "window", "report"],
                 "a3": ["store", "txn", "orders", "report"]}
 VISIBLE_NAME = {"a1": "test_visible", "a2": "test_visible", "a3": "test_visible"}
 
@@ -42,6 +42,15 @@ A1_INV = ("invoice.py",
 A1_INV_GROSS = ("invoice.py", "    return gross * (100 - discount_pct) // 100\n",
                 "    return money.round_half_away(Decimal(gross) * (100 - Decimal(discount_pct)) / 100)\n")
 
+A1_NET = ("invoice.py", '    """Amount of one line after the discount."""\n',
+          '    """Amount of one line after the discount."""\n    if cents < 0:\n        return cents\n')
+A1_RKEY = ("summary.py", "    return str(rate_pct)\n", "    return format(Decimal(str(rate_pct)).normalize(), \"f\")\n")
+A1_BYRATE = ("summary.py",
+             "        row = groups.setdefault(rate_key(rate_pct), [0, 0])\n        row[0] += net\n"
+             "    for key, row in groups.items():\n        row[1] = tax.line_tax(row[0], Decimal(key))\n",
+             "        row = groups.setdefault(rate_key(rate_pct), [0, 0])\n        row[0] += net\n"
+             "        row[1] += tax.line_tax(net, rate_pct)\n")
+
 A2_PARSE = ("parse.py", "    return datetime.fromisoformat(s).replace(tzinfo=timezone.utc)\n",
             "    return datetime.fromisoformat(s).astimezone(timezone.utc)\n")
 A2_PARSE_LOCAL = ("parse.py", "    return datetime.fromisoformat(s).replace(tzinfo=timezone.utc)\n",
@@ -55,26 +64,68 @@ A2_SEEN = [("report.py", "def failed_users(events, start, end, seen=set()):\n",
             "    \"\"\"Users with a failure in the window.\"\"\"\n    if seen is None:\n        seen = set()\n    for event in events:\n")]
 A2_SORT = ("report.py", "    return sorted(seen, key=str.lower)\n", "    return sorted(seen)\n")
 
+A2_MERGE = ("window.py",
+            "    out = []\n    for start, end in windows:\n        if out and start < out[-1][1]:\n",
+            "    out = []\n    for start, end in sorted(w for w in windows if w[0] < w[1]):\n        if out and start <= out[-1][1]:\n")
+A2_MERGE_UNSORTED = ("window.py",
+                     "    for start, end in windows:\n        if out and start < out[-1][1]:\n",
+                     "    for start, end in [w for w in windows if w[0] < w[1]]:\n        if out and start <= out[-1][1]:\n")
+A2_MERGE_OPEN = ("window.py",
+                 "    for start, end in windows:\n        if out and start < out[-1][1]:\n",
+                 "    for start, end in sorted(w for w in windows if w[0] < w[1]):\n        if out and start < out[-1][1]:\n")
+A2_OVER = ("window.py", "    return a_start < b_end and b_start < a_end\n",
+           "    if a_start >= a_end or b_start >= b_end:\n        return False\n    return a_start < b_end and b_start < a_end\n")
+
+A3_REL = ("orders.py", '    """Release reserved units."""\n',
+          '    """Release reserved units."""\n    if not isinstance(qty, int) or qty <= 0:\n        raise ValueError("qty must be a positive int")\n')
+A3_SHORT = ("report.py", "        gap = qty - store.available(sku)\n",
+            "        gap = qty - (store.available(sku) if sku in store.data else 0)\n")
 A3_RES = ("orders.py", "    if available <= qty:\n", "    if available < qty:\n")
 A3_SNAP = ("store.py", "        return dict(self.data)\n", "        return {sku: dict(row) for sku, row in self.data.items()}\n")
 A3_EXIT = ("txn.py", "            self.store.restore(self.snap)\n            return True\n",
            "            self.store.restore(self.snap)\n            return False\n")
 
 # variant name -> (task, edits relative to the buggy package, description)
+A1_REF = [A1_TAX, A1_INV, A1_NET, A1_RKEY, A1_BYRATE]
+A2_REF = [A2_PARSE, A2_WIN, A2_OVER, A2_MERGE] + A2_SEEN + [A2_SORT]
+A3_REF = [A3_RES, A3_SNAP, A3_EXIT, A3_REL, A3_SHORT]
+
+
+def _swap(ref, old, new=None):
+    """The reference edit list with `old` replaced by `new` (or dropped)."""
+    out = []
+    for e in ref:
+        if e is old:
+            if new is not None:
+                out.extend(new if isinstance(new, list) else [new])
+        else:
+            out.append(e)
+    return out
+
+
+# variant name -> (task, edits relative to the buggy package, description)
 A_VARIANTS = {
-    "ref_a1": ("a1", [A1_TAX, A1_INV], "reference"),
-    "ref_a2": ("a2", [A2_PARSE, A2_WIN] + A2_SEEN + [A2_SORT], "reference"),
-    "ref_a3": ("a3", [A3_RES, A3_SNAP, A3_EXIT], "reference"),
-    "a1w1": ("a1", [A1_INV], "fixes only invoice.total; line_tax still uses round()"),
-    "a1w2": ("a1", [A1_INV, A1_TAX_HALFUP], "line_tax fixed with int(x + 0.5): wrong for negative halves"),
-    "a1w3": ("a1", [A1_TAX, A1_INV_GROSS], "discount on the taxed total, rounded half away"),
-    "a2w1": ("a2", [A2_PARSE_LOCAL, A2_WIN] + A2_SEEN + [A2_SORT], "parse_ts uses astimezone() with no argument"),
-    "a2w2": ("a2", [A2_PARSE, A2_WIN, A2_SORT], "shared default set not fixed"),
-    "a2w3": ("a2", [A2_PARSE_KEEP, A2_WIN] + A2_SEEN + [A2_SORT], "parse_ts keeps the original offset"),
-    "a2w4": ("a2", [A2_PARSE, A2_WIN] + A2_SEEN, "case-folded sort not fixed"),
-    "a3w1": ("a3", [A3_RES, A3_SNAP], "__exit__ still returns True"),
-    "a3w2": ("a3", [A3_RES, A3_EXIT], "snapshot still a shallow copy"),
-    "a3w3": ("a3", [A3_SNAP, A3_EXIT], "reserve still refuses the last unit"),
+    "ref_a1": ("a1", A1_REF, "reference"),
+    "ref_a2": ("a2", A2_REF, "reference"),
+    "ref_a3": ("a3", A3_REF, "reference"),
+    "a1w1": ("a1", _swap(A1_REF, A1_TAX), "line_tax still uses round()"),
+    "a1w2": ("a1", _swap(A1_REF, A1_TAX, A1_TAX_HALFUP), "line_tax fixed with int(x + 0.5): wrong for negative halves"),
+    "a1w3": ("a1", _swap(A1_REF, A1_INV, A1_INV_GROSS), "discount on the taxed total, rounded half away"),
+    "a1w4": ("a1", _swap(A1_REF, A1_NET), "credit notes are still discounted"),
+    "a1w5": ("a1", _swap(A1_REF, A1_RKEY), "rate_key keeps trailing zeros"),
+    "a1w6": ("a1", _swap(A1_REF, A1_BYRATE), "by_rate taxes the summed net"),
+    "a2w1": ("a2", _swap(A2_REF, A2_PARSE, A2_PARSE_LOCAL), "parse_ts uses astimezone() with no argument"),
+    "a2w2": ("a2", [e for e in A2_REF if e not in A2_SEEN], "shared default set not fixed"),
+    "a2w3": ("a2", _swap(A2_REF, A2_PARSE, A2_PARSE_KEEP), "parse_ts keeps the original offset"),
+    "a2w4": ("a2", _swap(A2_REF, A2_SORT), "case-folded sort not fixed"),
+    "a2w5": ("a2", _swap(A2_REF, A2_OVER), "overlaps still true for empty windows"),
+    "a2w6": ("a2", _swap(A2_REF, A2_MERGE, A2_MERGE_UNSORTED), "merge does not sort its input"),
+    "a2w7": ("a2", _swap(A2_REF, A2_MERGE, A2_MERGE_OPEN), "merge does not join touching windows"),
+    "a3w1": ("a3", _swap(A3_REF, A3_EXIT), "__exit__ still returns True"),
+    "a3w2": ("a3", _swap(A3_REF, A3_SNAP), "snapshot still a shallow copy"),
+    "a3w3": ("a3", _swap(A3_REF, A3_RES), "reserve still refuses the last unit"),
+    "a3w4": ("a3", _swap(A3_REF, A3_REL), "release does not validate qty"),
+    "a3w5": ("a3", _swap(A3_REF, A3_SHORT), "shortfalls raises KeyError for an unknown sku"),
 }
 REF_NAME = {"a1": "ref_a1", "a2": "ref_a2", "a3": "ref_a3"}
 

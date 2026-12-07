@@ -15,3 +15,14 @@ def day_window(day):
 def overlaps(a_start, a_end, b_start, b_end):
     """Do two windows share an instant."""
     return a_start < b_end and b_start < a_end
+
+
+def merge(windows):
+    """Join overlapping windows."""
+    out = []
+    for start, end in windows:
+        if out and start < out[-1][1]:
+            out[-1] = (out[-1][0], max(out[-1][1], end))
+        else:
+            out.append((start, end))
+    return out

@@ -202,20 +202,32 @@ def grade_e1(workdir, hidden):
     if not isinstance(obj, dict):
         return 0.0, ["summary.json is not a JSON object"]
     bad = []
-    # spec: `region_cents`: for each region, the sum in cents of the amounts of the rows that count (the winning row of each order is counted in the region of the file it is in). Integers, not floats.
+    # spec: `region_cents`: for each region, the sum in cents of the amounts of the winning rows in that region's file. Integers, not floats.
     rc = obj.get("region_cents")
     exp = key["region_cents"]
     ok = (isinstance(rc, dict) and sorted(rc.keys()) == sorted(exp.keys())
           and all(type(rc[k]) is int and rc[k] == exp[k] for k in exp))
     if not ok:
         bad.append("region_cents")
-    # spec: `orders`: the number of distinct `order_id` values over all three files.
+    # spec: `orders`: the number of distinct `order_id` values over all four files.
     if not (type(obj.get("orders")) is int and obj["orders"] == key["orders"]):
         bad.append("orders")
-    # spec: `top_customer`: the customer with the largest total amount over the rows that count; on a tie, the alphabetically first. Names are compared exactly as written.
+    # spec: `top_customer`: the customer with the largest total amount over the winning rows; on a tie, the first in plain code-point order.
     if not (isinstance(obj.get("top_customer"), str) and obj["top_customer"] == key["top_customer"]):
         bad.append("top_customer")
-    score = (3 - len(bad)) / 3.0
+    # spec: `refund_orders`: the number of orders whose winning row has a negative amount.
+    if not (type(obj.get("refund_orders")) is int and obj["refund_orders"] == key["refund_orders"]):
+        bad.append("refund_orders")
+    # spec: `superseded_rows`: the number of data rows over all four files that are superseded.
+    if not (type(obj.get("superseded_rows")) is int and obj["superseded_rows"] == key["superseded_rows"]):
+        bad.append("superseded_rows")
+    # spec: `largest_order`: the winning row with the largest amount in cents (an order id and that amount); on a tie, the first `order_id`.
+    lo = obj.get("largest_order")
+    elo = key["largest_order"]
+    if not (isinstance(lo, dict) and sorted(lo.keys()) == sorted(elo.keys()) and lo.get("order_id") == elo["order_id"]
+            and type(lo.get("cents")) is int and lo["cents"] == elo["cents"]):
+        bad.append("largest_order")
+    score = (6 - len(bad)) / 6.0
     return score, (["wrong fields: " + ", ".join(bad)] if bad else [])
 
 

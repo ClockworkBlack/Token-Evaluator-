@@ -6,6 +6,8 @@ import tax
 
 def discounted_net(cents, discount_pct):
     """Amount of one line after the discount."""
+    if cents < 0:
+        return cents
     return money.round_half_away(Decimal(cents) * (100 - Decimal(discount_pct)) / 100)
 
 

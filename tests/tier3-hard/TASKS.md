@@ -35,17 +35,26 @@ Modules are flat files that import each other by name (`import money`).
 
 ## invoice.py
 - `discounted_net(cents, discount_pct)`: the line's amount after the discount, rounded with
-  `money.round_half_away`.
+  `money.round_half_away`. A negative line (a credit note) is never discounted: its discounted net
+  is `cents` unchanged.
 - `breakdown(lines, discount_pct=0)`: a list of `(net, tax)` per line, in order. `net` is the
   discounted net; `tax` is the tax on that discounted net.
 - `total(lines, discount_pct=0)`: the discount applies to each line's net amount before tax, and each
-  discounted net is rounded with `money.round_half_away`. Tax is computed per line on the discounted
-  net. The total is the sum over lines of (discounted net + tax). An empty list gives 0.
+  discounted net is rounded with `money.round_half_away` (credit notes are not discounted, see
+  `discounted_net`). Tax is computed per line on the discounted net. The total is the sum over lines of (discounted net + tax). An empty list gives 0.
 
 ## report.py
 - `render(lines, discount_pct=0)`: a text invoice, one row per line (position, net, tax, line total,
   each formatted with `money.format_cents`) followed by a `TOTAL` row. The `TOTAL` row equals
   `invoice.total(lines, discount_pct)`.
+
+## summary.py
+- `rate_key(rate_pct)`: the rate as text with no trailing zeros and no exponent: `5` for `5`,
+  `Decimal("5.0")` and `Decimal("5.00")`, `8.25` for `Decimal("8.250")`, `20` for `Decimal("20")`.
+- `by_rate(lines, discount_pct=0)`: a dict from `rate_key` of the line's rate to `(net, tax)`. Lines
+  whose rates are equal as numbers share one entry. `net` is the sum of the lines' discounted nets
+  (`invoice.discounted_net`); `tax` is the sum of the lines' individual taxes (`tax.line_tax` on each
+  discounted net, rounded line by line), not the tax of the summed net. An empty list gives `{}`.
 ```
 
 #### money.py
@@ -145,6 +154,32 @@ def total(lines, discount_pct=0):
     return gross * (100 - discount_pct) // 100
 ```
 
+#### summary.py
+
+```python
+from decimal import Decimal
+
+import invoice
+import tax
+
+
+def rate_key(rate_pct):
+    """Text key of a rate."""
+    return str(rate_pct)
+
+
+def by_rate(lines, discount_pct=0):
+    """Net and tax per rate."""
+    groups = {}
+    for cents, rate_pct in lines:
+        net = invoice.discounted_net(cents, discount_pct)
+        row = groups.setdefault(rate_key(rate_pct), [0, 0])
+        row[0] += net
+    for key, row in groups.items():
+        row[1] = tax.line_tax(row[0], Decimal(key))
+    return dict((key, tuple(row)) for key, row in groups.items())
+```
+
 #### report.py
 
 ```python
@@ -231,6 +266,10 @@ Modules are flat files that import each other by name (`import parse`).
 - `day_window(day)`: for a date string `YYYY-MM-DD`, the pair `(start, end)` of aware UTC datetimes at
   00:00 of that day and 00:00 of the next day.
 - `overlaps(a_start, a_end, b_start, b_end)`: True when the two half-open windows share an instant.
+  A window whose start is not before its end is empty and overlaps nothing.
+- `merge(windows)`: `windows` is a list of `(start, end)` pairs in any order. Returns the shortest list
+  of disjoint non-empty windows that covers the same instants, sorted by start. Windows that overlap
+  or touch (one's end equals the other's start) become one window. Empty windows are dropped.
 
 ## report.py
 - `failed_users(events, start, end)`: the sorted list of distinct users with at least one FAILED event
@@ -290,6 +329,17 @@ def day_window(day):
 def overlaps(a_start, a_end, b_start, b_end):
     """Do two windows share an instant."""
     return a_start < b_end and b_start < a_end
+
+
+def merge(windows):
+    """Join overlapping windows."""
+    out = []
+    for start, end in windows:
+        if out and start < out[-1][1]:
+            out[-1] = (out[-1][0], max(out[-1][1], end))
+        else:
+            out.append((start, end))
+    return out
 ```
 
 #### report.py
@@ -416,8 +466,9 @@ can still reserve are `on_hand - reserved`. Modules are flat files that import e
 - `reserve(store, sku, qty)`: adds `qty` to the sku's `reserved` count. Raises `OutOfStock` if `qty` is
   greater than the units available (reserving exactly the available units is allowed). `qty` must be a
   positive int, otherwise ValueError. An unknown sku raises KeyError.
-- `release(store, sku, qty)`: subtracts `qty` from `reserved`. Releasing more than is reserved raises
-  ValueError and changes nothing.
+- `release(store, sku, qty)`: subtracts `qty` from `reserved`. `qty` must be a positive int, otherwise
+  ValueError (checked before the sku, as in `reserve`); an unknown sku raises KeyError. Releasing more
+  than is reserved raises ValueError and changes nothing.
 - `place(store, lines)`: `lines` is a list of `(sku, qty)`. Reserves every line inside one Transaction,
   all or nothing: if any line fails, no line stays reserved and the exception propagates to the caller.
   Returns the total number of units reserved (0 for no lines).
@@ -426,7 +477,8 @@ can still reserve are `on_hand - reserved`. Modules are flat files that import e
 
 ## report.py
 - `shortfalls(store, lines)`: a dict of sku to the number of units missing for `lines`
-  (the qty summed per sku, minus the units available), only for skus that are short. It changes nothing.
+  (the qty summed per sku, minus the units available), only for skus that are short. A sku the store
+  does not know has 0 units available, so its whole quantity is short. It changes nothing.
 - `low_stock(store, threshold)`: the sorted list of skus whose available units are at most `threshold`.
 ```
 
@@ -592,7 +644,7 @@ A plan includes 2 GB of data, where 1 GB = 1,000,000,000 bytes. Use above that i
 
 ### B2. Billing dates
 
-A subscription bills on the 30th of each month, or on the last day of a month with fewer than 30 days. If that date is a Saturday or Sunday, billing moves to the following Monday, even when that Monday is in the next month. List the 12 actual billing dates for the 12 nominal dates of 2027 (January to December), in order, as YYYY-MM-DD. Also list the months of 2027 (YYYY-MM) in which no billing happens.
+A subscription bills on the 30th of each month, or on the last day of a month with fewer than 30 days. If that date is a Saturday, a Sunday or one of the public holidays listed below, billing moves to the next day that is none of these, even when that day is in the next month or the next year. Public holidays: 2027-04-30, 2027-08-30, 2027-12-30, 2027-12-31. List the 12 actual billing dates for the 12 nominal dates of 2027 (January to December), in order, as YYYY-MM-DD. Also list the months of 2027 (YYYY-MM) in which no billing happens (a billing date in 2028 does not count for any month of 2027).
 
 `ANSWERS["b2"]` is a dict: `{"dates": [...12 strings...], "empty_months": [...strings...]}`. `empty_months` is an empty list if every month has a billing.
 
@@ -608,7 +660,9 @@ How many strings of exactly 9 letters over {A, B, C} contain none of the substri
 
 The export below is a log of ticket events from a service desk. One line is one event. Line format:
 
-`T-04817 | 2027-03-14T09:12:44+02:00 | region=EU-West | sev=2 | status=closed | owner=m.example | tags=printer,wifi`
+`T-04817 | 2027-03-14T09:12:44+02:00 | EU-West | sev=2 | closed | m.example | printer,wifi`
+
+The seven fields, in order, are: ticket ID, local time with UTC offset, region, severity (`sev=1` to `sev=4`), status, owner, tags.
 
 Definitions that apply to C1, C2 and C3:
 
@@ -616,455 +670,811 @@ Definitions that apply to C1, C2 and C3:
 - The time is local time with its UTC offset. Compare instants in UTC, after applying the offset. "On a day" always means that UTC calendar day.
 - Lines are in export order: roughly by time, with about one line in ten out of place. Do not rely on line order. No two events of one ticket share an instant.
 - A ticket's state changes only on `opened`, `closed` and `reopened` events. An `updated` event never changes it. The final state of a ticket is the state after its latest such event (opened or reopened means open, closed means closed).
-- A `closing event` is an event with `status=closed`. The closer of a ticket is the `owner` on its latest closing event (latest by instant).
+- A `closing event` is an event whose status is `closed`. The closer of a ticket is the `owner` on its latest closing event (latest by instant).
 - `sev` and `owner` belong to the event line they are written on. A ticket stays in one region, and every owner works in one region only.
 - `tags` is a comma-separated list. A ticket is tagged X if any of its events lists X as a whole item of that list.
 - Count tickets by ID, once each.
 
-Export (441 event lines):
+Export (797 event lines):
 
 ```
-T-08543 | 2027-03-01T04:29:09+01:00 | region=EU-West | sev=4 | status=opened | owner=m.okafor | tags=outage,wifi
-T-04497 | 2027-02-28T21:26:39-07:00 | region=US-West | sev=3 | status=opened | owner=g.chan | tags=password
-T-03112 | 2027-03-01T07:34:05+00:00 | region=EU-West | sev=4 | status=opened | owner=r.costa | tags=licence,outage
-T-01364 | 2027-03-01T20:35:44+08:00 | region=APAC | sev=2 | status=opened | owner=d.kim | tags=hardware,vpn
-T-03112 | 2027-03-01T19:38:05+00:00 | region=EU-West | sev=2 | status=updated | owner=m.okafor | tags=licence,outage
-T-01364 | 2027-03-02T10:55:44+08:00 | region=APAC | sev=2 | status=updated | owner=r.sato | tags=hardware,vpn
-T-08543 | 2027-03-01T22:37:09+01:00 | region=EU-West | sev=4 | status=updated | owner=c.dubois | tags=outage,wifi
-T-07588 | 2027-03-02T21:51:56-08:00 | region=US-West | sev=4 | status=updated | owner=g.chen | tags=licence
-T-07637 | 2027-03-02T01:31:41+01:00 | region=EU-West | sev=2 | status=opened | owner=r.costa | tags=onboarding
-T-01833 | 2027-03-01T19:24:37-08:00 | region=US-West | sev=2 | status=opened | owner=g.chan | tags=audit,outage
-T-04330 | 2027-03-02T04:58:16+01:00 | region=EU-North | sev=1 | status=opened | owner=e.holm | tags=backup,licence
-T-01833 | 2027-03-02T05:31:37-08:00 | region=US-West | sev=2 | status=updated | owner=e.stone | tags=audit,outage
-T-07637 | 2027-03-02T15:52:41+01:00 | region=EU-West | sev=3 | status=closed | owner=r.costa | tags=onboarding
-T-07588 | 2027-03-02T07:06:56-08:00 | region=US-West | sev=4 | status=updated | owner=l.fisher | tags=licence
-T-04330 | 2027-03-02T19:36:16+02:00 | region=EU-North | sev=3 | status=updated | owner=m.jensen | tags=backup,licence
-T-06862 | 2027-03-02T22:46:25+01:00 | region=EU-West | sev=2 | status=opened | owner=r.costa | tags=email
-T-01364 | 2027-03-03T10:02:44+09:00 | region=APAC | sev=1 | status=closed | owner=s.iyer | tags=hardware,vpn
-T-07588 | 2027-03-01T17:39:56-07:00 | region=US-West | sev=3 | status=opened | owner=g.chan | tags=licence
-T-04497 | 2027-03-02T22:02:39-07:00 | region=US-West | sev=1 | status=closed | owner=l.fisher | tags=password
-T-08543 | 2027-03-03T07:07:09+00:00 | region=EU-West | sev=2 | status=closed | owner=s.murphy | tags=outage,wifi
-T-04592 | 2027-03-03T09:05:44+01:00 | region=EU-West | sev=2 | status=opened | owner=l.moreau | tags=legal-hold
-T-06862 | 2027-03-03T09:59:25+01:00 | region=EU-West | sev=3 | status=updated | owner=c.dubois | tags=email
-T-01833 | 2027-03-03T07:18:37-07:00 | region=US-West | sev=1 | status=updated | owner=l.fisher | tags=audit,outage
-T-08543 | 2027-03-03T15:51:09+01:00 | region=EU-West | sev=2 | status=updated | owner=s.murphy | tags=outage,wifi
-T-07757 | 2027-03-03T16:43:50-07:00 | region=US-West | sev=4 | status=opened | owner=t.riviera | tags=mobile,outage
-T-04654 | 2027-03-04T00:55:12+01:00 | region=EU-North | sev=3 | status=opened | owner=l.berg | tags=access,password,printer
-T-04654 | 2027-03-04T07:05:12+02:00 | region=EU-North | sev=1 | status=updated | owner=o.larsen | tags=access,password,printer
-T-07588 | 2027-03-03T21:58:56-08:00 | region=US-West | sev=3 | status=updated | owner=t.riviera | tags=licence
-T-02697 | 2027-03-04T09:30:47+02:00 | region=EU-North | sev=2 | status=opened | owner=t.virtanen | tags=legal_hold
-T-01810 | 2027-03-04T02:49:57-05:00 | region=US-East | sev=4 | status=opened | owner=t.rivera | tags=email,printer
-T-03112 | 2027-03-04T08:53:05+00:00 | region=EU-West | sev=1 | status=closed | owner=a.novak | tags=licence,outage
-T-04654 | 2027-03-04T12:03:12+01:00 | region=EU-North | sev=3 | status=closed | owner=m.jensen | tags=access,password,printer
-T-09251 | 2027-03-04T04:53:20-08:00 | region=US-West | sev=2 | status=opened | owner=l.fisher | tags=email,outage
-T-07757 | 2027-03-04T12:28:50-07:00 | region=US-West | sev=1 | status=updated | owner=g.chan | tags=mobile,outage
-T-04310 | 2027-03-05T00:10:59+01:00 | region=EU-West | sev=3 | status=opened | owner=c.dubois | tags=access,audit,licence
-T-07637 | 2027-03-05T00:56:41+00:00 | region=EU-West | sev=2 | status=reopened | owner=a.novak | tags=onboarding
-T-01810 | 2027-03-04T20:10:57-05:00 | region=US-East | sev=3 | status=updated | owner=b.hughes | tags=email,printer
-T-07588 | 2027-03-04T18:56:56-07:00 | region=US-West | sev=4 | status=updated | owner=r.young | tags=licence
-T-04330 | 2027-03-05T08:51:16+02:00 | region=EU-North | sev=2 | status=closed | owner=m.jensen | tags=backup,licence
-T-06862 | 2027-03-05T09:47:25+00:00 | region=EU-West | sev=3 | status=closed | owner=a.novak | tags=email
-T-04592 | 2027-03-05T11:20:17+01:00 | region=EU-West | sev=3 | status=closed | owner=p.silva | tags=legal-hold
-T-07757 | 2027-03-05T06:19:50-07:00 | region=US-West | sev=2 | status=updated | owner=g.chan | tags=mobile,outage
-T-07464 | 2027-03-05T20:13:08+02:00 | region=EU-North | sev=4 | status=opened | owner=e.holm | tags=onboarding,printer
-T-04310 | 2027-03-05T21:45:59+01:00 | region=EU-West | sev=1 | status=updated | owner=p.silva | tags=access,audit,licence
-T-01833 | 2027-03-05T18:29:37-08:00 | region=US-West | sev=3 | status=closed | owner=l.fisher | tags=audit,outage
-T-04804 | 2027-03-06T05:09:55+02:00 | region=EU-North | sev=4 | status=opened | owner=t.virtanen | tags=backup,password
-T-07464 | 2027-03-06T08:27:08+01:00 | region=EU-North | sev=1 | status=updated | owner=e.holm | tags=onboarding,printer
-T-04310 | 2027-03-06T07:35:59+00:00 | region=EU-West | sev=3 | status=updated | owner=s.murphy | tags=access,audit,licence
-T-09251 | 2027-03-06T00:05:20-08:00 | region=US-West | sev=1 | status=closed | owner=e.stone | tags=email,outage
-T-04804 | 2027-03-06T13:47:55+02:00 | region=EU-North | sev=2 | status=updated | owner=o.larsen | tags=backup,password
-T-02697 | 2027-03-06T14:45:14+02:00 | region=EU-North | sev=2 | status=closed | owner=j.li | tags=legal_hold
-T-04654 | 2027-03-04T21:52:12+01:00 | region=EU-North | sev=2 | status=updated | owner=l.berg | tags=access,password,printer
-T-04310 | 2027-03-06T15:24:59+00:00 | region=EU-West | sev=3 | status=closed | owner=p.silva | tags=access,audit,licence
-T-07588 | 2027-03-06T12:59:56-07:00 | region=US-West | sev=1 | status=closed | owner=g.chan | tags=licence
-T-04330 | 2027-03-07T06:27:16+02:00 | region=EU-North | sev=3 | status=reopened | owner=o.larsen | tags=backup,licence
-T-07637 | 2027-03-07T05:12:41+00:00 | region=EU-West | sev=2 | status=closed | owner=p.silva | tags=onboarding
-T-07588 | 2027-03-07T01:36:56-07:00 | region=US-West | sev=4 | status=updated | owner=t.riviera | tags=licence
-T-04592 | 2027-03-07T09:40:16+00:00 | region=EU-West | sev=2 | status=reopened | owner=l.moreau | tags=legal-hold
-T-01810 | 2027-03-07T06:21:57-05:00 | region=US-East | sev=4 | status=closed | owner=k.brooks | tags=email,printer
-T-09483 | 2027-03-07T22:04:27+08:00 | region=APAC | sev=2 | status=opened | owner=r.sato | tags=outage
-T-05392 | 2027-03-07T17:17:30+02:00 | region=EU-North | sev=4 | status=opened | owner=a.nowak | tags=mobile,onboarding
-T-07464 | 2027-03-07T17:19:08+01:00 | region=EU-North | sev=2 | status=closed | owner=o.larsen | tags=onboarding,printer
-T-09483 | 2027-03-08T07:21:27+08:00 | region=APAC | sev=1 | status=updated | owner=s.iyer | tags=outage
-T-04829 | 2027-03-08T11:29:44+09:00 | region=APAC | sev=1 | status=opened | owner=p.wong | tags=audit,backup,onboarding
-T-05392 | 2027-03-08T06:17:30+01:00 | region=EU-North | sev=2 | status=updated | owner=m.jensen | tags=mobile,onboarding
-T-04804 | 2027-03-08T10:01:55+01:00 | region=EU-North | sev=1 | status=closed | owner=a.nowak | tags=backup,password
-T-09483 | 2027-03-08T21:30:27+09:00 | region=APAC | sev=3 | status=updated | owner=k.tanaka | tags=outage
-T-02955 | 2027-03-08T09:00:49-05:00 | region=US-East | sev=3 | status=opened | owner=b.hughes | tags=audit,legal-holds
-T-09483 | 2027-03-09T02:01:27+08:00 | region=APAC | sev=3 | status=updated | owner=j.lee | tags=outage
-T-09483 | 2027-03-09T03:12:27+08:00 | region=APAC | sev=1 | status=updated | owner=p.wong | tags=outage
-T-09483 | 2027-03-10T20:28:27+09:00 | region=APAC | sev=4 | status=closed | owner=j.lee | tags=outage
-T-08494 | 2027-03-09T05:14:58+09:00 | region=APAC | sev=4 | status=opened | owner=p.wong | tags=licence,network
-T-09876 | 2027-03-10T10:09:19+08:00 | region=APAC | sev=4 | status=updated | owner=p.wong | tags=onboarding
-T-05605 | 2027-03-08T21:12:00-04:00 | region=US-East | sev=4 | status=opened | owner=w.grant | tags=audit,onboarding,vpn
-T-05322 | 2027-03-09T03:36:35+01:00 | region=EU-North | sev=2 | status=opened | owner=l.berg | tags=email,outage
-T-05392 | 2027-03-09T03:47:30+01:00 | region=EU-North | sev=2 | status=updated | owner=t.virtanen | tags=mobile,onboarding
-T-05882 | 2027-03-09T15:00:31+08:00 | region=APAC | sev=2 | status=opened | owner=d.kim | tags=access,network
-T-05392 | 2027-03-09T08:24:30+01:00 | region=EU-North | sev=2 | status=updated | owner=j.li | tags=mobile,onboarding
-T-07757 | 2027-03-07T02:59:50-08:00 | region=US-West | sev=1 | status=closed | owner=g.chen | tags=mobile,outage
-T-04554 | 2027-03-09T13:43:28+02:00 | region=EU-North | sev=2 | status=opened | owner=o.larsen | tags=vpn
-T-09876 | 2027-03-09T17:19:19+05:30 | region=APAC | sev=1 | status=opened | owner=j.lee | tags=onboarding
-T-05322 | 2027-03-09T13:35:35+01:00 | region=EU-North | sev=2 | status=closed | owner=e.holm | tags=email,outage
-T-04829 | 2027-03-09T22:41:44+09:00 | region=APAC | sev=1 | status=closed | owner=h.nguyen | tags=audit,backup,onboarding
-T-09129 | 2027-03-11T18:42:18+09:00 | region=APAC | sev=4 | status=updated | owner=k.tanaka | tags=licence,password
-T-01478 | 2027-03-10T23:51:53-04:00 | region=US-East | sev=2 | status=updated | owner=d.carter | tags=mobile,network
-T-04592 | 2027-03-09T16:10:35+01:00 | region=EU-West | sev=2 | status=closed | owner=m.okafor | tags=legal-hold
-T-09035 | 2027-03-09T19:50:16+01:00 | region=EU-North | sev=2 | status=opened | owner=a.nowak | tags=email,outage
-T-05605 | 2027-03-09T14:41:00-05:00 | region=US-East | sev=3 | status=updated | owner=d.carter | tags=audit,onboarding,vpn
-T-05322 | 2027-03-10T02:08:35+02:00 | region=EU-North | sev=1 | status=reopened | owner=l.berg | tags=email,outage
-T-05605 | 2027-03-09T20:36:00-05:00 | region=US-East | sev=4 | status=closed | owner=d.carter | tags=audit,onboarding,vpn
-T-09035 | 2027-03-10T03:45:16+02:00 | region=EU-North | sev=2 | status=updated | owner=e.holm | tags=email,outage
-T-04554 | 2027-03-10T04:09:28+02:00 | region=EU-North | sev=2 | status=updated | owner=j.li | tags=vpn
-T-04520 | 2027-03-09T21:21:34-07:00 | region=US-West | sev=4 | status=opened | owner=r.young | tags=wifi
-T-05392 | 2027-03-10T06:56:30+01:00 | region=EU-North | sev=2 | status=updated | owner=t.virtanen | tags=mobile,onboarding
-T-05466 | 2027-03-09T22:00:11-08:00 | region=US-West | sev=3 | status=opened | owner=r.young | tags=access,legal_hold
-T-04520 | 2027-03-10T00:02:34-07:00 | region=US-West | sev=3 | status=updated | owner=t.riviera | tags=wifi
-T-09129 | 2027-03-10T14:15:18+05:30 | region=APAC | sev=1 | status=opened | owner=s.iyer | tags=licence,password
-T-05882 | 2027-03-10T18:00:56+09:00 | region=APAC | sev=2 | status=closed | owner=p.wong | tags=access,network
-T-02333 | 2027-03-10T10:11:53+00:00 | region=EU-West | sev=4 | status=opened | owner=s.murphy | tags=backup,password,printer
-T-04520 | 2027-03-10T06:18:34-07:00 | region=US-West | sev=4 | status=updated | owner=t.riviera | tags=wifi
-T-08412 | 2027-03-10T14:35:12+01:00 | region=EU-North | sev=3 | status=opened | owner=t.virtanen | tags=access,mobile
-T-09876 | 2027-03-10T23:56:19+09:00 | region=APAC | sev=3 | status=updated | owner=s.iyer | tags=onboarding
-T-08494 | 2027-03-10T23:30:58+08:00 | region=APAC | sev=3 | status=closed | owner=r.sato | tags=licence,network
-T-01478 | 2027-03-10T19:56:53-04:00 | region=US-East | sev=1 | status=opened | owner=t.rivera | tags=mobile,network
-T-09876 | 2027-03-11T13:10:19+05:30 | region=APAC | sev=2 | status=updated | owner=j.lee | tags=onboarding
-T-05343 | 2027-03-11T09:38:15+01:00 | region=EU-North | sev=1 | status=opened | owner=j.li | tags=backup,onboarding
-T-01044 | 2027-03-12T19:27:58-08:00 | region=US-West | sev=4 | status=closed | owner=g.chen | tags=wifi
-T-05746 | 2027-03-11T10:41:26+00:00 | region=EU-West | sev=2 | status=opened | owner=m.okafor | tags=backup,licence
-T-02901 | 2027-03-13T06:27:54+00:00 | region=EU-West | sev=3 | status=opened | owner=m.okafor | tags=mobile,network
-T-09129 | 2027-03-11T21:29:18+08:00 | region=APAC | sev=1 | status=updated | owner=k.tanaka | tags=licence,password
-T-04520 | 2027-03-11T05:58:34-08:00 | region=US-West | sev=1 | status=updated | owner=g.chan | tags=wifi
-T-01044 | 2027-03-12T15:51:58-07:00 | region=US-West | sev=1 | status=updated | owner=t.riviera | tags=wifi
-T-02333 | 2027-03-11T04:05:53+01:00 | region=EU-West | sev=3 | status=updated | owner=r.costa | tags=backup,password,printer
-T-02955 | 2027-03-11T14:25:47-05:00 | region=US-East | sev=3 | status=closed | owner=t.rivera | tags=audit,legal-holds
-T-02333 | 2027-03-11T21:23:53+01:00 | region=EU-West | sev=2 | status=updated | owner=c.dubois | tags=backup,password,printer
-T-04554 | 2027-03-11T22:50:28+01:00 | region=EU-North | sev=2 | status=closed | owner=j.li | tags=vpn
-T-08494 | 2027-03-12T07:21:58+09:00 | region=APAC | sev=2 | status=reopened | owner=j.lee | tags=licence,network
-T-03044 | 2027-03-11T15:59:35-07:00 | region=US-West | sev=1 | status=opened | owner=f.ortiz | tags=network,printer
-T-09876 | 2027-03-12T08:41:19+09:00 | region=APAC | sev=3 | status=updated | owner=k.tanaka | tags=onboarding
-T-07659 | 2027-03-12T09:41:00+09:00 | region=APAC | sev=4 | status=opened | owner=d.kim | tags=outage,password
-T-05392 | 2027-03-12T02:32:30+01:00 | region=EU-North | sev=2 | status=closed | owner=m.jensen | tags=mobile,onboarding
-T-01478 | 2027-03-12T00:28:53-04:00 | region=US-East | sev=3 | status=updated | owner=n.patel | tags=mobile,network
-T-03044 | 2027-03-11T23:57:35-08:00 | region=US-West | sev=4 | status=updated | owner=e.stone | tags=network,printer
-T-01272 | 2027-03-12T13:30:20+05:30 | region=APAC | sev=1 | status=opened | owner=k.tanaka | tags=vpn,wifi
-T-02837 | 2027-03-12T03:00:32-05:00 | region=US-East | sev=1 | status=opened | owner=w.grant | tags=licence,outage,password
-T-04603 | 2027-03-12T08:00:33+00:00 | region=EU-West | sev=1 | status=opened | owner=c.dubois | tags=outage,vpn
-T-04863 | 2027-03-12T14:00:27+05:30 | region=APAC | sev=1 | status=opened | owner=d.kim | tags=audit,wifi
-T-07057 | 2027-03-12T09:30:46+01:00 | region=EU-West | sev=1 | status=opened | owner=m.okafor | tags=hardware
-T-01478 | 2027-03-12T04:44:53-04:00 | region=US-East | sev=4 | status=updated | owner=b.hughes | tags=mobile,network
-T-04717 | 2027-03-12T14:30:18+05:30 | region=APAC | sev=1 | status=opened | owner=p.wong | tags=wifi
-T-09351 | 2027-03-12T05:00:25-04:00 | region=US-East | sev=2 | status=opened | owner=w.grant | tags=mobile,network,outage
-T-05882 | 2027-03-12T17:00:34+08:00 | region=APAC | sev=1 | status=reopened | owner=s.iyer | tags=access,network
-T-01194 | 2027-03-12T09:00:45+00:00 | region=EU-West | sev=3 | status=opened | owner=l.moreau | tags=printer,wifi
-T-05325 | 2027-03-12T04:00:50-05:00 | region=US-East | sev=2 | status=opened | owner=t.rivera | tags=vpn,wifi
-T-02766 | 2027-03-12T10:00:54+01:00 | region=EU-North | sev=2 | status=opened | owner=t.virtanen | tags=email,mobile
-T-03850 | 2027-03-12T18:43:20+09:00 | region=APAC | sev=1 | status=opened | owner=r.sato | tags=access,email
-T-04550 | 2027-03-12T02:31:44-08:00 | region=US-West | sev=3 | status=opened | owner=e.stone | tags=licence,printer
-T-08412 | 2027-03-12T13:47:12+02:00 | region=EU-North | sev=1 | status=closed | owner=e.holm | tags=access,mobile
-T-04520 | 2027-03-12T04:25:34-08:00 | region=US-West | sev=2 | status=updated | owner=e.stone | tags=wifi
-T-06625 | 2027-03-12T15:53:35+02:00 | region=EU-North | sev=3 | status=opened | owner=j.li | tags=hardware,password
-T-01749 | 2027-03-13T01:14:18+09:00 | region=APAC | sev=1 | status=opened | owner=j.lee | tags=access,onboarding
-T-02333 | 2027-03-12T16:22:53+00:00 | region=EU-West | sev=1 | status=updated | owner=c.dubois | tags=backup,password,printer
-T-01044 | 2027-03-12T09:36:58-07:00 | region=US-West | sev=1 | status=opened | owner=t.riviera | tags=wifi
-T-03561 | 2027-03-12T13:07:42-04:00 | region=US-East | sev=3 | status=opened | owner=b.hughes | tags=backup,network,printer
-T-03850 | 2027-03-12T23:56:20+05:30 | region=APAC | sev=3 | status=updated | owner=k.tanaka | tags=access,email
-T-09035 | 2027-03-12T19:48:16+01:00 | region=EU-North | sev=1 | status=closed | owner=e.holm | tags=email,outage
-T-03163 | 2027-03-12T23:42:50+02:00 | region=EU-North | sev=4 | status=opened | owner=t.virtanen | tags=email,network
-T-04550 | 2027-03-12T13:57:44-08:00 | region=US-West | sev=1 | status=updated | owner=g.chen | tags=licence,printer
-T-05466 | 2027-03-12T14:10:06-08:00 | region=US-West | sev=2 | status=closed | owner=g.chan | tags=access,legal_hold
-T-03044 | 2027-03-12T14:58:35-08:00 | region=US-West | sev=2 | status=updated | owner=g.chen | tags=network,printer
-T-06625 | 2027-03-13T01:19:35+01:00 | region=EU-North | sev=4 | status=updated | owner=e.holm | tags=hardware,password
-T-01044 | 2027-03-12T17:19:58-07:00 | region=US-West | sev=4 | status=updated | owner=g.chan | tags=wifi
-T-01478 | 2027-03-13T05:26:53-04:00 | region=US-East | sev=2 | status=closed | owner=b.hughes | tags=mobile,network
-T-03163 | 2027-03-13T05:04:50+02:00 | region=EU-North | sev=4 | status=updated | owner=j.li | tags=email,network
-T-06357 | 2027-03-12T22:15:12-05:00 | region=US-East | sev=1 | status=opened | owner=t.rivera | tags=onboarding,outage
-T-01478 | 2027-03-12T22:23:53-05:00 | region=US-East | sev=3 | status=updated | owner=m.okoye | tags=mobile,network
-T-03044 | 2027-03-12T20:44:35-07:00 | region=US-West | sev=4 | status=closed | owner=e.stone | tags=network,printer
-T-02825 | 2027-03-13T12:45:16+08:00 | region=APAC | sev=1 | status=opened | owner=p.wong | tags=outage,vpn
-T-09129 | 2027-03-15T13:08:18+08:00 | region=APAC | sev=4 | status=closed | owner=j.lee | tags=licence,password
-T-08918 | 2027-03-13T14:10:23+09:00 | region=APAC | sev=2 | status=opened | owner=p.wong | tags=hardware
-T-01000 | 2027-03-13T09:00:01+02:00 | region=EU-North | sev=1 | status=opened | owner=o.larsen | tags=vpn
-T-06319 | 2027-03-13T03:00:02-04:00 | region=US-East | sev=1 | status=opened | owner=w.grant | tags=backup,onboarding,password
-T-05395 | 2027-03-13T08:00:04+01:00 | region=EU-North | sev=1 | status=opened | owner=o.larsen | tags=access,printer,vpn
-T-07617 | 2027-03-13T07:00:11+00:00 | region=EU-West | sev=1 | status=opened | owner=p.silva | tags=wifi
-T-09596 | 2027-03-13T02:00:12-05:00 | region=US-East | sev=2 | status=opened | owner=w.grant | tags=email,outage
-T-02438 | 2027-03-13T09:00:24+02:00 | region=EU-North | sev=1 | status=opened | owner=t.virtanen | tags=audit
-T-09785 | 2027-03-13T16:00:31+09:00 | region=APAC | sev=1 | status=opened | owner=k.tanaka | tags=access,onboarding
-T-06924 | 2027-03-13T08:00:53+01:00 | region=EU-West | sev=1 | status=opened | owner=p.silva | tags=network,password
-T-01723 | 2027-03-13T00:00:56-07:00 | region=US-West | sev=1 | status=opened | owner=e.stone | tags=email,network
-T-07019 | 2027-03-13T08:00:56+01:00 | region=EU-North | sev=1 | status=opened | owner=o.larsen | tags=access,licence,vpn
-T-02901 | 2027-03-13T08:46:54+00:00 | region=EU-West | sev=3 | status=updated | owner=r.costa | tags=mobile,network
-T-03330 | 2027-03-13T02:32:04-07:00 | region=US-West | sev=1 | status=opened | owner=f.ortiz | tags=audit,network
-T-02333 | 2027-03-13T10:55:53+00:00 | region=EU-West | sev=2 | status=updated | owner=a.novak | tags=backup,password,printer
-T-07659 | 2027-03-13T20:48:00+09:00 | region=APAC | sev=1 | status=closed | owner=k.tanaka | tags=outage,password
-T-07057 | 2027-03-13T13:00:06+01:00 | region=EU-West | sev=2 | status=updated | owner=c.dubois | tags=hardware
-T-04863 | 2027-03-13T17:30:39+05:30 | region=APAC | sev=3 | status=updated | owner=s.iyer | tags=audit,wifi
-T-06625 | 2027-03-13T16:39:35+02:00 | region=EU-North | sev=2 | status=updated | owner=e.holm | tags=hardware,password
-T-03330 | 2027-03-13T06:46:04-08:00 | region=US-West | sev=4 | status=updated | owner=r.young | tags=audit,network
-T-08826 | 2027-03-13T20:43:57+05:30 | region=APAC | sev=2 | status=opened | owner=r.sato | tags=backup,onboarding
-T-02901 | 2027-03-13T16:01:54+00:00 | region=EU-West | sev=3 | status=updated | owner=m.okafor | tags=mobile,network
-T-08494 | 2027-03-13T21:52:58+05:30 | region=APAC | sev=1 | status=closed | owner=s.iyer | tags=licence,network
-T-03163 | 2027-03-13T19:37:50+02:00 | region=EU-North | sev=2 | status=updated | owner=e.holm | tags=email,network
-T-06985 | 2027-03-13T18:45:47+01:00 | region=EU-West | sev=4 | status=opened | owner=l.moreau | tags=licence,printer
-T-03782 | 2027-03-13T12:00:59-08:00 | region=US-West | sev=2 | status=opened | owner=g.chan | tags=audit,email,password
-T-03850 | 2027-03-14T01:46:20+05:30 | region=APAC | sev=2 | status=closed | owner=h.nguyen | tags=access,email
-T-05265 | 2027-03-13T20:44:32+00:00 | region=EU-West | sev=2 | status=opened | owner=m.okafor | tags=printer,wifi
-T-02582 | 2027-03-13T23:39:00+08:00 | region=APAC | sev=4 | status=opened | owner=r.sato | tags=email,mobile,network
-T-03330 | 2027-03-13T15:42:04-07:00 | region=US-West | sev=1 | status=updated | owner=e.stone | tags=audit,network
-T-01272 | 2027-03-13T23:20:17+00:00 | region=APAC | sev=1 | status=closed | owner=j.lee | tags=vpn,wifi
-T-04603 | 2027-03-13T23:50:08+00:00 | region=EU-West | sev=1 | status=closed | owner=l.moreau | tags=outage,vpn
-T-04079 | 2027-03-13T19:32:29-05:00 | region=US-East | sev=2 | status=opened | owner=n.patel | tags=mobile
-T-02414 | 2027-03-14T08:44:59+08:00 | region=APAC | sev=2 | status=opened | owner=h.nguyen | tags=email,hardware
-T-08826 | 2027-03-14T09:36:57+08:00 | region=APAC | sev=1 | status=updated | owner=d.kim | tags=backup,onboarding
-T-02582 | 2027-03-14T07:25:00+05:30 | region=APAC | sev=1 | status=updated | owner=s.iyer | tags=email,mobile,network
-T-01845 | 2027-03-14T11:32:15+09:00 | region=APAC | sev=2 | status=opened | owner=d.kim | tags=access,password
-T-08603 | 2027-03-13T20:30:57-07:00 | region=US-West | sev=1 | status=opened | owner=f.ortiz | tags=hardware,wifi
-T-06357 | 2027-03-14T00:17:12-04:00 | region=US-East | sev=1 | status=updated | owner=m.okoye | tags=onboarding,outage
-T-04520 | 2027-03-11T23:17:34-07:00 | region=US-West | sev=4 | status=closed | owner=g.chen | tags=wifi
-T-04079 | 2027-03-14T04:10:29-04:00 | region=US-East | sev=4 | status=updated | owner=t.rivera | tags=mobile
-T-04081 | 2027-03-14T03:13:08-05:00 | region=US-East | sev=3 | status=opened | owner=w.grant | tags=backup
-T-02830 | 2027-03-14T14:30:51+05:30 | region=APAC | sev=1 | status=opened | owner=r.sato | tags=outage,password
-T-02519 | 2027-03-14T05:00:56-04:00 | region=US-East | sev=1 | status=opened | owner=k.brooks | tags=email,password
-T-01000 | 2027-03-14T10:10:57+01:00 | region=EU-North | sev=1 | status=closed | owner=m.jensen | tags=vpn
-T-09129 | 2027-03-15T00:24:18+09:00 | region=APAC | sev=2 | status=reopened | owner=s.iyer | tags=licence,password
-T-07617 | 2027-03-14T10:15:02+00:00 | region=EU-West | sev=1 | status=closed | owner=p.silva | tags=wifi
-T-01749 | 2027-03-14T19:18:00+09:00 | region=APAC | sev=1 | status=closed | owner=s.iyer | tags=access,onboarding
-T-02106 | 2027-03-14T02:30:24-08:00 | region=US-West | sev=1 | status=closed | owner=g.chen | tags=access,wifi
-T-06985 | 2027-03-14T10:39:47+00:00 | region=EU-West | sev=1 | status=updated | owner=m.okafor | tags=licence,printer
-T-07019 | 2027-03-14T12:11:16+01:00 | region=EU-North | sev=2 | status=closed | owner=m.jensen | tags=access,licence,vpn
-T-05343 | 2027-03-14T12:11:52+01:00 | region=EU-North | sev=1 | status=closed | owner=m.jensen | tags=backup,onboarding
-T-01000 | 2027-03-14T13:20:06+02:00 | region=EU-North | sev=1 | status=reopened | owner=m.jensen | tags=vpn
-T-05325 | 2027-03-14T06:25:08-05:00 | region=US-East | sev=1 | status=closed | owner=m.okoye | tags=vpn,wifi
-T-02766 | 2027-03-14T12:25:19+01:00 | region=EU-North | sev=1 | status=closed | owner=m.jensen | tags=email,mobile
-T-02438 | 2027-03-14T13:00:31+01:00 | region=EU-North | sev=1 | status=reopened | owner=j.li | tags=audit
-T-05395 | 2027-03-14T13:07:53+01:00 | region=EU-North | sev=3 | status=closed | owner=m.jensen | tags=access,printer,vpn
-T-01723 | 2027-03-14T04:32:33-08:00 | region=US-West | sev=3 | status=closed | owner=r.young | tags=email,network
-T-04863 | 2027-03-14T21:40:03+09:00 | region=APAC | sev=3 | status=closed | owner=p.wong | tags=audit,wifi
-T-07057 | 2027-03-14T12:40:51+00:00 | region=EU-West | sev=2 | status=closed | owner=l.moreau | tags=hardware
-T-06319 | 2027-03-14T07:41:33-05:00 | region=US-East | sev=3 | status=closed | owner=m.okoye | tags=backup,onboarding,password
-T-09129 | 2027-03-13T17:44:18+08:00 | region=APAC | sev=2 | status=closed | owner=s.iyer | tags=licence,password
-T-02582 | 2027-03-15T02:25:00+05:30 | region=APAC | sev=3 | status=updated | owner=s.iyer | tags=email,mobile,network
-T-05882 | 2027-03-14T22:00:35+09:00 | region=APAC | sev=1 | status=closed | owner=s.iyer | tags=access,network
-T-02519 | 2027-03-14T08:00:47-05:00 | region=US-East | sev=1 | status=updated | owner=m.okoye | tags=email,password
-T-02830 | 2027-03-14T22:00:47+09:00 | region=APAC | sev=1 | status=updated | owner=k.tanaka | tags=outage,password
-T-03163 | 2027-03-15T02:03:50+01:00 | region=EU-North | sev=4 | status=closed | owner=m.jensen | tags=email,network
-T-07986 | 2027-03-14T14:09:11+01:00 | region=EU-West | sev=4 | status=opened | owner=a.novak | tags=backup
-T-01194 | 2027-03-14T14:10:22+01:00 | region=EU-West | sev=1 | status=closed | owner=l.moreau | tags=printer,wifi
-T-04717 | 2027-03-14T18:44:34+05:30 | region=APAC | sev=1 | status=closed | owner=s.iyer | tags=wifi
-T-03561 | 2027-03-14T08:24:48-05:00 | region=US-East | sev=1 | status=closed | owner=m.okoye | tags=backup,network,printer
-T-06357 | 2027-03-13T11:34:12-05:00 | region=US-East | sev=4 | status=updated | owner=b.hughes | tags=onboarding,outage
-T-09351 | 2027-03-14T08:35:47-05:00 | region=US-East | sev=1 | status=closed | owner=t.rivera | tags=mobile,network,outage
-T-05265 | 2027-03-14T14:58:32+01:00 | region=EU-West | sev=2 | status=updated | owner=r.costa | tags=printer,wifi
-T-06924 | 2027-03-14T14:59:37+01:00 | region=EU-West | sev=4 | status=closed | owner=p.silva | tags=network,password
-T-09596 | 2027-03-14T09:00:07-05:00 | region=US-East | sev=1 | status=closed | owner=b.hughes | tags=email,outage
-T-09785 | 2027-03-14T23:12:00+09:00 | region=APAC | sev=2 | status=closed | owner=s.iyer | tags=access,onboarding
-T-05746 | 2027-03-14T15:16:34+01:00 | region=EU-West | sev=1 | status=closed | owner=m.okafor | tags=backup,licence
-T-01000 | 2027-03-14T16:30:02+01:00 | region=EU-North | sev=2 | status=closed | owner=m.jensen | tags=vpn
-T-03188 | 2027-03-14T07:40:25-08:00 | region=US-West | sev=1 | status=opened | owner=g.chan | tags=network,onboarding,wifi
-T-02438 | 2027-03-14T18:00:02+02:00 | region=EU-North | sev=1 | status=closed | owner=t.virtanen | tags=audit
-T-09596 | 2027-03-14T12:00:58-04:00 | region=US-East | sev=1 | status=reopened | owner=d.carter | tags=email,outage
-T-02106 | 2027-03-12T00:00:28-07:00 | region=US-West | sev=1 | status=opened | owner=l.fisher | tags=access,wifi
-T-07490 | 2027-03-14T18:10:27+01:00 | region=EU-West | sev=1 | status=opened | owner=s.murphy | tags=backup,licence,password
-T-02438 | 2027-03-14T09:00:54+01:00 | region=EU-North | sev=2 | status=closed | owner=m.jensen | tags=audit
-T-02825 | 2027-03-15T02:30:43+08:00 | region=APAC | sev=1 | status=closed | owner=p.wong | tags=outage,vpn
-T-08918 | 2027-03-15T04:10:10+09:00 | region=APAC | sev=1 | status=closed | owner=s.iyer | tags=hardware
-T-09596 | 2027-03-14T15:00:20-05:00 | region=US-East | sev=1 | status=closed | owner=b.hughes | tags=email,outage
-T-01044 | 2027-03-13T11:04:58-08:00 | region=US-West | sev=4 | status=reopened | owner=l.fisher | tags=wifi
-T-06985 | 2027-03-14T22:13:47+01:00 | region=EU-West | sev=4 | status=updated | owner=l.moreau | tags=licence,printer
-T-02837 | 2027-03-15T00:10:30+00:00 | region=US-East | sev=1 | status=closed | owner=m.okoye | tags=licence,outage,password
-T-06625 | 2027-03-15T02:04:35+01:00 | region=EU-North | sev=3 | status=closed | owner=t.virtanen | tags=hardware,password
-T-04717 | 2027-03-15T10:10:14+09:00 | region=APAC | sev=1 | status=updated | owner=p.wong | tags=wifi
-T-01845 | 2027-03-15T07:05:15+05:30 | region=APAC | sev=4 | status=updated | owner=k.tanaka | tags=access,password
-T-04550 | 2027-03-14T17:49:44-08:00 | region=US-West | sev=3 | status=closed | owner=t.riviera | tags=licence,printer
-T-02582 | 2027-03-15T08:35:00+05:30 | region=APAC | sev=3 | status=closed | owner=p.wong | tags=email,mobile,network
-T-02901 | 2027-03-15T04:13:54+01:00 | region=EU-West | sev=2 | status=closed | owner=p.silva | tags=mobile,network
-T-03782 | 2027-03-14T19:20:16-08:00 | region=US-West | sev=1 | status=closed | owner=g.chen | tags=audit,email,password
-T-01038 | 2027-03-15T08:59:26+05:30 | region=APAC | sev=4 | status=opened | owner=j.lee | tags=mobile,vpn
-T-09581 | 2027-03-15T05:08:53+01:00 | region=EU-North | sev=3 | status=opened | owner=e.holm | tags=outage,wifi
-T-08603 | 2027-03-14T22:05:42-07:00 | region=US-West | sev=1 | status=closed | owner=g.chan | tags=hardware,wifi
-T-07986 | 2027-03-15T05:55:11+00:00 | region=EU-West | sev=2 | status=updated | owner=m.okafor | tags=backup
-T-03758 | 2027-03-15T00:07:13-07:00 | region=US-West | sev=2 | status=opened | owner=g.chen | tags=email,vpn
-T-01194 | 2027-03-15T08:55:36+01:00 | region=EU-West | sev=3 | status=updated | owner=p.silva | tags=printer,wifi
-T-07617 | 2027-03-15T09:00:30+01:00 | region=EU-West | sev=1 | status=reopened | owner=c.dubois | tags=wifi
-T-04081 | 2027-03-15T03:09:08-05:00 | region=US-East | sev=4 | status=closed | owner=n.patel | tags=backup
-T-09351 | 2027-03-15T03:33:03-05:00 | region=US-East | sev=2 | status=updated | owner=k.brooks | tags=mobile,network,outage
-T-02766 | 2027-03-15T11:15:22+02:00 | region=EU-North | sev=2 | status=reopened | owner=t.virtanen | tags=email,mobile
-T-07545 | 2027-03-15T04:46:33-07:00 | region=US-West | sev=3 | status=opened | owner=g.chen | tags=password
-T-08826 | 2027-03-15T19:25:57+05:30 | region=APAC | sev=1 | status=closed | owner=d.kim | tags=backup,onboarding
-T-07490 | 2027-03-15T14:59:27+01:00 | region=EU-West | sev=1 | status=closed | owner=s.murphy | tags=backup,licence,password
-T-08526 | 2027-03-15T23:12:57+09:00 | region=APAC | sev=4 | status=opened | owner=k.tanaka | tags=password
-T-09581 | 2027-03-15T16:36:53+02:00 | region=EU-North | sev=3 | status=closed | owner=o.larsen | tags=outage,wifi
-T-04081 | 2027-03-15T12:25:08-05:00 | region=US-East | sev=4 | status=reopened | owner=t.rivera | tags=backup
-T-03758 | 2027-03-15T09:28:13-08:00 | region=US-West | sev=1 | status=updated | owner=e.stone | tags=email,vpn
-T-02414 | 2027-03-16T04:09:59+09:00 | region=APAC | sev=4 | status=closed | owner=r.sato | tags=email,hardware
-T-02333 | 2027-03-15T21:36:53+01:00 | region=EU-West | sev=4 | status=closed | owner=l.moreau | tags=backup,password,printer
-T-01845 | 2027-03-15T11:52:15+05:30 | region=APAC | sev=1 | status=updated | owner=k.tanaka | tags=access,password
-T-03330 | 2027-03-15T16:47:04-07:00 | region=US-West | sev=3 | status=closed | owner=f.ortiz | tags=audit,network
-T-06985 | 2027-03-16T03:48:47+01:00 | region=EU-West | sev=4 | status=closed | owner=c.dubois | tags=licence,printer
-T-03758 | 2027-03-15T19:28:13-08:00 | region=US-West | sev=2 | status=updated | owner=g.chen | tags=email,vpn
-T-02391 | 2027-03-15T22:32:50-05:00 | region=US-East | sev=2 | status=opened | owner=b.hughes | tags=email,licence,printer
-T-07986 | 2027-03-16T05:38:11+01:00 | region=EU-West | sev=2 | status=updated | owner=r.costa | tags=backup
-T-08526 | 2027-03-16T13:16:57+08:00 | region=APAC | sev=3 | status=updated | owner=h.nguyen | tags=password
-T-03630 | 2027-03-16T13:38:29+08:00 | region=APAC | sev=4 | status=opened | owner=p.wong | tags=email,onboarding
-T-01845 | 2027-03-16T15:00:15+08:00 | region=APAC | sev=4 | status=updated | owner=j.lee | tags=access,password
-T-08274 | 2027-03-16T09:01:34+01:00 | region=EU-North | sev=4 | status=opened | owner=e.holm | tags=password
-T-03918 | 2027-03-16T03:44:46-05:00 | region=US-East | sev=1 | status=opened | owner=n.patel | tags=backup,hardware
-T-05325 | 2027-03-16T04:15:15-05:00 | region=US-East | sev=2 | status=reopened | owner=n.patel | tags=vpn,wifi
-T-03918 | 2027-03-16T06:02:46-04:00 | region=US-East | sev=2 | status=updated | owner=m.okoye | tags=backup,hardware
-T-07545 | 2027-03-16T02:38:33-08:00 | region=US-West | sev=4 | status=updated | owner=f.ortiz | tags=password
-T-05265 | 2027-03-16T11:48:32+01:00 | region=EU-West | sev=1 | status=closed | owner=c.dubois | tags=printer,wifi
-T-01845 | 2027-03-17T10:57:15+08:00 | region=APAC | sev=3 | status=updated | owner=j.lee | tags=access,password
-T-02391 | 2027-03-16T10:03:50-04:00 | region=US-East | sev=4 | status=updated | owner=m.okoye | tags=email,licence,printer
-T-03163 | 2027-03-16T15:12:50+01:00 | region=EU-North | sev=2 | status=reopened | owner=o.larsen | tags=email,network
-T-07986 | 2027-03-17T03:58:11+01:00 | region=EU-West | sev=2 | status=updated | owner=c.dubois | tags=backup
-T-06625 | 2027-03-16T17:13:35+02:00 | region=EU-North | sev=4 | status=reopened | owner=m.jensen | tags=hardware,password
-T-03188 | 2027-03-16T10:06:25-07:00 | region=US-West | sev=4 | status=closed | owner=l.fisher | tags=network,onboarding,wifi
-T-07850 | 2027-03-16T18:54:55+01:00 | region=EU-North | sev=2 | status=closed | owner=o.larsen | tags=password,wifi
-T-04079 | 2027-03-16T18:18:29-04:00 | region=US-East | sev=2 | status=closed | owner=w.grant | tags=mobile
-T-03758 | 2027-03-16T15:50:13-07:00 | region=US-West | sev=3 | status=closed | owner=g.chan | tags=email,vpn
-T-07850 | 2027-03-16T11:38:55+01:00 | region=EU-North | sev=2 | status=opened | owner=m.jensen | tags=password,wifi
-T-01038 | 2027-03-17T07:53:26+05:30 | region=APAC | sev=4 | status=closed | owner=k.tanaka | tags=mobile,vpn
-T-07986 | 2027-03-16T16:28:11+01:00 | region=EU-West | sev=2 | status=updated | owner=p.silva | tags=backup
-T-08274 | 2027-03-17T04:49:34+02:00 | region=EU-North | sev=4 | status=updated | owner=t.virtanen | tags=password
-T-04461 | 2027-03-17T09:02:48+05:30 | region=APAC | sev=1 | status=opened | owner=s.iyer | tags=mobile,onboarding
-T-02391 | 2027-03-17T00:05:50-04:00 | region=US-East | sev=4 | status=updated | owner=t.rivera | tags=email,licence,printer
-T-01533 | 2027-03-17T10:36:35+02:00 | region=EU-North | sev=3 | status=opened | owner=j.li | tags=hardware
-T-04778 | 2027-03-17T09:51:21+01:00 | region=EU-West | sev=2 | status=opened | owner=r.costa | tags=mobile,outage,wifi
-T-07617 | 2027-03-17T10:00:09+01:00 | region=EU-West | sev=1 | status=closed | owner=m.okafor | tags=wifi
-T-04778 | 2027-03-17T12:21:21+01:00 | region=EU-West | sev=4 | status=updated | owner=c.dubois | tags=mobile,outage,wifi
-T-08274 | 2027-03-17T14:43:34+02:00 | region=EU-North | sev=2 | status=closed | owner=a.nowak | tags=password
-T-04461 | 2027-03-17T20:01:48+05:30 | region=APAC | sev=1 | status=updated | owner=h.nguyen | tags=mobile,onboarding
-T-01533 | 2027-03-17T17:26:35+02:00 | region=EU-North | sev=3 | status=updated | owner=m.jensen | tags=hardware
-T-01533 | 2027-03-17T21:19:35+02:00 | region=EU-North | sev=1 | status=updated | owner=o.larsen | tags=hardware
-T-04461 | 2027-03-18T05:10:48+08:00 | region=APAC | sev=2 | status=closed | owner=r.sato | tags=mobile,onboarding
-T-03188 | 2027-03-17T16:42:25-07:00 | region=US-West | sev=1 | status=reopened | owner=e.stone | tags=network,onboarding,wifi
-T-06625 | 2027-03-18T02:36:35+02:00 | region=EU-North | sev=1 | status=closed | owner=t.virtanen | tags=hardware,password
-T-03630 | 2027-03-18T09:07:29+08:00 | region=APAC | sev=4 | status=closed | owner=h.nguyen | tags=email,onboarding
-T-07925 | 2027-03-19T22:29:51+00:00 | region=EU-West | sev=3 | status=updated | owner=m.okafor | tags=audit
-T-07925 | 2027-03-19T10:00:51+01:00 | region=EU-West | sev=3 | status=opened | owner=l.moreau | tags=audit
-T-07545 | 2027-03-17T22:24:33-08:00 | region=US-West | sev=4 | status=closed | owner=e.stone | tags=password
-T-08526 | 2027-03-18T15:28:57+09:00 | region=APAC | sev=4 | status=closed | owner=d.kim | tags=password
-T-07986 | 2027-03-18T10:25:11+01:00 | region=EU-West | sev=4 | status=closed | owner=p.silva | tags=backup
-T-06390 | 2027-03-18T20:05:13+09:00 | region=APAC | sev=4 | status=opened | owner=s.iyer | tags=password
-T-04778 | 2027-03-18T11:41:21+00:00 | region=EU-West | sev=3 | status=closed | owner=a.novak | tags=mobile,outage,wifi
-T-01533 | 2027-03-18T16:01:35+02:00 | region=EU-North | sev=2 | status=updated | owner=l.berg | tags=hardware
-T-03918 | 2027-03-18T12:12:46-05:00 | region=US-East | sev=2 | status=closed | owner=n.patel | tags=backup,hardware
-T-06390 | 2027-03-19T04:30:13+09:00 | region=APAC | sev=1 | status=updated | owner=r.sato | tags=password
-T-01845 | 2027-03-19T03:14:15+05:30 | region=APAC | sev=3 | status=closed | owner=j.lee | tags=access,password
-T-03188 | 2027-03-18T18:15:25-07:00 | region=US-West | sev=1 | status=closed | owner=g.chen | tags=network,onboarding,wifi
-T-02391 | 2027-03-18T21:50:50-04:00 | region=US-East | sev=2 | status=closed | owner=n.patel | tags=email,licence,printer
-T-03163 | 2027-03-19T08:10:50+01:00 | region=EU-North | sev=2 | status=closed | owner=m.jensen | tags=email,network
-T-07831 | 2027-03-19T07:13:15-04:00 | region=US-East | sev=4 | status=opened | owner=k.brooks | tags=hardware,outage,printer
-T-01533 | 2027-03-19T13:19:35+01:00 | region=EU-North | sev=3 | status=closed | owner=j.li | tags=hardware
-T-03926 | 2027-03-19T14:59:21-04:00 | region=US-East | sev=3 | status=opened | owner=d.carter | tags=backup
-T-01845 | 2027-03-20T04:27:15+08:00 | region=APAC | sev=4 | status=reopened | owner=k.tanaka | tags=access,password
-T-01533 | 2027-03-19T21:33:35+01:00 | region=EU-North | sev=1 | status=reopened | owner=t.virtanen | tags=hardware
-T-07831 | 2027-03-19T17:56:15-05:00 | region=US-East | sev=1 | status=updated | owner=t.rivera | tags=hardware,outage,printer
-T-03416 | 2027-03-19T19:13:44-05:00 | region=US-East | sev=1 | status=opened | owner=d.carter | tags=email
-T-03926 | 2027-03-19T20:50:21-04:00 | region=US-East | sev=1 | status=updated | owner=w.grant | tags=backup
-T-04449 | 2027-03-20T03:03:04+02:00 | region=EU-North | sev=3 | status=updated | owner=m.jensen | tags=email,password
-T-01845 | 2027-03-20T10:56:15+08:00 | region=APAC | sev=2 | status=closed | owner=p.wong | tags=access,password
-T-03416 | 2027-03-20T03:06:44-04:00 | region=US-East | sev=4 | status=updated | owner=t.rivera | tags=email
-T-04449 | 2027-03-19T22:39:04+01:00 | region=EU-North | sev=1 | status=opened | owner=m.jensen | tags=email,password
-T-03534 | 2027-03-20T11:07:44+01:00 | region=EU-West | sev=3 | status=opened | owner=p.silva | tags=onboarding,outage,vpn
-T-04449 | 2027-03-20T11:41:04+01:00 | region=EU-North | sev=2 | status=updated | owner=l.berg | tags=email,password
-T-03811 | 2027-03-20T16:20:49+02:00 | region=EU-North | sev=2 | status=opened | owner=o.larsen | tags=password
-T-03926 | 2027-03-20T12:14:21-05:00 | region=US-East | sev=2 | status=closed | owner=m.okoye | tags=backup
-T-04449 | 2027-03-21T08:07:04+02:00 | region=EU-North | sev=3 | status=updated | owner=t.virtanen | tags=email,password
-T-03534 | 2027-03-21T09:46:44+01:00 | region=EU-West | sev=4 | status=updated | owner=s.murphy | tags=onboarding,outage,vpn
-T-06390 | 2027-03-21T16:52:13+08:00 | region=APAC | sev=4 | status=closed | owner=d.kim | tags=password
-T-04449 | 2027-03-21T10:41:04+01:00 | region=EU-North | sev=2 | status=closed | owner=t.virtanen | tags=email,password
-T-06390 | 2027-03-21T20:19:13+09:00 | region=APAC | sev=2 | status=updated | owner=j.lee | tags=password
-T-07831 | 2027-03-21T08:36:15-04:00 | region=US-East | sev=1 | status=closed | owner=d.carter | tags=hardware,outage,printer
-T-03811 | 2027-03-21T18:20:49+02:00 | region=EU-North | sev=2 | status=closed | owner=a.nowak | tags=password
-T-03534 | 2027-03-21T21:39:44+00:00 | region=EU-West | sev=4 | status=updated | owner=c.dubois | tags=onboarding,outage,vpn
-T-03625 | 2027-03-22T12:43:25+01:00 | region=EU-West | sev=4 | status=opened | owner=l.moreau | tags=email,outage
-T-03625 | 2027-03-22T16:07:25+00:00 | region=EU-West | sev=1 | status=closed | owner=s.murphy | tags=email,outage
-T-02503 | 2027-03-22T11:08:12-07:00 | region=US-West | sev=4 | status=opened | owner=r.young | tags=backup,network,password
-T-03416 | 2027-03-22T16:35:44-04:00 | region=US-East | sev=2 | status=closed | owner=k.brooks | tags=email
-T-02512 | 2027-03-22T14:23:10-08:00 | region=US-West | sev=1 | status=opened | owner=e.stone | tags=mobile
-T-09364 | 2027-03-23T02:51:53+02:00 | region=EU-North | sev=3 | status=updated | owner=j.li | tags=access,wifi
-T-09515 | 2027-03-23T02:23:33-05:00 | region=US-East | sev=3 | status=opened | owner=k.brooks | tags=email,hardware
-T-02512 | 2027-03-23T03:37:10-08:00 | region=US-West | sev=2 | status=updated | owner=g.chan | tags=mobile
-T-09846 | 2027-03-23T21:01:46+09:00 | region=APAC | sev=2 | status=opened | owner=d.kim | tags=network,password,printer
-T-02503 | 2027-03-23T05:25:12-08:00 | region=US-West | sev=3 | status=updated | owner=f.ortiz | tags=backup,network,password
-T-09701 | 2027-03-23T10:35:58-04:00 | region=US-East | sev=4 | status=closed | owner=w.grant | tags=backup,onboarding,vpn
-T-09846 | 2027-03-23T23:32:46+05:30 | region=APAC | sev=4 | status=updated | owner=d.kim | tags=network,password,printer
-T-09701 | 2027-03-21T05:23:58-05:00 | region=US-East | sev=2 | status=opened | owner=n.patel | tags=backup,onboarding,vpn
-T-02859 | 2027-03-23T19:23:50-05:00 | region=US-East | sev=4 | status=opened | owner=n.patel | tags=access,licence,vpn
-T-09364 | 2027-03-22T09:40:53+02:00 | region=EU-North | sev=2 | status=opened | owner=o.larsen | tags=access,wifi
-T-02503 | 2027-03-23T21:30:12-07:00 | region=US-West | sev=3 | status=updated | owner=e.stone | tags=backup,network,password
-T-09602 | 2027-03-24T06:40:51+01:00 | region=EU-North | sev=1 | status=opened | owner=a.nowak | tags=licence
-T-09515 | 2027-03-24T00:46:33-05:00 | region=US-East | sev=2 | status=updated | owner=b.hughes | tags=email,hardware
-T-02859 | 2027-03-24T01:58:50-05:00 | region=US-East | sev=2 | status=updated | owner=d.carter | tags=access,licence,vpn
-T-07701 | 2027-03-24T06:34:00-04:00 | region=US-East | sev=3 | status=opened | owner=b.hughes | tags=email,printer
-T-09364 | 2027-03-24T08:57:53+02:00 | region=EU-North | sev=1 | status=closed | owner=m.jensen | tags=access,wifi
-T-09602 | 2027-03-24T14:11:51+02:00 | region=EU-North | sev=2 | status=updated | owner=a.nowak | tags=licence
-T-03534 | 2027-03-24T13:17:44+00:00 | region=EU-West | sev=2 | status=closed | owner=r.costa | tags=onboarding,outage,vpn
-T-08153 | 2027-03-24T07:45:49-07:00 | region=US-West | sev=4 | status=opened | owner=f.ortiz | tags=email
-T-09588 | 2027-03-24T21:12:36+01:00 | region=EU-North | sev=4 | status=opened | owner=m.jensen | tags=mobile
-T-02512 | 2027-03-24T13:02:10-08:00 | region=US-West | sev=4 | status=closed | owner=t.riviera | tags=mobile
-T-02859 | 2027-03-24T19:22:50-04:00 | region=US-East | sev=1 | status=updated | owner=m.okoye | tags=access,licence,vpn
-T-08153 | 2027-03-24T15:53:49-08:00 | region=US-West | sev=4 | status=updated | owner=g.chan | tags=email
-T-09588 | 2027-03-25T05:06:36+02:00 | region=EU-North | sev=4 | status=updated | owner=o.larsen | tags=mobile
-T-06209 | 2027-03-26T12:28:04-08:00 | region=US-West | sev=1 | status=updated | owner=g.chan | tags=hardware,outage
-T-09515 | 2027-03-25T00:42:33-05:00 | region=US-East | sev=3 | status=updated | owner=m.okoye | tags=email,hardware
-T-07701 | 2027-03-25T02:42:00-05:00 | region=US-East | sev=1 | status=updated | owner=d.carter | tags=email,printer
-T-09602 | 2027-03-25T09:05:51+01:00 | region=EU-North | sev=4 | status=updated | owner=a.nowak | tags=licence
-T-05196 | 2027-03-25T04:47:12-04:00 | region=US-East | sev=3 | status=opened | owner=m.okoye | tags=backup,onboarding
-T-09515 | 2027-03-25T09:36:33-04:00 | region=US-East | sev=1 | status=closed | owner=d.carter | tags=email,hardware
-T-05196 | 2027-03-25T09:18:12-05:00 | region=US-East | sev=4 | status=updated | owner=k.brooks | tags=backup,onboarding
-T-03219 | 2027-03-25T08:42:05-07:00 | region=US-West | sev=2 | status=opened | owner=l.fisher | tags=network,printer,wifi
-T-08153 | 2027-03-25T09:21:49-08:00 | region=US-West | sev=1 | status=updated | owner=e.stone | tags=email
-T-09588 | 2027-03-25T20:51:36+01:00 | region=EU-North | sev=4 | status=closed | owner=l.berg | tags=mobile
-T-05196 | 2027-03-25T16:57:12-04:00 | region=US-East | sev=4 | status=updated | owner=k.brooks | tags=backup,onboarding
-T-02859 | 2027-03-25T16:01:50-05:00 | region=US-East | sev=4 | status=updated | owner=k.brooks | tags=access,licence,vpn
-T-03219 | 2027-03-25T13:33:05-08:00 | region=US-West | sev=2 | status=updated | owner=g.chan | tags=network,printer,wifi
-T-09846 | 2027-03-26T05:39:46+08:00 | region=APAC | sev=2 | status=closed | owner=p.wong | tags=network,password,printer
-T-08970 | 2027-03-25T14:11:30-08:00 | region=US-West | sev=4 | status=opened | owner=r.young | tags=audit
-T-02503 | 2027-03-25T17:20:12-07:00 | region=US-West | sev=1 | status=closed | owner=g.chen | tags=backup,network,password
-T-02503 | 2027-03-25T17:50:12-08:00 | region=US-West | sev=1 | status=updated | owner=r.young | tags=backup,network,password
-T-07701 | 2027-03-25T21:14:00-05:00 | region=US-East | sev=4 | status=updated | owner=w.grant | tags=email,printer
-T-01346 | 2027-03-25T20:16:37-07:00 | region=US-West | sev=3 | status=opened | owner=f.ortiz | tags=access,onboarding
-T-05386 | 2027-03-26T05:58:37+01:00 | region=EU-West | sev=4 | status=opened | owner=c.dubois | tags=access
-T-07872 | 2027-03-25T21:31:26-08:00 | region=US-West | sev=1 | status=opened | owner=e.stone | tags=mobile
-T-07872 | 2027-03-26T02:38:26-07:00 | region=US-West | sev=1 | status=updated | owner=g.chen | tags=mobile
-T-05386 | 2027-03-26T12:44:37+00:00 | region=EU-West | sev=1 | status=updated | owner=m.okafor | tags=access
-T-07872 | 2027-03-26T06:30:26-08:00 | region=US-West | sev=4 | status=closed | owner=g.chan | tags=mobile
-T-08970 | 2027-03-26T06:51:30-08:00 | region=US-West | sev=3 | status=updated | owner=f.ortiz | tags=audit
-T-01517 | 2027-03-26T09:53:08-08:00 | region=US-West | sev=1 | status=opened | owner=f.ortiz | tags=access,email
-T-03219 | 2027-03-26T09:58:05-08:00 | region=US-West | sev=2 | status=updated | owner=g.chen | tags=network,printer,wifi
-T-06209 | 2027-03-26T11:07:04-07:00 | region=US-West | sev=1 | status=opened | owner=l.fisher | tags=hardware,outage
-T-07872 | 2027-03-26T13:28:26-07:00 | region=US-West | sev=1 | status=updated | owner=t.riviera | tags=mobile
-T-07643 | 2027-03-27T18:05:34+00:00 | region=EU-West | sev=2 | status=opened | owner=c.dubois | tags=access,printer,wifi
-T-05196 | 2027-03-26T18:54:12-04:00 | region=US-East | sev=1 | status=closed | owner=w.grant | tags=backup,onboarding
-T-01346 | 2027-03-26T16:28:37-07:00 | region=US-West | sev=2 | status=updated | owner=e.stone | tags=access,onboarding
-T-08970 | 2027-03-26T15:41:30-08:00 | region=US-West | sev=3 | status=updated | owner=f.ortiz | tags=audit
-T-08970 | 2027-03-27T19:47:30-08:00 | region=US-West | sev=1 | status=closed | owner=g.chan | tags=audit
-T-01517 | 2027-03-26T22:57:08-07:00 | region=US-West | sev=4 | status=updated | owner=t.riviera | tags=access,email
-T-08153 | 2027-03-27T01:21:49-08:00 | region=US-West | sev=2 | status=closed | owner=t.riviera | tags=email
-T-06209 | 2027-03-27T02:31:04-07:00 | region=US-West | sev=3 | status=updated | owner=f.ortiz | tags=hardware,outage
-T-05346 | 2027-03-27T03:21:10-08:00 | region=US-West | sev=1 | status=updated | owner=g.chen | tags=licence,outage
-T-09602 | 2027-03-27T15:51:51+02:00 | region=EU-North | sev=4 | status=closed | owner=l.berg | tags=licence
-T-03219 | 2027-03-27T07:16:05-08:00 | region=US-West | sev=3 | status=closed | owner=r.young | tags=network,printer,wifi
-T-08970 | 2027-03-25T17:42:30-08:00 | region=US-West | sev=4 | status=updated | owner=t.riviera | tags=audit
-T-08153 | 2027-03-27T11:50:49-07:00 | region=US-West | sev=4 | status=updated | owner=g.chen | tags=email
-T-07643 | 2027-03-27T22:07:34+00:00 | region=EU-West | sev=2 | status=updated | owner=s.murphy | tags=access,printer,wifi
-T-07643 | 2027-03-28T03:13:34+01:00 | region=EU-West | sev=3 | status=updated | owner=p.silva | tags=access,printer,wifi
-T-02859 | 2027-03-26T05:44:50-04:00 | region=US-East | sev=4 | status=updated | owner=d.carter | tags=access,licence,vpn
-T-07643 | 2027-03-28T07:43:34+00:00 | region=EU-West | sev=2 | status=updated | owner=s.murphy | tags=access,printer,wifi
-T-05346 | 2027-03-26T07:44:10-08:00 | region=US-West | sev=1 | status=opened | owner=t.riviera | tags=licence,outage
-T-01517 | 2027-03-28T13:14:08-07:00 | region=US-West | sev=3 | status=closed | owner=f.ortiz | tags=access,email
-T-05346 | 2027-03-28T17:54:10-07:00 | region=US-West | sev=1 | status=closed | owner=g.chen | tags=licence,outage
-T-05386 | 2027-03-29T04:39:37+00:00 | region=EU-West | sev=2 | status=closed | owner=r.costa | tags=access
-T-05346 | 2027-03-29T05:52:10-07:00 | region=US-West | sev=1 | status=updated | owner=t.riviera | tags=licence,outage
-T-08970 | 2027-03-29T06:04:30-07:00 | region=US-West | sev=1 | status=reopened | owner=l.fisher | tags=audit
-T-01346 | 2027-03-29T05:37:37-08:00 | region=US-West | sev=4 | status=closed | owner=g.chen | tags=access,onboarding
-T-07643 | 2027-03-30T04:47:34+01:00 | region=EU-West | sev=2 | status=closed | owner=m.okafor | tags=access,printer,wifi
-T-01346 | 2027-03-30T04:44:37-07:00 | region=US-West | sev=3 | status=reopened | owner=e.stone | tags=access,onboarding
-T-07643 | 2027-03-31T01:56:34+01:00 | region=EU-West | sev=1 | status=reopened | owner=s.murphy | tags=access,printer,wifi
-T-06209 | 2027-03-29T15:21:04-07:00 | region=US-West | sev=4 | status=closed | owner=r.young | tags=hardware,outage
+T-08543 | 2027-03-01T04:29:09+01:00 | EU-West | sev=4 | opened | m.okafor | outage,wifi
+T-04497 | 2027-02-28T21:26:39-07:00 | US-West | sev=3 | opened | g.chan | password
+T-03112 | 2027-03-01T07:34:05+00:00 | EU-West | sev=4 | opened | r.costa | licence,outage
+T-03112 | 2027-03-01T19:38:05+00:00 | EU-West | sev=2 | updated | m.okafor | licence,outage
+T-08543 | 2027-03-01T22:37:09+01:00 | EU-West | sev=4 | updated | c.dubois | outage,wifi
+T-07637 | 2027-03-02T01:31:41+01:00 | EU-West | sev=2 | opened | r.costa | onboarding
+T-01833 | 2027-03-01T19:24:37-08:00 | US-West | sev=2 | opened | g.chan | audit,outage
+T-04993 | 2027-03-03T08:41:31+05:30 | APAC | sev=2 | opened | s.iyer | mobile
+T-01833 | 2027-03-02T05:31:37-08:00 | US-West | sev=2 | updated | e.stone | audit,outage
+T-07637 | 2027-03-02T15:52:41+01:00 | EU-West | sev=3 | closed | r.costa | onboarding
+T-06862 | 2027-03-02T22:46:25+01:00 | EU-West | sev=2 | opened | r.costa | email
+T-04497 | 2027-03-02T22:02:39-07:00 | US-West | sev=1 | closed | l.fisher | password
+T-02729 | 2027-03-03T07:29:53+01:00 | EU-North | sev=2 | opened | o.larsen | audit,password
+T-08543 | 2027-03-03T07:07:09+00:00 | EU-West | sev=2 | closed | s.murphy | outage,wifi
+T-04592 | 2027-03-03T09:05:44+01:00 | EU-West | sev=2 | opened | l.moreau | legal-hold
+T-06862 | 2027-03-03T09:59:25+01:00 | EU-West | sev=3 | updated | c.dubois | email
+T-04993 | 2027-03-05T11:23:31+05:30 | APAC | sev=4 | closed | p.wong | mobile
+T-01833 | 2027-03-03T07:18:37-07:00 | US-West | sev=1 | updated | l.fisher | audit,outage
+T-08543 | 2027-03-03T15:51:09+01:00 | EU-West | sev=2 | updated | s.murphy | outage,wifi
+T-04993 | 2027-03-03T23:52:31+08:00 | APAC | sev=2 | updated | h.nguyen | mobile
+T-04319 | 2027-03-03T15:34:38-04:00 | US-East | sev=4 | opened | t.rivera | audit,licence
+T-02729 | 2027-03-04T02:59:53+01:00 | EU-North | sev=1 | updated | o.larsen | audit,password
+T-04993 | 2027-03-04T13:56:31+09:00 | APAC | sev=3 | updated | d.kim | mobile
+T-02697 | 2027-03-04T09:30:47+02:00 | EU-North | sev=2 | opened | t.virtanen | legal_hold
+T-01810 | 2027-03-04T02:49:57-05:00 | US-East | sev=4 | opened | t.rivera | email,printer
+T-04993 | 2027-03-04T17:35:31+09:00 | APAC | sev=2 | updated | r.sato | mobile
+T-03112 | 2027-03-04T08:53:05+00:00 | EU-West | sev=1 | closed | a.novak | licence,outage
+T-04993 | 2027-03-04T19:42:31+08:00 | APAC | sev=2 | updated | j.lee | mobile
+T-09251 | 2027-03-04T04:53:20-08:00 | US-West | sev=2 | opened | l.fisher | email,outage
+T-07051 | 2027-03-04T07:02:44-08:00 | US-West | sev=2 | opened | r.young | printer
+T-04319 | 2027-03-04T13:58:38-05:00 | US-East | sev=2 | updated | t.rivera | audit,licence
+T-07637 | 2027-03-05T00:56:41+00:00 | EU-West | sev=2 | reopened | a.novak | onboarding
+T-01810 | 2027-03-04T20:10:57-05:00 | US-East | sev=3 | updated | b.hughes | email,printer
+T-01285 | 2027-03-04T19:10:36-07:00 | US-West | sev=3 | opened | g.chen | outage
+T-06862 | 2027-03-05T09:47:25+00:00 | EU-West | sev=3 | closed | a.novak | email
+T-04592 | 2027-03-05T11:20:17+01:00 | EU-West | sev=3 | closed | p.silva | legal-hold
+T-05601 | 2027-03-05T06:19:34-07:00 | US-West | sev=1 | opened | l.fisher | licence
+T-04319 | 2027-03-05T08:56:38-05:00 | US-East | sev=3 | updated | t.rivera | audit,licence
+T-06592 | 2027-03-05T07:16:23-07:00 | US-West | sev=1 | opened | g.chan | outage,wifi
+T-07051 | 2027-03-05T06:17:44-08:00 | US-West | sev=3 | updated | f.ortiz | printer
+T-07464 | 2027-03-05T20:13:08+02:00 | EU-North | sev=4 | opened | e.holm | onboarding,printer
+T-01147 | 2027-03-07T18:29:00+01:00 | EU-West | sev=1 | updated | c.dubois | access,mobile,password
+T-05601 | 2027-03-05T13:34:34-08:00 | US-West | sev=3 | updated | l.fisher | licence
+T-07051 | 2027-03-05T16:38:44-07:00 | US-West | sev=1 | updated | e.stone | printer
+T-05601 | 2027-03-05T17:17:34-07:00 | US-West | sev=2 | updated | g.chen | licence
+T-01833 | 2027-03-05T18:29:37-08:00 | US-West | sev=3 | closed | l.fisher | audit,outage
+T-01285 | 2027-03-05T18:32:36-08:00 | US-West | sev=1 | updated | t.riviera | outage
+T-04804 | 2027-03-06T05:09:55+02:00 | EU-North | sev=4 | opened | t.virtanen | backup,password
+T-06592 | 2027-03-05T22:16:23-07:00 | US-West | sev=1 | updated | g.chen | outage,wifi
+T-01147 | 2027-03-07T15:47:00+01:00 | EU-West | sev=3 | updated | m.okafor | access,mobile,password
+T-07464 | 2027-03-06T08:27:08+01:00 | EU-North | sev=1 | updated | e.holm | onboarding,printer
+T-03100 | 2027-03-06T15:34:33+08:00 | APAC | sev=1 | opened | k.tanaka | outage
+T-09251 | 2027-03-06T00:05:20-08:00 | US-West | sev=1 | closed | e.stone | email,outage
+T-04804 | 2027-03-06T13:47:55+02:00 | EU-North | sev=2 | updated | o.larsen | backup,password
+T-06592 | 2027-03-06T04:23:23-08:00 | US-West | sev=2 | updated | g.chen | outage,wifi
+T-02697 | 2027-03-06T14:45:14+02:00 | EU-North | sev=2 | closed | j.li | legal_hold
+T-04319 | 2027-03-06T08:37:38-05:00 | US-East | sev=4 | updated | b.hughes | audit,licence
+T-09437 | 2027-03-06T11:06:49-04:00 | US-East | sev=2 | updated | w.grant | access,network,printer
+T-08398 | 2027-03-06T11:32:23-04:00 | US-East | sev=1 | opened | b.hughes | mobile,password
+T-06592 | 2027-03-06T07:50:23-08:00 | US-West | sev=4 | updated | l.fisher | outage,wifi
+T-08789 | 2027-03-07T18:58:06+01:00 | EU-North | sev=2 | opened | o.larsen | hardware,password,vpn
+T-07051 | 2027-03-06T09:39:44-07:00 | US-West | sev=3 | updated | l.fisher | printer
+T-09437 | 2027-03-05T11:06:49-04:00 | US-East | sev=1 | updated | t.rivera | access,network,printer
+T-01285 | 2027-03-06T13:59:36-07:00 | US-West | sev=4 | updated | g.chan | outage
+T-06592 | 2027-03-06T15:44:23-07:00 | US-West | sev=4 | updated | l.fisher | outage,wifi
+T-03100 | 2027-03-07T08:55:33+09:00 | APAC | sev=2 | updated | d.kim | outage
+T-01147 | 2027-03-07T02:03:00+01:00 | EU-West | sev=2 | opened | m.okafor | access,mobile,password
+T-08903 | 2027-03-07T05:03:44+00:00 | EU-West | sev=2 | updated | s.murphy | email,vpn
+T-07637 | 2027-03-07T05:12:41+00:00 | EU-West | sev=2 | closed | p.silva | onboarding
+T-09437 | 2027-03-05T03:13:49-04:00 | US-East | sev=1 | opened | k.brooks | access,network,printer
+T-06488 | 2027-03-07T17:50:55+01:00 | EU-West | sev=3 | opened | p.silva | hardware,onboarding
+T-04592 | 2027-03-07T09:40:16+00:00 | EU-West | sev=2 | reopened | l.moreau | legal-hold
+T-09483 | 2027-03-08T07:21:27+08:00 | APAC | sev=1 | updated | s.iyer | outage
+T-04319 | 2027-03-07T06:19:38-05:00 | US-East | sev=2 | closed | m.okoye | audit,licence
+T-01810 | 2027-03-07T06:21:57-05:00 | US-East | sev=4 | closed | k.brooks | email,printer
+T-01285 | 2027-03-07T04:27:36-07:00 | US-West | sev=1 | updated | f.ortiz | outage
+T-08398 | 2027-03-07T08:17:23-04:00 | US-East | sev=4 | updated | t.rivera | mobile,password
+T-06252 | 2027-03-06T15:02:13-08:00 | US-West | sev=1 | opened | g.chen | vpn,wifi
+T-09483 | 2027-03-07T22:04:27+08:00 | APAC | sev=2 | opened | r.sato | outage
+T-07051 | 2027-03-07T08:05:44-07:00 | US-West | sev=2 | updated | l.fisher | printer
+T-09437 | 2027-03-07T10:24:49-05:00 | US-East | sev=4 | updated | m.okoye | access,network,printer
+T-07464 | 2027-03-07T17:19:08+01:00 | EU-North | sev=2 | closed | o.larsen | onboarding,printer
+T-01147 | 2027-03-07T18:45:00+00:00 | EU-West | sev=3 | updated | a.novak | access,mobile,password
+T-05601 | 2027-03-07T11:06:34-08:00 | US-West | sev=3 | closed | g.chen | licence
+T-02465 | 2027-03-08T04:27:35+08:00 | APAC | sev=3 | opened | k.tanaka | access,password,printer
+T-09437 | 2027-03-07T19:32:49-04:00 | US-East | sev=3 | updated | n.patel | access,network,printer
+T-06252 | 2027-03-07T16:52:13-07:00 | US-West | sev=3 | updated | g.chan | vpn,wifi
+T-04829 | 2027-03-08T11:29:44+09:00 | APAC | sev=1 | opened | p.wong | audit,backup,onboarding
+T-08094 | 2027-03-07T22:55:07-04:00 | US-East | sev=2 | opened | w.grant | audit,password
+T-08398 | 2027-03-08T01:57:23-04:00 | US-East | sev=1 | updated | d.carter | mobile,password
+T-03327 | 2027-03-07T22:30:17-08:00 | US-West | sev=4 | opened | g.chan | email,printer
+T-02178 | 2027-03-08T09:34:47+02:00 | EU-North | sev=4 | opened | l.berg | backup
+T-08398 | 2027-03-08T05:00:23-04:00 | US-East | sev=3 | updated | w.grant | mobile,password
+T-04804 | 2027-03-08T10:01:55+01:00 | EU-North | sev=1 | closed | a.nowak | backup,password
+T-08903 | 2027-03-06T12:27:44+00:00 | EU-West | sev=1 | opened | c.dubois | email,vpn
+T-06488 | 2027-03-08T11:38:55+00:00 | EU-West | sev=3 | updated | p.silva | hardware,onboarding
+T-09483 | 2027-03-08T21:30:27+09:00 | APAC | sev=3 | updated | k.tanaka | outage
+T-08903 | 2027-03-08T13:30:44+01:00 | EU-West | sev=1 | closed | m.okafor | email,vpn
+T-05646 | 2027-03-08T13:32:51+01:00 | EU-West | sev=2 | opened | m.okafor | network,password
+T-02955 | 2027-03-08T09:00:49-05:00 | US-East | sev=3 | opened | b.hughes | audit,legal-holds
+T-06592 | 2027-03-08T06:46:23-08:00 | US-West | sev=4 | closed | r.young | outage,wifi
+T-01147 | 2027-03-08T00:32:00+00:00 | EU-West | sev=4 | updated | m.okafor | access,mobile,password
+T-07051 | 2027-03-08T07:46:44-08:00 | US-West | sev=4 | closed | g.chan | printer
+T-06488 | 2027-03-08T15:51:55+00:00 | EU-West | sev=4 | updated | p.silva | hardware,onboarding
+T-03100 | 2027-03-09T01:05:33+08:00 | APAC | sev=1 | closed | s.iyer | outage
+T-08789 | 2027-03-08T19:25:06+02:00 | EU-North | sev=2 | updated | t.virtanen | hardware,password,vpn
+T-02465 | 2027-03-09T01:52:35+08:00 | APAC | sev=2 | updated | k.tanaka | access,password,printer
+T-05240 | 2027-03-08T19:13:06+01:00 | EU-West | sev=4 | opened | m.okafor | outage,vpn
+T-03100 | 2027-03-07T15:29:33+08:00 | APAC | sev=2 | updated | j.lee | outage
+T-09483 | 2027-03-09T03:12:27+08:00 | APAC | sev=1 | updated | p.wong | outage
+T-06252 | 2027-03-08T12:03:13-08:00 | US-West | sev=1 | updated | r.young | vpn,wifi
+T-08494 | 2027-03-09T05:14:58+09:00 | APAC | sev=4 | opened | p.wong | licence,network
+T-08094 | 2027-03-08T15:17:07-05:00 | US-East | sev=3 | updated | w.grant | audit,password
+T-08398 | 2027-03-08T19:11:23-05:00 | US-East | sev=1 | updated | b.hughes | mobile,password
+T-05605 | 2027-03-08T21:12:00-04:00 | US-East | sev=4 | opened | w.grant | audit,onboarding,vpn
+T-08789 | 2027-03-09T02:33:06+01:00 | EU-North | sev=1 | closed | m.jensen | hardware,password,vpn
+T-02178 | 2027-03-09T02:42:47+01:00 | EU-North | sev=4 | updated | t.virtanen | backup
+T-03100 | 2027-03-09T11:09:33+09:00 | APAC | sev=3 | reopened | k.tanaka | outage
+T-08302 | 2027-03-09T07:42:27+05:30 | APAC | sev=4 | opened | k.tanaka | mobile,vpn
+T-02739 | 2027-03-09T03:30:17+01:00 | EU-North | sev=4 | opened | t.virtanen | onboarding
+T-05322 | 2027-03-09T03:36:35+01:00 | EU-North | sev=2 | opened | l.berg | email,outage
+T-02178 | 2027-03-09T06:32:47+02:00 | EU-North | sev=3 | updated | j.li | backup
+T-03711 | 2027-03-09T13:58:27+08:00 | APAC | sev=1 | opened | h.nguyen | access,password
+T-05882 | 2027-03-09T15:00:31+08:00 | APAC | sev=2 | opened | d.kim | access,network
+T-08763 | 2027-03-09T15:33:49+08:00 | APAC | sev=3 | opened | d.kim | network,printer
+T-09433 | 2027-03-09T01:41:29-07:00 | US-West | sev=4 | opened | e.stone | onboarding,vpn
+T-05125 | 2027-03-09T17:01:25+08:00 | APAC | sev=2 | opened | j.lee | network,printer,vpn
+T-06792 | 2027-03-09T18:30:24+09:00 | APAC | sev=4 | opened | p.wong | audit
+T-08094 | 2027-03-09T05:57:07-05:00 | US-East | sev=1 | updated | d.carter | audit,password
+T-05005 | 2027-03-09T07:12:01-05:00 | US-East | sev=2 | opened | w.grant | backup,password
+T-05322 | 2027-03-09T13:35:35+01:00 | EU-North | sev=2 | closed | e.holm | email,outage
+T-08763 | 2027-03-10T13:43:49+05:30 | APAC | sev=2 | updated | s.iyer | network,printer
+T-04393 | 2027-03-09T05:39:09-08:00 | US-West | sev=1 | opened | f.ortiz | access,network
+T-04829 | 2027-03-09T22:41:44+09:00 | APAC | sev=1 | closed | h.nguyen | audit,backup,onboarding
+T-03530 | 2027-03-09T22:43:07+09:00 | APAC | sev=4 | opened | j.lee | hardware,vpn
+T-08157 | 2027-03-09T10:43:43-04:00 | US-East | sev=3 | opened | k.brooks | outage,printer
+T-04592 | 2027-03-09T16:10:35+01:00 | EU-West | sev=2 | closed | m.okafor | legal-hold
+T-07144 | 2027-03-10T20:14:17+02:00 | EU-North | sev=2 | updated | l.berg | email,password,vpn
+T-06592 | 2027-03-09T09:16:23-07:00 | US-West | sev=3 | reopened | f.ortiz | outage,wifi
+T-06488 | 2027-03-09T16:41:55+00:00 | EU-West | sev=1 | updated | m.okafor | hardware,onboarding
+T-08398 | 2027-03-09T13:15:23-04:00 | US-East | sev=1 | closed | b.hughes | mobile,password
+T-08302 | 2027-03-10T02:15:27+09:00 | APAC | sev=4 | updated | r.sato | mobile,vpn
+T-05804 | 2027-03-09T19:41:12+02:00 | EU-North | sev=4 | opened | o.larsen | outage,vpn
+T-02465 | 2027-03-10T03:23:35+09:00 | APAC | sev=1 | updated | r.sato | access,password,printer
+T-09437 | 2027-03-09T13:49:49-05:00 | US-East | sev=1 | closed | b.hughes | access,network,printer
+T-09035 | 2027-03-09T19:50:16+01:00 | EU-North | sev=2 | opened | a.nowak | email,outage
+T-04480 | 2027-03-10T00:55:13+05:30 | APAC | sev=2 | opened | s.iyer | audit,licence,vpn
+T-02178 | 2027-03-09T20:39:47+01:00 | EU-North | sev=3 | updated | t.virtanen | backup
+T-05605 | 2027-03-09T14:41:00-05:00 | US-East | sev=3 | updated | d.carter | audit,onboarding,vpn
+T-01323 | 2027-03-09T13:03:16-08:00 | US-West | sev=4 | opened | e.stone | network,onboarding,outage
+T-06488 | 2027-03-09T23:30:55+01:00 | EU-West | sev=3 | closed | m.okafor | hardware,onboarding
+T-01147 | 2027-03-10T14:15:00+01:00 | EU-West | sev=2 | closed | m.okafor | access,mobile,password
+T-09391 | 2027-03-09T15:23:34-08:00 | US-West | sev=3 | opened | t.riviera | licence,outage
+T-04480 | 2027-03-10T05:15:13+05:30 | APAC | sev=4 | updated | j.lee | audit,licence,vpn
+T-05322 | 2027-03-10T02:08:35+02:00 | EU-North | sev=1 | reopened | l.berg | email,outage
+T-02701 | 2027-03-10T01:19:13+01:00 | EU-West | sev=2 | opened | r.costa | onboarding
+T-09391 | 2027-03-09T16:26:34-08:00 | US-West | sev=1 | updated | g.chan | licence,outage
+T-04319 | 2027-03-08T09:30:38-04:00 | US-East | sev=1 | reopened | b.hughes | audit,licence
+T-02178 | 2027-03-08T13:54:47+02:00 | EU-North | sev=3 | updated | o.larsen | backup
+T-05605 | 2027-03-09T20:36:00-05:00 | US-East | sev=4 | closed | d.carter | audit,onboarding,vpn
+T-09035 | 2027-03-10T03:45:16+02:00 | EU-North | sev=2 | updated | e.holm | email,outage
+T-09433 | 2027-03-09T19:18:29-07:00 | US-West | sev=2 | updated | t.riviera | onboarding,vpn
+T-06353 | 2027-03-10T04:09:02+01:00 | EU-West | sev=4 | opened | c.dubois | outage,vpn
+T-08763 | 2027-03-10T11:12:49+08:00 | APAC | sev=3 | updated | s.iyer | network,printer
+T-04520 | 2027-03-09T21:21:34-07:00 | US-West | sev=4 | opened | r.young | wifi
+T-07833 | 2027-03-10T20:00:54+02:00 | EU-North | sev=3 | updated | e.holm | network,password,wifi
+T-07677 | 2027-03-10T00:03:30-05:00 | US-East | sev=3 | opened | b.hughes | email
+T-07144 | 2027-03-09T22:09:17+01:00 | EU-North | sev=2 | opened | m.jensen | email,password,vpn
+T-02178 | 2027-03-10T06:12:47+01:00 | EU-North | sev=1 | closed | j.li | backup
+T-09437 | 2027-03-10T00:33:49-05:00 | US-East | sev=4 | reopened | t.rivera | access,network,printer
+T-05466 | 2027-03-09T22:00:11-08:00 | US-West | sev=3 | opened | r.young | access,legal_hold
+T-02206 | 2027-03-09T22:33:01-08:00 | US-West | sev=2 | opened | l.fisher | onboarding,wifi
+T-04393 | 2027-03-10T00:01:09-07:00 | US-West | sev=3 | updated | e.stone | access,network
+T-04520 | 2027-03-10T00:02:34-07:00 | US-West | sev=3 | updated | t.riviera | wifi
+T-07144 | 2027-03-10T08:20:17+01:00 | EU-North | sev=3 | updated | t.virtanen | email,password,vpn
+T-07677 | 2027-03-10T15:34:30-05:00 | US-East | sev=3 | updated | w.grant | email
+T-05882 | 2027-03-10T18:00:56+09:00 | APAC | sev=2 | closed | p.wong | access,network
+T-04480 | 2027-03-10T18:22:13+09:00 | APAC | sev=4 | updated | r.sato | audit,licence,vpn
+T-09433 | 2027-03-10T01:41:29-08:00 | US-West | sev=3 | updated | l.fisher | onboarding,vpn
+T-07833 | 2027-03-10T12:00:54+02:00 | EU-North | sev=3 | opened | l.berg | network,password,wifi
+T-03530 | 2027-03-10T18:12:07+08:00 | APAC | sev=3 | updated | k.tanaka | hardware,vpn
+T-02465 | 2027-03-10T18:30:35+08:00 | APAC | sev=3 | updated | d.kim | access,password,printer
+T-04319 | 2027-03-10T06:43:38-04:00 | US-East | sev=2 | closed | b.hughes | audit,licence
+T-04480 | 2027-03-11T17:40:13+05:30 | APAC | sev=4 | closed | j.lee | audit,licence,vpn
+T-09483 | 2027-03-10T20:28:27+09:00 | APAC | sev=4 | closed | j.lee | outage
+T-08157 | 2027-03-10T07:03:43-05:00 | US-East | sev=4 | updated | k.brooks | outage,printer
+T-04520 | 2027-03-10T06:18:34-07:00 | US-West | sev=4 | updated | t.riviera | wifi
+T-01320 | 2027-03-10T05:32:39-08:00 | US-West | sev=4 | opened | l.fisher | mobile,outage
+T-08412 | 2027-03-10T14:35:12+01:00 | EU-North | sev=3 | opened | t.virtanen | access,mobile
+T-07144 | 2027-03-10T15:04:17+01:00 | EU-North | sev=1 | updated | e.holm | email,password,vpn
+T-01815 | 2027-03-10T15:13:05+01:00 | EU-North | sev=3 | opened | a.nowak | email,outage,printer
+T-08302 | 2027-03-10T23:45:27+09:00 | APAC | sev=3 | updated | s.iyer | mobile,vpn
+T-08494 | 2027-03-10T23:30:58+08:00 | APAC | sev=3 | closed | r.sato | licence,network
+T-04119 | 2027-03-12T07:53:09-04:00 | US-East | sev=3 | opened | w.grant | audit,printer
+T-09483 | 2027-03-09T02:01:27+08:00 | APAC | sev=3 | updated | j.lee | outage
+T-06252 | 2027-03-10T09:00:13-08:00 | US-West | sev=4 | closed | g.chan | vpn,wifi
+T-02183 | 2027-03-10T17:26:57+00:00 | EU-West | sev=1 | opened | s.murphy | mobile
+T-09391 | 2027-03-10T11:15:34-07:00 | US-West | sev=3 | updated | g.chen | licence,outage
+T-01323 | 2027-03-10T14:20:16-07:00 | US-West | sev=3 | updated | g.chen | network,onboarding,outage
+T-04480 | 2027-03-11T05:34:13+08:00 | APAC | sev=2 | updated | s.iyer | audit,licence,vpn
+T-06353 | 2027-03-10T23:44:02+01:00 | EU-West | sev=2 | updated | a.novak | outage,vpn
+T-03054 | 2027-03-10T19:11:02-04:00 | US-East | sev=3 | opened | w.grant | audit,backup
+T-02183 | 2027-03-10T23:20:57+00:00 | EU-West | sev=3 | updated | m.okafor | mobile
+T-06353 | 2027-03-11T00:51:02+00:00 | EU-West | sev=1 | updated | m.okafor | outage,vpn
+T-01323 | 2027-03-10T19:36:16-07:00 | US-West | sev=3 | closed | r.young | network,onboarding,outage
+T-08094 | 2027-03-10T21:38:07-05:00 | US-East | sev=3 | closed | b.hughes | audit,password
+T-04393 | 2027-03-10T22:21:09-07:00 | US-West | sev=2 | updated | t.riviera | access,network
+T-05343 | 2027-03-11T09:38:15+01:00 | EU-North | sev=1 | opened | j.li | backup,onboarding
+T-01815 | 2027-03-11T10:19:05+01:00 | EU-North | sev=2 | updated | j.li | email,outage,printer
+T-05746 | 2027-03-11T10:41:26+00:00 | EU-West | sev=2 | opened | m.okafor | backup,licence
+T-09023 | 2027-03-11T07:05:43-04:00 | US-East | sev=3 | opened | w.grant | email,network,printer
+T-08094 | 2027-03-11T08:07:07-05:00 | US-East | sev=4 | reopened | t.rivera | audit,password
+T-07677 | 2027-03-11T09:18:30-04:00 | US-East | sev=2 | updated | w.grant | email
+T-08398 | 2027-03-11T08:51:23-05:00 | US-East | sev=1 | reopened | t.rivera | mobile,password
+T-04520 | 2027-03-11T05:58:34-08:00 | US-West | sev=1 | updated | g.chan | wifi
+T-02465 | 2027-03-11T23:06:35+09:00 | APAC | sev=4 | closed | p.wong | access,password,printer
+T-06585 | 2027-03-12T09:17:15+01:00 | EU-North | sev=3 | opened | t.virtanen | audit,email
+T-07833 | 2027-03-11T18:27:54+01:00 | EU-North | sev=1 | updated | j.li | network,password,wifi
+T-02178 | 2027-03-11T18:32:47+01:00 | EU-North | sev=3 | reopened | t.virtanen | backup
+T-04237 | 2027-03-12T03:28:48+09:00 | APAC | sev=1 | opened | r.sato | backup,onboarding
+T-08763 | 2027-03-12T03:17:49+08:00 | APAC | sev=3 | closed | s.iyer | network,printer
+T-02955 | 2027-03-11T14:25:47-05:00 | US-East | sev=3 | closed | t.rivera | audit,legal-holds
+T-03530 | 2027-03-10T18:07:07+09:00 | APAC | sev=4 | updated | k.tanaka | hardware,vpn
+T-08494 | 2027-03-12T07:21:58+09:00 | APAC | sev=2 | reopened | j.lee | licence,network
+T-03044 | 2027-03-11T15:59:35-07:00 | US-West | sev=1 | opened | f.ortiz | network,printer
+T-04393 | 2027-03-11T16:34:09-07:00 | US-West | sev=2 | closed | g.chen | access,network
+T-03530 | 2027-03-12T05:49:07+05:30 | APAC | sev=3 | closed | s.iyer | hardware,vpn
+T-07659 | 2027-03-12T09:41:00+09:00 | APAC | sev=4 | opened | d.kim | outage,password
+T-07602 | 2027-03-12T01:01:39+00:00 | EU-West | sev=3 | opened | m.okafor | audit,backup,outage
+T-05246 | 2027-03-12T02:07:34+01:00 | EU-North | sev=1 | opened | m.jensen | mobile,wifi
+T-06585 | 2027-03-13T18:23:15+02:00 | EU-North | sev=4 | updated | t.virtanen | audit,email
+T-02003 | 2027-03-11T21:57:47-04:00 | US-East | sev=1 | opened | w.grant | access,hardware
+T-05039 | 2027-03-12T14:27:55+09:00 | APAC | sev=3 | opened | d.kim | access,hardware
+T-07867 | 2027-03-11T22:31:03-07:00 | US-West | sev=3 | opened | e.stone | access
+T-05142 | 2027-03-12T07:00:00+01:00 | EU-West | sev=1 | opened | l.moreau | access,onboarding,outage
+T-02761 | 2027-03-12T11:30:06+05:30 | APAC | sev=3 | opened | r.sato | email,printer
+T-06298 | 2027-03-12T11:30:06+05:30 | APAC | sev=1 | opened | k.tanaka | password,wifi
+T-02300 | 2027-03-12T08:00:12+02:00 | EU-North | sev=1 | opened | l.berg | hardware,licence,network
+T-07609 | 2027-03-12T07:00:17+01:00 | EU-North | sev=3 | opened | l.berg | licence,vpn
+T-03984 | 2027-03-11T23:00:18-07:00 | US-West | sev=1 | opened | e.stone | vpn
+T-08987 | 2027-03-12T01:00:27-05:00 | US-East | sev=3 | opened | w.grant | licence,outage
+T-01950 | 2027-03-12T02:00:53-04:00 | US-East | sev=1 | opened | m.okoye | audit,mobile,network
+T-04520 | 2027-03-11T23:17:34-07:00 | US-West | sev=4 | closed | g.chen | wifi
+T-06537 | 2027-03-12T16:00:11+09:00 | APAC | sev=1 | opened | p.wong | audit,email,outage
+T-09275 | 2027-03-12T07:00:41+00:00 | EU-West | sev=1 | opened | m.okafor | audit
+T-03044 | 2027-03-11T23:57:35-08:00 | US-West | sev=4 | updated | e.stone | network,printer
+T-01272 | 2027-03-12T13:30:20+05:30 | APAC | sev=1 | opened | k.tanaka | vpn,wifi
+T-02837 | 2027-03-12T03:00:32-05:00 | US-East | sev=1 | opened | w.grant | licence,outage,password
+T-04603 | 2027-03-12T08:00:33+00:00 | EU-West | sev=1 | opened | c.dubois | outage,vpn
+T-06357 | 2027-03-14T00:17:12-04:00 | US-East | sev=1 | updated | m.okoye | onboarding,outage
+T-04863 | 2027-03-12T14:00:27+05:30 | APAC | sev=1 | opened | d.kim | audit,wifi
+T-07057 | 2027-03-12T09:30:46+01:00 | EU-West | sev=1 | opened | m.okafor | hardware
+T-09437 | 2027-03-12T03:32:49-05:00 | US-East | sev=4 | closed | m.okoye | access,network,printer
+T-04717 | 2027-03-12T14:30:18+05:30 | APAC | sev=1 | opened | p.wong | wifi
+T-09351 | 2027-03-12T05:00:25-04:00 | US-East | sev=2 | opened | w.grant | mobile,network,outage
+T-05882 | 2027-03-12T17:00:34+08:00 | APAC | sev=1 | reopened | s.iyer | access,network
+T-01194 | 2027-03-12T09:00:45+00:00 | EU-West | sev=3 | opened | l.moreau | printer,wifi
+T-05325 | 2027-03-12T04:00:50-05:00 | US-East | sev=2 | opened | t.rivera | vpn,wifi
+T-02766 | 2027-03-12T10:00:54+01:00 | EU-North | sev=2 | opened | t.virtanen | email,mobile
+T-03850 | 2027-03-12T18:43:20+09:00 | APAC | sev=1 | opened | r.sato | access,email
+T-02692 | 2027-03-12T09:58:01+00:00 | EU-West | sev=4 | opened | s.murphy | hardware,network,vpn
+T-02178 | 2027-03-12T11:01:47+01:00 | EU-North | sev=2 | closed | m.jensen | backup
+T-04550 | 2027-03-12T02:31:44-08:00 | US-West | sev=3 | opened | e.stone | licence,printer
+T-08412 | 2027-03-12T13:47:12+02:00 | EU-North | sev=1 | closed | e.holm | access,mobile
+T-04520 | 2027-03-12T04:25:34-08:00 | US-West | sev=2 | updated | e.stone | wifi
+T-07144 | 2027-03-12T14:16:17+01:00 | EU-North | sev=2 | reopened | t.virtanen | email,password,vpn
+T-01749 | 2027-03-13T01:14:18+09:00 | APAC | sev=1 | opened | j.lee | access,onboarding
+T-06585 | 2027-03-12T18:57:15+02:00 | EU-North | sev=4 | updated | t.virtanen | audit,email
+T-03561 | 2027-03-12T13:07:42-04:00 | US-East | sev=3 | opened | b.hughes | backup,network,printer
+T-07833 | 2027-03-12T18:16:54+01:00 | EU-North | sev=2 | updated | m.jensen | network,password,wifi
+T-07144 | 2027-03-14T00:19:17+01:00 | EU-North | sev=4 | closed | t.virtanen | email,password,vpn
+T-03850 | 2027-03-12T23:56:20+05:30 | APAC | sev=3 | updated | k.tanaka | access,email
+T-07677 | 2027-03-12T14:29:30-04:00 | US-East | sev=4 | closed | m.okoye | email
+T-09035 | 2027-03-12T19:48:16+01:00 | EU-North | sev=1 | closed | e.holm | email,outage
+T-06353 | 2027-03-12T20:30:02+00:00 | EU-West | sev=1 | closed | m.okafor | outage,vpn
+T-04393 | 2027-03-11T18:29:09-08:00 | US-West | sev=2 | updated | r.young | access,network
+T-04550 | 2027-03-12T13:57:44-08:00 | US-West | sev=1 | updated | g.chen | licence,printer
+T-05466 | 2027-03-12T14:10:06-08:00 | US-West | sev=2 | closed | g.chan | access,legal_hold
+T-02003 | 2027-03-12T17:40:47-05:00 | US-East | sev=3 | updated | b.hughes | access,hardware
+T-03044 | 2027-03-12T14:58:35-08:00 | US-West | sev=2 | updated | g.chen | network,printer
+T-07833 | 2027-03-13T04:34:54+01:00 | EU-North | sev=4 | updated | t.virtanen | network,password,wifi
+T-08157 | 2027-03-12T20:41:43-05:00 | US-East | sev=3 | closed | b.hughes | outage,printer
+T-06357 | 2027-03-12T22:15:12-05:00 | US-East | sev=1 | opened | t.rivera | onboarding,outage
+T-02183 | 2027-03-13T03:27:57+00:00 | EU-West | sev=2 | closed | l.moreau | mobile
+T-03044 | 2027-03-12T20:44:35-07:00 | US-West | sev=4 | closed | e.stone | network,printer
+T-02825 | 2027-03-13T12:45:16+08:00 | APAC | sev=1 | opened | p.wong | outage,vpn
+T-08918 | 2027-03-13T14:10:23+09:00 | APAC | sev=2 | opened | p.wong | hardware
+T-04853 | 2027-03-13T02:00:34-04:00 | US-East | sev=1 | opened | k.brooks | backup,licence
+T-02040 | 2027-03-13T07:00:35+01:00 | EU-North | sev=1 | opened | a.nowak | outage
+T-04183 | 2027-03-13T06:00:40+00:00 | EU-West | sev=2 | opened | l.moreau | onboarding,outage
+T-02413 | 2027-03-12T23:00:48-07:00 | US-West | sev=2 | opened | r.young | email,mobile
+T-05160 | 2027-03-13T14:00:48+08:00 | APAC | sev=1 | opened | r.sato | outage
+T-01000 | 2027-03-13T09:00:01+02:00 | EU-North | sev=1 | opened | o.larsen | vpn
+T-06319 | 2027-03-13T03:00:02-04:00 | US-East | sev=1 | opened | w.grant | backup,onboarding,password
+T-05395 | 2027-03-13T08:00:04+01:00 | EU-North | sev=1 | opened | o.larsen | access,printer,vpn
+T-07617 | 2027-03-13T07:00:11+00:00 | EU-West | sev=1 | opened | p.silva | wifi
+T-09596 | 2027-03-13T02:00:12-05:00 | US-East | sev=2 | opened | w.grant | email,outage
+T-02438 | 2027-03-13T09:00:24+02:00 | EU-North | sev=1 | opened | t.virtanen | audit
+T-09785 | 2027-03-13T16:00:31+09:00 | APAC | sev=1 | opened | k.tanaka | access,onboarding
+T-06924 | 2027-03-13T08:00:53+01:00 | EU-West | sev=1 | opened | p.silva | network,password
+T-01723 | 2027-03-13T00:00:56-07:00 | US-West | sev=1 | opened | e.stone | email,network
+T-07019 | 2027-03-13T08:00:56+01:00 | EU-North | sev=1 | opened | o.larsen | access,licence,vpn
+T-02692 | 2027-03-13T07:14:01+00:00 | EU-West | sev=4 | updated | p.silva | hardware,network,vpn
+T-09391 | 2027-03-13T01:39:34-07:00 | US-West | sev=3 | closed | g.chen | licence,outage
+T-07781 | 2027-03-13T09:45:18+01:00 | EU-West | sev=3 | opened | p.silva | licence
+T-05039 | 2027-03-13T14:30:06+05:30 | APAC | sev=1 | updated | p.wong | access,hardware
+T-02701 | 2027-03-13T09:00:18+00:00 | EU-West | sev=1 | updated | c.dubois | onboarding
+T-03327 | 2027-03-13T02:00:54-07:00 | US-West | sev=1 | updated | f.ortiz | email,printer
+T-03330 | 2027-03-13T02:32:04-07:00 | US-West | sev=1 | opened | f.ortiz | audit,network
+T-07677 | 2027-03-12T22:22:30-05:00 | US-East | sev=1 | reopened | w.grant | email
+T-07659 | 2027-03-13T20:48:00+09:00 | APAC | sev=1 | closed | k.tanaka | outage,password
+T-04119 | 2027-03-13T07:57:09-04:00 | US-East | sev=1 | updated | t.rivera | audit,printer
+T-07057 | 2027-03-13T13:00:06+01:00 | EU-West | sev=2 | updated | c.dubois | hardware
+T-04863 | 2027-03-13T17:30:39+05:30 | APAC | sev=3 | updated | s.iyer | audit,wifi
+T-01668 | 2027-03-13T15:16:52+01:00 | EU-West | sev=4 | updated | m.okafor | access,audit,network
+T-03330 | 2027-03-13T06:46:04-08:00 | US-West | sev=4 | updated | r.young | audit,network
+T-09433 | 2027-03-12T11:12:29-08:00 | US-West | sev=2 | closed | r.young | onboarding,vpn
+T-08826 | 2027-03-13T20:43:57+05:30 | APAC | sev=2 | opened | r.sato | backup,onboarding
+T-04216 | 2027-03-13T16:58:08+01:00 | EU-West | sev=1 | opened | s.murphy | email,licence
+T-08494 | 2027-03-13T21:52:58+05:30 | APAC | sev=1 | closed | s.iyer | licence,network
+T-06357 | 2027-03-13T11:34:12-05:00 | US-East | sev=4 | updated | b.hughes | onboarding,outage
+T-07144 | 2027-03-12T10:05:17+02:00 | EU-North | sev=4 | closed | m.jensen | email,password,vpn
+T-06985 | 2027-03-13T18:45:47+01:00 | EU-West | sev=4 | opened | l.moreau | licence,printer
+T-02692 | 2027-03-13T20:52:01+01:00 | EU-West | sev=2 | updated | m.okafor | hardware,network,vpn
+T-04654 | 2027-03-15T20:54:04+08:00 | APAC | sev=2 | updated | j.lee | access,password
+T-03782 | 2027-03-13T12:00:59-08:00 | US-West | sev=2 | opened | g.chan | audit,email,password
+T-03850 | 2027-03-14T01:46:20+05:30 | APAC | sev=2 | closed | h.nguyen | access,email
+T-05265 | 2027-03-13T20:44:32+00:00 | EU-West | sev=2 | opened | m.okafor | printer,wifi
+T-02003 | 2027-03-13T17:29:47-04:00 | US-East | sev=1 | updated | k.brooks | access,hardware
+T-08398 | 2027-03-13T18:09:23-04:00 | US-East | sev=2 | closed | t.rivera | mobile,password
+T-07781 | 2027-03-13T23:32:18+01:00 | EU-West | sev=3 | updated | p.silva | licence
+T-03330 | 2027-03-13T15:42:04-07:00 | US-West | sev=1 | updated | e.stone | audit,network
+T-01272 | 2027-03-13T23:20:17+00:00 | APAC | sev=1 | closed | j.lee | vpn,wifi
+T-04603 | 2027-03-13T23:50:08+00:00 | EU-West | sev=1 | closed | l.moreau | outage,vpn
+T-05125 | 2027-03-14T08:59:59+09:00 | APAC | sev=1 | closed | j.lee | network,printer,vpn
+T-05246 | 2027-03-14T00:59:59+01:00 | EU-North | sev=1 | closed | t.virtanen | mobile,wifi
+T-06792 | 2027-03-14T05:29:59+05:30 | APAC | sev=1 | closed | s.iyer | audit
+T-07602 | 2027-03-14T00:00:00+00:00 | EU-West | sev=1 | closed | m.okafor | audit,backup,outage
+T-09023 | 2027-03-13T19:00:00-05:00 | US-East | sev=1 | closed | m.okoye | email,network,printer
+T-04119 | 2027-03-13T19:27:09-05:00 | US-East | sev=3 | updated | t.rivera | audit,printer
+T-04079 | 2027-03-13T19:32:29-05:00 | US-East | sev=2 | opened | n.patel | mobile
+T-02414 | 2027-03-14T08:44:59+08:00 | APAC | sev=2 | opened | h.nguyen | email,hardware
+T-01668 | 2027-03-13T03:05:52+00:00 | EU-West | sev=2 | opened | m.okafor | access,audit,network
+T-08826 | 2027-03-14T09:36:57+08:00 | APAC | sev=1 | updated | d.kim | backup,onboarding
+T-03711 | 2027-03-14T12:05:00+09:00 | APAC | sev=1 | closed | p.wong | access,password
+T-08603 | 2027-03-13T20:30:57-07:00 | US-West | sev=1 | opened | f.ortiz | hardware,wifi
+T-06537 | 2027-03-14T09:30:00+05:30 | APAC | sev=1 | closed | j.lee | audit,email,outage
+T-09275 | 2027-03-14T05:00:00+00:00 | EU-West | sev=2 | closed | p.silva | audit
+T-04216 | 2027-03-14T06:27:08+01:00 | EU-West | sev=2 | updated | c.dubois | email,licence
+T-04654 | 2027-03-14T13:48:04+08:00 | APAC | sev=2 | opened | r.sato | access,password
+T-05804 | 2027-03-14T08:15:00+02:00 | EU-North | sev=1 | closed | m.jensen | outage,vpn
+T-02040 | 2027-03-14T09:00:00+02:00 | EU-North | sev=1 | closed | j.li | outage
+T-04853 | 2027-03-14T02:00:00-05:00 | US-East | sev=1 | closed | b.hughes | backup,licence
+T-05160 | 2027-03-14T12:30:00+05:30 | APAC | sev=1 | closed | s.iyer | outage
+T-06537 | 2027-03-14T19:30:00+05:30 | APAC | sev=1 | closed | s.iyer | audit,email,outage
+T-09275 | 2027-03-14T15:00:00+01:00 | EU-West | sev=1 | closed | l.moreau | audit
+T-04216 | 2027-03-14T08:16:08+01:00 | EU-West | sev=4 | updated | m.okafor | email,licence
+T-02413 | 2027-03-13T23:30:00-08:00 | US-West | sev=3 | closed | r.young | email,mobile
+T-04183 | 2027-03-14T08:30:00+01:00 | EU-West | sev=3 | closed | l.moreau | onboarding,outage
+T-06537 | 2027-03-14T17:00:00+09:00 | APAC | sev=1 | reopened | p.wong | audit,email,outage
+T-09275 | 2027-03-14T08:00:00+00:00 | EU-West | sev=1 | reopened | m.okafor | audit
+T-03984 | 2027-03-14T01:10:00-07:00 | US-West | sev=1 | closed | g.chen | vpn
+T-05142 | 2027-03-14T08:10:00+00:00 | EU-West | sev=1 | closed | p.silva | access,onboarding,outage
+T-04079 | 2027-03-14T04:10:29-04:00 | US-East | sev=4 | updated | t.rivera | mobile
+T-04081 | 2027-03-14T03:13:08-05:00 | US-East | sev=3 | opened | w.grant | backup
+T-02692 | 2027-03-14T14:55:01+01:00 | EU-West | sev=4 | updated | p.silva | hardware,network,vpn
+T-02040 | 2027-03-14T10:00:00+01:00 | EU-North | sev=1 | reopened | t.virtanen | outage
+T-04853 | 2027-03-14T04:00:00-05:00 | US-East | sev=1 | reopened | n.patel | backup,licence
+T-05160 | 2027-03-14T14:30:00+05:30 | APAC | sev=1 | reopened | h.nguyen | outage
+T-07867 | 2027-03-14T02:00:00-07:00 | US-West | sev=1 | closed | g.chen | access
+T-02830 | 2027-03-14T14:30:51+05:30 | APAC | sev=1 | opened | r.sato | outage,password
+T-02519 | 2027-03-14T05:00:56-04:00 | US-East | sev=1 | opened | k.brooks | email,password
+T-01000 | 2027-03-14T10:10:57+01:00 | EU-North | sev=1 | closed | m.jensen | vpn
+T-02413 | 2027-03-14T02:00:00-08:00 | US-West | sev=2 | reopened | f.ortiz | email,mobile
+T-04183 | 2027-03-14T10:00:00+00:00 | EU-West | sev=2 | reopened | a.novak | onboarding,outage
+T-07617 | 2027-03-14T10:15:02+00:00 | EU-West | sev=1 | closed | p.silva | wifi
+T-01749 | 2027-03-14T19:18:00+09:00 | APAC | sev=1 | closed | s.iyer | access,onboarding
+T-01950 | 2027-03-14T05:20:00-05:00 | US-East | sev=1 | closed | m.okoye | audit,mobile,network
+T-02300 | 2027-03-14T12:20:00+02:00 | EU-North | sev=1 | closed | j.li | hardware,licence,network
+T-06298 | 2027-03-14T15:50:00+05:30 | APAC | sev=1 | closed | p.wong | password,wifi
+T-02106 | 2027-03-14T02:30:24-08:00 | US-West | sev=1 | closed | g.chen | access,wifi
+T-06985 | 2027-03-14T10:39:47+00:00 | EU-West | sev=1 | updated | m.okafor | licence,printer
+T-07019 | 2027-03-14T12:11:16+01:00 | EU-North | sev=2 | closed | m.jensen | access,licence,vpn
+T-05343 | 2027-03-14T12:11:52+01:00 | EU-North | sev=1 | closed | m.jensen | backup,onboarding
+T-01000 | 2027-03-14T13:20:06+02:00 | EU-North | sev=1 | reopened | m.jensen | vpn
+T-05325 | 2027-03-14T06:25:08-05:00 | US-East | sev=1 | closed | m.okoye | vpn,wifi
+T-02766 | 2027-03-14T12:25:19+01:00 | EU-North | sev=1 | closed | m.jensen | email,mobile
+T-02761 | 2027-03-14T19:40:00+08:00 | APAC | sev=3 | closed | s.iyer | email,printer
+T-07609 | 2027-03-14T13:40:00+02:00 | EU-North | sev=3 | closed | j.li | licence,vpn
+T-08987 | 2027-03-14T07:40:00-04:00 | US-East | sev=3 | closed | b.hughes | licence,outage
+T-05240 | 2027-03-14T12:00:00+00:00 | EU-West | sev=1 | closed | p.silva | outage,vpn
+T-02438 | 2027-03-14T13:00:31+01:00 | EU-North | sev=1 | reopened | j.li | audit
+T-05395 | 2027-03-14T13:07:53+01:00 | EU-North | sev=3 | closed | m.jensen | access,printer,vpn
+T-01723 | 2027-03-14T04:32:33-08:00 | US-West | sev=3 | closed | r.young | email,network
+T-04863 | 2027-03-14T21:40:03+09:00 | APAC | sev=3 | closed | p.wong | audit,wifi
+T-07057 | 2027-03-14T12:40:51+00:00 | EU-West | sev=2 | closed | l.moreau | hardware
+T-06319 | 2027-03-14T07:41:33-05:00 | US-East | sev=3 | closed | m.okoye | backup,onboarding,password
+T-05882 | 2027-03-14T22:00:35+09:00 | APAC | sev=1 | closed | s.iyer | access,network
+T-02519 | 2027-03-14T08:00:47-05:00 | US-East | sev=1 | updated | m.okoye | email,password
+T-02830 | 2027-03-14T22:00:47+09:00 | APAC | sev=1 | updated | k.tanaka | outage,password
+T-05542 | 2027-03-14T08:05:00-05:00 | US-East | sev=1 | closed | b.hughes | vpn
+T-01194 | 2027-03-14T14:10:22+01:00 | EU-West | sev=1 | closed | l.moreau | printer,wifi
+T-04717 | 2027-03-14T18:44:34+05:30 | APAC | sev=1 | closed | s.iyer | wifi
+T-03561 | 2027-03-14T08:24:48-05:00 | US-East | sev=1 | closed | m.okoye | backup,network,printer
+T-09351 | 2027-03-14T08:35:47-05:00 | US-East | sev=1 | closed | t.rivera | mobile,network,outage
+T-05265 | 2027-03-14T14:58:32+01:00 | EU-West | sev=2 | updated | r.costa | printer,wifi
+T-06924 | 2027-03-14T14:59:37+01:00 | EU-West | sev=4 | closed | p.silva | network,password
+T-09596 | 2027-03-14T09:00:07-05:00 | US-East | sev=1 | closed | b.hughes | email,outage
+T-09785 | 2027-03-14T23:12:00+09:00 | APAC | sev=2 | closed | s.iyer | access,onboarding
+T-05746 | 2027-03-14T15:16:34+01:00 | EU-West | sev=1 | closed | m.okafor | backup,licence
+T-02761 | 2027-03-15T00:00:00+09:00 | APAC | sev=1 | updated | p.wong | email,printer
+T-07609 | 2027-03-14T16:00:00+01:00 | EU-North | sev=1 | updated | m.jensen | licence,vpn
+T-08987 | 2027-03-14T11:00:00-04:00 | US-East | sev=1 | updated | n.patel | licence,outage
+T-01000 | 2027-03-14T16:30:02+01:00 | EU-North | sev=2 | closed | m.jensen | vpn
+T-03188 | 2027-03-14T07:40:25-08:00 | US-West | sev=1 | opened | g.chan | network,onboarding,wifi
+T-02438 | 2027-03-14T18:00:02+02:00 | EU-North | sev=1 | closed | t.virtanen | audit
+T-09596 | 2027-03-14T12:00:58-04:00 | US-East | sev=1 | reopened | d.carter | email,outage
+T-05542 | 2027-03-12T02:00:17-05:00 | US-East | sev=1 | opened | n.patel | vpn
+T-05039 | 2027-03-15T00:19:05+08:00 | APAC | sev=4 | closed | p.wong | access,hardware
+T-02106 | 2027-03-12T00:00:28-07:00 | US-West | sev=1 | opened | l.fisher | access,wifi
+T-02040 | 2027-03-14T18:00:00+01:00 | EU-North | sev=3 | closed | j.li | outage
+T-04853 | 2027-03-14T13:00:00-04:00 | US-East | sev=3 | closed | b.hughes | backup,licence
+T-05160 | 2027-03-15T02:00:00+09:00 | APAC | sev=3 | closed | p.wong | outage
+T-07490 | 2027-03-14T18:10:27+01:00 | EU-West | sev=1 | opened | s.murphy | backup,licence,password
+T-02438 | 2027-03-14T09:00:54+01:00 | EU-North | sev=2 | closed | m.jensen | audit
+T-03327 | 2027-03-14T10:27:05-08:00 | US-West | sev=2 | closed | g.chen | email,printer
+T-05005 | 2027-03-14T13:30:00-05:00 | US-East | sev=1 | closed | t.rivera | backup,password
+T-02825 | 2027-03-15T02:30:43+08:00 | APAC | sev=1 | closed | p.wong | outage,vpn
+T-02413 | 2027-03-14T11:00:00-08:00 | US-West | sev=1 | closed | r.young | email,mobile
+T-04183 | 2027-03-14T19:00:00+00:00 | EU-West | sev=1 | closed | l.moreau | onboarding,outage
+T-02701 | 2027-03-14T19:09:05+00:00 | EU-West | sev=3 | closed | l.moreau | onboarding
+T-08918 | 2027-03-15T04:10:10+09:00 | APAC | sev=1 | closed | s.iyer | hardware
+T-09596 | 2027-03-14T15:00:20-05:00 | US-East | sev=1 | closed | b.hughes | email,outage
+T-03984 | 2027-03-14T13:10:00-08:00 | US-West | sev=1 | reopened | f.ortiz | vpn
+T-05142 | 2027-03-14T22:10:00+01:00 | EU-West | sev=1 | reopened | c.dubois | access,onboarding,outage
+T-06985 | 2027-03-14T22:13:47+01:00 | EU-West | sev=4 | updated | l.moreau | licence,printer
+T-04654 | 2027-03-15T03:05:04+05:30 | APAC | sev=1 | updated | h.nguyen | access,password
+T-04216 | 2027-03-15T00:59:08+01:00 | EU-West | sev=4 | updated | s.murphy | email,licence
+T-01320 | 2027-03-14T15:59:59-08:00 | US-West | sev=1 | closed | g.chen | mobile,outage
+T-02739 | 2027-03-15T01:59:59+02:00 | EU-North | sev=1 | closed | m.jensen | onboarding
+T-04237 | 2027-03-15T08:59:59+09:00 | APAC | sev=1 | closed | j.lee | backup,onboarding
+T-02206 | 2027-03-14T16:00:00-08:00 | US-West | sev=1 | closed | g.chan | onboarding,wifi
+T-03054 | 2027-03-14T20:00:00-04:00 | US-East | sev=1 | closed | t.rivera | audit,backup
+T-05646 | 2027-03-15T01:00:00+01:00 | EU-West | sev=1 | closed | p.silva | network,password
+T-02837 | 2027-03-15T00:10:30+00:00 | US-East | sev=1 | closed | m.okoye | licence,outage,password
+T-01950 | 2027-03-14T21:00:00-04:00 | US-East | sev=1 | reopened | k.brooks | audit,mobile,network
+T-04717 | 2027-03-15T10:10:14+09:00 | APAC | sev=1 | updated | p.wong | wifi
+T-04550 | 2027-03-14T17:49:44-08:00 | US-West | sev=3 | closed | t.riviera | licence,printer
+T-01668 | 2027-03-15T02:31:52+00:00 | EU-West | sev=1 | closed | p.silva | access,audit,network
+T-03782 | 2027-03-14T19:20:16-08:00 | US-West | sev=1 | closed | g.chen | audit,email,password
+T-01038 | 2027-03-15T08:59:26+05:30 | APAC | sev=4 | opened | j.lee | mobile,vpn
+T-02300 | 2027-03-15T06:00:00+02:00 | EU-North | sev=1 | reopened | e.holm | hardware,licence,network
+T-09581 | 2027-03-15T05:08:53+01:00 | EU-North | sev=3 | opened | e.holm | outage,wifi
+T-08302 | 2027-03-13T14:12:27+08:00 | APAC | sev=3 | closed | s.iyer | mobile,vpn
+T-07677 | 2027-03-15T00:17:30-04:00 | US-East | sev=2 | closed | m.okoye | email
+T-01668 | 2027-03-15T04:37:52+00:00 | EU-West | sev=1 | reopened | c.dubois | access,audit,network
+T-08603 | 2027-03-14T22:05:42-07:00 | US-West | sev=1 | closed | g.chan | hardware,wifi
+T-01950 | 2027-03-15T02:00:00-04:00 | US-East | sev=1 | closed | m.okoye | audit,mobile,network
+T-07781 | 2027-03-15T12:57:18+01:00 | EU-West | sev=2 | closed | p.silva | licence
+T-02692 | 2027-03-15T08:09:01+01:00 | EU-West | sev=3 | closed | m.okafor | hardware,network,vpn
+T-01194 | 2027-03-15T08:55:36+01:00 | EU-West | sev=3 | updated | p.silva | printer,wifi
+T-07617 | 2027-03-15T09:00:30+01:00 | EU-West | sev=1 | reopened | c.dubois | wifi
+T-04081 | 2027-03-15T03:09:08-05:00 | US-East | sev=4 | closed | n.patel | backup
+T-04654 | 2027-03-15T13:58:04+05:30 | APAC | sev=3 | closed | p.wong | access,password
+T-09351 | 2027-03-15T03:33:03-05:00 | US-East | sev=2 | updated | k.brooks | mobile,network,outage
+T-02300 | 2027-03-15T11:00:00+02:00 | EU-North | sev=1 | closed | m.jensen | hardware,licence,network
+T-02766 | 2027-03-15T11:15:22+02:00 | EU-North | sev=2 | reopened | t.virtanen | email,mobile
+T-07833 | 2027-03-15T20:39:54+02:00 | EU-North | sev=4 | updated | o.larsen | network,password,wifi
+T-02692 | 2027-03-15T10:08:01+00:00 | EU-West | sev=2 | updated | c.dubois | hardware,network,vpn
+T-07545 | 2027-03-15T04:46:33-07:00 | US-West | sev=3 | opened | g.chen | password
+T-08826 | 2027-03-15T19:25:57+05:30 | APAC | sev=1 | closed | d.kim | backup,onboarding
+T-07490 | 2027-03-15T14:59:27+01:00 | EU-West | sev=1 | closed | s.murphy | backup,licence,password
+T-07833 | 2027-03-15T16:01:54+02:00 | EU-North | sev=2 | closed | j.li | network,password,wifi
+T-08526 | 2027-03-15T23:12:57+09:00 | APAC | sev=4 | opened | k.tanaka | password
+T-09581 | 2027-03-15T16:36:53+02:00 | EU-North | sev=3 | closed | o.larsen | outage,wifi
+T-04081 | 2027-03-15T12:25:08-05:00 | US-East | sev=4 | reopened | t.rivera | backup
+T-08868 | 2027-03-15T19:57:29+01:00 | EU-North | sev=1 | opened | e.holm | licence,mobile
+T-02414 | 2027-03-16T04:09:59+09:00 | APAC | sev=4 | closed | r.sato | email,hardware
+T-04216 | 2027-03-15T19:19:08+00:00 | EU-West | sev=3 | updated | p.silva | email,licence
+T-08868 | 2027-03-15T22:10:29+02:00 | EU-North | sev=2 | updated | l.berg | licence,mobile
+T-03330 | 2027-03-15T16:47:04-07:00 | US-West | sev=3 | closed | f.ortiz | audit,network
+T-04119 | 2027-03-16T06:59:09-05:00 | US-East | sev=3 | closed | t.rivera | audit,printer
+T-06298 | 2027-03-16T11:00:00+09:00 | APAC | sev=1 | reopened | r.sato | password,wifi
+T-06985 | 2027-03-16T03:48:47+01:00 | EU-West | sev=4 | closed | c.dubois | licence,printer
+T-02003 | 2027-03-15T22:59:47-04:00 | US-East | sev=4 | closed | m.okoye | access,hardware
+T-02391 | 2027-03-15T22:32:50-05:00 | US-East | sev=2 | opened | b.hughes | email,licence,printer
+T-08526 | 2027-03-16T13:16:57+08:00 | APAC | sev=3 | updated | h.nguyen | password
+T-05682 | 2027-03-15T22:23:04-07:00 | US-West | sev=2 | opened | l.fisher | access,audit
+T-03630 | 2027-03-16T13:38:29+08:00 | APAC | sev=4 | opened | p.wong | email,onboarding
+T-06298 | 2027-03-16T12:30:00+05:30 | APAC | sev=1 | closed | j.lee | password,wifi
+T-06046 | 2027-03-16T08:16:07+01:00 | EU-North | sev=3 | opened | t.virtanen | backup,mobile,outage
+T-08274 | 2027-03-16T09:01:34+01:00 | EU-North | sev=4 | opened | e.holm | password
+T-03918 | 2027-03-16T03:44:46-05:00 | US-East | sev=1 | opened | n.patel | backup,hardware
+T-06585 | 2027-03-16T11:09:15+02:00 | EU-North | sev=1 | updated | l.berg | audit,email
+T-05325 | 2027-03-16T04:15:15-05:00 | US-East | sev=2 | reopened | n.patel | vpn,wifi
+T-03918 | 2027-03-16T06:02:46-04:00 | US-East | sev=2 | updated | m.okoye | backup,hardware
+T-07545 | 2027-03-16T02:38:33-08:00 | US-West | sev=4 | updated | f.ortiz | password
+T-05265 | 2027-03-16T11:48:32+01:00 | EU-West | sev=1 | closed | c.dubois | printer,wifi
+T-02003 | 2027-03-16T09:26:47-04:00 | US-East | sev=2 | reopened | m.okoye | access,hardware
+T-02391 | 2027-03-16T10:03:50-04:00 | US-East | sev=4 | updated | m.okoye | email,licence,printer
+T-08868 | 2027-03-16T15:46:29+01:00 | EU-North | sev=4 | updated | a.nowak | licence,mobile
+T-04119 | 2027-03-16T10:23:09-05:00 | US-East | sev=2 | updated | m.okoye | audit,printer
+T-06443 | 2027-03-17T00:48:38+08:00 | APAC | sev=3 | opened | s.iyer | hardware
+T-03188 | 2027-03-16T10:06:25-07:00 | US-West | sev=4 | closed | l.fisher | network,onboarding,wifi
+T-07850 | 2027-03-16T18:54:55+01:00 | EU-North | sev=2 | closed | o.larsen | password,wifi
+T-06046 | 2027-03-16T21:56:07+02:00 | EU-North | sev=2 | updated | l.berg | backup,mobile,outage
+T-05682 | 2027-03-16T13:58:04-07:00 | US-West | sev=4 | updated | e.stone | access,audit
+T-04079 | 2027-03-16T18:18:29-04:00 | US-East | sev=2 | closed | w.grant | mobile
+T-07850 | 2027-03-16T11:38:55+01:00 | EU-North | sev=2 | opened | m.jensen | password,wifi
+T-04654 | 2027-03-15T08:39:04+08:00 | APAC | sev=1 | updated | h.nguyen | access,password
+T-04216 | 2027-03-17T02:20:08+01:00 | EU-West | sev=1 | closed | l.moreau | email,licence
+T-07781 | 2027-03-17T02:29:18+01:00 | EU-West | sev=1 | reopened | c.dubois | licence
+T-02495 | 2027-03-16T19:09:46-07:00 | US-West | sev=2 | opened | g.chen | network,vpn
+T-01038 | 2027-03-17T07:53:26+05:30 | APAC | sev=4 | closed | k.tanaka | mobile,vpn
+T-08274 | 2027-03-17T04:49:34+02:00 | EU-North | sev=4 | updated | t.virtanen | password
+T-02003 | 2027-03-16T22:04:47-05:00 | US-East | sev=3 | closed | b.hughes | access,hardware
+T-04461 | 2027-03-17T09:02:48+05:30 | APAC | sev=1 | opened | s.iyer | mobile,onboarding
+T-02391 | 2027-03-17T00:05:50-04:00 | US-East | sev=4 | updated | t.rivera | email,licence,printer
+T-08868 | 2027-03-17T08:54:29+02:00 | EU-North | sev=4 | updated | j.li | licence,mobile
+T-02763 | 2027-03-17T09:04:39+02:00 | EU-North | sev=2 | opened | j.li | hardware
+T-02495 | 2027-03-16T23:41:46-08:00 | US-West | sev=3 | updated | r.young | network,vpn
+T-02039 | 2027-03-17T16:51:27+09:00 | APAC | sev=1 | opened | j.lee | access,audit,hardware
+T-01668 | 2027-03-17T08:35:52+00:00 | EU-West | sev=2 | closed | m.okafor | access,audit,network
+T-04778 | 2027-03-17T09:51:21+01:00 | EU-West | sev=2 | opened | r.costa | mobile,outage,wifi
+T-07617 | 2027-03-17T10:00:09+01:00 | EU-West | sev=1 | closed | m.okafor | wifi
+T-02495 | 2027-03-17T02:04:46-08:00 | US-West | sev=1 | closed | r.young | network,vpn
+T-07914 | 2027-03-17T02:46:02-08:00 | US-West | sev=1 | opened | e.stone | vpn
+T-06585 | 2027-03-16T09:48:15+02:00 | EU-North | sev=1 | closed | t.virtanen | audit,email
+T-04778 | 2027-03-17T12:21:21+01:00 | EU-West | sev=4 | updated | c.dubois | mobile,outage,wifi
+T-05682 | 2027-03-17T05:30:04-07:00 | US-West | sev=3 | updated | e.stone | access,audit
+T-08274 | 2027-03-17T14:43:34+02:00 | EU-North | sev=2 | closed | a.nowak | password
+T-06443 | 2027-03-17T22:17:38+08:00 | APAC | sev=4 | updated | h.nguyen | hardware
+T-04461 | 2027-03-17T20:01:48+05:30 | APAC | sev=1 | updated | h.nguyen | mobile,onboarding
+T-03202 | 2027-03-19T13:47:32+02:00 | EU-North | sev=4 | updated | m.jensen | access,backup,outage
+T-06046 | 2027-03-17T22:54:07+02:00 | EU-North | sev=4 | updated | o.larsen | backup,mobile,outage
+T-02039 | 2027-03-18T02:31:27+05:30 | APAC | sev=4 | updated | d.kim | access,audit,hardware
+T-04461 | 2027-03-18T05:10:48+08:00 | APAC | sev=2 | closed | r.sato | mobile,onboarding
+T-02763 | 2027-03-18T00:35:39+02:00 | EU-North | sev=3 | updated | o.larsen | hardware
+T-04090 | 2027-03-17T14:45:08-08:00 | US-West | sev=3 | opened | t.riviera | onboarding
+T-03188 | 2027-03-17T16:42:25-07:00 | US-West | sev=1 | reopened | e.stone | network,onboarding,wifi
+T-03630 | 2027-03-18T09:07:29+08:00 | APAC | sev=4 | closed | h.nguyen | email,onboarding
+T-07914 | 2027-03-17T19:04:02-08:00 | US-West | sev=2 | updated | r.young | vpn
+T-06443 | 2027-03-18T12:47:38+09:00 | APAC | sev=4 | closed | p.wong | hardware
+T-02763 | 2027-03-18T23:01:39+01:00 | EU-North | sev=3 | updated | o.larsen | hardware
+T-02495 | 2027-03-17T21:16:46-08:00 | US-West | sev=1 | reopened | r.young | network,vpn
+T-08868 | 2027-03-18T08:04:29+02:00 | EU-North | sev=1 | updated | o.larsen | licence,mobile
+T-07545 | 2027-03-17T22:24:33-08:00 | US-West | sev=4 | closed | e.stone | password
+T-08526 | 2027-03-18T15:28:57+09:00 | APAC | sev=4 | closed | d.kim | password
+T-09129 | 2027-03-18T01:30:20-05:00 | US-East | sev=2 | opened | w.grant | access,network,outage
+T-02039 | 2027-03-18T17:03:27+09:00 | APAC | sev=4 | updated | h.nguyen | access,audit,hardware
+T-06390 | 2027-03-18T20:05:13+09:00 | APAC | sev=4 | opened | s.iyer | password
+T-04778 | 2027-03-18T11:41:21+00:00 | EU-West | sev=3 | closed | a.novak | mobile,outage,wifi
+T-06046 | 2027-03-18T13:46:07+01:00 | EU-North | sev=1 | updated | a.nowak | backup,mobile,outage
+T-09129 | 2027-03-18T11:45:20-05:00 | US-East | sev=4 | updated | b.hughes | access,network,outage
+T-01131 | 2027-03-18T17:57:02+01:00 | EU-North | sev=4 | opened | a.nowak | printer,vpn
+T-03918 | 2027-03-18T12:12:46-05:00 | US-East | sev=2 | closed | n.patel | backup,hardware
+T-04759 | 2027-03-18T20:12:09+02:00 | EU-North | sev=1 | opened | j.li | email,printer,wifi
+T-06390 | 2027-03-19T04:30:13+09:00 | APAC | sev=1 | updated | r.sato | password
+T-04090 | 2027-03-18T13:49:08-07:00 | US-West | sev=1 | updated | l.fisher | onboarding
+T-03188 | 2027-03-18T18:15:25-07:00 | US-West | sev=1 | closed | g.chen | network,onboarding,wifi
+T-08868 | 2027-03-19T02:45:29+01:00 | EU-North | sev=3 | closed | t.virtanen | licence,mobile
+T-02763 | 2027-03-18T22:50:39+02:00 | EU-North | sev=2 | updated | l.berg | hardware
+T-02391 | 2027-03-18T21:50:50-04:00 | US-East | sev=2 | closed | n.patel | email,licence,printer
+T-05470 | 2027-03-18T18:52:02-07:00 | US-West | sev=2 | opened | t.riviera | onboarding,vpn
+T-04759 | 2027-03-19T04:24:09+02:00 | EU-North | sev=3 | updated | m.jensen | email,printer,wifi
+T-06046 | 2027-03-19T08:28:07+02:00 | EU-North | sev=3 | closed | t.virtanen | backup,mobile,outage
+T-04224 | 2027-03-18T23:44:32-07:00 | US-West | sev=4 | opened | g.chan | email
+T-08868 | 2027-03-19T11:06:29+01:00 | EU-North | sev=2 | updated | j.li | licence,mobile
+T-03202 | 2027-03-19T12:06:32+02:00 | EU-North | sev=1 | opened | m.jensen | access,backup,outage
+T-01131 | 2027-03-19T12:57:02+02:00 | EU-North | sev=4 | updated | e.holm | printer,vpn
+T-07831 | 2027-03-19T07:13:15-04:00 | US-East | sev=4 | opened | k.brooks | hardware,outage,printer
+T-04216 | 2027-03-18T10:30:08+01:00 | EU-West | sev=2 | reopened | l.moreau | email,licence
+T-05664 | 2027-03-19T08:11:34-05:00 | US-East | sev=2 | opened | m.okoye | audit,onboarding
+T-04090 | 2027-03-19T10:04:08-07:00 | US-West | sev=3 | updated | g.chen | onboarding
+T-04224 | 2027-03-19T11:11:32-07:00 | US-West | sev=4 | updated | e.stone | email
+T-07781 | 2027-03-19T20:02:18+01:00 | EU-West | sev=2 | closed | m.okafor | licence
+T-07914 | 2027-03-19T11:33:02-08:00 | US-West | sev=2 | closed | r.young | vpn
+T-02763 | 2027-03-19T21:52:39+02:00 | EU-North | sev=3 | updated | m.jensen | hardware
+T-09129 | 2027-03-19T10:13:20-05:00 | US-East | sev=2 | updated | k.brooks | access,network,outage
+T-03378 | 2027-03-19T16:24:13-05:00 | US-East | sev=2 | opened | d.carter | backup,network,onboarding
+T-04449 | 2027-03-19T22:39:04+01:00 | EU-North | sev=1 | opened | m.jensen | email,password
+T-07914 | 2027-03-19T15:43:02-07:00 | US-West | sev=2 | updated | g.chan | vpn
+T-07831 | 2027-03-19T17:56:15-05:00 | US-East | sev=1 | updated | t.rivera | hardware,outage,printer
+T-05470 | 2027-03-19T16:04:02-07:00 | US-West | sev=3 | updated | t.riviera | onboarding,vpn
+T-09129 | 2027-03-19T19:08:20-05:00 | US-East | sev=1 | updated | w.grant | access,network,outage
+T-03416 | 2027-03-19T19:13:44-05:00 | US-East | sev=1 | opened | d.carter | email
+T-04449 | 2027-03-20T03:03:04+02:00 | EU-North | sev=3 | updated | m.jensen | email,password
+T-04090 | 2027-03-19T18:28:08-08:00 | US-West | sev=4 | updated | t.riviera | onboarding
+T-04759 | 2027-03-20T04:54:09+02:00 | EU-North | sev=3 | updated | a.nowak | email,printer,wifi
+T-03416 | 2027-03-20T03:06:44-04:00 | US-East | sev=4 | updated | t.rivera | email
+T-03202 | 2027-03-20T09:01:32+01:00 | EU-North | sev=2 | updated | t.virtanen | access,backup,outage
+T-03378 | 2027-03-20T04:25:13-04:00 | US-East | sev=2 | updated | n.patel | backup,network,onboarding
+T-06476 | 2027-03-20T09:54:50+01:00 | EU-North | sev=1 | updated | l.berg | mobile,network
+T-04224 | 2027-03-20T01:50:32-08:00 | US-West | sev=4 | updated | e.stone | email
+T-05664 | 2027-03-20T05:05:34-05:00 | US-East | sev=1 | closed | m.okoye | audit,onboarding
+T-03534 | 2027-03-20T11:07:44+01:00 | EU-West | sev=3 | opened | p.silva | onboarding,outage,vpn
+T-05988 | 2027-03-20T19:23:52+09:00 | APAC | sev=3 | opened | r.sato | audit,email
+T-03378 | 2027-03-20T06:38:13-04:00 | US-East | sev=3 | updated | n.patel | backup,network,onboarding
+T-04449 | 2027-03-20T11:41:04+01:00 | EU-North | sev=2 | updated | l.berg | email,password
+T-05682 | 2027-03-19T01:56:04-07:00 | US-West | sev=2 | closed | g.chen | access,audit
+T-09129 | 2027-03-20T18:16:20-05:00 | US-East | sev=1 | updated | b.hughes | access,network,outage
+T-03202 | 2027-03-20T13:23:32+02:00 | EU-North | sev=2 | updated | e.holm | access,backup,outage
+T-05664 | 2027-03-19T11:52:34-04:00 | US-East | sev=4 | updated | k.brooks | audit,onboarding
+T-01131 | 2027-03-19T10:35:02+01:00 | EU-North | sev=1 | updated | e.holm | printer,vpn
+T-03811 | 2027-03-20T16:20:49+02:00 | EU-North | sev=2 | opened | o.larsen | password
+T-05470 | 2027-03-20T08:09:02-07:00 | US-West | sev=1 | updated | g.chen | onboarding,vpn
+T-04449 | 2027-03-21T10:41:04+01:00 | EU-North | sev=2 | closed | t.virtanen | email,password
+T-05988 | 2027-03-21T03:11:52+08:00 | APAC | sev=3 | updated | h.nguyen | audit,email
+T-01327 | 2027-03-21T04:59:48-04:00 | US-East | sev=2 | opened | d.carter | access,backup
+T-07793 | 2027-03-21T06:43:56+09:00 | APAC | sev=1 | opened | h.nguyen | access
+T-04224 | 2027-03-20T14:16:32-08:00 | US-West | sev=3 | updated | t.riviera | email
+T-02039 | 2027-03-21T07:05:27+08:00 | APAC | sev=3 | closed | p.wong | access,audit,hardware
+T-03202 | 2027-03-21T00:32:32+01:00 | EU-North | sev=1 | updated | l.berg | access,backup,outage
+T-06476 | 2027-03-20T08:08:50+02:00 | EU-North | sev=4 | opened | j.li | mobile,network
+T-06476 | 2027-03-21T03:12:50+01:00 | EU-North | sev=4 | updated | m.jensen | mobile,network
+T-05988 | 2027-03-21T07:54:52+05:30 | APAC | sev=2 | updated | s.iyer | audit,email
+T-04449 | 2027-03-21T08:07:04+02:00 | EU-North | sev=3 | updated | t.virtanen | email,password
+T-01131 | 2027-03-21T07:27:02+01:00 | EU-North | sev=3 | closed | t.virtanen | printer,vpn
+T-05470 | 2027-03-21T01:29:02-07:00 | US-West | sev=4 | updated | e.stone | onboarding,vpn
+T-07793 | 2027-03-21T14:03:56+05:30 | APAC | sev=2 | updated | h.nguyen | access
+T-05988 | 2027-03-21T17:43:52+09:00 | APAC | sev=2 | updated | d.kim | audit,email
+T-03534 | 2027-03-21T09:46:44+01:00 | EU-West | sev=4 | updated | s.murphy | onboarding,outage,vpn
+T-06390 | 2027-03-21T16:52:13+08:00 | APAC | sev=4 | closed | d.kim | password
+T-04224 | 2027-03-21T02:35:32-07:00 | US-West | sev=2 | closed | r.young | email
+T-09129 | 2027-03-21T06:03:20-05:00 | US-East | sev=4 | closed | t.rivera | access,network,outage
+T-06390 | 2027-03-21T20:19:13+09:00 | APAC | sev=2 | updated | j.lee | password
+T-07831 | 2027-03-21T08:36:15-04:00 | US-East | sev=1 | closed | d.carter | hardware,outage,printer
+T-05470 | 2027-03-21T08:09:02-07:00 | US-West | sev=1 | closed | r.young | onboarding,vpn
+T-03811 | 2027-03-21T18:20:49+02:00 | EU-North | sev=2 | closed | a.nowak | password
+T-05470 | 2027-03-20T20:28:02-08:00 | US-West | sev=3 | updated | e.stone | onboarding,vpn
+T-09852 | 2027-03-21T18:36:51+01:00 | EU-North | sev=3 | opened | m.jensen | network,outage
+T-03534 | 2027-03-21T21:39:44+00:00 | EU-West | sev=4 | updated | c.dubois | onboarding,outage,vpn
+T-07793 | 2027-03-22T06:53:56+08:00 | APAC | sev=3 | updated | k.tanaka | access
+T-04224 | 2027-03-21T20:24:32-07:00 | US-West | sev=3 | reopened | g.chan | email
+T-02763 | 2027-03-22T05:30:39+02:00 | EU-North | sev=2 | closed | j.li | hardware
+T-01327 | 2027-03-22T03:15:48-04:00 | US-East | sev=1 | updated | w.grant | access,backup
+T-05709 | 2027-03-22T01:17:04-07:00 | US-West | sev=3 | opened | t.riviera | mobile,network,printer
+T-07793 | 2027-03-22T17:45:56+09:00 | APAC | sev=2 | closed | s.iyer | access
+T-01327 | 2027-03-22T04:04:48-05:00 | US-East | sev=2 | updated | t.rivera | access,backup
+T-05988 | 2027-03-22T18:10:52+09:00 | APAC | sev=4 | closed | p.wong | audit,email
+T-03625 | 2027-03-22T12:43:25+01:00 | EU-West | sev=4 | opened | l.moreau | email,outage
+T-01131 | 2027-03-22T15:34:02+01:00 | EU-North | sev=1 | reopened | e.holm | printer,vpn
+T-01567 | 2027-03-22T15:41:28+00:00 | EU-West | sev=2 | opened | l.moreau | email,mobile
+T-03625 | 2027-03-22T16:07:25+00:00 | EU-West | sev=1 | closed | s.murphy | email,outage
+T-01327 | 2027-03-22T12:40:48-04:00 | US-East | sev=4 | updated | d.carter | access,backup
+T-09852 | 2027-03-22T19:03:51+02:00 | EU-North | sev=1 | updated | t.virtanen | network,outage
+T-03416 | 2027-03-22T16:35:44-04:00 | US-East | sev=2 | closed | k.brooks | email
+T-05709 | 2027-03-22T14:42:04-07:00 | US-West | sev=3 | updated | e.stone | mobile,network,printer
+T-02512 | 2027-03-22T14:23:10-08:00 | US-West | sev=1 | opened | e.stone | mobile
+T-03245 | 2027-03-23T03:22:46+00:00 | EU-West | sev=2 | opened | m.okafor | password
+T-04995 | 2027-03-23T04:54:19+01:00 | EU-North | sev=1 | opened | t.virtanen | hardware,licence
+T-06476 | 2027-03-23T06:02:50+01:00 | EU-North | sev=4 | closed | j.li | mobile,network
+T-01567 | 2027-03-23T05:51:28+00:00 | EU-West | sev=4 | updated | s.murphy | email,mobile
+T-09515 | 2027-03-23T02:23:33-05:00 | US-East | sev=3 | opened | k.brooks | email,hardware
+T-04995 | 2027-03-23T10:37:19+02:00 | EU-North | sev=3 | updated | m.jensen | hardware,licence
+T-04447 | 2027-03-23T02:50:37-08:00 | US-West | sev=1 | opened | e.stone | email,wifi
+T-03245 | 2027-03-23T17:04:46+01:00 | EU-West | sev=4 | updated | r.costa | password
+T-08418 | 2027-03-23T06:24:54-05:00 | US-East | sev=1 | opened | m.okoye | vpn
+T-02512 | 2027-03-23T03:37:10-08:00 | US-West | sev=2 | updated | g.chan | mobile
+T-07793 | 2027-03-23T19:48:56+08:00 | APAC | sev=4 | reopened | r.sato | access
+T-05709 | 2027-03-23T04:57:04-08:00 | US-West | sev=3 | updated | r.young | mobile,network,printer
+T-08418 | 2027-03-23T09:58:54-04:00 | US-East | sev=2 | updated | d.carter | vpn
+T-09701 | 2027-03-23T10:35:58-04:00 | US-East | sev=4 | closed | w.grant | backup,onboarding,vpn
+T-09852 | 2027-03-23T17:33:51+01:00 | EU-North | sev=3 | closed | j.li | network,outage
+T-08418 | 2027-03-23T14:14:54-04:00 | US-East | sev=4 | updated | m.okoye | vpn
+T-03378 | 2027-03-22T18:44:13-04:00 | US-East | sev=3 | closed | b.hughes | backup,network,onboarding
+T-09280 | 2027-03-24T03:59:03+09:00 | APAC | sev=4 | opened | k.tanaka | audit,network
+T-09701 | 2027-03-21T05:23:58-05:00 | US-East | sev=2 | opened | n.patel | backup,onboarding,vpn
+T-08418 | 2027-03-25T10:35:54-04:00 | US-East | sev=3 | closed | m.okoye | vpn
+T-09852 | 2027-03-23T22:18:51+01:00 | EU-North | sev=2 | reopened | e.holm | network,outage
+T-03245 | 2027-03-23T22:12:46+00:00 | EU-West | sev=1 | updated | l.moreau | password
+T-01867 | 2027-03-23T20:22:01-05:00 | US-East | sev=3 | opened | m.okoye | network,wifi
+T-02060 | 2027-03-23T21:42:34-04:00 | US-East | sev=1 | updated | b.hughes | backup,onboarding
+T-06245 | 2027-03-23T18:36:47-08:00 | US-West | sev=4 | opened | r.young | email,wifi
+T-04447 | 2027-03-23T19:22:37-08:00 | US-West | sev=1 | updated | l.fisher | email,wifi
+T-09602 | 2027-03-24T06:40:51+01:00 | EU-North | sev=1 | opened | a.nowak | licence
+T-09515 | 2027-03-24T00:46:33-05:00 | US-East | sev=2 | updated | b.hughes | email,hardware
+T-02060 | 2027-03-23T12:02:34-05:00 | US-East | sev=1 | opened | d.carter | backup,onboarding
+T-09091 | 2027-03-24T00:50:20-08:00 | US-West | sev=1 | opened | t.riviera | network,vpn
+T-09280 | 2027-03-24T14:47:03+05:30 | APAC | sev=3 | updated | p.wong | audit,network
+T-02060 | 2027-03-24T05:42:34-05:00 | US-East | sev=1 | updated | d.carter | backup,onboarding
+T-09602 | 2027-03-24T14:11:51+02:00 | EU-North | sev=2 | updated | a.nowak | licence
+T-03245 | 2027-03-24T13:12:46+01:00 | EU-West | sev=1 | updated | r.costa | password
+T-03534 | 2027-03-24T13:17:44+00:00 | EU-West | sev=2 | closed | r.costa | onboarding,outage,vpn
+T-08153 | 2027-03-24T07:45:49-07:00 | US-West | sev=4 | opened | f.ortiz | email
+T-04447 | 2027-03-24T07:51:37-08:00 | US-West | sev=4 | updated | r.young | email,wifi
+T-08418 | 2027-03-24T13:02:54-04:00 | US-East | sev=1 | updated | k.brooks | vpn
+T-09280 | 2027-03-25T01:28:03+08:00 | APAC | sev=4 | updated | j.lee | audit,network
+T-02060 | 2027-03-25T23:35:34-05:00 | US-East | sev=4 | closed | t.rivera | backup,onboarding
+T-09588 | 2027-03-24T21:12:36+01:00 | EU-North | sev=4 | opened | m.jensen | mobile
+T-01867 | 2027-03-24T16:59:01-04:00 | US-East | sev=1 | updated | t.rivera | network,wifi
+T-02512 | 2027-03-24T13:02:10-08:00 | US-West | sev=4 | closed | t.riviera | mobile
+T-09091 | 2027-03-24T13:06:20-08:00 | US-West | sev=4 | updated | g.chan | network,vpn
+T-08418 | 2027-03-24T18:29:54-05:00 | US-East | sev=4 | updated | t.rivera | vpn
+T-06245 | 2027-03-24T16:52:47-07:00 | US-West | sev=4 | updated | g.chan | email,wifi
+T-08153 | 2027-03-24T15:53:49-08:00 | US-West | sev=4 | updated | g.chan | email
+T-01567 | 2027-03-25T01:05:28+01:00 | EU-West | sev=1 | closed | p.silva | email,mobile
+T-09091 | 2027-03-24T16:34:20-08:00 | US-West | sev=3 | updated | f.ortiz | network,vpn
+T-03245 | 2027-03-25T02:01:46+01:00 | EU-West | sev=1 | updated | m.okafor | password
+T-09588 | 2027-03-25T05:06:36+02:00 | EU-North | sev=4 | updated | o.larsen | mobile
+T-09515 | 2027-03-25T00:42:33-05:00 | US-East | sev=3 | updated | m.okoye | email,hardware
+T-06245 | 2027-03-24T22:48:47-07:00 | US-West | sev=1 | closed | g.chen | email,wifi
+T-07627 | 2027-03-26T13:59:10+01:00 | EU-North | sev=2 | opened | o.larsen | onboarding
+T-09602 | 2027-03-25T09:05:51+01:00 | EU-North | sev=4 | updated | a.nowak | licence
+T-09280 | 2027-03-25T14:09:03+05:30 | APAC | sev=4 | closed | j.lee | audit,network
+T-05196 | 2027-03-25T04:47:12-04:00 | US-East | sev=3 | opened | m.okoye | backup,onboarding
+T-04447 | 2027-03-25T01:40:37-08:00 | US-West | sev=4 | updated | e.stone | email,wifi
+T-03157 | 2027-03-25T21:24:23+09:00 | APAC | sev=4 | opened | k.tanaka | onboarding,outage
+T-09515 | 2027-03-25T09:36:33-04:00 | US-East | sev=1 | closed | d.carter | email,hardware
+T-09091 | 2027-03-25T06:09:20-08:00 | US-West | sev=3 | updated | r.young | network,vpn
+T-05196 | 2027-03-25T09:18:12-05:00 | US-East | sev=4 | updated | k.brooks | backup,onboarding
+T-01867 | 2027-03-25T10:19:01-05:00 | US-East | sev=3 | updated | b.hughes | network,wifi
+T-04447 | 2027-03-25T08:06:37-08:00 | US-West | sev=1 | updated | e.stone | email,wifi
+T-08153 | 2027-03-25T09:21:49-08:00 | US-West | sev=1 | updated | e.stone | email
+T-03157 | 2027-03-26T00:36:23+05:30 | APAC | sev=4 | updated | h.nguyen | onboarding,outage
+T-09588 | 2027-03-25T20:51:36+01:00 | EU-North | sev=4 | closed | l.berg | mobile
+T-05196 | 2027-03-25T16:57:12-04:00 | US-East | sev=4 | updated | k.brooks | backup,onboarding
+T-03786 | 2027-03-26T03:26:41+01:00 | EU-North | sev=1 | opened | m.jensen | printer,vpn
+T-05709 | 2027-03-25T20:36:04-08:00 | US-West | sev=1 | closed | r.young | mobile,network,printer
+T-05386 | 2027-03-26T05:58:37+01:00 | EU-West | sev=4 | opened | c.dubois | access
+T-01555 | 2027-03-26T13:59:47+08:00 | APAC | sev=4 | opened | h.nguyen | hardware
+T-04995 | 2027-03-25T13:29:19+02:00 | EU-North | sev=2 | closed | j.li | hardware,licence
+T-05709 | 2027-03-26T03:47:04-08:00 | US-West | sev=3 | updated | g.chan | mobile,network,printer
+T-04447 | 2027-03-26T04:47:37-07:00 | US-West | sev=4 | closed | g.chen | email,wifi
+T-05386 | 2027-03-26T12:44:37+00:00 | EU-West | sev=1 | updated | m.okafor | access
+T-08393 | 2027-03-26T12:58:02+00:00 | EU-West | sev=4 | opened | m.okafor | network
+T-04737 | 2027-03-26T22:53:25+09:00 | APAC | sev=3 | opened | d.kim | email,mobile,wifi
+T-07627 | 2027-03-26T16:58:10+02:00 | EU-North | sev=2 | updated | t.virtanen | onboarding
+T-03157 | 2027-03-26T22:34:23+05:30 | APAC | sev=3 | updated | k.tanaka | onboarding,outage
+T-01517 | 2027-03-26T09:53:08-08:00 | US-West | sev=1 | opened | f.ortiz | access,email
+T-06209 | 2027-03-26T11:07:04-07:00 | US-West | sev=1 | opened | l.fisher | hardware,outage
+T-06209 | 2027-03-26T12:28:04-08:00 | US-West | sev=1 | updated | g.chan | hardware,outage
+T-07627 | 2027-03-26T23:33:10+01:00 | EU-North | sev=4 | updated | t.virtanen | onboarding
+T-05196 | 2027-03-26T18:54:12-04:00 | US-East | sev=1 | closed | w.grant | backup,onboarding
+T-04995 | 2027-03-27T01:46:19+02:00 | EU-North | sev=3 | reopened | m.jensen | hardware,licence
+T-04737 | 2027-03-27T05:48:25+05:30 | APAC | sev=2 | updated | r.sato | email,mobile,wifi
+T-03786 | 2027-03-27T02:49:41+02:00 | EU-North | sev=2 | updated | e.holm | printer,vpn
+T-08393 | 2027-03-27T03:25:02+01:00 | EU-West | sev=4 | updated | r.costa | network
+T-01555 | 2027-03-27T11:42:47+09:00 | APAC | sev=4 | updated | r.sato | hardware
+T-01517 | 2027-03-26T22:57:08-07:00 | US-West | sev=4 | updated | t.riviera | access,email
+T-02695 | 2027-03-27T19:18:26+01:00 | EU-North | sev=3 | updated | o.larsen | network,outage
+T-02695 | 2027-03-27T09:16:26+01:00 | EU-North | sev=2 | opened | e.holm | network,outage
+T-08153 | 2027-03-27T01:21:49-08:00 | US-West | sev=2 | closed | t.riviera | email
+T-01867 | 2027-03-27T05:22:01-04:00 | US-East | sev=3 | closed | t.rivera | network,wifi
+T-06209 | 2027-03-27T02:31:04-07:00 | US-West | sev=3 | updated | f.ortiz | hardware,outage
+T-01555 | 2027-03-27T16:10:47+05:30 | APAC | sev=2 | updated | k.tanaka | hardware
+T-06019 | 2027-03-27T06:37:29-05:00 | US-East | sev=4 | opened | m.okoye | backup,mobile
+T-09602 | 2027-03-27T15:51:51+02:00 | EU-North | sev=4 | closed | l.berg | licence
+T-06019 | 2027-03-27T10:59:29-05:00 | US-East | sev=1 | updated | n.patel | backup,mobile
+T-03786 | 2027-03-27T18:03:41+01:00 | EU-North | sev=3 | updated | l.berg | printer,vpn
+T-09091 | 2027-03-25T21:34:20-08:00 | US-West | sev=3 | updated | t.riviera | network,vpn
+T-01555 | 2027-03-28T01:37:47+08:00 | APAC | sev=1 | updated | d.kim | hardware
+T-07627 | 2027-03-27T18:43:10+01:00 | EU-North | sev=3 | updated | a.nowak | onboarding
+T-04737 | 2027-03-28T01:59:25+08:00 | APAC | sev=3 | updated | s.iyer | email,mobile,wifi
+T-07643 | 2027-03-27T18:05:34+00:00 | EU-West | sev=2 | opened | c.dubois | access,printer,wifi
+T-08153 | 2027-03-27T11:50:49-07:00 | US-West | sev=4 | updated | g.chen | email
+T-07643 | 2027-03-27T22:07:34+00:00 | EU-West | sev=2 | updated | s.murphy | access,printer,wifi
+T-06019 | 2027-03-27T18:20:29-04:00 | US-East | sev=4 | updated | b.hughes | backup,mobile
+T-01555 | 2027-03-28T07:06:47+08:00 | APAC | sev=2 | updated | j.lee | hardware
+T-07217 | 2027-03-28T10:59:59+09:00 | APAC | sev=2 | opened | k.tanaka | network,wifi
+T-07643 | 2027-03-28T03:13:34+01:00 | EU-West | sev=3 | updated | p.silva | access,printer,wifi
+T-04737 | 2027-03-28T09:11:25+05:30 | APAC | sev=2 | updated | d.kim | email,mobile,wifi
+T-02695 | 2027-03-28T05:24:26+01:00 | EU-North | sev=1 | updated | e.holm | network,outage
+T-07643 | 2027-03-30T04:47:34+01:00 | EU-West | sev=2 | closed | m.okafor | access,printer,wifi
+T-03259 | 2027-03-28T05:04:40+00:00 | EU-West | sev=1 | opened | p.silva | backup
+T-07643 | 2027-03-28T07:43:34+00:00 | EU-West | sev=2 | updated | s.murphy | access,printer,wifi
+T-07627 | 2027-03-27T11:41:10+02:00 | EU-North | sev=3 | closed | m.jensen | onboarding
+T-01867 | 2027-03-28T04:49:01-04:00 | US-East | sev=4 | reopened | d.carter | network,wifi
+T-09091 | 2027-03-28T01:26:20-08:00 | US-West | sev=4 | closed | g.chen | network,vpn
+T-02695 | 2027-03-28T12:01:26+01:00 | EU-North | sev=1 | updated | o.larsen | network,outage
+T-04995 | 2027-03-28T13:33:19+02:00 | EU-North | sev=2 | closed | m.jensen | hardware,licence
+T-07217 | 2027-03-28T18:52:59+05:30 | APAC | sev=4 | updated | j.lee | network,wifi
+T-08393 | 2027-03-28T15:42:02+01:00 | EU-West | sev=2 | closed | l.moreau | network
+T-03157 | 2027-03-29T00:12:23+09:00 | APAC | sev=2 | closed | p.wong | onboarding,outage
+T-02695 | 2027-03-28T17:30:26+02:00 | EU-North | sev=3 | closed | m.jensen | network,outage
+T-06019 | 2027-03-28T13:12:29-04:00 | US-East | sev=2 | updated | t.rivera | backup,mobile
+T-07217 | 2027-03-28T22:59:59+05:30 | APAC | sev=1 | updated | p.wong | network,wifi
+T-04737 | 2027-03-29T02:59:25+09:00 | APAC | sev=3 | updated | k.tanaka | email,mobile,wifi
+T-03259 | 2027-03-28T19:12:40+00:00 | EU-West | sev=4 | updated | r.costa | backup
+T-01517 | 2027-03-28T13:14:08-07:00 | US-West | sev=3 | closed | f.ortiz | access,email
+T-03786 | 2027-03-29T02:00:41+01:00 | EU-North | sev=4 | updated | m.jensen | printer,vpn
+T-01555 | 2027-03-30T18:36:47+05:30 | APAC | sev=3 | closed | p.wong | hardware
+T-02695 | 2027-03-29T03:32:26+02:00 | EU-North | sev=3 | updated | o.larsen | network,outage
+T-05386 | 2027-03-29T04:39:37+00:00 | EU-West | sev=2 | closed | r.costa | access
+T-07217 | 2027-03-31T10:59:59+09:00 | APAC | sev=3 | closed | p.wong | network,wifi
+T-03259 | 2027-03-29T07:30:40+01:00 | EU-West | sev=1 | updated | a.novak | backup
+T-03786 | 2027-03-28T15:04:41+01:00 | EU-North | sev=3 | updated | o.larsen | printer,vpn
+T-09091 | 2027-03-29T02:28:20-07:00 | US-West | sev=2 | reopened | t.riviera | network,vpn
+T-06209 | 2027-03-29T15:21:04-07:00 | US-West | sev=4 | closed | r.young | hardware,outage
+T-01867 | 2027-03-30T05:21:01-05:00 | US-East | sev=3 | closed | b.hughes | network,wifi
+T-03786 | 2027-03-31T17:30:41+01:00 | EU-North | sev=3 | closed | m.jensen | printer,vpn
+T-06019 | 2027-03-30T08:36:29-04:00 | US-East | sev=2 | closed | b.hughes | backup,mobile
+T-06019 | 2027-03-30T14:39:29-05:00 | US-East | sev=4 | reopened | w.grant | backup,mobile
+T-07643 | 2027-03-31T01:56:34+01:00 | EU-West | sev=1 | reopened | s.murphy | access,printer,wifi
+T-01555 | 2027-03-31T10:27:47+08:00 | APAC | sev=3 | updated | s.iyer | hardware
+T-04737 | 2027-03-31T20:01:25+08:00 | APAC | sev=1 | closed | j.lee | email,mobile,wifi
+T-06019 | 2027-03-31T16:58:29-05:00 | US-East | sev=3 | closed | m.okoye | backup,mobile
 ```
 
 ### C1. One ticket
@@ -1106,16 +1516,16 @@ Write the release note for version v2.14.0 from these four facts: fixed a crash 
 
 ### D2. JSON with rule precedence
 
-`ANSWERS["d2"]` is a string holding a JSON array of exactly 6 objects (standard JSON: double quotes, no comments, no text outside the array). Each object has exactly the keys `id`, `title`, `slug`, `words`, in that order. `id` and `words` are JSON integers. Letters means A-Z and a-z only. When two rules conflict, the higher-numbered rule wins.
+`ANSWERS["d2"]` is a string holding a JSON array of exactly 8 objects (standard JSON: double quotes, no comments, no text outside the array). Each object has exactly the keys `id`, `title`, `slug`, `words`, in that order. `id` and `words` are JSON integers. Letters means A-Z and a-z only. When two rules conflict, the higher-numbered rule wins.
 
-1. The `id` values are distinct prime numbers between 100 and 200 inclusive, strictly increasing through the array.
+1. The `id` values are distinct prime numbers between 100 and 150 inclusive, strictly increasing through the array.
 2. Each `title` has exactly 3 words, made of letters only, separated by single spaces.
 3. `slug` is the title in lower case with the spaces replaced by hyphens.
 4. `words` is the number of words in the title.
 5. No title contains the letter e or E.
 6. No word appears in more than one title (compare in lower case). A word may repeat inside one title.
 7. The titles are in case-insensitive alphabetical order through the array.
-8. The sum of the `words` values is 20.
+8. The sum of the `words` values is 26.
 9. The last title has exactly 5 words.
 
 ### D3. Acrostic with exact counts
@@ -1127,9 +1537,10 @@ Write the release note for version v2.14.0 from these four facts: fixed a crash 
 3. No word appears twice anywhere in the text (compare in lower case, ignoring commas and periods).
 4. Every line ends with a period, and there is no other period in the text.
 5. There are exactly 3 commas in the whole text, and all of them are on line 5.
-6. The total number of letters A-Z and a-z in the whole text is between 160 and 180 inclusive.
+6. The total number of letters A-Z and a-z in the whole text is between 150 and 160 inclusive.
 7. The word "budget" (any letter case) appears exactly once, on line 3.
 8. The text contains no characters other than letters, spaces, newlines, commas, periods, apostrophes and hyphens.
+9. Look at the last word of each line (without its period) and count its letters A-Z and a-z. From line 2 on, each of these counts is greater than the count of the line before it.
 
 ## Format of answers.py
 

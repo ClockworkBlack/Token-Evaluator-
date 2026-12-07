@@ -18,6 +18,10 @@ Modules are flat files that import each other by name (`import parse`).
 - `day_window(day)`: for a date string `YYYY-MM-DD`, the pair `(start, end)` of aware UTC datetimes at
   00:00 of that day and 00:00 of the next day.
 - `overlaps(a_start, a_end, b_start, b_end)`: True when the two half-open windows share an instant.
+  A window whose start is not before its end is empty and overlaps nothing.
+- `merge(windows)`: `windows` is a list of `(start, end)` pairs in any order. Returns the shortest list
+  of disjoint non-empty windows that covers the same instants, sorted by start. Windows that overlap
+  or touch (one's end equals the other's start) become one window. Empty windows are dropped.
 
 ## report.py
 - `failed_users(events, start, end)`: the sorted list of distinct users with at least one FAILED event

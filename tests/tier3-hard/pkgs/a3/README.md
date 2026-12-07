@@ -23,8 +23,9 @@ can still reserve are `on_hand - reserved`. Modules are flat files that import e
 - `reserve(store, sku, qty)`: adds `qty` to the sku's `reserved` count. Raises `OutOfStock` if `qty` is
   greater than the units available (reserving exactly the available units is allowed). `qty` must be a
   positive int, otherwise ValueError. An unknown sku raises KeyError.
-- `release(store, sku, qty)`: subtracts `qty` from `reserved`. Releasing more than is reserved raises
-  ValueError and changes nothing.
+- `release(store, sku, qty)`: subtracts `qty` from `reserved`. `qty` must be a positive int, otherwise
+  ValueError (checked before the sku, as in `reserve`); an unknown sku raises KeyError. Releasing more
+  than is reserved raises ValueError and changes nothing.
 - `place(store, lines)`: `lines` is a list of `(sku, qty)`. Reserves every line inside one Transaction,
   all or nothing: if any line fails, no line stays reserved and the exception propagates to the caller.
   Returns the total number of units reserved (0 for no lines).
@@ -33,5 +34,6 @@ can still reserve are `on_hand - reserved`. Modules are flat files that import e
 
 ## report.py
 - `shortfalls(store, lines)`: a dict of sku to the number of units missing for `lines`
-  (the qty summed per sku, minus the units available), only for skus that are short. It changes nothing.
+  (the qty summed per sku, minus the units available), only for skus that are short. A sku the store
+  does not know has 0 units available, so its whole quantity is short. It changes nothing.
 - `low_stock(store, threshold)`: the sorted list of skus whose available units are at most `threshold`.

@@ -280,17 +280,31 @@ def c5_keys(tmp):
     def fr(a):
         return Fraction(a[1]) if isinstance(a, list) and a[0] == "D" else Fraction(a)
     bad = []
+
+    def fnet(c, d):
+        return c if c < 0 else _frac_round_away(fr(c) * (100 - fr(d)) / 100)   # credit notes are not discounted
+
     for cid, _s, args, exp, _sp in a_cases.CASES["a1"]:
         mod, fn, a = args
         if (mod, fn) == ("tax", "line_tax"):
             got = _frac_round_away(fr(a[0]) * fr(a[1]) / 100)
         elif (mod, fn) == ("invoice", "discounted_net"):
-            got = _frac_round_away(fr(a[0]) * (100 - fr(a[1])) / 100)
+            got = fnet(a[0], a[1])
         elif (mod, fn) == ("invoice", "total"):
             got = 0
             for c, r in a[0]:
-                net = _frac_round_away(fr(c) * (100 - fr(a[1])) / 100)
+                net = fnet(c, a[1])
                 got += net + _frac_round_away(fr(net) * fr(r) / 100)
+        elif (mod, fn) == ("summary", "by_rate"):
+            disc = a[1] if len(a) > 1 else 0
+            groups = {}
+            for c, r in a[0]:
+                net = fnet(c, disc)
+                key = str(fr(r).numerator) if fr(r).denominator == 1 else str(float(fr(r)))   # "5", "8.25"
+                g = groups.setdefault(key, [0, 0])
+                g[0] += net
+                g[1] += _frac_round_away(fr(net) * fr(r) / 100)
+            got = groups
         else:
             continue
         if got != exp:
@@ -471,17 +485,17 @@ def c10_patch_equiv(tmp):
 
 
 def c11_knobs(tmp):
-    bcd = build3.get_bcd()
+    """The easier B2 and D2 are selectable with BUILD3_KNOB=b2easy,d2easy; the default is the harder pair."""
     d = os.path.join(tmp, "knob")
     os.makedirs(d, exist_ok=True)
-    build3.build(["b2hard", "d2hard"], out_dir=d)
-    env = dict(os.environ, BUILD3_KNOB="b2hard,d2hard")
+    build3.build(["b2easy", "d2easy"], out_dir=d)
+    env = dict(os.environ, BUILD3_KNOB="b2easy,d2easy")
     o = g3(os.path.join(d, "variants", "ref"), env=env)
     k, failed, scores, probs = parse(o[1], 12)
-    rec(k == 12 and not probs, "C11", "harder knobs b2hard,d2hard: knob reference grades %s/12 under BUILD3_KNOB" % k)
+    rec(k == 12 and not probs, "C11", "easy knobs b2easy,d2easy: knob reference grades %s/12 under BUILD3_KNOB" % k)
     o = g3(os.path.join(HERE, "variants", "ref"), env=env)
     k, failed, scores, probs = parse(o[1], 12)
-    rec(failed == {"B2", "D2"}, "C11", "the default reference fails exactly B2 and D2 under the knobs (failed %s)" % sorted(failed))
+    rec(failed == {"B2", "D2"}, "C11", "the default (hard) reference fails exactly B2 and D2 under the easy knobs (failed %s)" % sorted(failed))
     bad = []
     for n in sorted(os.listdir(os.path.join(d, "variants"))):
         m = re.match(r"^([bd]2)w\d+$", n)
@@ -491,7 +505,7 @@ def c11_knobs(tmp):
         k, failed, scores, probs = parse(o[1], 12)
         if k != 11 or failed != {m.group(1).upper()}:
             bad.append(n)
-    rec(not bad, "C11", "knob wrong variants of B2 and D2 each fail exactly their task%s" % ("; BAD " + ",".join(bad) if bad else ""))
+    rec(not bad, "C11", "easy-knob wrong variants of B2 and D2 each fail exactly their task%s" % ("; BAD " + ",".join(bad) if bad else ""))
     rec(not os.path.exists(os.path.join(HERE, "knob.json")), "C11", "building the knob folder left the default folder alone (no knob.json)")
 
 

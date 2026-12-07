@@ -288,7 +288,7 @@ C2_DAY = _dt.date(2027, 3, 14)
 C2_MISTAKES = ["local", "reopen", "updated", "sev", "order", "firstclose"]
 C3_MISTAKES = ["reopen", "firstclose", "updated", "order"]
 _BASE = _dt.datetime(2027, 3, 1)
-_TARGET_TICKETS = 130
+_TARGET_TICKETS = 216
 
 
 def _off_minutes(off):
@@ -483,6 +483,72 @@ def _build_corpus():
         c2(region, [(at(14, 9, 0), "opened", 1, anyown(region)),
                     (at(14, 13, 0), "updated", 1, anyown(region))], "c2-open")
 
+    # ---- C2 boundary plants (exact instants; the closing line is the only one near the day edge) ----
+    def exact(day, h, m, sec):
+        return _BASE + _dt.timedelta(days=day - 1, hours=h, minutes=m, seconds=sec)
+
+    def edge(region, close_t, off, sev, role, extra=None):
+        steps = [(at(rng.randint(8, 12), rng.randint(0, 23), rng.randint(0, 59)), "opened", rng.randint(1, 4), anyown(region))]
+        steps += list(extra or [])
+        steps.append((close_t, "closed", sev, free(region), off))
+        return c2(region, steps, role)
+
+    edge("EU-West", exact(14, 0, 0, 0), "+00:00", 1, "c2-mid-in")                  # first instant of the 14th: counts
+    edge("US-East", exact(14, 0, 0, 0), "-05:00", 1, "c2-mid-in")                  # local time is the 13th
+    edge("APAC", exact(14, 23, 59, 59), "+09:00", 1, "c2-last-in")                 # last second of the 14th: counts (local 15th)
+    edge("EU-North", exact(14, 23, 59, 59), "+02:00", 1, "c2-last-in")
+    edge("US-West", exact(14, 23, 59, 59), "-08:00", 1, "c2-last-in")              # local 14th, 15:59:59
+    edge("US-West", exact(15, 0, 0, 0), "-08:00", 1, "c2-mid-out")                 # first instant of the 15th: local 14th, does not count
+    edge("US-East", exact(15, 0, 0, 0), "-04:00", 1, "c2-mid-out")
+    edge("EU-West", exact(15, 0, 0, 0), "+01:00", 1, "c2-mid-out")
+    edge("APAC", exact(13, 23, 59, 59), "+09:00", 1, "c2-last-out")                # last second of the 13th: local 14th, does not count
+    edge("APAC", exact(13, 23, 59, 59), "+05:30", 1, "c2-last-out")
+    edge("EU-North", exact(13, 23, 59, 59), "+01:00", 1, "c2-last-out")
+    edge("EU-West", exact(14, 12, 0, 0), "+00:00", 1, "c2-noon")                   # ordinary qualifiers with different regions
+    edge("US-East", exact(14, 18, 30, 0), "-05:00", 1, "c2-noon")
+    edge("EU-North", exact(14, 6, 15, 0), "+02:00", 1, "c2-noon")
+    edge("US-West", exact(14, 9, 0, 0), "-07:00", 1, "c2-noon")
+    edge("APAC", exact(14, 3, 5, 0), "+09:00", 1, "c2-noon")
+    for region, sv in (("EU-West", 3), ("US-West", 2), ("APAC", 4)):               # opened and updated at sev 1, closed at another sev
+        edge(region, exact(14, rng.randint(8, 20), rng.randint(0, 59), 5), None, sv, "c2-sevtrap",
+             extra=[(at(13, 9, 0), "updated", 1, anyown(region))])
+    for region in ("US-East", "EU-North", "APAC"):                                 # first close sev 1 on the 14th, final close sev 3 the same day
+        c2(region, [(at(13, 6, 0), "opened", 1, anyown(region)),
+                    (exact(14, 7, 0, 0), "closed", 1, free(region)),
+                    (exact(14, 9, 0, 0), "reopened", 1, anyown(region)),
+                    (exact(14, 17, 0, 0), "closed", 3, free(region))], "c2-lastsev")
+    for region in ("EU-West", "US-West"):                                          # first close sev 3, final close sev 1 the same day
+        c2(region, [(at(13, 6, 0), "opened", 2, anyown(region)),
+                    (exact(14, 7, 30, 0), "closed", 3, free(region)),
+                    (exact(14, 10, 0, 0), "reopened", 2, anyown(region)),
+                    (exact(14, 19, 0, 0), "closed", 1, free(region))], "c2-lastsev1")
+    for region, d2, hh in (("US-East", 15, 1), ("EU-North", 15, 4), ("APAC", 16, 2)):   # closed sev 1 on the 14th, closed again later
+        c2(region, [(at(12, 6, 0), "opened", 1, anyown(region)),
+                    (exact(14, 10, 20, 0), "closed", 1, free(region)),
+                    (exact(d2, hh, 0, 0), "reopened", 1, anyown(region)),
+                    (exact(d2, hh + 5, 0, 0), "closed", 1, free(region))], "c2-closedlater")
+    for region in ("EU-West", "US-West"):                                          # closed sev 1 on the 14th, reopened later the same day
+        c2(region, [(at(12, 6, 0), "opened", 1, anyown(region)),
+                    (exact(14, 8, 10, 0), "closed", 1, free(region)),
+                    (exact(14, 21, 10, 0), "reopened", 1, anyown(region))], "c2-reopen")
+    for region in ("APAC", "EU-North", "US-East"):                                 # sev-1 update after the final close
+        c2(region, [(at(12, 6, 0), "opened", 3, anyown(region)),
+                    (exact(14, 11, 40, 0), "closed", 3, free(region)),
+                    (exact(14, 15, 0, 0), "updated", 1, anyown(region))], "c2-updsev")
+    c2("US-East", [(at(12, 7, 0), "opened", 1, anyown("US-East")),                  # out of order: opened line exported after the close line
+                   (exact(14, 13, 5, 0), "closed", 1, free("US-East"))], "c2-order")
+    tickets[-1]["events"][0]["key"] = tickets[-1]["events"][1]["utc"] + _dt.timedelta(hours=3)
+    c2("EU-West", [(at(12, 7, 0), "opened", 1, anyown("EU-West")),                  # out of order: final close line exported before the reopen line
+                   (exact(14, 5, 0, 0), "closed", 2, free("EU-West")),
+                   (exact(14, 8, 0, 0), "reopened", 1, anyown("EU-West")),
+                   (exact(14, 14, 0, 0), "closed", 1, free("EU-West"))], "c2-order")
+    tickets[-1]["events"][3]["key"] = tickets[-1]["events"][2]["utc"] - _dt.timedelta(hours=1)
+    c2("APAC", [(at(12, 7, 0), "opened", 1, anyown("APAC")),
+                (exact(14, 4, 0, 0), "closed", 1, free("APAC")),
+                (exact(14, 8, 0, 0), "reopened", 1, anyown("APAC")),
+                (exact(14, 14, 0, 0), "closed", 1, free("APAC"))], "c2-order")
+    tickets[-1]["events"][3]["key"] = tickets[-1]["events"][2]["utc"] - _dt.timedelta(hours=1)
+
     # ---- noise ----
     while len(tickets) < _TARGET_TICKETS:
         region = rng.choice(REGIONS)
@@ -529,7 +595,7 @@ def _build_corpus():
         x["line"] = n
     lines = []
     for tk, x in allev:
-        lines.append("%s | %s%s | region=%s | sev=%d | status=%s | owner=%s | tags=%s" % (
+        lines.append("%s | %s%s | %s | sev=%d | %s | %s | %s" % (
             tk["id"], x["local"].strftime("%Y-%m-%dT%H:%M:%S"), x["off"], tk["region"], x["sev"], x["typ"],
             x["owner"], tk["tags"]))
     return {"tickets": tickets, "lines": lines, "displaced": len(displaced)}
@@ -620,7 +686,9 @@ _C_DICT = """## Service desk export (tasks C1 to C3)
 
 The export below is a log of ticket events from a service desk. One line is one event. Line format:
 
-`T-04817 | 2027-03-14T09:12:44+02:00 | region=EU-West | sev=2 | status=closed | owner=m.example | tags=printer,wifi`
+`T-04817 | 2027-03-14T09:12:44+02:00 | EU-West | sev=2 | closed | m.example | printer,wifi`
+
+The seven fields, in order, are: ticket ID, local time with UTC offset, region, severity (`sev=1` to `sev=4`), status, owner, tags.
 
 Definitions that apply to C1, C2 and C3:
 
@@ -628,7 +696,7 @@ Definitions that apply to C1, C2 and C3:
 - The time is local time with its UTC offset. Compare instants in UTC, after applying the offset. "On a day" always means that UTC calendar day.
 - Lines are in export order: roughly by time, with about one line in ten out of place. Do not rely on line order. No two events of one ticket share an instant.
 - A ticket's state changes only on `opened`, `closed` and `reopened` events. An `updated` event never changes it. The final state of a ticket is the state after its latest such event (opened or reopened means open, closed means closed).
-- A `closing event` is an event with `status=closed`. The closer of a ticket is the `owner` on its latest closing event (latest by instant).
+- A `closing event` is an event whose status is `closed`. The closer of a ticket is the `owner` on its latest closing event (latest by instant).
 - `sev` and `owner` belong to the event line they are written on. A ticket stays in one region, and every owner works in one region only.
 - `tags` is a comma-separated list. A ticket is tagged X if any of its events lists X as a whole item of that list.
 - Count tickets by ID, once each.
@@ -696,8 +764,8 @@ def _grade_c3(v):
 
 # --- independent parser (check C5): works from the rendered text only ----------------------------
 
-_LINE_RE = re.compile(r"^(T-\d{5}) \| (\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d)([+-])(\d\d):(\d\d) \| region=([A-Za-z-]+) "
-                      r"\| sev=(\d) \| status=(\w+) \| owner=([a-z.]+) \| tags=(\S+)$")
+_LINE_RE = re.compile(r"^(T-\d{5}) \| (\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d)([+-])(\d\d):(\d\d) \| ([A-Za-z-]+) "
+                      r"\| sev=(\d) \| (\w+) \| ([a-z.]+) \| (\S+)$")
 
 
 def _reparse(text):
@@ -900,7 +968,7 @@ def _d2_items_factory(n, lo, hi, total):
             arr = json.loads(s.strip())
         except ValueError:
             arr = None
-        # spec: "a string holding a JSON array of exactly 6 objects (standard JSON: double quotes, no comments, no text outside the array)"
+        # spec: "a string holding a JSON array of exactly 8 objects (standard JSON: double quotes, no comments, no text outside the array)"
         okarr = isinstance(arr, list) and len(arr) == n and all(isinstance(x, dict) for x in arr)
         put("json array", okarr)
         if not okarr:
@@ -911,7 +979,7 @@ def _d2_items_factory(n, lo, hi, total):
         # spec: "Each object has exactly the keys id, title, slug, words, in that order."
         put("keys", all(list(x.keys()) == ["id", "title", "slug", "words"] for x in arr))
         ids = [x.get("id") for x in arr]
-        # spec: "1. The `id` values are distinct prime numbers between 100 and 200 inclusive, strictly increasing through the array."
+        # spec: "1. The `id` values are distinct prime numbers between 100 and 150 inclusive, strictly increasing through the array."
         put("1 ids", all(_is_int(i) and lo <= i <= hi and _is_prime(i) for i in ids)
             and all(ids[k] < ids[k + 1] for k in range(len(ids) - 1)))
         titles = [x.get("title") for x in arr]
@@ -937,7 +1005,7 @@ def _d2_items_factory(n, lo, hi, total):
         low = [t.lower() if isinstance(t, str) else "" for t in titles]
         # spec: "7. The titles are in case-insensitive alphabetical order through the array."
         put("7 order", all(low[k] <= low[k + 1] for k in range(len(low) - 1)))
-        # spec: "8. The sum of the `words` values is 20."
+        # spec: "8. The sum of the `words` values is 26."
         put("8 sum", all(_is_int(x.get("words")) for x in arr) and sum(x["words"] for x in arr) == total)
         # spec: "9. The last title has exactly 5 words."
         put("9 last title", wc[-1] == 5)
@@ -997,9 +1065,10 @@ _D3_TEXT = """### D3. Acrostic with exact counts
 3. No word appears twice anywhere in the text (compare in lower case, ignoring commas and periods).
 4. Every line ends with a period, and there is no other period in the text.
 5. There are exactly 3 commas in the whole text, and all of them are on line 5.
-6. The total number of letters A-Z and a-z in the whole text is between 160 and 180 inclusive.
+6. The total number of letters A-Z and a-z in the whole text is between 150 and 160 inclusive.
 7. The word "budget" (any letter case) appears exactly once, on line 3.
-8. The text contains no characters other than letters, spaces, newlines, commas, periods, apostrophes and hyphens."""
+8. The text contains no characters other than letters, spaces, newlines, commas, periods, apostrophes and hyphens.
+9. Look at the last word of each line (without its period) and count its letters A-Z and a-z. From line 2 on, each of these counts is greater than the count of the line before it."""
 
 
 def _d3_items(s):
@@ -1023,35 +1092,31 @@ def _d3_items(s):
     # spec: "5. There are exactly 3 commas in the whole text, and all of them are on line 5."
     put("5 commas", len(L) == 6 and t.count(",") == 3 and L[4].count(",") == 3)
     n = sum(1 for c in t if ("a" <= c <= "z") or ("A" <= c <= "Z"))
-    # spec: "6. The total number of letters A-Z and a-z ... is between 160 and 180 inclusive."
-    put("6 letters", 160 <= n <= 180)
+    # spec: "6. The total number of letters A-Z and a-z ... is between 150 and 160 inclusive."
+    put("6 letters", 150 <= n <= 160)
     # spec: "7. The word "budget" (any letter case) appears exactly once, on line 3."
     put("7 budget", allw.count("budget") == 1 and len(L) == 6 and "budget" in [re.sub(r"[,.]", "", w).lower() for w in wl[2]])
     # spec: "8. The text contains no characters other than letters, spaces, newlines, commas, periods, apostrophes and hyphens."
     put("8 characters", re.fullmatch(r"[A-Za-z ,.'\n-]*", t) is not None)
+    # spec: "9. Look at the last word of each line (without its period) ... each of these counts is greater than the count of the line before it."
+    lastn = [sum(1 for c in (w[-1] if w else "") if c.isalpha()) for w in wl]
+    put("9 last words", len(L) == 6 and all(lastn[i] < lastn[i + 1] for i in range(5)))
     return res
 
 
 _grade_d3 = _mk_d_grade("d3", _d3_items)
 
 _D3_REF = """
-Tall pines sway softly.
-Over quiet hills clouds drift.
-Keen heads guard the budget now.
-Every dawn brings fresh plans and hopes.
-Nobody knows where, when, or why, wolves howl.
-Soon dusk falls as tiny lamps glow near peaks.
+Two oaks sway low.
+Over hills hold pale mist.
+Kay with Ed guard budget twice.
+Each day brings us hope and dreams.
+Nobody knows where, when, or why, owls whisper.
+So dusk falls as ten lamps lit on hilltops.
 """
-_D3_W1 = """
-Tall pines sway softly.
-Over quiet hills clouds wander.
-Keen leaders guard the budget carefully.
-Every dawn brings fresh plans and hopes.
-Nobody knows where, when, or why, wolves howl.
-Soon dusk falls as tiny lamps glow near mountains.
-"""
-_D3_W2 = _D3_REF.replace("Tall pines", "The pines")
-_D3_W3 = _D3_REF.replace("budget now.", "budget now, indeed.").replace("Keen heads guard the budget now, indeed.", "Keen heads guard the budget now.")
+_D3_W1 = _D3_REF.replace("Over hills hold", "Over mountains hold")
+_D3_W2 = _D3_REF.replace("Two oaks", "Two hills")
+_D3_W3 = _D3_REF.replace("hope and dreams", "hope and joys")
 
 
 # ---------------------------------------------------------------------------------------------
@@ -1076,71 +1141,72 @@ FORMAT_ANSWERS = {
 
 PROMPT = {
     "B1": _B1_TEXT,
-    "B2": _B2_TEXT,
+    "B2": _B2H_TEXT,
     "B3": _B3_TEXT,
     "C1": _C_DICT % (len(_C["lines"]), CORPUS_TEXT) + "\n" + _C1_TEXT,
     "C2": _C2_TEXT,
     "C3": _C3_TEXT,
     "D1": _D1_TEXT,
-    "D2": _d2_text(6, 100, 200, 20),
+    "D2": _d2_text(8, 100, 150, 26),
     "D3": _D3_TEXT,
 }
 
 REF = {
     "B1": "2.25",
-    "B2": {"dates": list(_B2_KEY_DATES), "empty_months": list(_B2_KEY_EMPTY)},
+    "B2": {"dates": list(_B2H_KEY_DATES), "empty_months": list(_B2H_KEY_EMPTY)},
     "B3": 2969,
     "C1": _C1_KEY,
     "C2": list(_C2_KEY),
     "C3": dict((r, list(v)) for r, v in _C3_KEY.items()),
     "D1": _D1_REF,
-    "D2": _D2_REF,
+    "D2": _D2H_REF,
     "D3": _D3_REF,
 }
 
-GRADE = {"B1": _grade_b1, "B2": _grade_b2, "B3": _grade_b3, "C1": _grade_c1, "C2": _grade_c2, "C3": _grade_c3,
-         "D1": _grade_d1, "D2": _grade_d2, "D3": _grade_d3}
+GRADE = {"B1": _grade_b1, "B2": _grade_b2h, "B3": _grade_b3, "C1": _grade_c1, "C2": _grade_c2, "C3": _grade_c3,
+         "D1": _grade_d1, "D2": _grade_d2h, "D3": _grade_d3}
 
 WRONG = {
     "B1": {"w1": "1.80", "w2": "2.10", "w3": "1.95", "w4": "2.15"},
-    "B2": _b2_wrong(),
+    "B2": _b2h_wrong(),
     "B3": {"w1": 3239, "w2": 4512, "w3": 1202, "w4": 7337, "w5": 1543},
     "C1": {"w1": _C1_W1, "w2": _C1_W2},
     "C2": _C2_WRONG,
     "C3": _C3_WRONG,
     "D1": {"w1": _D1_W1, "w2": _D1_W2, "w3": _D1_W3},
-    "D2": _d2_wrong(),
-    "D3": {"w1": _D3_W1, "w2": _D3_W2},
+    "D2": _d2h_wrong(),
+    "D3": {"w1": _D3_W1, "w2": _D3_W2, "w3": _D3_W3},
 }
 
+# The harder B2 and D2 are the defaults; BUILD3_KNOB=b2easy,d2easy selects the easier originals.
 HARD_KNOB = {
-    "b2hard": {
-        "PROMPT": {"B2": _B2H_TEXT},
+    "b2easy": {
+        "PROMPT": {"B2": _B2_TEXT},
         "FORMAT": {"b2": FORMAT_ANSWERS["b2"]},
-        "REF": {"B2": {"dates": list(_B2H_KEY_DATES), "empty_months": list(_B2H_KEY_EMPTY)}},
-        "GRADE": {"B2": _grade_b2h},
-        "WRONG": {"B2": _b2h_wrong()},
+        "REF": {"B2": {"dates": list(_B2_KEY_DATES), "empty_months": list(_B2_KEY_EMPTY)}},
+        "GRADE": {"B2": _grade_b2},
+        "WRONG": {"B2": _b2_wrong()},
     },
-    "d2hard": {
-        "PROMPT": {"D2": _d2_text(8, 100, 150, 26)},
+    "d2easy": {
+        "PROMPT": {"D2": _d2_text(6, 100, 200, 20)},
         "FORMAT": {"d2": FORMAT_ANSWERS["d2"]},
-        "REF": {"D2": _D2H_REF},
-        "GRADE": {"D2": _grade_d2h},
-        "WRONG": {"D2": _d2h_wrong()},
+        "REF": {"D2": _D2_REF},
+        "GRADE": {"D2": _grade_d2},
+        "WRONG": {"D2": _d2_wrong()},
     },
 }
 
 KEYS = {
     "B1": "2.25",
-    "B2": {"dates": list(_B2_KEY_DATES), "empty_months": list(_B2_KEY_EMPTY)},
-    "B2hard": {"dates": list(_B2H_KEY_DATES), "empty_months": list(_B2H_KEY_EMPTY), "holidays": list(_B2_HOLIDAYS)},
+    "B2": {"dates": list(_B2H_KEY_DATES), "empty_months": list(_B2H_KEY_EMPTY), "holidays": list(_B2_HOLIDAYS)},
+    "B2easy": {"dates": list(_B2_KEY_DATES), "empty_months": list(_B2_KEY_EMPTY)},
     "B3": 2969,
     "C1": {"owner": _C1_KEY, "ticket": _C1_TICKET["id"], "first_closer": _C1_W1, "decoy_closer": _C1_W2},
     "C2": list(_C2_KEY),
     "C3": dict((r, list(v)) for r, v in _C3_KEY.items()),
     "C_corpus": {"seed": SEED, "event_lines": len(_C["lines"]), "tickets": len(_C["tickets"]),
                  "displaced_lines": _C["displaced"]},
-    "D2_ids": _D2_IDS,
+    "D2_ids": _D2H_IDS,
 }
 
 
@@ -1182,8 +1248,8 @@ def selfcheck():
     need(_b3_brute(9, ends_differ=False) == 4512 and _b3_brute(9, ("AA", "BCB", "ACB"), True) == 2969, "B3 W2")
     # C: corpus properties
     tk = _C["tickets"]
-    need(430 <= len(_C["lines"]) <= 470, "corpus lines %d not about 450" % len(_C["lines"]))
-    need(120 <= len(tk) <= 140, "tickets %d not about 130" % len(tk))
+    need(760 <= len(_C["lines"]) <= 840, "corpus lines %d not about 800" % len(_C["lines"]))
+    need(200 <= len(tk) <= 260, "tickets %d not about 230" % len(tk))
     need(len(set(t["id"] for t in tk)) == len(tk), "duplicate ticket ids")
     for t in tk:
         inst = [x["utc"] for x in t["events"]]
@@ -1252,22 +1318,25 @@ def selfcheck():
     need(failing(_d3_items(_D3_W2)) == ["3 no repeats"], "D3 W2 fails %s" % failing(_d3_items(_D3_W2)))
     need(all(_is_prime(i) for i in _D2_IDS + _D2H_IDS), "D2 reference ids not prime")
     need(not any(_is_prime(i) for i in (111, 119, 133, 143, 161, 187)), "false primes are prime")
+    need(failing(_d3_items(_D3_W3)) == ["9 last words"], "D3 W3 fails %s" % failing(_d3_items(_D3_W3)))
+    need(failing(_d3_items(_D3_REF)) == [], "D3 ref fails %s" % failing(_d3_items(_D3_REF)))
     dn = sum(1 for c in _D3_REF if c.isalpha())
-    need(160 <= dn <= 180, "D3 ref letter count %d" % dn)
+    need(150 <= dn <= 160, "D3 ref letter count %d" % dn)
     # hard knobs
     for kname, b in HARD_KNOB.items():
         for tid in b["REF"]:
             s, d = b["GRADE"][tid](b["REF"][tid])
-            need(s == 1.0, "hard %s REF grades %.3f (%s)" % (kname, s, d))
+            need(s == 1.0, "easy-knob %s REF grades %.3f (%s)" % (kname, s, d))
             for k, v in b["WRONG"][tid].items():
                 s, d = b["GRADE"][tid](v)
-                need(s < 1.0, "hard %s WRONG %s grades %.3f" % (kname, k, s))
+                need(s < 1.0, "easy-knob %s WRONG %s grades %.3f" % (kname, k, s))
     # cross knobs: easy REF must fail hard grader for B2
-    need(HARD_KNOB["b2hard"]["GRADE"]["B2"](REF["B2"])[0] < 1.0, "b2hard grader accepts the easy key")
+    need(HARD_KNOB["b2easy"]["GRADE"]["B2"](REF["B2"])[0] < 1.0, "easy B2 grader accepts the (default) hard key")
+    need(_grade_b2h(HARD_KNOB["b2easy"]["REF"]["B2"])[0] < 1.0, "hard B2 grader accepts the easy key")
     # graders never raise
     junk = [None, 0, 1.5, True, "", "x", [], {}, [1, 2], {"dates": 5}, {"dates": [1] * 12, "empty_months": [3]},
             {"APAC": 1}, object(), b"bytes", ("a",), "\x00" * 5, {"a": {"b": [None]}}]
-    for g in list(GRADE.values()) + [HARD_KNOB["b2hard"]["GRADE"]["B2"], HARD_KNOB["d2hard"]["GRADE"]["D2"]]:
+    for g in list(GRADE.values()) + [HARD_KNOB["b2easy"]["GRADE"]["B2"], HARD_KNOB["d2easy"]["GRADE"]["D2"]]:
         for j in junk:
             r = g(j)
             need(isinstance(r, tuple) and len(r) == 2 and 0.0 <= r[0] <= 1.0 and isinstance(r[1], str)
@@ -1275,7 +1344,7 @@ def selfcheck():
     # prompts contain no keys
     for tid in TASKS:
         need(isinstance(PROMPT[tid], str) and len(PROMPT[tid]) > 100, "prompt %s missing" % tid)
-    need("2027-02-01" not in PROMPT["B2"], "B2 prompt leaks key")
+    need("2027-02-01" not in PROMPT["B2"] and "2027-05-31" not in PROMPT["B2"], "B2 prompt leaks key")
     need(_C1_KEY not in PROMPT["C1"].split("Export")[0], "C1 owner in dictionary text")
     return fails
 
