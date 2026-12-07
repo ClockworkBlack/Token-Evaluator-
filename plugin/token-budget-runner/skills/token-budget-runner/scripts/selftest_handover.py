@@ -527,6 +527,27 @@ def main():
         os.chdir(cwd0)
         check("task folder below the repository root is found", found == os.path.join(repo_root, "work", "task1"), found)
 
+        N = datetime.datetime(2026, 12, 7, 12, tzinfo=datetime.timezone.utc)
+        disc = {"id": "r13", "status": "idle", "connection_status": "disconnected", "updated_at": "2026-12-07T09:00:00Z"}
+        okd, whyd = hv.archive_safe({"session": disc, "children": [], "events": [], "this_session": "me", "superseded": True}, 10, now=N)
+        check("disconnected old chat idle 3 hours is SAFE", okd and "disconnected" in whyd, whyd)
+        disc2 = dict(disc, updated_at="2026-12-07T11:55:00Z")
+        okd2, _ = hv.archive_safe({"session": disc2, "children": [], "events": [], "this_session": "me", "superseded": True}, 10, now=N)
+        check("recently disconnected chat is still SKIP", not okd2)
+        blk = {"id": "r12", "status": "blocked", "updated_at": "2026-12-07T08:00:00Z"}
+        ev = [{"data": {"message": {"content": [{"type": "tool_use", "id": "t1"}]}}}]
+        okb, whyb = hv.archive_safe({"session": blk, "children": [], "events": ev, "this_session": "me", "superseded": True}, 10, now=N)
+        check("blocked, superseded and idle 4 hours is SAFE", okb and "superseded" in whyb, whyb)
+        okb2, _ = hv.archive_safe({"session": blk, "children": [], "events": ev, "this_session": "me"}, 10, now=N)
+        check("blocked and NOT superseded stays SKIP", not okb2)
+        rows2 = [{"id": "me", "status": "running", "parent_session_id": "p"}, {"id": "p", "status": "idle"}]
+        rc, out = sh(env, proj, H, "cleanup", "--related", "-", stdin=json.dumps({"sessions": rows2, "this_session": "me"}))
+        check("trimmed rows with no activity time: RETRY, not a silent skip", rc == 5 and "RETRY" in out, out)
+        rows3 = [{"id": "me", "status": "running", "parent_session_id": "p"},
+                 {"id": "p", "status": "blocked", "last_activity_at": "2026-12-07T08:00:00Z"}]
+        ok3, _s3 = hv.related_idle(rows3, "me", None, 10, now=N)
+        check("a blocked parent idle 4 hours (last_activity_at) is archivable as superseded", [x["id"] for x in ok3] == ["p"], (ok3, _s3))
+
         # turning suggestions off
         sh(env, proj, os.path.join(HERE, "prefs.py"), "set", "handover.suggest", "off", "--scope", "alltime")
         rc, out = sh(env, proj, H, "check", "--turns", "15")

@@ -1529,6 +1529,22 @@ def _parse_time(v):
         return None
 
 
+SUPERSEDED_IDLE_MIN = 60.0     # a blocked or disconnected chat must be quiet this long before it counts as idle
+TIME_KEYS = ("updated_at", "last_activity_at", "last_event_at", "last_message_at", "modified_at")
+
+
+def last_active(r):
+    """The latest activity time a session row or get_session result gives, under any of the names the tools use."""
+    best = None
+    for k in TIME_KEYS:
+        for src in (r, r.get("external_metadata") or {}):
+            v = src.get(k) if isinstance(src, dict) else None
+            t = _parse_time(v) if v else None
+            if t and (best is None or t > best[0]):
+                best = (t, v)
+    return best[1] if best else None
+
+
 def archive_safe(data, idle_min=10.0, now=None):
     """(safe, reason): may this chat be archived? Only when nothing is still running in it or under it: the session itself is idle
     (not working, not blocked, no foreground work), it has no task, agent, subagent or background job running, none of its child
@@ -1544,10 +1560,19 @@ def archive_safe(data, idle_min=10.0, now=None):
         return False, "it is the session doing the archiving"
     status = str(s.get("status") or "").lower()
     bucket = str(s.get("status_bucket") or "").lower()
-    if status in BUSY_STATUS or bucket in ("working", "blocked"):
-        return False, "it is still working (status %s, bucket %s)" % (status or "?", bucket or "?")
-    if s.get("connection_status") == "disconnected":
-        return False, "it lost its worker mid-turn, so its state is unknown"
+    superseded = bool(data.get("superseded"))     # a newer session took over its work from a handover
+    t0 = _parse_time(last_active(s))
+    quiet0 = None if t0 is None else (now - t0).total_seconds() / 60.0
+    long_idle = quiet0 is not None and quiet0 >= max(idle_min, SUPERSEDED_IDLE_MIN)
+    blocked = status == "blocked" or bucket == "blocked"
+    if blocked and superseded and long_idle:
+        pass        # it waits on a prompt nobody will answer: the newer session carries the work, so archiving loses nothing
+    elif status in BUSY_STATUS or bucket in ("working", "blocked"):
+        return False, "it is still working (status %s, bucket %s)%s" % (
+            status or "?", bucket or "?", " (blocked chats are archived once superseded and idle %g minutes)" % SUPERSEDED_IDLE_MIN if blocked else "")
+    if s.get("connection_status") == "disconnected" and not long_idle:
+        return False, ("it disconnected %s ago, too recently to tell an idle worker that was reclaimed from one lost mid-turn"
+                       % ("an unknown time" if quiet0 is None else "%.0f minute(s)" % quiet0))
     if s.get("foreground_active") or (s.get("external_metadata") or {}).get("foreground_active"):
         return False, "a foreground task is still active in it"
     for k in BUSY_KEYS:
@@ -1556,7 +1581,7 @@ def archive_safe(data, idle_min=10.0, now=None):
             if v not in (None, False, 0, [], {}, ""):
                 return False, "it still has %s running (%s)" % (k.replace("_", " "), str(v)[:60])
     pts = s.get("post_turn_summary") or {}
-    if isinstance(pts, dict) and pts.get("needs_action"):
+    if isinstance(pts, dict) and pts.get("needs_action") and not (superseded and long_idle):
         return False, "it is waiting on something (needs_action)"
     me = data.get("this_session")
     for c in data.get("children") or []:
@@ -1576,15 +1601,20 @@ def archive_safe(data, idle_min=10.0, now=None):
                 opened.add(b["id"])
             elif isinstance(b, dict) and b.get("type") == "tool_result" and b.get("tool_use_id"):
                 closed.add(b["tool_use_id"])
-    if opened - closed:
+    if opened - closed and not (blocked and superseded and long_idle):
         return False, "%d tool call(s), such as an agent or task, have not returned yet" % len(opened - closed)
-    t = _parse_time(s.get("updated_at"))
+    t = _parse_time(last_active(s))
     if t is None:
         return False, "no updated_at, so it cannot be confirmed idle"
     quiet = (now - t).total_seconds() / 60.0
     if quiet < idle_min:
         return False, "it was active %.0f minute(s) ago; wait until it has been idle %g minutes" % (quiet, idle_min)
-    return True, "idle for %.0f minutes, nothing running in it or under it" % quiet
+    note = ""
+    if blocked:
+        note = "; it was blocked on a prompt, but a newer session superseded it"
+    elif s.get("connection_status") == "disconnected":
+        note = "; its worker was disconnected after going idle"
+    return True, "idle for %.0f minutes, nothing running in it or under it%s" % (quiet, note)
 
 
 def related_sessions(rows, this_id, repo=None):
@@ -1638,13 +1668,18 @@ def related_idle(rows, this_id, repo, idle_min, now=None):
     for r, how in related_sessions(rows, this_id, repo):
         rid = r.get("id") or r.get("session_id")
         st, bk = str(r.get("status") or "").lower(), str(r.get("status_bucket") or "").lower()
-        t = _parse_time(r.get("updated_at") or r.get("last_activity_at"))
+        t = _parse_time(last_active(r))
         quiet = None if t is None else (now - t).total_seconds() / 60.0
-        item = {"id": rid, "title": r.get("title") or "", "relation": how, "idle_minutes": None if quiet is None else round(quiet)}
-        if st in BUSY_STATUS or bk in ("working", "blocked") or r.get("foreground_active"):
+        sup = how in ("parent", "ancestor")           # the chain this session continues: their work moved here
+        item = {"id": rid, "title": r.get("title") or "", "relation": how, "idle_minutes": None if quiet is None else round(quiet),
+                "superseded": sup}
+        blocked = st == "blocked" or bk == "blocked"
+        if blocked and sup and quiet is not None and quiet >= max(idle_min, SUPERSEDED_IDLE_MIN):
+            ok.append(dict(item, note="blocked, but superseded by this session"))
+        elif st in BUSY_STATUS or bk in ("working", "blocked") or r.get("foreground_active"):
             skip.append(dict(item, why="still working (%s)" % (st or bk)))
         elif quiet is None:
-            skip.append(dict(item, why="no updated_at, so it cannot be confirmed idle"))
+            skip.append(dict(item, why="no activity time in the row (pass list_sessions rows untrimmed, or get_session for it)", no_time=True))
         elif quiet < idle_min:
             skip.append(dict(item, why="active %.0f minute(s) ago" % quiet))
         else:
@@ -1657,7 +1692,9 @@ def archive_steps(idle_min):
     return ("  1. Gather the facts for the OLD id: `mcp__claude-code-remote__get_session` (old id); `list_sessions` (limit 100, mine true) keeping the rows whose "
             "parent_session_id is the old id (its child sessions); `list_events` (old id, kinds assistant, user, result, limit 100).\n"
             "  2. Pipe them as one JSON object {\"session\": ..., \"children\": [...], \"events\": [...], \"this_session\": THIS_ID} into "
-            "`handover.py cleanup --safe-check - --idle-min %g` with a heredoc (no file to write, so no extra permission prompt). "
+            "`handover.py cleanup --safe-check - --idle-min %g` with a heredoc. Add \"superseded\": true when a newer session carries its work "
+            "(an old chat from a handover, or a parent or ancestor from `--related`): a blocked or disconnected chat then counts as idle after "
+            "60 quiet minutes. Pass every tool result as returned, never trimmed (no file to write, so no extra permission prompt). "
             "It prints SAFE or SKIP with the reason.\n"
             "  3. SKIP means do not archive now: nothing is running-down, no agent or subagent, no task, no child session and no background job may be "
             "active, and the chat must have been idle for %g minutes. Say why, and try again later (next load, or one `send_later` after the idle time).\n"
@@ -1708,6 +1745,11 @@ def cmd_cleanup(a):
                                   "options": [{"label": ("%s %s" % (x["relation"], x["title"] or x["id"][-8:]))[:60],
                                                "description": "idle %s min, id %s" % (x["idle_minutes"], x["id"][-8:]), "value": x["id"]} for x in ok[:4]]}]}, indent=1))
             return 0
+        if skip and all(x.get("no_time") for x in skip) and not ok:
+            print("RETRY: none of the %d related session rows has an activity time (updated_at or similar). The rows were probably trimmed. "
+                  "Pipe the list_sessions result exactly as returned, every field, or add each one's get_session result. Do not "
+                  "conclude anything from this run." % len(skip))
+            return 5
         if not ok:
             print("NONE: no related session is idle enough to archive.%s" % ("" if not skip else " Skipped: " + "; ".join(
                 "%s %s (%s)" % (x["relation"], x["id"][-8:], x["why"]) for x in skip[:6])))
@@ -1759,6 +1801,7 @@ def cmd_cleanup(a):
         except (OSError, subprocess.SubprocessError) as e:
             print("Permissions for auto-archive could not be checked (%s); run `tbr.py permissions --apply --sessions read --archive`." % e)
         cands = cleanup_candidates(a)
+        print("Every old chat below is superseded by its handover: put \"superseded\": true in its --safe-check facts.")
         if a.old_session:     # a fresh session has no log of its own: the old id comes in its starting prompt
             cands = [c for c in cands if c.get("from_session_id") != a.old_session] + [
                 {"from_session_id": a.old_session, "session_id": "this session", "name": "handover to this session"}]
