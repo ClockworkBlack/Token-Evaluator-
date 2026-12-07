@@ -481,12 +481,28 @@ def parse_budget(text, window=None):
     return amount(num), unit, window
 
 
+def binding_window(ws):
+    """The plan window a task fills first: the calibrated window whose point buys the fewest dollars (lowest
+    usd_per_point_low). Measured on a Pro plan (7 Dec 2026): the 5-hour window, about 12 points an agent against
+    about 2 weekly points, so the 5-hour window stopped the work long before the weekly one. With one calibrated
+    window it is that window; with none, None."""
+    best = None
+    for name, e in (ws or {}).items():
+        try:
+            v = float(e["usd_per_point_low"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if best is None or v < best[0]:
+            best = (v, name)
+    return best[1] if best else None
+
+
 def budget_figures(value, unit, window):
     """The budget in all three units, labelled. Percent <-> dollars at the lowest measured dollars per point (a task
     then stops early rather than late); tokens <-> dollars at this session's measured dollars per token."""
     m = calibration_model() or {}
     ws = m.get("windows") or {}
-    w = window or ("seven_day" if "seven_day" in ws or not ws else sorted(ws)[0])
+    w = window or binding_window(ws) or ("seven_day" if "seven_day" in ws or not ws else sorted(ws)[0])
     e = ws.get(w)
     low = float(e["usd_per_point_low"]) if e else None
     me = quiet_measure()
@@ -1281,7 +1297,7 @@ def point_dollars(window=None):
     if not ws:
         die("No calibrated plan points yet. Run `evaluator.py percent --save` (free, from readings you have), "
             "`evaluator.py calibrate`, or enter one: `evaluator.py calibration add --window seven_day --usd-per-point X`.")
-    w = window or ("seven_day" if "seven_day" in ws else sorted(ws)[0])
+    w = window or binding_window(ws) or ("seven_day" if "seven_day" in ws else sorted(ws)[0])
     if w not in ws:
         die("No calibration for window %s (have: %s)." % (w, ", ".join(sorted(ws))))
     e = ws[w]

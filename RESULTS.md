@@ -400,7 +400,7 @@ Next: tune against measured Haiku failures (a cheap probe per candidate task, no
 - The dollar value of one percent on any other account or plan, and a per-model calibration that would show how the plan weighs each model (section 8).
 - Steps of dozens of requests, tasks of hours, and context sizes near the model's limit.
 - Long design work and person-judged writing. Fable was tested only on short tasks.
-- Free, Pro and Max accounts: only one account (labelled Ultra) was available. `evaluator.py calibrate` and `bench` produce the same figures on any account in about 1 to 2 points of its usage.
+- Free, Pro and Max accounts: only one account (labelled Ultra) was available when this was written; a Pro account was measured on 7 Dec 2026 (see docs/plans.md: the 5-hour window bound there), and Free is still unmeasured. `evaluator.py calibrate` and `bench` produce the same figures on any account in about 1 to 2 points of its usage.
 - Whether `.claude/settings.json` in a project grants the skill's permission rules: this cloud workspace does not read project settings, so the rules were confirmed through `--settings` and `--allowedTools` instead (section 8).
 - Claude Code versions other than 2.1.337, Windows and macOS (the scheduler commands for those were printed, not run), and the Claude apps themselves (the package was run in a simulation of them, section 9, but not uploaded; plan readings from them are entered by hand).
 - A per-point figure with other usage on the account fully accounted for: the other session's total did not update during the measurements (section 9).
