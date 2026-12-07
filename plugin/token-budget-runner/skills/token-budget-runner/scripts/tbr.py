@@ -2063,8 +2063,14 @@ def cmd_begin(a):
         out += ["   " + l for l in setup.splitlines()]
         out += ["", "   After the answers run `tbr.py setup --apply ...` for what they keep, else `tbr.py setup --done`.", ""]
     else:
-        out += ["2. SETUP CARDS: not due (%s). If this is a different task in this session and the mode is not saved, run "
-                "`tbr.py setup --new-task`." % why, ""]
+        nt = run_part(os.path.join(HERE, "tbr.py"), "setup", "--new-task")
+        if nt.startswith("ASK"):
+            out += ["2. SETUP CARDS: the full set was asked earlier in this session (%s), but no mode is saved, so ask the mode card "
+                    "again for this invocation (a new task or a fresh call of the skill):" % why, ""]
+            out += ["   " + l for l in nt.splitlines()]
+            out += ["", "   Then `tbr.py setup --done` (or `--apply ...` for what they keep).", ""]
+        else:
+            out += ["2. SETUP CARDS: nothing to ask (%s; %s)" % (why, nt.splitlines()[0] if nt else "mode saved"), ""]
     start = run_part(ho, "start", *root_args)
     out += ["3. FRESH-SESSION CHECK (also asked every load, on the first prompt too):", ""]
     out += ["   " + l for l in start.splitlines()]

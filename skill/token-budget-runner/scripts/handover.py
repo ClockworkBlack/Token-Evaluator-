@@ -944,8 +944,29 @@ def setup_due_line():
         return ""
 
 
+def hook_prompt():
+    """The user's prompt text from a prompt hook's stdin (JSON with a "prompt" field), or "" when there is none."""
+    try:
+        import select
+        if sys.stdin is None or sys.stdin.isatty():
+            return ""
+        if not select.select([sys.stdin], [], [], 0.3)[0]:
+            return ""
+        data = sys.stdin.read()
+        if data.strip().startswith("{"):
+            return str(json.loads(data).get("prompt") or "")
+        return data
+    except Exception:
+        return ""
+
+
 def cmd_alert(a):
     if a.hook:
+        prompt = hook_prompt()
+        if re.search(r"(^|\s)/(token-budget-runner|anthropic-skills:token-budget-runner)\b", prompt):
+            print("<skill-invoked>The user called /token-budget-runner in this prompt. Before anything else run `python3 %s begin`, "
+                  "ask every card it prints (one AskUserQuestion call at a time, never answer for the user), then do the request. "
+                  "Do this on every prompt that calls the skill, not only the first.</skill-invoked>" % TBR)
         line = setup_due_line()
         if line:
             print(line)

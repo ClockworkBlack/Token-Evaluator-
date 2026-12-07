@@ -159,7 +159,18 @@ check("begin: one ordered list: preflight, setup cards (due), fresh-session chec
       and "How should this session run?" in o and "never answer for the user" in o)
 tbr(benv, bz, "setup", "--done")
 rc, o = tbr(benv, bz, "begin")
-check("begin after the cards were recorded: setup is reported as not due, the other parts still run", "2. SETUP CARDS: not due" in o and "3. FRESH-SESSION CHECK" in o)
+check("begin on a second call in the session: the mode card is asked again when no mode is saved, the other parts still run",
+      "ask the mode card again" in o and "How should this session run?" in o and "3. FRESH-SESSION CHECK" in o)
+tbr(benv, bz, "setup", "--apply", "--scope", "project", "--mode", "interactive")
+rc, o = tbr(benv, bz, "begin")
+check("begin with a saved mode and cards recorded: nothing to ask in setup", "2. SETUP CARDS: nothing to ask" in o)
+hk = subprocess.run([sys.executable, os.path.join(HERE, "handover.py"), "alert", "--hook"], input='{"prompt": "do the thing /token-budget-runner"}',
+                    capture_output=True, text=True, env=dict(env2, TBR_HOME=tempfile.mkdtemp()), cwd=fresh, timeout=60)
+check("prompt hook: a prompt that calls /token-budget-runner anywhere gets a 'run tbr.py begin now' instruction",
+      "<skill-invoked>" in hk.stdout and "tbr.py" in hk.stdout and "begin" in hk.stdout and "every prompt that calls the skill" in hk.stdout)
+hk = subprocess.run([sys.executable, os.path.join(HERE, "handover.py"), "alert", "--hook"], input='{"prompt": "no skill here"}',
+                    capture_output=True, text=True, env=dict(env2, TBR_HOME=tempfile.mkdtemp()), cwd=fresh, timeout=60)
+check("prompt hook: an ordinary prompt gets no skill-invoked instruction", "<skill-invoked>" not in hk.stdout)
 build = os.path.join(HERE, "..", "..", "..", "tools", "build_dist.py")
 if os.path.exists(build):
     import importlib.util

@@ -14,7 +14,7 @@ hooks:
 
 !`python3 ${CLAUDE_SKILL_DIR}/scripts/tbr.py begin`
 
-That command prints the preflight, the setup cards (when due) and the fresh-session check as one ordered list. Ask every card it prints, as cards, in that order, and only then work on the task. If the line above did not run or printed nothing, run `tbr.py begin` from this skill's scripts folder yourself. The sections below explain each part.
+That command prints the preflight, the setup cards (when due) and the fresh-session check as one ordered list. Ask every card it prints, as cards, in that order, and only then work on the task. If the line above did not run or printed nothing, run `tbr.py begin` from this skill's scripts folder yourself. **Every call of the skill is an activation, not only the first:** `/token-budget-runner` typed anywhere in a message (at the end, with other text, mid-session) means run `tbr.py begin` again and ask what it prints; never read it as a mere mention of the skill's name. The sections below explain each part.
 
 Scripts do the measuring, arithmetic and checking; you answer one routing question per step. All state lives in files, and every `tbr.py` command checkpoints them, so a stop at any moment loses at most the step in progress.
 
