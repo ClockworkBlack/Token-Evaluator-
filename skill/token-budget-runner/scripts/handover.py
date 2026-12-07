@@ -100,7 +100,15 @@ def run(cmd, timeout=60):
 
 def task_root(a):
     root = os.path.abspath(a.root or os.getcwd())
-    return root if os.path.isfile(os.path.join(root, "handoff", "ROOT")) else None
+    if os.path.isfile(os.path.join(root, "handoff", "ROOT")):
+        return root
+    if not a.root:                       # run from a subfolder of the task: look upward a few levels
+        up = root
+        for _ in range(6):
+            up = os.path.dirname(up)
+            if os.path.isfile(os.path.join(up, "handoff", "ROOT")):
+                return up
+    return None
 
 
 def read(path):
@@ -415,6 +423,17 @@ def depth_text(info):
     return base
 
 
+def sealed_current(root):
+    """A sealed handover is on disk and no step was logged after it (the task has nothing left to run now)."""
+    try:
+        sys.path.insert(0, HERE)
+        import tbr
+        info = tbr.sealed_info(root)
+        return bool(info and info[1])
+    except Exception:
+        return os.path.exists(os.path.join(root, "handoff", "SEALED"))
+
+
 def waiting_for_reset(root):
     """True when the task is sealed or a plan window is at its stop line: whatever runs next starts after the reset, so a
     session that carries on pays a cold cache exactly like a fresh one, and a fresh session saves nothing on that count."""
@@ -443,7 +462,9 @@ def check(a):
     reset_wait = waiting_for_reset(root)
     cold = reset_wait or (idle is not None and idle >= CACHE_MINUTES)
     keep_going = cost(ctx, g, o, turns, cold)
-    fresh_ctx = FRESH_BASE + DOC_TOKENS
+    ps = s.get("project_start")
+    measured_start = bool(ps) and ps > FRESH_BASE
+    fresh_ctx = (ps if measured_start else FRESH_BASE) + DOC_TOKENS    # a new session starts where this project's sessions start
     write_it = cost(ctx, 0, DOC_TOKENS / 5.0, 1, cold)          # the one request that writes the handover here
     fresh = write_it + cost(fresh_ctx, g, o, turns, True)        # a new session always starts with a cold cache
     saving = keep_going - fresh
@@ -455,9 +476,13 @@ def check(a):
     basis = auto_basis(s.get("session"))
     by_auto = (fill >= auto_pct and saving > 0) if basis == "context" else by_saving    # the one basis the user picked
     suggest = by_fill or by_saving or by_auto
-    d = {"decision": "SUGGEST" if suggest else "NO", "context_fill_percent": round(fill, 1), "context_window": int(window),
+    hold = bool(reset_wait and root and sealed_current(root))     # sealed, and nothing can run before the reset
+    if hold:
+        suggest = by_auto = False
+    d = {"decision": "SUGGEST" if suggest else ("HOLD" if hold else "NO"), "context_fill_percent": round(fill, 1), "context_window": int(window),
          "auto_ready": bool(by_auto), "auto_basis": basis, "context_now": int(ctx), "requests_ahead": turns,
          "idle_minutes": None if idle is None else round(idle, 1), "cache_cold": cold, "waiting_for_reset": reset_wait,
+         "fresh_start_tokens": int(ps) if measured_start else FRESH_BASE, "fresh_start_measured": measured_start,
          "continue_weighted": int(keep_going), "fresh_weighted": int(fresh), "saving_weighted": int(saving),
          "saving_percent": round(100.0 * saving / keep_going, 1) if keep_going else 0.0, "session": s.get("session"),
          "model": s.get("model")}
@@ -473,6 +498,11 @@ def check(a):
                     format(fill_pct, "g"), format(min_pct, "g"), format(int(min_tok), ","),
                     "when the window is %s%% full" % format(auto_pct, "g") if basis == "context"
                     else "when a fresh session saves %s%% and %s tokens" % (format(min_pct, "g"), format(int(min_tok), ","))))
+    if hold:
+        d["why"] = ("HOLD: the work is sealed and nothing can run before the plan reset, so a fresh session now would have nothing to do and would "
+                    "only spend plan. The sealed handover is the fresh start; no alert. (%s)" % d["why"])
+    elif measured_start:
+        d["why"] += " The fresh-session start is this project's measured %s tokens, not the built-in %s." % (format(int(ps), ","), format(FRESH_BASE, ","))
     d["cards"] = cards_to_ask(root) if suggest else []
     return d
 
@@ -1633,7 +1663,7 @@ LEVELS = ("none", "watch", "suggest", "urgent")
 def alert_level(d):
     """none, watch, suggest or urgent, from check()'s numbers. Urgent: the context is huge, or a fresh session saves 40%+."""
     ctx = d.get("context_now")
-    if ctx is None:
+    if ctx is None or d.get("decision") == "HOLD":     # HOLD: sealed and waiting for the reset, so no alert
         return "none"
     if d.get("auto_ready") and d["decision"] == "SUGGEST":
         return "urgent"

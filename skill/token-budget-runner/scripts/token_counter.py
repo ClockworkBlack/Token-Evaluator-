@@ -1003,6 +1003,15 @@ def cmd_session(argv):
     main = [r for r in sorted(sel, key=lambda r: r["ts"]) if not r.get("subagent") and not r.get("unlogged")] or sel
     s.update({"tool": tool, "session": sid, "project": show_path(sel[0]["project"]), "model": main[-1]["model"],
               "notes": notes(stats, sid)})
+    # What a new session in this project really starts at: the first request of the project's other sessions
+    # (tools, system prompt, CLAUDE.md and memory all included), not a built-in guess. Needs two other sessions.
+    by_sid = {}
+    for r in recs:
+        if r["tool"] == tool and r["session"] != sid and r["project"] == sel[0]["project"] and not r.get("subagent") and not r.get("unlogged"):
+            by_sid.setdefault(r["session"], []).append(r)
+    firsts = sorted(sum(min(rs, key=lambda r: r["ts"])["v"][:3]) for rs in by_sid.values())
+    s["project_start"] = firsts[len(firsts) // 2] if len(firsts) >= 2 else None
+    s["project_start_sessions"] = len(firsts)
     s["next"] = {str(t): round(project_cost(s["context_now"], s["growth_per_request"], s["output_per_request"], t))
                  for t in (1, 5, 10, 20)}
     if a.json:

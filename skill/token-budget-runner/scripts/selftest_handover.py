@@ -468,6 +468,25 @@ def main():
         except (ValueError, KeyError) as e:
             check("sealed task: waiting_for_reset is reported", False, "%s %s" % (e, out1[:300]))
 
+        # a sealed task waiting for the reset holds the alert, and the fresh start is the project's measured one
+        sys.path.insert(0, HERE)
+        import argparse
+        import handover as hv
+        fake = {"context_now": 325736, "growth_per_request": 4000, "output_per_request": 900, "idle_minutes": 1.0,
+                "session": "s1", "model": "claude-sonnet-5-5", "project_start": 72873}
+        keep = (hv.session_numbers, hv.waiting_for_reset, hv.sealed_current, hv.task_root)
+        hv.session_numbers, hv.task_root = (lambda: dict(fake)), (lambda a: "/x")
+        ns = argparse.Namespace(root=None, turns=15)
+        hv.waiting_for_reset, hv.sealed_current = (lambda r: False), (lambda r: False)
+        open_d = hv.check(ns)
+        hv.waiting_for_reset, hv.sealed_current = (lambda r: True), (lambda r: True)
+        hold_d = hv.check(ns)
+        hv.session_numbers, hv.waiting_for_reset, hv.sealed_current, hv.task_root = keep
+        check("sealed + waiting for the reset: decision HOLD, no suggestion, no alert",
+              hold_d["decision"] == "HOLD" and hv.alert_level(hold_d) == "none" and "HOLD" in hold_d["why"], hold_d["why"][:300])
+        check("the fresh start used is the project's measured 72,873 tokens, and the text says so",
+              open_d["fresh_start_tokens"] == 72873 and open_d["fresh_start_measured"] and "72,873" in open_d["why"], open_d["why"][:300])
+
         # turning suggestions off
         sh(env, proj, os.path.join(HERE, "prefs.py"), "set", "handover.suggest", "off", "--scope", "alltime")
         rc, out = sh(env, proj, H, "check", "--turns", "15")
