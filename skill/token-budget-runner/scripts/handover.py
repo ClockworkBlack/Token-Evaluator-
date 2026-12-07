@@ -265,10 +265,13 @@ def threshold_cards(sid=None):
     first = {"key": "threshold", "header": "Fresh at",
              "question": "At what share of the context window should a fresh session be suggested? Now: %s%% of %s tokens, set by %s. (Other: type any percent, 1 to 100.)" % (format(fp, "g"), format(int(win), ","), src),
              "options": pct_opts(fp, (30.0, 20.0, 40.0, 50.0), "Suggest a fresh session once the context fills this much of the window (and a fresh one would not cost more).")}
+    sizes = (("200,000 tokens", "Standard window.", 200000.0), ("500,000 tokens", "Mid-size window.", 500000.0),
+             ("1,000,000 tokens", "Extended window (the [1m] models).", 1000000.0))
+    wopts = [("Keep %s tokens (current) (Recommended)" % format(int(win), ","), "The size the fill % is measured against.", win)]
+    wopts += [(l, d, v) for l, d, v in sizes if v != win]
     window_card = {"key": "context_window", "header": "Window",
-                   "question": "How big is your context window? Now: %s tokens. (Other: type a token count.)" % format(int(win), ","),
-                   "options": [opt for opt in [("Keep %s tokens (current) (Recommended)" % format(int(win), ","), "The size the fill % is measured against.", win)]
-                               + [(l, d, v) for l, d, v in (("200,000 tokens", "Standard window.", 200000.0), ("1,000,000 tokens", "Extended window (the [1m] models).", 1000000.0)) if v != win]][:3]}
+                   "question": "How big is your context window? Now: %s tokens. (Other: type any custom token count, e.g. 350000.)" % format(int(win), ","),
+                   "options": wopts[:4]}
     auto_card = {"key": "auto_pct", "header": "Auto session",
                  "question": "At what share of the window should a different session open automatically (Make It Go, or a saved 'open')? Now: %s%%. Below that it only asks. (Other: type any percent.)" % format(ap, "g"),
                  "options": pct_opts(ap, (50.0, 40.0, 60.0, 80.0), "A new named session opens by itself at this fill, with the handover written.")}
