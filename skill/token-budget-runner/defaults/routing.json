@@ -36,9 +36,8 @@
  "handoff_planning": {
   "planning": "opus/high",
   "handoff": "sonnet/medium",
-  "orchestrator": "opus/medium",
-  "evaluator": "opus/high",
-  "evaluator_note": "Provisional: Opus 5.5 high is the preferred evaluator over Opus 5.5 medium, pending further testing.",
+  "orchestrator": "opus/high",
+  "orchestrator_note": "Provisional: Opus 5.5 high is preferred over Opus 5.5 medium as orchestrator, pending further testing.",
   "review": "sonnet/medium; fable/xhigh for high-stakes"
  },
  "findings": [
