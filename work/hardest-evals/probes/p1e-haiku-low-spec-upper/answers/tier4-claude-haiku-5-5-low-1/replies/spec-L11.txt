@@ -1,0 +1,1082 @@
+```python
+import re
+
+
+def _pad(x, z, k):
+    # Left-pad x with the single character z until it has k characters.
+    if len(x) < k:
+        return z * (k - len(x)) + x
+    return x
+
+
+def _coll(x):
+    # Collapse every run of two or more spaces into one space.
+    return re.sub(r" {2,}", " ", x)
+
+
+def transform(rec):
+    qt = rec["qty"]
+    pr = rec["price"]
+    sc = rec["score"]
+    nm = rec["name"]
+    cd = rec["code"]
+    tg = list(rec["tags"])
+    vp = rec["vip"]
+    rg = rec["region"]
+    skip = 0
+
+    def done():
+        return {"qty": qt, "price": pr, "score": sc, "name": nm,
+                "code": cd, "tags": list(tg), "vip": vp, "region": rg}
+
+    if skip: skip -= 1
+    elif "5" in cd: skip = 1
+    if skip: skip -= 1
+    elif True: pr += len(tg)
+    if skip: skip -= 1
+    elif pr > 967: sc += len(tg)
+    if skip: skip -= 1
+    elif True: nm += "-Q"
+    if skip: skip -= 1
+    elif sc == -40: qt += 5
+    if skip: skip -= 1
+    elif pr % 4 == 0: qt *= 3
+    if skip: skip -= 1
+    elif "flash" not in tg: tg.append("flash")
+    if skip: skip -= 1
+    elif True: nm, cd = cd, nm
+    if skip: skip -= 1
+    elif True: cd = "c" + cd
+    if skip: skip -= 1
+    elif True: qt -= 22
+    if skip: skip -= 1
+    elif True: nm = nm.replace(" ", "")
+    if skip: skip -= 1
+    elif True: qt += 5
+    if skip: skip -= 1
+    elif not vp: qt += len(tg)
+    if skip: skip -= 1
+    elif sc >= -12: pr *= 3
+    if skip: skip -= 1
+    elif sc == 11: skip = 3
+    if skip: skip -= 1
+    elif rg in ("south", "east", "west"): cd += "0"
+    if skip: skip -= 1
+    elif -11 <= sc <= 28: qt += 20
+    if skip: skip -= 1
+    elif True: sc -= 18
+    if skip: skip -= 1
+    elif "green" not in tg: nm, cd = cd, nm
+    if skip: skip -= 1
+    elif rg in ("south", "central"): nm, cd = cd, nm
+    if skip: skip -= 1
+    elif True: tg = tg[:2]
+    if skip: skip -= 1
+    elif vp: nm = nm.replace("8", "Qb")
+    if skip: skip -= 1
+    elif pr % 3 == 0: skip = 2
+    if skip: skip -= 1
+    elif len(tg) > 1 or rg == "east": qt += 5
+    if skip: skip -= 1
+    elif True: cd = cd[:6]
+    if skip: skip -= 1
+    elif not vp: pr -= 5
+    if skip: skip -= 1
+    elif vp: pr += 19
+    if skip: skip -= 1
+    elif sc > 3: tg = [e for e in tg if e != "red"]
+    if skip: skip -= 1
+    elif qt > 9: nm = nm.upper()
+    if skip: skip -= 1
+    elif "green" in tg: nm += "yxK"
+    if skip: skip -= 1
+    elif rg in ("north", "south", "west"): cd += "9"
+    if skip: skip -= 1
+    elif vp: qt = qt // 3
+    if skip: skip -= 1
+    elif pr >= 1097: vp = not vp
+    if skip: skip -= 1
+    elif True: cd = "1" + cd
+    if skip: skip -= 1
+    elif True: pr -= 17
+    if skip: skip -= 1
+    elif len(tg) > 1: qt += 12
+    if skip: skip -= 1
+    elif cd.startswith("1ff") and not vp: pr += len(nm)
+    if skip: skip -= 1
+    elif qt < 38: sc += 8
+    if skip: skip -= 1
+    elif True: tg = [e for e in tg if e != "bulk"]
+    if skip: skip -= 1
+    elif True: cd = "x" + cd
+    if skip: skip -= 1
+    elif pr == 3479: rg = "west"
+    if skip: skip -= 1
+    elif len(nm) <= 20: tg = sorted(tg)
+    if skip: skip -= 1
+    elif qt == 27: cd = cd.lower()
+    if skip: skip -= 1
+    elif len(nm) > 13: qt -= 12
+    if skip: skip -= 1
+    elif pr <= 329: qt += 19
+    if skip: skip -= 1
+    elif pr != 331: sc += len(cd)
+    if skip: skip -= 1
+    elif not (pr > 1120): nm = nm.lower()
+    if skip: skip -= 1
+    elif True: sc += len(tg)
+    if skip: skip -= 1
+    elif "k" in nm or pr > 1392: sc *= 2
+    if skip: skip -= 1
+    elif not (qt % 4 == 0): tg = [e for e in tg if e != "sale"]
+    if skip: skip -= 1
+    elif True: sc, pr = pr, sc
+    if skip: skip -= 1
+    elif pr >= 41 and len(tg) == 2: qt += len(nm)
+    if skip: skip -= 1
+    elif True: nm += "yR-"
+    if skip: skip -= 1
+    elif "new" in tg: qt = qt // 5
+    if skip: skip -= 1
+    elif vp: nm, cd = cd, nm
+    if skip: skip -= 1
+    elif cd.startswith("cl"): pr -= 8
+    if skip: skip -= 1
+    elif pr >= 52: sc += 21
+    if skip: skip -= 1
+    elif "new" in tg: tg = tg[::-1]
+    if skip: skip -= 1
+    elif sc % 3 == 0: cd = cd.lower()
+    if skip: skip -= 1
+    elif True: sc += 8
+    if skip: skip -= 1
+    elif True: vp = not vp
+    if skip: skip -= 1
+    elif True: tg = list(dict.fromkeys(tg))
+    if skip: skip -= 1
+    elif pr <= -50: vp = False
+    if skip: skip -= 1
+    elif qt >= 12: cd = "1K" + cd
+    if skip: skip -= 1
+    elif len(tg) >= 2: sc -= 9
+    if skip: skip -= 1
+    elif pr % 2 == 0: cd = "b-9" + cd
+    if skip: skip -= 1
+    elif 500 <= sc <= 987: qt *= 3
+    if skip: skip -= 1
+    elif True: nm = _pad(nm, "x", 18)
+    if skip: skip -= 1
+    elif qt % 2 == 1: cd = "z" + cd
+    if skip: skip -= 1
+    elif vp: pr += 12
+    if skip: skip -= 1
+    elif rg in ("south", "east") and "green" in tg: pr += qt
+    if skip: skip -= 1
+    elif sc % 4 == 0: sc = sc // 2
+    if skip: skip -= 1
+    elif vp or len(nm) < 21: qt -= 13
+    if skip: skip -= 1
+    elif len(tg) >= 2: pr, sc = sc, pr
+    if skip: skip -= 1
+    elif sc >= 152: pr *= 3
+    if skip: skip -= 1
+    elif True: nm = _coll(nm)
+    if skip: skip -= 1
+    elif pr > 570: qt = qt % 11
+    if skip: skip -= 1
+    elif pr > 6: skip = 2
+    if skip: skip -= 1
+    elif qt % 2 == 0: skip = 3
+    if skip: skip -= 1
+    elif sc < 405: nm = nm[:15]
+    if skip: skip -= 1
+    elif sc <= 218: nm = "x" + nm
+    if skip: skip -= 1
+    elif True: cd = _pad(cd, "0", 16)
+    if skip: skip -= 1
+    elif sc % 5 == 0 or len(nm) >= 20: nm = _pad(nm, "0", 21)
+    if skip: skip -= 1
+    elif qt != 17 and "red" not in tg: tg.append("red")
+    if skip: skip -= 1
+    elif True: nm, cd = cd, nm
+    if skip: skip -= 1
+    elif len(nm) > 20: skip = 1
+    if skip: skip -= 1
+    elif True: cd += "xb-"
+    if skip: skip -= 1
+    elif rg == "south": nm = nm.replace(" ", "")
+    if skip: skip -= 1
+    elif "red" not in tg: cd += "-c"
+    if skip: skip -= 1
+    elif qt % 4 == 0: cd = "x" + cd
+    if skip: skip -= 1
+    elif sc % 2 == 1 and "old" not in tg: tg.append("old")
+    if skip: skip -= 1
+    elif rg in ("north", "south", "east"): pr *= 2
+    if skip: skip -= 1
+    elif sc % 3 == 0: rg = "central"
+    if skip: skip -= 1
+    elif qt > 16 or not vp: nm, cd = cd, nm
+    if skip: skip -= 1
+    elif True: cd = cd.replace("b-", "K")
+    if skip: skip -= 1
+    elif len(tg) > 2 or nm.startswith("x"): pr -= 21
+    if skip: skip -= 1
+    elif "red" in tg: rg = "north"
+    if skip: skip -= 1
+    elif True: pr += len(cd)
+    if skip: skip -= 1
+    elif rg in ("north", "south", "east"): nm = "yc" + nm
+    if skip: skip -= 1
+    elif pr % 2 == 0: pr += len(cd)
+    if skip: skip -= 1
+    elif "new" not in tg: tg.append("new")
+    if skip: skip -= 1
+    elif "old" in tg: cd += "c"
+    if skip: skip -= 1
+    elif vp: nm = nm.strip(" ")
+    if skip: skip -= 1
+    elif 29 <= qt <= 35: nm = "Kb9" + nm
+    if skip: skip -= 1
+    elif True: qt = qt // 5
+    if skip: skip -= 1
+    elif not (qt % 2 == 1): qt = qt % 11
+    if skip: skip -= 1
+    elif qt > 0: pr -= 19
+    if skip: skip -= 1
+    elif sc % 3 == 0: rg = "east"
+    if skip: skip -= 1
+    elif len(tg) == 4 or cd.startswith("K91"): rg = "central"
+    if skip: skip -= 1
+    elif len(nm) >= 22: qt += 18
+    if skip: skip -= 1
+    elif True: sc -= 6
+    if skip: skip -= 1
+    elif len(tg) >= 3: sc += 5
+    if skip: skip -= 1
+    elif vp: cd = _coll(cd)
+    if skip: skip -= 1
+    elif True: vp = False
+    if skip: skip -= 1
+    elif not (len(tg) < 4): qt -= 18
+    if skip: skip -= 1
+    elif "gift" in tg: tg = [e for e in tg if e != "red"]
+    if skip: skip -= 1
+    elif pr <= -113: tg = sorted(tg)
+    if skip: skip -= 1
+    elif len(tg) >= 4 and nm.startswith("yc"): cd = cd[:13]
+    if skip: skip -= 1
+    elif rg in ("south", "west"): sc = min(max(sc, -31), 776)
+    if skip: skip -= 1
+    elif qt % 5 == 0: tg = tg[:1]
+    if skip: skip -= 1
+    elif qt == 10: skip = 1
+    if skip: skip -= 1
+    elif pr > -67: pr -= 18
+    if skip: skip -= 1
+    elif len(tg) == 3 and rg in ("north", "south", "west"): qt += 22
+    if skip: skip -= 1
+    elif "new" in tg or len(cd) < 16: nm = nm.upper()
+    if skip: skip -= 1
+    elif True: pr += 17
+    if skip: skip -= 1
+    elif rg == "east" and sc % 6 == 0: qt = -4
+    if skip: skip -= 1
+    elif pr == 1180 or qt < -4: pr = 293
+    if skip: skip -= 1
+    elif qt <= 20: nm = "yx" + nm
+    if skip: skip -= 1
+    elif qt % 3 == 0 and "bulk" not in tg: tg.append("bulk")
+    if skip: skip -= 1
+    elif "green" not in tg: tg.append("green")
+    if skip: skip -= 1
+    elif not (pr > 333): sc = sc % 10
+    if skip: skip -= 1
+    elif len(nm) == 25 and "bulk" not in tg: tg.append("bulk")
+    if skip: skip -= 1
+    elif nm.startswith("yx") and "flash" not in tg: tg.append("flash")
+    if skip: skip -= 1
+    elif qt % 6 == 0: skip = 2
+    if skip: skip -= 1
+    elif True: tg = tg[:3]
+    if skip: skip -= 1
+    elif len(tg) >= 3: pr += qt
+    if skip: skip -= 1
+    elif qt % 2 == 1: sc += len(tg)
+    if skip: skip -= 1
+    elif qt % 5 == 0: tg = sorted(tg)
+    if skip: skip -= 1
+    elif pr % 2 == 1: nm = "0cb" + nm
+    if skip: skip -= 1
+    elif True: qt = 1
+    if skip: skip -= 1
+    elif pr < -21: cd += "1R"
+    if skip: skip -= 1
+    elif len(tg) <= 3: cd += "bQ"
+    if skip: skip -= 1
+    elif -111 <= pr <= 280: skip = 1
+    if skip: skip -= 1
+    elif "blue" not in tg: tg.append("blue")
+    if skip: skip -= 1
+    elif not (len(tg) <= 4): vp = not vp
+    if skip: skip -= 1
+    elif len(cd) > 26: pr -= 7
+    if skip: skip -= 1
+    elif sc <= 115: skip = 3
+    if skip: skip -= 1
+    elif pr > 757: qt += 13
+    if skip: skip -= 1
+    elif cd.startswith("z"): nm += "0-"
+    if skip: skip -= 1
+    elif sc >= 1751: skip = 3
+    if skip: skip -= 1
+    elif rg in ("south", "west", "central") or pr % 2 == 0: qt = qt // 2
+    if skip: skip -= 1
+    elif "old" in tg: qt = qt // 2
+    if skip: skip -= 1
+    elif True: sc += len(tg)
+    if skip: skip -= 1
+    elif "y" in nm: nm = "czQ" + nm
+    if skip: skip -= 1
+    elif len(tg) > 4: cd = cd.replace(" ", "")
+    if skip: skip -= 1
+    elif len(cd) == 21 or "1K" in nm: nm = nm.lower()
+    if skip: skip -= 1
+    elif True: nm = "K" + nm
+    if skip: skip -= 1
+    elif qt <= 0: cd = cd.replace("b", "")
+    if skip: skip -= 1
+    elif qt == 1: skip = 3
+    if skip: skip -= 1
+    elif cd.startswith("xc") or -18 <= sc <= -9: nm, cd = cd, nm
+    if skip: skip -= 1
+    elif sc >= 5: pr -= 17
+    if skip: skip -= 1
+    elif len(tg) > 6: sc += 15
+    if skip: skip -= 1
+    elif pr >= 362: nm = "zxy" + nm
+    if skip: skip -= 1
+    elif len(cd) >= 16: sc -= 13
+    if skip: skip -= 1
+    elif vp: qt -= 5
+    if skip: skip -= 1
+    elif nm.startswith("zx"): qt += sc
+    if skip: skip -= 1
+    elif True: vp = not vp
+    if skip: skip -= 1
+    elif sc < 64 and "red" not in tg: tg.append("red")
+    if skip: skip -= 1
+    elif len(nm) <= 33: nm, cd = cd, nm
+    if skip: skip -= 1
+    elif qt % 2 == 0: qt += len(tg)
+    if skip: skip -= 1
+    elif "old" in tg: sc = sc // 3
+    if skip: skip -= 1
+    elif len(tg) > 6: nm = "z" + nm
+    if skip: skip -= 1
+    elif len(nm) <= 34: tg = [e for e in tg if e != "sale"]
+    if skip: skip -= 1
+    elif not vp: cd = cd.upper()
+    if skip: skip -= 1
+    elif sc % 2 == 0 and "flash" not in tg: tg.append("flash")
+    if skip: skip -= 1
+    elif len(cd) <= 17: cd = "bz" + cd
+    if skip: skip -= 1
+    elif vp: qt *= 3
+    if skip: skip -= 1
+    elif True: cd += "Qb"
+    if skip: skip -= 1
+    elif len(tg) > 5 or qt % 2 == 0: sc += 19
+    if skip: skip -= 1
+    elif "old" in tg and qt % 2 == 1: vp = not vp
+    if skip: skip -= 1
+    elif len(cd) >= 27: skip = 1
+    if skip: skip -= 1
+    elif True: rg = "south"
+    if skip: skip -= 1
+    elif True: qt += len(cd)
+    if skip: skip -= 1
+    elif True: sc += 11
+    if skip: skip -= 1
+    elif sc >= 127: sc += qt
+    if skip: skip -= 1
+    elif rg == "west": qt -= 1
+    if skip: skip -= 1
+    elif pr <= 575: sc += 5
+    if skip: skip -= 1
+    elif len(tg) <= 4: skip = 3
+    if skip: skip -= 1
+    elif "R-x" in nm: qt += 20
+    if skip: skip -= 1
+    elif len(tg) == 6 or sc <= 36: cd = "a" + cd
+    if skip: skip -= 1
+    elif True: qt += len(tg)
+    if skip: skip -= 1
+    elif True: nm, cd = cd, nm
+    if skip: skip -= 1
+    elif True: pr -= 1
+    if skip: skip -= 1
+    elif True: nm = nm.replace("XX", "")
+    if skip: skip -= 1
+    elif pr % 4 == 0: cd = _pad(cd, "0", 28)
+    if skip: skip -= 1
+    elif rg in ("north", "south", "west") and "flash" not in tg: tg.append("flash")
+    if skip: skip -= 1
+    elif "M" in cd or rg == "east": cd = cd.replace("-c", "Qx")
+    if skip: skip -= 1
+    elif True: pr = pr // 3
+    if skip: skip -= 1
+    elif sc % 2 == 0: cd = _coll(cd)
+    if skip: skip -= 1
+    elif True: nm = nm[::-1]
+    if skip: skip -= 1
+    elif qt <= 161: qt *= 3
+    if skip: skip -= 1
+    elif len(tg) == 5: tg = tg[:2]
+    if skip: skip -= 1
+    elif pr >= 166: pr -= 24
+    if skip: skip -= 1
+    elif rg in ("north", "central"): nm = nm.replace("CY", "0")
+    if skip: skip -= 1
+    elif sc > 62: pr += 4
+    if skip: skip -= 1
+    elif "flash" not in tg: tg.append("flash")
+    if skip: skip -= 1
+    elif qt % 4 == 0: nm = "cRz" + nm
+    if skip: skip -= 1
+    elif sc == 235: skip = 2
+    if skip: skip -= 1
+    elif "red" in tg: nm = "xz1" + nm
+    if skip: skip -= 1
+    elif pr <= 642 and vp: qt -= 4
+    if skip: skip -= 1
+    elif True: qt *= 2
+    if skip: skip -= 1
+    elif len(nm) <= 25: sc += len(cd)
+    if skip: skip -= 1
+    elif not (sc <= 118): qt += 5
+    if skip: skip -= 1
+    elif vp: pr -= 3
+    if skip: skip -= 1
+    elif "bulk" in tg: nm = "-9y" + nm
+    if skip: skip -= 1
+    elif qt % 6 == 0: qt -= 22
+    if skip: skip -= 1
+    elif "red" in tg: qt += len(cd)
+    if skip: skip -= 1
+    elif len(nm) < 29 and "gift" not in tg: tg.append("gift")
+    if skip: skip -= 1
+    elif qt == 500: skip = 1
+    if skip: skip -= 1
+    elif -34 <= pr <= 683: skip = 3
+    if skip: skip -= 1
+    elif cd.startswith("zK") and "red" not in tg: tg.append("red")
+    if skip: skip -= 1
+    elif len(tg) > 5: tg = [e for e in tg if e != "new"]
+    if skip: skip -= 1
+    elif pr >= -79 and "sale" not in tg: tg.append("sale")
+    if skip: skip -= 1
+    elif len(tg) >= 4: cd = cd.replace("BC", "")
+    if skip: skip -= 1
+    elif "red" in tg and cd.startswith("0K"): sc += len(cd)
+    if skip: skip -= 1
+    elif True: sc += len(tg)
+    if skip: skip -= 1
+    elif True: qt += 1
+    if skip: skip -= 1
+    elif pr % 2 == 0: pr += len(cd)
+    if skip: skip -= 1
+    elif not (pr <= 279): nm += "00"
+    if skip: skip -= 1
+    elif (rg in ("north", "central") or pr % 5 == 0) and "sale" not in tg: tg.append("sale")
+    if skip: skip -= 1
+    elif "x8" in nm: nm += "K0x"
+    if skip: skip -= 1
+    elif qt >= 271 or cd.startswith("z"): pr += 18
+    if skip: skip -= 1
+    elif len(cd) <= 27: qt += sc
+    if skip: skip -= 1
+    elif pr % 2 == 1: cd += "KzQ"
+    if skip: skip -= 1
+    elif "red" not in tg: skip = 1
+    if skip: skip -= 1
+    elif True: cd += "bQ"
+    if skip: skip -= 1
+    elif True: cd = "1" + cd
+    if skip: skip -= 1
+    elif True: qt -= 24
+    if skip: skip -= 1
+    elif pr >= 320: pr -= 20
+    if skip: skip -= 1
+    elif True: pr, qt = qt, pr
+    if skip: skip -= 1
+    elif rg in ("north", "west", "central"): cd = cd[::-1]
+    if skip: skip -= 1
+    elif True: cd = _coll(cd)
+    if skip: skip -= 1
+    elif sc > 81: cd += "1aR"
+    if skip: skip -= 1
+    elif sc % 2 == 1 or pr <= 199: skip = 3
+    if skip: skip -= 1
+    elif True: pr = pr // 2
+    if skip: skip -= 1
+    elif True: cd += "R"
+    if skip: skip -= 1
+    elif len(tg) >= 5 and pr > 177: pr += 23
+    if skip: skip -= 1
+    elif -18 <= qt <= 39: pr -= 3
+    if skip: skip -= 1
+    elif "zKQ" in cd: vp = True
+    if skip: skip -= 1
+    elif not (len(nm) < 22): cd = cd.replace("00", "x9")
+    if skip: skip -= 1
+    elif pr >= 147: skip = 2
+    if skip: skip -= 1
+    elif vp: cd = "Q" + cd
+    if skip: skip -= 1
+    elif sc % 3 == 0 and "blue" not in tg: tg.append("blue")
+    if skip: skip -= 1
+    elif len(nm) > 35: tg = tg[::-1]
+    if skip: skip -= 1
+    elif vp: sc, qt = qt, sc
+    if skip: skip -= 1
+    elif True: pr += len(tg)
+    if skip: skip -= 1
+    elif True: tg = tg[::-1]
+    if skip: skip -= 1
+    elif cd.startswith("Qb"): skip = 3
+    if skip: skip -= 1
+    elif 220 <= pr <= 330: nm += "0y-"
+    if skip: skip -= 1
+    elif pr <= 231: skip = 3
+    if skip: skip -= 1
+    elif True: cd = cd.replace("xK", "c")
+    if skip: skip -= 1
+    elif pr <= 374 or pr % 6 == 0: tg = tg[::-1]
+    if skip: skip -= 1
+    elif True: vp = False
+    if skip: skip -= 1
+    elif not (pr <= 102): nm = "Kz" + nm
+    if skip: skip -= 1
+    elif qt % 2 == 0: cd += "11c"
+    if skip: skip -= 1
+    elif "red" in tg: sc -= 9
+    if skip: skip -= 1
+    elif rg in ("north", "west", "central"): sc = sc % 10
+    if skip: skip -= 1
+    elif len(nm) == 38: vp = not vp
+    if skip: skip -= 1
+    elif "v" in cd or sc < 125: cd = cd.replace("K", "9x")
+    if skip: skip -= 1
+    elif sc <= 114: qt += 16
+    if skip: skip -= 1
+    elif True: pr += sc
+    if skip: skip -= 1
+    elif pr >= 140: nm = "-" + nm
+    if skip: skip -= 1
+    elif 117 <= qt <= 583: pr += qt
+    if skip: skip -= 1
+    elif "ra" in cd: cd = _pad(cd, "x", 38)
+    if skip: skip -= 1
+    elif sc < 186: cd = "czR" + cd
+    if skip: skip -= 1
+    elif len(nm) == 37: qt += 10
+    if skip: skip -= 1
+    elif True: pr -= 13
+    if skip: skip -= 1
+    elif True: qt += len(nm)
+    if skip: skip -= 1
+    elif qt == 76: tg = [e for e in tg if e != "sale"]
+    if skip: skip -= 1
+    elif True: qt *= 2
+    if skip: skip -= 1
+    elif qt == 328: cd = _pad(cd, "-", 43)
+    if skip: skip -= 1
+    elif len(nm) >= 25: qt += len(tg)
+    if skip: skip -= 1
+    elif len(cd) < 35: sc += 19
+    if skip: skip -= 1
+    elif len(tg) <= 4: cd += "Q"
+    if skip: skip -= 1
+    elif len(nm) < 34 and "promo" not in tg: tg.append("promo")
+    if skip: skip -= 1
+    elif len(tg) >= 8: sc = sc // 5
+    if skip: skip -= 1
+    elif "green" in tg: qt += 17
+    if skip: skip -= 1
+    elif "-Ry" in nm or pr >= 323: skip = 1
+    if skip: skip -= 1
+    elif qt <= 193: skip = 3
+    if skip: skip -= 1
+    elif qt < 227: pr = min(max(pr, -764), 140)
+    if skip: skip -= 1
+    elif not (qt % 2 == 0): qt += pr
+    if skip: skip -= 1
+    elif qt >= 355 or sc == 396: nm = "1" + nm
+    if skip: skip -= 1
+    elif len(nm) > 31: sc = sc // 2
+    if skip: skip -= 1
+    elif len(tg) <= 4: cd = "yKx" + cd
+    if skip: skip -= 1
+    elif True: cd += "yKa"
+    if skip: skip -= 1
+    elif True: qt += 7
+    if skip: skip -= 1
+    elif sc < 56 and not vp: sc -= 22
+    if skip: skip -= 1
+    elif pr % 2 == 0 and qt == 294: return done()
+    if skip: skip -= 1
+    elif len(tg) > 8: return done()
+    if skip: skip -= 1
+    elif True: qt += 18
+    if skip: skip -= 1
+    elif not (len(tg) == 5): nm = nm.replace("b", "y")
+    if skip: skip -= 1
+    elif qt % 3 == 0: nm = "ybc" + nm
+    if skip: skip -= 1
+    elif vp: nm = _coll(nm)
+    if skip: skip -= 1
+    elif sc < 186: qt = min(max(qt, 271), 858)
+    if skip: skip -= 1
+    elif pr == 161: qt = qt // 5
+    if skip: skip -= 1
+    elif len(nm) > 31: sc -= 8
+    if skip: skip -= 1
+    elif len(tg) > 4 or sc % 3 == 0: skip = 2
+    if skip: skip -= 1
+    elif True: cd = cd[::-1]
+    if skip: skip -= 1
+    elif True: pr -= 7
+    if skip: skip -= 1
+    elif vp: tg = [e for e in tg if e != "sale"]
+    if skip: skip -= 1
+    elif not vp: skip = 2
+    if skip: skip -= 1
+    elif pr < 128: vp = not vp
+    if skip: skip -= 1
+    elif "promo" in tg: pr += sc
+    if skip: skip -= 1
+    elif len(tg) > 7 and sc % 2 == 0: return done()
+    if skip: skip -= 1
+    elif True: sc, pr = pr, sc
+    if skip: skip -= 1
+    elif len(cd) > 48 or qt > 339: pr -= 11
+    if skip: skip -= 1
+    elif sc >= 59 and "blue" not in tg: tg.append("blue")
+    if skip: skip -= 1
+    elif True: pr = pr % 13
+    if skip: skip -= 1
+    elif qt == 285: sc = sc // 2
+    if skip: skip -= 1
+    elif nm.startswith("1c"): pr = pr % 3
+    if skip: skip -= 1
+    elif True: sc = sc % 10
+    if skip: skip -= 1
+    elif "Ka" in nm and "new" not in tg: tg.append("new")
+    if skip: skip -= 1
+    elif True: tg = tg[::-1]
+    if skip: skip -= 1
+    elif qt < 338: cd = _pad(cd, "x", 56)
+    if skip: skip -= 1
+    elif pr == 5: rg = "central"
+    if skip: skip -= 1
+    elif True: qt += pr
+    if skip: skip -= 1
+    elif rg == "east": pr = pr // 3
+    if skip: skip -= 1
+    elif qt >= 536: tg = [e for e in tg if e != "blue"]
+    if skip: skip -= 1
+    elif "old" not in tg: tg.append("old")
+    if skip: skip -= 1
+    elif "gift" in tg and sc == 2: skip = 1
+    if skip: skip -= 1
+    elif True: sc += len(tg)
+    if skip: skip -= 1
+    elif 5 <= pr <= 10: skip = 1
+    if skip: skip -= 1
+    elif 2 <= pr <= 11: nm = "b" + nm
+    if skip: skip -= 1
+    elif nm.startswith("1-"): vp = True
+    if skip: skip -= 1
+    elif rg == "central" and not vp: nm = "Q" + nm
+    if skip: skip -= 1
+    elif len(tg) > 6: cd = cd.replace(" ", "")
+    if skip: skip -= 1
+    elif pr % 2 == 1: nm += "10x"
+    if skip: skip -= 1
+    elif len(tg) > 5: tg = tg[::-1]
+    if skip: skip -= 1
+    elif "xYC" in cd: skip = 2
+    if skip: skip -= 1
+    elif rg == "central" and sc % 5 == 0: qt, pr = pr, qt
+    if skip: skip -= 1
+    elif len(tg) <= 7: skip = 1
+    if skip: skip -= 1
+    elif qt % 2 == 1: nm = nm[:24]
+    if skip: skip -= 1
+    elif True: cd = cd[:53]
+    if skip: skip -= 1
+    elif rg in ("north", "west", "central"): sc = sc // 3
+    if skip: skip -= 1
+    elif sc < 4: pr = pr // 4
+    if skip: skip -= 1
+    elif qt <= 340: sc -= 5
+    if skip: skip -= 1
+    elif not (qt < 395): pr -= 17
+    if skip: skip -= 1
+    elif qt == 456: nm = nm.replace("z", "")
+    if skip: skip -= 1
+    elif len(tg) <= 5: sc *= 3
+    if skip: skip -= 1
+    elif qt > 600: tg = sorted(tg)
+    if skip: skip -= 1
+    elif True: tg = tg[::-1]
+    if skip: skip -= 1
+    elif pr < 5: sc += len(tg)
+    if skip: skip -= 1
+    elif len(cd) <= 43: qt += 19
+    if skip: skip -= 1
+    elif len(tg) > 7: sc += pr
+    if skip: skip -= 1
+    elif nm.startswith("-Kz"): skip = 2
+    if skip: skip -= 1
+    elif 347 <= qt <= 546: sc = sc % 8
+    if skip: skip -= 1
+    elif True: pr = pr // 5
+    if skip: skip -= 1
+    elif True: nm = nm.strip(" ")
+    if skip: skip -= 1
+    elif not (qt < 275): pr += 16
+    if skip: skip -= 1
+    elif len(tg) < 6 and pr < 16: pr += len(tg)
+    if skip: skip -= 1
+    elif True: nm = nm.replace("B", "x")
+    if skip: skip -= 1
+    elif len(tg) >= 7: skip = 3
+    if skip: skip -= 1
+    elif True: nm, cd = cd, nm
+    if skip: skip -= 1
+    elif True: nm = "Qx" + nm
+    if skip: skip -= 1
+    elif sc > 3: nm = nm.lower()
+    if skip: skip -= 1
+    elif sc <= 12: qt -= 24
+    if skip: skip -= 1
+    elif qt % 4 == 0: skip = 1
+    if skip: skip -= 1
+    elif True: pr -= 12
+    if skip: skip -= 1
+    elif True: nm = nm.replace("x", "zQ")
+    if skip: skip -= 1
+    elif len(nm) >= 60: vp = not vp
+    if skip: skip -= 1
+    elif pr > 4: nm = _coll(nm)
+    if skip: skip -= 1
+    elif nm.startswith("Q-K"): qt = qt // 5
+    if skip: skip -= 1
+    elif sc < -1 and "sale" not in tg: tg.append("sale")
+    if skip: skip -= 1
+    elif rg in ("south", "east", "central"): skip = 2
+    if skip: skip -= 1
+    elif rg in ("north", "south") and "K" in cd: cd = cd.replace("x", "-y")
+    if skip: skip -= 1
+    elif True: pr = pr % 10
+    if skip: skip -= 1
+    elif pr <= 15: skip = 1
+    if skip: skip -= 1
+    elif rg == "south" or cd.startswith("x"): qt += 19
+    if skip: skip -= 1
+    elif len(tg) > 8: skip = 3
+    if skip: skip -= 1
+    elif True: sc *= 2
+    if skip: skip -= 1
+    elif pr % 5 == 0: pr -= 22
+    if skip: skip -= 1
+    elif len(tg) < 7: vp = not vp
+    if skip: skip -= 1
+    elif not (len(tg) == 6): pr *= 2
+    if skip: skip -= 1
+    elif "new" not in tg: tg.append("new")
+    if skip: skip -= 1
+    elif sc >= 11: nm = nm.replace("yb", "")
+    if skip: skip -= 1
+    elif nm.startswith("QzQ") and cd.startswith("c"): tg = [e for e in tg if e != "old"]
+    if skip: skip -= 1
+    elif cd.startswith("1"): qt -= 16
+    if skip: skip -= 1
+    elif len(tg) < 7: rg = "east"
+    if skip: skip -= 1
+    elif len(nm) <= 48: cd = "y0" + cd
+    if skip: skip -= 1
+    elif not vp: tg = [e for e in tg if e != "gift"]
+    if skip: skip -= 1
+    elif sc > 19: tg = tg[::-1]
+    if skip: skip -= 1
+    elif rg == "west": nm = _pad(nm, "-", 82)
+    if skip: skip -= 1
+    elif "red" in tg: qt *= 2
+    if skip: skip -= 1
+    elif pr <= 21: cd += "-19"
+    if skip: skip -= 1
+    elif True: nm = nm.replace("1", "10")
+    if skip: skip -= 1
+    elif nm.startswith("qzQ"): skip = 2
+    if skip: skip -= 1
+    elif len(tg) >= 6: skip = 2
+    if skip: skip -= 1
+    elif cd.startswith("QK"): sc += len(tg)
+    if skip: skip -= 1
+    elif "yb" in cd: nm = nm.lower()
+    if skip: skip -= 1
+    elif len(nm) <= 36: sc, pr = pr, sc
+    if skip: skip -= 1
+    elif sc == 1: tg = tg[::-1]
+    if skip: skip -= 1
+    elif cd.startswith("-Kz"): qt = 1404
+    if skip: skip -= 1
+    elif qt < 250: nm = nm.lower()
+    if skip: skip -= 1
+    elif len(tg) <= 5: nm += "yR"
+    if skip: skip -= 1
+    elif not (len(tg) == 6): nm = nm.replace("ck", "")
+    if skip: skip -= 1
+    elif sc == -2: cd = cd.upper()
+    if skip: skip -= 1
+    elif "yyc" in cd: return done()
+    if skip: skip -= 1
+    elif sc < 22: nm = nm[::-1]
+    if skip: skip -= 1
+    elif -16 <= pr <= 7: skip = 2
+    if skip: skip -= 1
+    elif vp: nm = nm[::-1]
+    if skip: skip -= 1
+    elif pr <= 16: sc += 8
+    if skip: skip -= 1
+    elif pr <= 4: sc *= 3
+    if skip: skip -= 1
+    elif 6 <= sc <= 8: nm += "cxx"
+    if skip: skip -= 1
+    elif sc % 2 == 0: skip = 2
+    if skip: skip -= 1
+    elif True: qt = qt // 4
+    if skip: skip -= 1
+    elif True: cd = cd.lower()
+    if skip: skip -= 1
+    elif len(tg) >= 5: pr = pr % 9
+    if skip: skip -= 1
+    elif len(tg) <= 7: pr *= 2
+    if skip: skip -= 1
+    elif pr == 16: cd = "99" + cd
+    if skip: skip -= 1
+    elif pr % 2 == 0: qt *= 2
+    if skip: skip -= 1
+    elif pr % 2 == 1 and "k" in nm: nm = nm.lower()
+    if skip: skip -= 1
+    elif True: sc, pr = pr, sc
+    if skip: skip -= 1
+    elif vp: sc *= 2
+    if skip: skip -= 1
+    elif True: sc -= 16
+    if skip: skip -= 1
+    elif len(cd) == 32: pr, qt = qt, pr
+    if skip: skip -= 1
+    elif len(tg) < 7 and sc % 2 == 0: vp = not vp
+    if skip: skip -= 1
+    elif "Qz" not in nm: nm = "b1" + nm
+    if skip: skip -= 1
+    elif True: sc -= 13
+    if skip: skip -= 1
+    elif pr % 2 == 1: qt = qt % 7
+    if skip: skip -= 1
+    elif not nm.startswith("b1"): nm = nm.replace("Q", "")
+    if skip: skip -= 1
+    elif "blue" not in tg: tg.append("blue")
+    if skip: skip -= 1
+    elif qt % 4 == 0: qt += len(tg)
+    if skip: skip -= 1
+    elif len(tg) == 7: nm = "c" + nm
+    if skip: skip -= 1
+    elif True: pr += 12
+    if skip: skip -= 1
+    elif not vp: rg = "central"
+    if skip: skip -= 1
+    elif sc < -21: tg = [e for e in tg if e != "red"]
+    if skip: skip -= 1
+    elif "a" not in nm: sc += len(tg)
+    if skip: skip -= 1
+    elif True: nm += "y"
+    if skip: skip -= 1
+    elif not (qt > 1134): tg = tg[::-1]
+    if skip: skip -= 1
+    elif nm.startswith("c-") or rg == "south": qt += 22
+    if skip: skip -= 1
+    elif "green" in tg: cd = cd.replace("i", "cK")
+    if skip: skip -= 1
+    elif sc < -6: cd = cd.replace(" ", "")
+    if skip: skip -= 1
+    elif True: pr += sc
+    if skip: skip -= 1
+    elif qt > 1065: sc = sc % 9
+    if skip: skip -= 1
+    elif not (qt % 2 == 0): sc = sc // 3
+    if skip: skip -= 1
+    elif not (qt % 2 == 1): qt += pr
+    if skip: skip -= 1
+    elif len(tg) == 8: tg = tg[:1]
+    if skip: skip -= 1
+    elif qt % 3 == 0: skip = 2
+    if skip: skip -= 1
+    elif cd.startswith("y0"): nm = nm.upper()
+    if skip: skip -= 1
+    elif vp: sc += 23
+    if skip: skip -= 1
+    elif qt % 2 == 0: cd = cd.lower()
+    if skip: skip -= 1
+    elif rg in ("south", "east"): cd = cd.replace("-", "")
+    if skip: skip -= 1
+    elif pr % 5 == 0: nm = nm.replace("0", "KR")
+    if skip: skip -= 1
+    elif not vp: pr *= 3
+    if skip: skip -= 1
+    elif qt == 1148: cd += "c0"
+    if skip: skip -= 1
+    elif qt >= 1056: qt += len(cd)
+    if skip: skip -= 1
+    elif qt > 1935 or rg in ("west", "central"): nm = nm.upper()
+    if skip: skip -= 1
+    elif sc % 3 == 0: sc, pr = pr, sc
+    if skip: skip -= 1
+    elif len(cd) == 56: qt *= 2
+    if skip: skip -= 1
+    elif qt < 704: sc += qt
+    if skip: skip -= 1
+    elif nm.startswith("C") and "flash" not in tg: tg.append("flash")
+    if skip: skip -= 1
+    elif True: cd += "zRc"
+    if skip: skip -= 1
+    elif len(tg) >= 7: sc += len(cd)
+    if skip: skip -= 1
+    elif len(tg) >= 5: skip = 1
+    if skip: skip -= 1
+    elif True: sc += len(cd)
+    if skip: skip -= 1
+    elif "bulk" not in tg: tg.append("bulk")
+    if skip: skip -= 1
+    elif rg in ("north", "south", "west"): qt -= 18
+    if skip: skip -= 1
+    elif qt < 1034: sc = sc // 2
+    if skip: skip -= 1
+    elif True: nm = _pad(nm, "x", 44)
+    if skip: skip -= 1
+    elif True: tg = [e for e in tg if e != "red"]
+    if skip: skip -= 1
+    elif "1Ry" in nm or qt == 309: sc += 12
+    if skip: skip -= 1
+    elif sc >= 92: qt += len(cd)
+    if skip: skip -= 1
+    elif cd.startswith("y"): pr -= 6
+    if skip: skip -= 1
+    elif sc < 58: sc += qt
+    if skip: skip -= 1
+    elif pr > 10: cd = "b" + cd
+    if skip: skip -= 1
+    elif len(nm) <= 68: skip = 2
+    if skip: skip -= 1
+    elif True: nm += "b"
+    if skip: skip -= 1
+    elif not vp: tg = sorted(tg)
+    if skip: skip -= 1
+    elif True: pr = pr // 4
+    if skip: skip -= 1
+    elif sc == 209: cd = cd.upper()
+    if skip: skip -= 1
+    elif nm.startswith("xx") or pr % 2 == 1: cd = "-" + cd
+    if skip: skip -= 1
+    elif True: sc -= 10
+    if skip: skip -= 1
+    elif len(nm) > 51: qt += 17
+    if skip: skip -= 1
+    elif pr == 14: nm, cd = cd, nm
+    if skip: skip -= 1
+    elif len(tg) >= 8: qt += 19
+    if skip: skip -= 1
+    elif True: qt, sc = sc, qt
+    if skip: skip -= 1
+    elif True: qt += 20
+    if skip: skip -= 1
+    elif sc >= 1106: qt += len(tg)
+    if skip: skip -= 1
+    elif nm.startswith("Q") or not vp: tg = tg[::-1]
+    if skip: skip -= 1
+    elif True: pr -= 12
+    if skip: skip -= 1
+    elif True: nm = _coll(nm)
+    if skip: skip -= 1
+    elif sc == 593: vp = True
+    if skip: skip -= 1
+    elif len(tg) == 5: return done()
+    if skip: skip -= 1
+    elif "green" not in tg: tg.append("green")
+    if skip: skip -= 1
+    elif True: cd = cd.replace("s", "")
+    if skip: skip -= 1
+    elif True: pr = pr // 5
+    if skip: skip -= 1
+    elif True: vp = not vp
+    if skip: skip -= 1
+    elif vp or pr <= -3: sc += 9
+    if skip: skip -= 1
+    elif len(tg) >= 8: qt = qt // 5
+    if skip: skip -= 1
+    elif True: pr, qt = qt, pr
+    if skip: skip -= 1
+    elif pr <= 93: skip = 1
+    if skip: skip -= 1
+    elif pr <= 312: nm, cd = cd, nm
+    if skip: skip -= 1
+    elif qt >= -3: nm = nm.replace(" ", "")
+    if skip: skip -= 1
+    elif len(tg) == 6: skip = 3
+    if skip: skip -= 1
+    elif pr <= 1045: skip = 2
+    if skip: skip -= 1
+    elif sc > 3480: cd = "bx" + cd
+    if skip: skip -= 1
+    elif rg in ("south", "east", "central"): cd += "b"
+    if skip: skip -= 1
+    elif "sale" in tg: sc = sc // 5
+    if skip: skip -= 1
+    elif "new" in tg: qt += 22
+    if skip: skip -= 1
+    elif True: pr += 11
+    if skip: skip -= 1
+    elif "sale" not in tg: tg.append("sale")
+    if skip: skip -= 1
+    elif True: pr = min(max(pr, 95), 3556)
+    if skip: skip -= 1
+    elif True: pr += qt
+    if skip: skip -= 1
+    elif qt <= 24 and "red" not in tg: tg.append("red")
+    if skip: skip -= 1
+    elif "9" in nm: sc *= 3
+    if skip: skip -= 1
+    elif rg not in ("south", "central"): pr *= 2
+    if skip: skip -= 1
+    elif True: cd = cd.replace("x", "QK")
+    if skip: skip -= 1
+    elif rg in ("north", "central"): nm = nm[:41]
+    if skip: skip -= 1
+    elif len(tg) <= 7: cd += "-z"
+    if skip: skip -= 1
+    elif len(tg) >= 10: skip = 2
+    if skip: skip -= 1
+    elif len(cd) <= 49: qt, pr = pr, qt
+    if skip: skip -= 1
+    elif rg in ("south", "west"): nm = nm.upper()
+    if skip: skip -= 1
+    elif len(cd) == 59: sc = 2308
+    if skip: skip -= 1
+    elif not nm.startswith("XX"): qt -= 25
+
+    return done()
+```
