@@ -1,0 +1,13 @@
+Traced by hand through all 1,670 values, checking each stretch twice.
+
+The run falls into a few phases:
+
+- **i = 0–251:** `x` stays 28 while `y`, `z`, `w` and `m` churn, until `y` drops to 17 at i = 250.
+- **i = 252–534:** `x > y`, so only `x` (and `z` on `v % 3 == 1`) changes; `x` ends at 11, below `y` = 17.
+- **i = 536–618:** mixed branches again until `y` drops to 8 at i = 618.
+- **i = 619–763:** `x > y` again; `x` ends at 2.
+- **i = 764–1669:** mixed branches with `x` = 2 to the end.
+
+Final state: `x = 2`, `y = 781`, `z = 628`, `w = 2`, `m = [789, 59, 616, 169, 613]`, so `sum(m) % 1000 = 2246 % 1000 = 246`.
+
+ANSWER: 2 781 628 2 246
