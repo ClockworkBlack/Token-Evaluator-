@@ -25,3 +25,6 @@ design/BUILD-SPEC.md
 /home/user/Token-Evaluator-/tests/tier4-ladder/check4.py
 /home/user/Token-Evaluator-/tests/tier4-ladder/manifest.json
 probes/p1-haiku-low/runs.jsonl
+/home/user/Token-Evaluator-/tests/tier4-tools/build4t.py
+/home/user/Token-Evaluator-/tests/tier4-tools/grade4t.py
+/home/user/Token-Evaluator-/tests/tier4-tools/README.md

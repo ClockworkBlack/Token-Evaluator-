@@ -24,12 +24,12 @@ reach for every model, and a pass there is the strongest signal the suite can gi
 
 | task | L1 | L2 | L3 | L4 | L5 | L6 |
 |---|---|---|---|---|---|---|
-| P1 SUBSET | | | | | | |
-| P2 PACK | | | | | | |
-| P3 FACTOR | | | | | | |
-| P4 LATIN | | | | | | |
+| P1 SUBSET | 0.00 | 0.03 | 1.23 | 2.03 | 5.44 | 28.24 |
+| P2 PACK | 0.00 | 0.00 | 0.58 | 287.68 | headroom (not solved in 300 s) | headroom (not solved in 300 s) |
+| P3 FACTOR | 0.00 | 0.01 | 0.46 | 5.62 | 12.66 | 24.50 |
+| P4 LATIN | 0.00 | 0.00 | 0.00 | 0.03 | 1.76 | headroom (not solved in 300 s) |
 
-Seconds as MEASURED by `times` (machine, CPU count and Python version are on its first line), or `headroom (not solved in 300 s)`.
+Seconds as MEASURED by `times --limit 300` on 2026-12-10 (4 CPUs, Python 3.13.18, one level at a time, seed 1) (machine, CPU count and Python version are on its first line), or `headroom (not solved in 300 s)`.
 
 ## Files
 

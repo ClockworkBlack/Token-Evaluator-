@@ -1,0 +1,7 @@
+$ python3 /home/user/Token-Evaluator-/tests/tier4-tools/build4t.py selfcheck
+note: in-memory build 2.2 s (MEASURED)
+note: TASKS.md 1949 chars, about 701 tokens (ESTIMATED at 2.78 chars/token)
+note: given/: 32 files (p1 15 KB, p2 5 KB, p3 6 KB, p4 12 KB)
+selfcheck: 0 failed
+[exit 0] 2026-12-10T17:17:13+00:00
+
