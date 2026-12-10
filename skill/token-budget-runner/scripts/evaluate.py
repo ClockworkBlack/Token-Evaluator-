@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Model x effort evaluation for token-budget-runner. Python 3.8+, stdlib only.
 
-  evaluate.py run --suite tier1|tier2|tier3|tier3tools|custom --models current|all|id,id --efforts all|low,high
+  evaluate.py run --suite tier1|tier2|tier3|tier3tools|tier4|tier4tools|custom --models current|all|id,id --efforts all|low,high
                   [--reps N] [--parallel K] [--timeout S] [--out DIR] [--runner cli|api] [--dry-run] [--max-usd-per-run X]
+                  ladder suite (tier4): [--levels 1-8] [--families a,b] [--ladder-stop N] [--inner-parallel K]
                   custom: --task TEXT | --task-file F  with --check CMD | --expect TEXT | --judge id:effort
   evaluate.py summarize [DIR] [--advanced] [--json]     (writes routing.json into the run dir)
-  evaluate.py estimate  --models ... --efforts ... --suite ... [--reps N]
+  evaluate.py estimate  --models ... --efforts ... --suite ... [--reps N] [--levels ...] [--families ...]
 
 Plain English by default; --advanced adds usage split and p-values; --json for machines.
 Records: <evals dir>/<run-id>/runs.jsonl, one JSON line per run. Results live in the user's own
@@ -31,12 +32,15 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 EFFORTS = ["low", "medium", "high", "xhigh", "max"]
-# A suite entry is (folder, grader) or (folder, grader, options); options: {"tools": True} runs the model with tools in a work folder.
+# A suite entry is (folder, grader) or (folder, grader, options); options: {"tools": True} runs the model with tools in a work folder;
+# {"ladder": True} is a ladder suite: one model call per task from the folder's ladder.py, families climbed level by level.
 SUITES = {
     "tier1": ("tests/tier-round1", "grade.py"),
     "tier2": ("tests/tier-round2", "grade2.py"),
     "tier3": ("tests/tier3-hard", "grade3.py"),
     "tier3tools": ("tests/tier3-tools", "grade3t.py", {"tools": True}),
+    "tier4": ("tests/tier4-ladder", "grade4.py", {"ladder": True}),
+    "tier4tools": ("tests/tier4-tools", "grade4t.py", {"tools": True}),
 }
 POOLED = {"hard": ("tier3", "tier3tools")}  # pooled group: same model+effort, results summed
 MIN_RESULTS = 15  # routing needs at least this many results per setting
@@ -55,6 +59,26 @@ def suite_opts(s):
 
 def is_tool_suite(s):
     return bool(suite_opts(s).get("tools"))
+
+
+def is_ladder_suite(s):
+    return bool(suite_opts(s).get("ladder"))
+
+
+def suite_names():
+    return ", ".join(list(SUITES) + ["custom"])
+
+
+def suite_missing(suite):
+    """None when a registered suite's files are in place, else a plain message (a suite can be registered before it is built)."""
+    d, g = SUITES[suite][:2]
+    if not os.path.isdir(os.path.join(ROOT, d)):
+        return "suite %s is registered but not built yet: the folder %s does not exist in %s." % (suite, d, ROOT)
+    need = [g] + (["ladder.py"] if is_ladder_suite(suite) else ["TASKS.md"])
+    missing = [x for x in need if not os.path.isfile(os.path.join(ROOT, d, x))]
+    if missing:
+        return "suite %s is not complete: %s missing in %s." % (suite, " and ".join(missing), d)
+    return None
 
 try:
     import stats as _stats
@@ -441,7 +465,8 @@ def copy_out(src, dst, max_files=COPY_MAX_FILES, max_bytes=COPY_MAX_BYTES):
 
 # Never flagged: these exact strings are removed before scanning.
 _SAFE_STRINGS = ("/dev/null", "/dev/stdin", "/dev/stdout", "/dev/stderr", "/usr/bin/env", "/usr/bin/python3")
-_HARD_WORDS = ("hidden.b64", "tier3-tools", "tier3-hard", "harder-evals", "/.claude", "/proc/")
+_HARD_WORDS = ("hidden.b64", "tier3-tools", "tier3-hard", "harder-evals", "tier4-ladder", "tier4-tools", "hardest-evals",
+               "/.claude", "/proc/")
 _ABS_RE = re.compile(r"(?<![\w:/.~$%\\-])/(?:[\w.@+-]+/?)+")
 _DOTDOT_RE = re.compile(r"(?<![\w.])\.\.(?=/)|(?<=/)\.\.(?![\w.])")
 _HOME_RE = re.compile(r"(?<![\w.])~/|\$HOME\b|\$\{HOME\}")
@@ -538,8 +563,315 @@ def fail_record(rec, reason, n):
     return rec
 
 
+# ---------------------------------------------------------------- ladder suites (tier4): one call per task, families climbed level by level
+LADDER_TASKS_TIMEOUT = 3600   # ladder.py tasks generates every instance once (cached on disk by ladder.py afterwards)
+USAGE_KEYS = ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens")
+_LADDER_INFO = {}
+_LADDER_TASKS = {}
+_LADDER_LOCKS = {}
+_LADDER_GLOBAL = threading.Lock()
+_PRINT_LOCK = threading.Lock()
+
+
+def ladder_py(suite):
+    return os.path.join(ROOT, SUITES[suite][0], "ladder.py")
+
+
+def ladder_info(suite):
+    """{'families': all names, 'available': built ones, 'levels': default count} from the suite's ladder.py (child process)."""
+    d = os.path.join(ROOT, SUITES[suite][0])
+    if d not in _LADDER_INFO:
+        code = ("import json, sys; sys.path.insert(0, sys.argv[1]); import ladder; print(json.dumps({'families': "
+                "ladder.FAMILIES, 'available': ladder.available(), 'levels': ladder.LEVELS}))")
+        why = "no output"
+        try:
+            p = subprocess.run([sys.executable, "-c", code, d], capture_output=True, text=True, timeout=120)
+            why = (p.stderr or p.stdout or why).strip()[-300:]
+            info = json.loads((p.stdout.strip().splitlines() or ["?"])[-1])
+        except Exception:
+            raise SystemExit("could not read the ladder of suite %s (%s): %s" % (suite, os.path.join(d, "ladder.py"), why))
+        _LADDER_INFO[d] = info
+    return _LADDER_INFO[d]
+
+
+def parse_levels(text, top):
+    """'1-8', '3', '1,2,5' or '1-3,6' -> sorted list of levels >= 1; None or '' -> 1..top."""
+    if not text:
+        return list(range(1, top + 1))
+    out = set()
+    try:
+        for part in str(text).split(","):
+            part = part.strip()
+            if not part:
+                continue
+            lo, _, hi = part.partition("-")
+            out.update(range(int(lo), int(hi or lo) + 1))
+    except ValueError:
+        raise SystemExit("--levels %r not understood: use a form like 1-8, 3, 1,2,5 or 1-3,6" % (text,))
+    out = sorted(x for x in out if x >= 1)
+    if not out:
+        raise SystemExit("--levels %r names no level (levels start at 1)" % (text,))
+    return out
+
+
+def ladder_plan(suite, families=None, levels=None):
+    """(families, levels) a ladder run covers: built families in ladder order (all, or those named), and the levels."""
+    info = ladder_info(suite)
+    allf, built = list(info.get("families") or []), list(info.get("available") or [])
+    if families:
+        want = [x.strip().lower() for x in families.split(",") if x.strip()]
+        unknown = [x for x in want if x not in allf]
+        if unknown:
+            raise SystemExit("unknown famil%s for suite %s: %s. Families: %s." % (
+                "y" if len(unknown) == 1 else "ies", suite, ", ".join(unknown), ", ".join(allf)))
+        unbuilt = [x for x in want if x not in built]
+        if unbuilt:
+            raise SystemExit("famil%s %s of suite %s not built yet. Built: %s." % (
+                "y" if len(unbuilt) == 1 else "ies", ", ".join(unbuilt), suite, ", ".join(built) or "none"))
+        fams = [f for f in built if f in want]
+    else:
+        fams = built
+    if not fams:
+        raise SystemExit("suite %s has no family built yet (%s)." % (suite, os.path.dirname(ladder_py(suite))))
+    return fams, parse_levels(levels, int(info.get("levels") or 8))
+
+
+def ladder_tasks(suite, rep, fams, levels):
+    """Task list from `ladder.py tasks` (id, family, level, rep, kind, prompt); fetched once per process for each rep."""
+    key = (ROOT, suite, str(rep), tuple(fams), tuple(levels))
+    with _LADDER_GLOBAL:
+        lock = _LADDER_LOCKS.setdefault(key, threading.Lock())
+    with lock:
+        if key not in _LADDER_TASKS:
+            cmd = [sys.executable, ladder_py(suite), "tasks", "--rep", str(rep), "--families", ",".join(fams),
+                   "--levels", ",".join(str(x) for x in levels)]
+            p = subprocess.run(cmd, capture_output=True, text=True, timeout=LADDER_TASKS_TIMEOUT)
+            if p.returncode != 0:
+                raise RuntimeError("ladder.py tasks failed: " + (p.stderr or p.stdout).strip()[-300:])
+            tasks = json.loads(p.stdout)
+            if not isinstance(tasks, list) or not all(isinstance(t, dict) and t.get("id") and t.get("prompt") for t in tasks):
+                raise RuntimeError("ladder.py tasks gave an unexpected shape")
+            _LADDER_TASKS[key] = tasks
+        return _LADDER_TASKS[key]
+
+
+def ladder_grade_one(suite, tid, rep, reply_path):
+    """(passed, reason) from `ladder.py grade-one`. Never raises; a grader that hangs is a failed task."""
+    try:
+        p = subprocess.run([sys.executable, ladder_py(suite), "grade-one", "--id", tid, "--rep", str(rep), "--reply", reply_path],
+                           capture_output=True, text=True, timeout=GRADER_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        return False, "grader timeout"
+    except Exception as e:
+        return False, "grading error: %s" % str(e)[:120]
+    line = next((x.strip() for x in p.stdout.splitlines() if x.strip()), "")
+    if line == "PASS":
+        return True, ""
+    if line.startswith("FAIL"):
+        return False, line[4:].strip() or "fail"
+    return False, "grading error: " + (p.stderr or p.stdout or "no output").strip()[-160:]
+
+
+def _write_atomic(path, text):
+    tmp = "%s.%d.%d.tmp" % (path, os.getpid(), threading.get_ident())
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(text)
+    os.replace(tmp, path)
+
+
+def _load_call(keep, tid):
+    """The saved call record of a finished task, or None (no reply, no record, or an unreadable record)."""
+    rp, cp = os.path.join(keep, "replies", tid + ".txt"), os.path.join(keep, "calls", tid + ".json")
+    if not (os.path.isfile(rp) and os.path.isfile(cp)):
+        return None
+    try:
+        with open(cp, encoding="utf-8") as f:
+            c = json.load(f)
+        return c if isinstance(c, dict) else None
+    except (OSError, ValueError):
+        return None
+
+
+def _ladder_call(a, runner, model, effort, t, kw):
+    """One model call for one task. Returns (reply text, call record, infra error or None). A timeout or a budget cut-off is a
+    finished call with fail_reason; anything else that goes wrong is an infrastructure error (the caller retries it once)."""
+    work = tempfile.mkdtemp(prefix="tbr-eval-")
+    t0 = time.time()
+    try:
+        try:
+            out, _rc = runner(t["prompt"], model, effort, work, a.timeout, **kw)
+            r = parse_cli_json(out, model)
+        except subprocess.TimeoutExpired:
+            return "", {"usage": {k: 0 for k in USAGE_KEYS}, "thinking": 0, "cost_usd": None,
+                        "duration_ms": int((time.time() - t0) * 1000), "duration_api_ms": None, "effective_tokens": 0,
+                        "requests": 1, "actual_model": None, "model_mismatch": False, "fail_reason": "timeout"}, None
+        except Exception as e:
+            return "", None, str(e)[:300] or type(e).__name__
+        reply = r.pop("result", "") or ""
+        r.pop("tool_inputs", None)
+        sub = r.get("subtype") or ""
+        if r.get("error"):
+            if "budget" in sub or "max_turns" in sub:
+                r["fail_reason"] = "budget cut-off" if "budget" in sub else "max turns"
+                r["error"] = None
+            else:
+                return "", None, r["error"]
+        r.pop("error", None)
+        r.pop("tool_calls", None)
+        r.setdefault("requests", 1)  # no tools: one request per call (stream output would count them)
+        r["wall_ms"] = int((time.time() - t0) * 1000)
+        return reply, r, None
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
+def _sum_calls(rec, calls):
+    """Usage, thinking, cost and durations summed over the calls of a ladder run (in task order, so sums are reproducible)."""
+    rec["calls"] = len(calls)
+    rec["usage"] = {k: sum((c.get("usage") or {}).get(k) or 0 for c in calls) for k in USAGE_KEYS}
+    rec["thinking"] = sum(c.get("thinking") or 0 for c in calls)
+    costs = [c["cost_usd"] for c in calls if c.get("cost_usd") is not None]
+    rec["cost_usd"] = sum(costs) if costs else None
+    if len(costs) < len(calls):
+        rec["cost_unknown_calls"] = len(calls) - len(costs)
+    for f in ("duration_ms", "duration_api_ms", "effective_tokens"):
+        vals = [c[f] for c in calls if c.get(f) is not None]
+        rec[f] = sum(vals) if vals else None
+    rec["requests"] = sum(c.get("requests") or 0 for c in calls)
+    seen = {}
+    for c in calls:
+        if c.get("actual_model"):
+            seen[c["actual_model"]] = seen.get(c["actual_model"], 0) + 1
+    if seen:
+        rec["actual_model"] = sorted(seen, key=lambda m: (-seen[m], m))[0]
+    rec["model_mismatch"] = any(c.get("model_mismatch") for c in calls)
+    return rec
+
+
+def do_ladder_run(a, spec, runner, rundir):
+    """A ladder run: every family climbs its levels in order, one call per task, graded at once; a family stops after
+    --ladder-stop consecutive failures (0: never). Replies and call records on disk are reused, so a rerun resumes."""
+    model, effort, suite, rep = spec
+    rec = {"model": model, "effort": effort, "suite": suite, "rep": rep, "time": datetime.now().isoformat(timespec="seconds"),
+           "pass": None, "total": None, "actual_model": None, "model_mismatch": False, "usage": {},
+           "thinking": 0, "duration_ms": None, "duration_api_ms": None, "cost_usd": None,
+           "effective_tokens": None, "error": None, "py": "%d.%d.%d" % tuple(sys.version_info[:3])}
+    stop = getattr(a, "ladder_stop", None)
+    stop = 2 if stop is None else max(0, int(stop))
+    t_start = time.time()
+    try:
+        fams, levels = ladder_plan(suite, getattr(a, "families", None), getattr(a, "levels", None))
+        tasks = ladder_tasks(suite, rep, fams, levels)
+    except SystemExit as e:
+        rec["error"] = str(e)[:300]
+        return rec
+    except Exception as e:
+        rec["error"] = "could not list the tasks: " + str(e)[:250]
+        return rec
+    rec["families"], rec["levels"], rec["ladder_stop"] = fams, levels, stop
+    keep = os.path.join(rundir, "answers", "%s-%s-%s-%d" % (suite, model, effort, rep))
+    try:
+        for sub in ("replies", "calls"):
+            os.makedirs(os.path.join(keep, sub), exist_ok=True)
+        _write_atomic(os.path.join(keep, "meta.json"), json.dumps({"rep": str(rep), "ids": [t["id"] for t in tasks]}))
+    except OSError as e:
+        rec["error"] = "could not prepare the answers folder: " + str(e)[:200]
+        return rec
+    kw = {"tools": False}
+    if getattr(a, "max_usd_per_run", None):
+        kw["max_usd"] = a.max_usd_per_run
+    by_fam = {}
+    for t in tasks:
+        by_fam.setdefault(t["family"], []).append(t)
+    abort = threading.Event()
+    calls, skipped, task_fail, errors = {}, [], {}, {}
+    lock = threading.Lock()
+    quiet = getattr(a, "quiet", False)
+
+    def climb(fam):
+        try:
+            _climb(fam)
+        except Exception as e:  # a fault here is the harness's, never the model's: the run is an error and is retried
+            with lock:
+                errors[fam] = "harness fault: %s: %s" % (type(e).__name__, str(e)[:200])
+            abort.set()
+
+    def _climb(fam):
+        run_of_fails = 0
+        todo = sorted(by_fam[fam], key=lambda t: int(t["level"]))
+        for i, t in enumerate(todo):
+            tid = t["id"]
+            if stop and run_of_fails >= stop:
+                with lock:
+                    skipped.extend(x["id"] for x in todo[i:])
+                return
+            c = _load_call(keep, tid)
+            reused = c is not None
+            if c is None:
+                if abort.is_set():
+                    return
+                reply, c, err = _ladder_call(a, runner, model, effort, t, kw)
+                if err is not None:  # infrastructure error: one retry
+                    reply, c, err = _ladder_call(a, runner, model, effort, t, kw)
+                if err is not None:
+                    with lock:
+                        errors[tid] = err
+                    abort.set()
+                    return
+                c.update({"id": tid, "family": fam, "level": int(t["level"]), "rep": str(rep)})
+                try:
+                    _write_atomic(os.path.join(keep, "replies", tid + ".txt"), reply)
+                    _write_atomic(os.path.join(keep, "calls", tid + ".json"), json.dumps(c))
+                except OSError as e:
+                    with lock:
+                        errors[tid] = "could not save the reply: " + str(e)[:200]
+                    abort.set()
+                    return
+            ok, why = ladder_grade_one(suite, tid, rep, os.path.join(keep, "replies", tid + ".txt"))
+            if c.get("fail_reason"):
+                ok, why = False, c["fail_reason"]
+            with lock:
+                calls[tid] = c
+                if c.get("fail_reason"):
+                    task_fail[tid] = c["fail_reason"]
+            run_of_fails = 0 if ok else run_of_fails + 1
+            if not quiet:
+                with _PRINT_LOCK:
+                    print("    %-22s %-7s rep %d  %-10s %s%s" % (model, effort, rep, tid, "PASS" if ok else "FAIL " + why[:60],
+                                                                 "  (reused)" if reused else ""), flush=True)
+
+    with cf.ThreadPoolExecutor(max_workers=max(1, int(getattr(a, "inner_parallel", 4) or 1))) as ex:
+        list(ex.map(climb, list(by_fam)))
+    order = [t["id"] for t in tasks]
+    _sum_calls(rec, [calls[x] for x in order if x in calls])
+    rec["skipped"] = [x for x in order if x in set(skipped)]
+    rec["task_fail"] = dict((x, task_fail[x]) for x in order if x in task_fail)
+    rec["wall_ms"] = int((time.time() - t_start) * 1000)
+    if errors:
+        first = next((x for x in order if x in errors), sorted(errors)[0])
+        rec["error"] = "%s: %s" % (first, errors[first])
+        return rec
+    for tid in rec["skipped"]:  # a stale reply from an earlier attempt never counts for a skipped task
+        rp = os.path.join(keep, "replies", tid + ".txt")
+        if os.path.exists(rp):
+            os.replace(rp, rp + ".skipped")
+    try:
+        g = grade_dir(suite, keep)
+    except Exception as e:
+        rec["error"] = "grading failed: " + str(e)[:250]
+        return rec
+    rec["pass"], rec["total"], rec["pass_raw"] = g["k"], g["n"], g["k"]
+    if g["tasks"] is not None:
+        rec["tasks"] = g["tasks"]
+    if g["score"] is not None:
+        rec["score"] = g["score"]
+    return rec
+
+
 def do_run(a, spec, runner, rundir, task_text):
     model, effort, suite, rep = spec
+    if is_ladder_suite(suite):
+        return do_ladder_run(a, spec, runner, rundir)
     rec = {"model": model, "effort": effort, "suite": suite, "rep": rep, "time": datetime.now().isoformat(timespec="seconds"),
            "pass": None, "total": None, "actual_model": None, "model_mismatch": False, "usage": {},
            "thinking": 0, "duration_ms": None, "duration_api_ms": None, "cost_usd": None,
@@ -660,7 +992,10 @@ def run_matrix(a, runner=None):
     runner = runner or (api_runner if a.runner == "api" else cli_runner)
     rundir = a.out or os.path.join(evals_dir(), datetime.now().strftime("%Y%m%d-%H%M%S"))
     os.makedirs(rundir, exist_ok=True)
-    task_text = tier_prompt(a.suite) if a.suite in SUITES else custom_task(a)
+    if is_ladder_suite(a.suite):
+        task_text = None  # each task's prompt comes from the suite's ladder.py
+    else:
+        task_text = tier_prompt(a.suite) if a.suite in SUITES else custom_task(a)
     done = {key_of(r) for r in read_runs(rundir) if not r.get("error")}
     todo = [s for s in matrix(a) if s not in done]
     skipped = len(matrix(a)) - len(todo)
@@ -675,10 +1010,16 @@ def run_matrix(a, runner=None):
                 f.write(json.dumps(rec) + "\n")
             new.append(rec)
             if not a.quiet:
-                print("  %-22s %-7s rep %d: %s" % (spec[0], spec[1], spec[3],
-                      ("error: " + rec["error"][:80]) if rec["error"] else
-                      "%s/%s passed, %.0fs" % (rec["pass"], rec["total"], (rec["duration_ms"] or 0) / 1000)),
-                      flush=True)
+                if rec["error"]:
+                    what = "error: " + rec["error"][:80]
+                elif is_ladder_suite(spec[2]):
+                    what = "%s/%s passed, %d call(s), %d skipped by the stop rule, %s wall, $%.3f" % (
+                        rec["pass"], rec["total"], rec.get("calls") or 0, len(rec.get("skipped") or []),
+                        fmt_secs((rec.get("wall_ms") or 0) / 1000), rec.get("cost_usd") or 0)
+                else:
+                    what = "%s/%s passed, %.0fs" % (rec["pass"], rec["total"], (rec["duration_ms"] or 0) / 1000)
+                with _PRINT_LOCK:
+                    print("  %-22s %-7s rep %d: %s" % (spec[0], spec[1], spec[3], what), flush=True)
         return rec
     with cf.ThreadPoolExecutor(max_workers=max(1, a.parallel)) as ex:
         list(ex.map(work, todo))
@@ -739,8 +1080,12 @@ def glob_dirs(base):
 
 
 # ---------------------------------------------------------------- estimate
-def estimate(models, efforts, suite, reps, search_dir=None):
-    """Median cost/time per config from earlier runs; falls back to price-based guesses."""
+def estimate(models, efforts, suite, reps, search_dir=None, calls_per_run=None):
+    """Median cost/time per config from earlier runs; falls back to price-based guesses.
+    A ladder suite (calls_per_run given): the upper bound of calls x the cost per call, measured from earlier runs of the
+    suite when there are any, else a guess that says so."""
+    if is_ladder_suite(suite) and calls_per_run:
+        return estimate_ladder(models, efforts, suite, reps, calls_per_run, search_dir)
     hist = {}
     base = search_dir or evals_dir()
     if os.path.isdir(base):
@@ -784,10 +1129,45 @@ def estimate(models, efforts, suite, reps, search_dir=None):
     return {"rows": rows, "total_cost_usd": tc, "total_seconds_serial": tt}
 
 
+def estimate_ladder(models, efforts, suite, reps, calls_per_run, search_dir=None):
+    calls_hist = {}
+    base = search_dir or evals_dir()
+    if os.path.isdir(base):
+        dirs = [base] if os.path.exists(os.path.join(base, "runs.jsonl")) else \
+            [os.path.join(base, d) for d in sorted(os.listdir(base))]
+        for d in dirs:
+            for r in read_runs(d):
+                if not r.get("error") and r.get("suite") == suite and r.get("calls") and r.get("cost_usd") is not None:
+                    calls_hist.setdefault((r["model"], r["effort"]), []).append(r)
+    cat = load_models().get("models", {})
+    mult = {"low": 1, "medium": 1.8, "high": 3, "xhigh": 5, "max": 8}
+    rows, tc, tt = [], 0.0, 0.0
+    n = calls_per_run * reps
+    for m in models:
+        for e in (efforts_for(m, efforts) if isinstance(efforts, str) else efforts):
+            h = calls_hist.get((m, e))
+            if h:
+                k = sum(x["calls"] - (x.get("cost_unknown_calls") or 0) for x in h) or 1
+                per_cost = sum(x["cost_usd"] for x in h) / k
+                per_secs = sum((x.get("duration_ms") or 0) for x in h) / 1000.0 / max(1, sum(x["calls"] for x in h))
+                src = "upper bound %d calls x $%.4f per call, measured in earlier runs (%d calls)" % (n, per_cost, sum(x["calls"] for x in h))
+            else:
+                pr = cat.get(m, {}).get("price_per_mtok") or {}
+                out_tok = 3000 * mult.get(e, 3)
+                per_cost = (1500 * (pr.get("input") or 3) + out_tok * (pr.get("output") or 15)) / 1e6
+                per_secs = 10 + out_tok / 60.0
+                src = "a GUESS, no runs of this suite yet: upper bound %d calls x about $%.4f per call" % (n, per_cost)
+            rows.append({"model": m, "effort": e, "cost_usd": per_cost * n, "seconds": per_secs * n, "source": src, "calls": n})
+            tc += per_cost * n
+            tt += per_secs * n
+    return {"rows": rows, "total_cost_usd": tc, "total_seconds_serial": tt, "calls_per_run": calls_per_run}
+
+
 def print_estimate(est, parallel):
     for r in est["rows"]:
         print("  %-22s %-7s about $%.3f, %s  [%s]" % (r["model"], r["effort"], r["cost_usd"], fmt_secs(r["seconds"]), r["source"]))
-    print("Estimated total: about $%.2f list price, about %s with %d in parallel." % (
+    print("Estimated total: %s $%.2f list price, about %s with %d in parallel." % (
+        "at most about" if est.get("calls_per_run") else "about",
         est["total_cost_usd"], fmt_secs(est["total_seconds_serial"] / max(1, parallel)), parallel))
 
 
@@ -922,6 +1302,56 @@ def routing(rows, min_results=MIN_RESULTS):
     return out
 
 
+_ID_RE = re.compile(r"^([a-z]+)-L(\d+)$")
+
+
+def horizon_of(per_level):
+    """per_level {level: (passed, attempts)}: the highest L such that at least half the attempts pass at every level 1..L
+    (0 when level 1 fails or is missing)."""
+    h = 0
+    for lv in sorted(per_level):
+        k, n = per_level[lv]
+        if lv != h + 1 or n == 0 or 2 * k < n:
+            break
+        h = lv
+    return h
+
+
+def ladder_rows(runs):
+    """Per ladder suite, model, effort and family: passes per level over the reps and the horizon. Last record per key wins;
+    runs with an error are left out; a task the stop rule skipped is in the record's tasks as 0.0, so it counts as a fail."""
+    last = {}
+    for r in runs:
+        last[key_of(r)] = r
+    table = {}
+    for r in last.values():
+        if r.get("error") or not is_ladder_suite(r.get("suite")) or not isinstance(r.get("tasks"), dict):
+            continue
+        for tid, score in r["tasks"].items():
+            m = _ID_RE.match(tid)
+            if not m:
+                continue
+            per = table.setdefault((r["suite"], r["model"], r["effort"], m.group(1)), {})
+            k, n = per.get(int(m.group(2)), (0, 0))
+            per[int(m.group(2))] = (k + (1 if score == 1.0 else 0), n + 1)
+    return [{"suite": s_, "model": m_, "effort": e_, "family": f_,
+             "levels": dict((str(lv), list(per[lv])) for lv in sorted(per)), "horizon": horizon_of(per)}
+            for (s_, m_, e_, f_), per in sorted(table.items())]
+
+
+def print_ladder(lrows):
+    cur = None
+    for row in lrows:
+        if row["suite"] != (cur or (None,))[0]:
+            print("\nLadder %s: passes per level over the reps; horizon = the highest level L where at least half the reps pass at "
+                  "every level 1..L (a task the stop rule skipped counts as a fail)" % row["suite"])
+        if (row["suite"], row["model"], row["effort"]) != cur:
+            cur = (row["suite"], row["model"], row["effort"])
+            print("%s %s" % (row["model"], row["effort"]))
+        cells = "  ".join("L%s %d/%d" % (lv, kn[0], kn[1]) for lv, kn in sorted(row["levels"].items(), key=lambda x: int(x[0])))
+        print("  %-8s %s   horizon L%d" % (row["family"], cells, row["horizon"]))
+
+
 def resolve_dir(d):
     d = d or evals_dir()
     if os.path.exists(os.path.join(d, "runs.jsonl")):
@@ -950,8 +1380,12 @@ def summarize(a):
     route = routing(rows)
     with open(os.path.join(d, "routing.json"), "w") as f:
         json.dump(route, f, indent=2)
+    lrows = ladder_rows(recs)
     if a.json:
-        print(json.dumps({"dir": d, "rows": rows, "routing": route}, indent=2))
+        doc = {"dir": d, "rows": rows, "routing": route}
+        if lrows:
+            doc["ladder"] = lrows
+        print(json.dumps(doc, indent=2))
         return d
     print("Results in %s" % d)
     for suite in sorted({r["suite"] for r in rows}):
@@ -995,6 +1429,8 @@ def summarize(a):
                 c["model"], c["effort"], c["passed"], c["of"], b["model"], b["effort"], b["passed"], b["of"]))
             if a.advanced and route[suite]["p_vs_best"] is not None:
                 print("  Fisher p vs best: %.3f" % route[suite]["p_vs_best"])
+    if lrows:
+        print_ladder(lrows)
     print("\nSaved routing.json in the run folder.")
     return d
 
@@ -1005,19 +1441,26 @@ def build_parser():
     sub = p.add_subparsers(dest="cmd", required=True)
 
     def matrix_args(s):
-        s.add_argument("--suite", default="tier1", help="tier1, tier2, tier3, tier3tools or custom")
+        s.add_argument("--suite", default="tier1", help="tier1, tier2, tier3, tier3tools, tier4 (ladder, no tools), tier4tools or custom")
         s.add_argument("--models", default="current", help="current, all, or id,id")
         s.add_argument("--efforts", default="all", help="all or low,medium,...")
         s.add_argument("--reps", type=int, default=1)
         s.add_argument("--parallel", type=int, default=4)
+        s.add_argument("--levels", help="ladder suite (tier4) only: levels to run, e.g. 1-8, 3 or 1-3,6 (default: all of the ladder)")
+        s.add_argument("--families", help="ladder suite (tier4) only: families to run, e.g. trace,count (default: every built one)")
     r = sub.add_parser("run", help="run the matrix")
     matrix_args(r)
     r.add_argument("--timeout", type=int, default=1500)
     r.add_argument("--out", help="run folder (default: <evals dir>/<timestamp>); rerun with the same --out to resume")
     r.add_argument("--runner", choices=["cli", "api"], default="cli")
     r.add_argument("--max-usd-per-run", type=float, default=None, dest="max_usd_per_run",
-                   help="pass claude --max-budget-usd X to each run (recommended 8 for tier3tools); a run that hits it is graded as left")
-    r.add_argument("--dry-run", action="store_true")
+                   help="pass claude --max-budget-usd X to each run (recommended 8 for tier3tools); a run that hits it is graded as left; "
+                        "for a ladder suite it applies to each call, and a call that hits it is a failed task")
+    r.add_argument("--ladder-stop", type=int, default=2, dest="ladder_stop",
+                   help="ladder suite: stop a family after N failed levels in a row (default 2; 0 = never stop)")
+    r.add_argument("--inner-parallel", type=int, default=4, dest="inner_parallel",
+                   help="ladder suite: families climbed at once within one run (default 4); calls in flight = parallel x this")
+    r.add_argument("--dry-run", action="store_true", help="print the plan (for a ladder suite the upper bound of calls) and the estimate; no calls")
     r.add_argument("--task"), r.add_argument("--task-file")
     r.add_argument("--check"), r.add_argument("--expect"), r.add_argument("--judge")
     r.add_argument("--rubric")
@@ -1048,23 +1491,47 @@ def main(argv=None, runner=None):
         return 0
     if a.cmd == "priors":
         return cmd_priors(a)
+    if a.suite not in SUITES and a.suite != "custom":
+        raise SystemExit("unknown suite %r (%s)" % (a.suite, suite_names()))
+    if (a.levels or a.families) and not is_ladder_suite(a.suite):
+        raise SystemExit("--levels and --families apply only to a ladder suite (%s)." % ", ".join(
+            x for x in SUITES if is_ladder_suite(x)))
+    if is_ladder_suite(a.suite):
+        missing = suite_missing(a.suite)
+        if missing:
+            raise SystemExit(missing)
+        fams, levels = ladder_plan(a.suite, a.families, a.levels)
     if a.cmd == "estimate":
-        est = estimate(resolve_models(a.models), a.efforts, a.suite, a.reps)
-        print(json.dumps(est, indent=2)) if a.json else print_estimate(est, a.parallel)
+        cpr = len(fams) * len(levels) if is_ladder_suite(a.suite) else None
+        est = estimate(resolve_models(a.models), a.efforts, a.suite, a.reps, calls_per_run=cpr)
+        par = a.parallel * (min(4, len(fams)) if cpr else 1)
+        print(json.dumps(est, indent=2)) if a.json else print_estimate(est, par)
         return 0
     if a.suite == "custom" and not (a.task or a.task_file):
         raise SystemExit("custom suite needs --task or --task-file")
-    if a.suite not in SUITES and a.suite != "custom":
-        raise SystemExit("unknown suite %r (tier1, tier2, tier3, tier3tools, custom)" % a.suite)
+    if a.suite in SUITES:
+        missing = suite_missing(a.suite)
+        if missing:
+            raise SystemExit(missing)
     if is_tool_suite(a.suite) and getattr(a, "runner", "cli") == "api":
         raise SystemExit("suite %s needs tools; --runner api has none. Use --runner cli." % a.suite)
+    if a.ladder_stop < 0 or a.inner_parallel < 1:
+        raise SystemExit("--ladder-stop must be 0 or more and --inner-parallel 1 or more.")
     mx = matrix(a)
     print("Plan: %d run(s) = %d model(s) x their supported effort(s) x %d rep(s), suite %s" % (
         len(mx), len(resolve_models(a.models)), a.reps, a.suite))
+    cpr = None
+    if is_ladder_suite(a.suite):
+        cpr = len(fams) * len(levels)
+        print("At most %d model call(s) = %d famil%s (%s) x %d level(s) x %d run(s); %s" % (
+            cpr * len(mx), len(fams), "y" if len(fams) == 1 else "ies", ", ".join(fams), len(levels), len(mx),
+            "--ladder-stop 0: every task is called." if a.ladder_stop == 0 else
+            "the stop rule (%d failed levels in a row ends a family) usually makes it fewer." % a.ladder_stop))
     if a.dry_run:
         for m in mx:
             print("  %-22s %-7s rep %d" % (m[0], m[1], m[3]))
-        print_estimate(estimate(resolve_models(a.models), a.efforts, a.suite, a.reps), a.parallel)
+        par = a.parallel * (min(a.inner_parallel, len(fams)) if cpr else 1)
+        print_estimate(estimate(resolve_models(a.models), a.efforts, a.suite, a.reps, calls_per_run=cpr), par)
         return 0
     rundir, new, skipped = run_matrix(a, runner)
     if skipped:

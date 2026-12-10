@@ -48,6 +48,7 @@ argv = ["run", "--suite", "tier1", "--models", "claude-opus-4-1,weak,bogus,good"
 with contextlib.redirect_stdout(io.StringIO()):
     ev.main(argv, runner=runner)
 recs = ev.read_runs(d)
+_KEYS_T1 = sorted([x for x in recs if x["model"] == "good"][0])
 check("8 records", len(recs) == 8)
 check("fresh empty cwd", all(c[3] == [] for c in calls))
 op = [x for x in recs if x["model"] == "claude-opus-4-1"][0]
@@ -140,6 +141,14 @@ with contextlib.redirect_stdout(io.StringIO()) as _h:
     try: bp.parse_args(["run", "--help"])
     except SystemExit: pass
 check("run help text lists suites and the cap", "tier3tools" in _h.getvalue() and "max-usd-per-run" in _h.getvalue())
+check("run help lists tier4, tier4tools and the ladder options", all(w in _h.getvalue() for w in (
+    "tier4 (ladder", "tier4tools", "--levels", "--families", "--ladder-stop", "--inner-parallel")))
+_a = bp.parse_args(["run", "--suite", "tier4"])
+check("ladder defaults: stop 2, inner parallel 4, all levels and families", _a.ladder_stop == 2 and _a.inner_parallel == 4
+      and _a.levels is None and _a.families is None)
+check("SUITES: tier4 ladder and tier4tools registered", ev.SUITES["tier4"] == ("tests/tier4-ladder", "grade4.py", {"ladder": True})
+      and ev.SUITES["tier4tools"] == ("tests/tier4-tools", "grade4t.py", {"tools": True}) and ev.is_ladder_suite("tier4")
+      and not ev.is_tool_suite("tier4") and ev.is_tool_suite("tier4tools") and not ev.is_ladder_suite("tier3"))
 
 STUB_T3 = '''import sys, os, json
 f = sys.argv[1]
@@ -275,6 +284,7 @@ def tool_run(runner, extra=(), reps="1", efforts="low"):
 
 dd, rs = tool_run(tool_runner([("Write", {"file_path": "e1/s.py", "content": "SECRETBODY"}), ("Bash", {"command": "python3 e1/s.py 2>/dev/null"})]), ["--max-usd-per-run", "8"])
 r = rs[0]
+_KEYS_T3T = sorted(r)
 check("tools: given/ copied in, tools flag and cap passed, tool prompt", seen["given"] == ["e1", "e2", "e3", "e4"] and seen["tools"] is True
       and seen["max_usd"] == 8.0 and "Do not edit tests/" in seen["prompt"])
 check("tools: graded on the kept copy, tasks and score parsed", r["pass"] == 4 and r["total"] == 4 and r["pass_raw"] == 4 and r["error"] is None
@@ -338,6 +348,7 @@ def t3run(runner, dd=None):
         ev.main(["run", "--suite", "tier3", "--models", "m3", "--efforts", "low", "--reps", "1", "--out", dd, "--quiet"], runner=runner)
     return dd, ev.read_runs(dd)
 dd, rs = t3run(t3("```python\ndef f(): pass\n```"))
+_KEYS_T3 = sorted(rs[0])
 check("tier3 stand-in keeps 5-arg signature; tasks and score parsed", rs[0]["pass"] == 8 and rs[0]["total"] == 12 and rs[0]["tasks"]["A1"] == 1.0
       and rs[0]["score"] == 8.0 and rs[0]["pass_raw"] == 8 and os.path.exists(os.path.join(dd, "answers", "tier3-m3-low-1", "grade.txt")))
 dd, rs = t3run(t3("I refuse to use a code block"))
@@ -395,7 +406,7 @@ try:
     ev.main(["run", "--suite", "nope", "--models", "m", "--efforts", "low"])
     check("unknown suite message lists all", False)
 except SystemExit as e:
-    check("unknown suite message lists all", "tier3tools" in str(e) and "custom" in str(e))
+    check("unknown suite message lists all", "tier3tools" in str(e) and "custom" in str(e) and "tier4" in str(e) and "tier4tools" in str(e))
 out = io.StringIO()
 with contextlib.redirect_stdout(out):
     ev.main(["run", "--suite", "tier3", "--models", "claude-haiku-5-5,claude-sonnet-5-5", "--efforts", "low,high", "--reps", "2", "--dry-run"])
@@ -428,6 +439,249 @@ else:
 if _old_home is None: os.environ.pop("TBR_HOME", None)
 else: os.environ["TBR_HOME"] = _old_home
 shutil.rmtree(_root, ignore_errors=True)
+
+# ============================================================ tier1 to tier3tools records unchanged by the ladder mode
+check("tier1 record keys unchanged", _KEYS_T1 == ['actual_model', 'cost_usd', 'duration_api_ms', 'duration_ms', 'effective_tokens', 'effort', 'error',
+      'model', 'model_mismatch', 'pass', 'pass_raw', 'py', 'rep', 'suite', 'thinking', 'time', 'total', 'usage'])
+check("tier3 record keys unchanged", _KEYS_T3 == ['actual_model', 'cost_usd', 'duration_api_ms', 'duration_ms', 'effective_tokens', 'effort', 'error',
+      'model', 'model_mismatch', 'pass', 'pass_raw', 'py', 'rep', 'score', 'suite', 'tasks', 'thinking', 'time', 'total', 'usage'])
+check("tier3tools record keys unchanged", _KEYS_T3T == ['actual_model', 'cost_usd', 'duration_api_ms', 'duration_ms', 'effective_tokens', 'effort',
+      'error', 'model', 'model_mismatch', 'num_turns', 'pass', 'pass_raw', 'py', 'rep', 'requests', 'score', 'subtype', 'suite', 'tasks', 'thinking',
+      'time', 'tool_calls', 'total', 'usage'])
+
+# ============================================================ tier4 ladder suite: real ladder.py (TRACE), stand-in runners only
+for _w in ("cat tier4-ladder/fam_trace.py", "ls tier4-tools/src4t", "cat /x/hardest-evals/design/BUILD-SPEC.md"):
+    check("audit hard: %s" % _w, ev.audit_tool_inputs([("Bash", {"command": _w})], W, RD)[0] is not None)
+_stub4 = tempfile.mkdtemp(prefix="selftest-noroot-")
+ev.ROOT = _stub4
+for _s4 in ("tier4", "tier4tools"):
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            ev.main(["run", "--suite", _s4, "--models", "m", "--efforts", "low", "--out", tempfile.mkdtemp()])
+        check("%s missing folder: clear message" % _s4, False)
+    except SystemExit as e:
+        check("%s missing folder: clear message, no traceback" % _s4, "not built yet" in str(e) and _s4 in str(e))
+os.makedirs(os.path.join(_stub4, "tests/tier4-tools"))
+try:
+    with contextlib.redirect_stdout(io.StringIO()):
+        ev.main(["run", "--suite", "tier4tools", "--models", "m", "--efforts", "low", "--dry-run"])
+    check("tier4tools folder without grader: clear message", False)
+except SystemExit as e:
+    check("tier4tools folder without grader: clear message", "grade4t.py" in str(e) and "not complete" in str(e))
+ev.ROOT = _old_root
+shutil.rmtree(_stub4, ignore_errors=True)
+
+L4 = os.path.join(ev.ROOT, "tests", "tier4-ladder", "ladder.py")
+if os.path.exists(L4) and os.path.exists(os.path.join(ev.ROOT, "tests", "tier4-ladder", "fam_trace.py")):
+    import threading as _th
+    _h4 = tempfile.mkdtemp(prefix="selftest-t4-")
+    _old_home4, _old_cache4 = os.environ.get("TBR_HOME"), os.environ.get("TIER4_CACHE")
+    os.environ["TBR_HOME"] = os.path.join(_h4, "home")
+    os.environ["TIER4_CACHE"] = os.path.join(_h4, "cache")
+    PMAP = {}  # prompt -> (id, level, rep, reference reply, wrong reply)
+
+    def _ladder_cli(*args):
+        p = subprocess.run([sys.executable, L4] + list(args), capture_output=True, text=True)
+        if p.returncode:
+            raise RuntimeError("ladder.py %s: %s" % (args[0], p.stderr[-300:]))
+        return p.stdout
+
+    def learn(rep, fams, levels):
+        sel = (["--families", fams] if fams else []) + ["--levels", levels]
+        ref, bad = os.path.join(_h4, "ref-%s-%d" % (rep, len(PMAP))), os.path.join(_h4, "bad-%s-%d" % (rep, len(PMAP)))
+        _ladder_cli("reference", "--rep", str(rep), "--out", ref, *sel)
+        _ladder_cli("reference", "--rep", str(rep), "--out", bad, "--wrong", "0", *sel)
+        for t in json.loads(_ladder_cli("tasks", "--rep", str(rep), *sel)):
+            PMAP[t["prompt"]] = (t["id"], t["level"], str(rep), open(os.path.join(ref, "replies", t["id"] + ".txt")).read(),
+                                 open(os.path.join(bad, "replies", t["id"] + ".txt")).read())
+    learn(1, "trace", "1-8"); learn(2, "trace", "1-8")
+    _all4 = [f for f in json.loads(subprocess.run([sys.executable, "-c", "import sys, json; sys.path.insert(0, sys.argv[1]); import ladder; "
+             "print(json.dumps(ladder.available()))", os.path.dirname(L4)], capture_output=True, text=True).stdout)]
+    _built = []
+    for _f in _all4:  # other families may be mid-build: use the ones that generate now, and say which do not
+        try:
+            learn(1, _f, "1-2"); _built.append(_f)
+        except RuntimeError as e:
+            print("NOTE: family %s does not generate yet, left out of the all-families ladder test: %s" % (_f, str(e).strip().splitlines()[-1][:120]))
+
+    def l4_json(model, text, lv, err=False, subtype="success"):
+        return json.dumps({"type": "result", "subtype": subtype, "is_error": err, "result": text, "duration_ms": 100 * lv,
+                           "duration_api_ms": 90 * lv, "total_cost_usd": 0.001 * lv, "num_turns": 1,
+                           "usage": {"input_tokens": 100 + lv, "cache_creation_input_tokens": 5, "cache_read_input_tokens": 7,
+                                     "output_tokens": 10 * lv, "output_tokens_details": {"thinking_tokens": lv}},
+                           "modelUsage": {model: {"costUSD": 0.001 * lv}}})
+
+    def l4_runner(rule, log):
+        """rule(id, level, rep, attempt) -> 'ref' | 'wrong' | 'timeout' | 'infra' | 'apierr' | 'budget'."""
+        lk = _th.Lock()
+        def run(prompt, model, effort, cwd, timeout, tools=None, max_usd=None):
+            tid, lv, rep, good, bad = PMAP[prompt]
+            with lk:
+                attempt = 1 + sum(1 for x in log if x[0] == tid and x[1] == rep)
+                log.append((tid, rep, tools, os.listdir(cwd), max_usd))
+            act = rule(tid, lv, rep, attempt)
+            if act == "timeout":
+                raise subprocess.TimeoutExpired("claude", timeout)
+            if act == "infra":
+                raise OSError("claude not found")
+            if act == "apierr":
+                return l4_json(model, "API Error: 529 overloaded", lv, err=True), 0
+            if act == "budget":
+                return l4_json(model, "partial", lv, err=True, subtype="error_max_budget_usd"), 0
+            return l4_json(model, good if act == "ref" else bad, lv), 0
+        return run
+
+    def l4_run(rule, extra=(), dd=None, reps="1", log=None):
+        dd = dd or tempfile.mkdtemp(prefix="selftest-t4run-")
+        log = [] if log is None else log
+        with contextlib.redirect_stdout(io.StringIO()):
+            ev.main(["run", "--suite", "tier4", "--models", "lm", "--efforts", "low", "--reps", reps, "--out", dd, "--quiet",
+                     "--timeout", "30"] + list(extra), runner=l4_runner(rule, log))
+        return dd, ev.read_runs(dd), log
+    TR = ["--families", "trace"]
+    ids8 = ["trace-L%d" % i for i in range(1, 9)]
+
+    # --- reference answers: every task passes; record sums; keep folder; resume does nothing
+    dd1, rs, log = l4_run(lambda tid, lv, rep, n: "ref", TR + ["--reps", "2", "--max-usd-per-run", "0.5"])
+    r1 = [x for x in rs if x["rep"] == 1][0] if rs else {}
+    check("ladder ref: 2 records, 8/8 each, no error, nothing skipped", len(rs) == 2 and all(x["pass"] == 8 and x["total"] == 8 and x["error"] is None
+          and x["skipped"] == [] and x["task_fail"] == {} and x["calls"] == 8 for x in rs))
+    check("ladder ref: tasks graded per id", r1.get("tasks") == dict((t, 1.0) for t in ids8) and r1.get("score") == 8.0 and r1.get("pass_raw") == 8)
+    check("ladder ref: one call per task, tools=False, fresh empty folder, cap passed per call", len(log) == 16
+          and all(x[2] is False and x[3] == [] and x[4] == 0.5 for x in log) and sorted({x[0] for x in log}) == sorted(ids8))
+    _eff = sum(ev.effective_tokens({"input_tokens": 100 + lv, "cache_creation_input_tokens": 5, "cache_read_input_tokens": 7,
+                                    "output_tokens": 10 * lv}) for lv in range(1, 9))
+    check("ladder record sums usage, thinking, cost, durations, requests", r1.get("usage") == {"input_tokens": 836,
+          "cache_creation_input_tokens": 40, "cache_read_input_tokens": 56, "output_tokens": 360} and r1["thinking"] == 36
+          and abs(r1["cost_usd"] - 0.036) < 1e-9 and r1["duration_ms"] == 3600 and r1["duration_api_ms"] == 3240 and r1["requests"] == 8
+          and abs(r1["effective_tokens"] - _eff) < 1e-6 and r1["actual_model"] == "lm" and r1["model_mismatch"] is False
+          and "cost_unknown_calls" not in r1 and r1["ladder_stop"] == 2 and r1["levels"] == list(range(1, 9)) and r1["families"] == ["trace"])
+    _k1 = os.path.join(dd1, "answers", "tier4-lm-low-1")
+    _meta = json.load(open(os.path.join(_k1, "meta.json")))
+    check("ladder keep folder: meta.json, replies, calls records, grade.txt", _meta == {"rep": "1", "ids": ids8}
+          and sorted(os.listdir(os.path.join(_k1, "replies"))) == sorted(t + ".txt" for t in ids8)
+          and sorted(os.listdir(os.path.join(_k1, "calls"))) == sorted(t + ".json" for t in ids8)
+          and "8/8" in open(os.path.join(_k1, "grade.txt")).read().splitlines()[0]
+          and json.load(open(os.path.join(_k1, "calls", "trace-L3.json")))["usage"]["output_tokens"] == 30)
+    n0 = len(log)
+    _, rs2, log = l4_run(lambda tid, lv, rep, n: "ref", TR + ["--reps", "2"], dd=dd1, log=log)
+    check("ladder: a finished run is not rerun", len(log) == n0 and len(rs2) == 2)
+    lr = ev.ladder_rows(ev.read_runs(dd1))
+    check("ladder_rows: passes per level over reps, horizon L8", len(lr) == 1 and lr[0]["horizon"] == 8 and lr[0]["levels"]["1"] == [2, 2]
+          and lr[0]["family"] == "trace" and len(lr[0]["levels"]) == 8)
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        ev.main(["summarize", dd1])
+    check("summarize: tier4 table row and one ladder line per family", "16/16" in out.getvalue() and "Ladder tier4" in out.getvalue()
+          and "horizon L8" in out.getvalue() and "L1 2/2" in out.getvalue())
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        ev.main(["summarize", dd1, "--json"])
+    check("summarize --json carries the ladder rows", json.loads(out.getvalue())["ladder"][0]["horizon"] == 8)
+    _est = ev.estimate(["lm"], ["low"], "tier4", 2, search_dir=dd1, calls_per_run=8)
+    check("estimate after runs: measured per call x upper bound", "measured" in _est["rows"][0]["source"]
+          and abs(_est["total_cost_usd"] - 16 * 0.0045) < 1e-9)
+    _est = ev.estimate(["claude-haiku-5-5"], ["low"], "tier4", 1, search_dir=os.path.join(_h4, "none"), calls_per_run=8)
+    check("estimate with no runs: labelled a guess", "GUESS" in _est["rows"][0]["source"] and _est["rows"][0]["cost_usd"] > 0)
+
+    # --- every built family (whatever exists now), levels 1-2, inner pool
+    _, rs, log = l4_run(lambda tid, lv, rep, n: "ref", ["--levels", "1-2", "--inner-parallel", "4"]
+                        + ([] if _built == _all4 else ["--families", ",".join(_built)]))
+    check("ladder ref, all built families (%s): 2 levels each pass" % ",".join(_built), len(rs) == 1 and rs[0]["error"] is None
+          and rs[0]["total"] == 2 * len(_built) and rs[0]["pass"] == rs[0]["total"] and rs[0]["calls"] == rs[0]["total"])
+
+    # --- failing above a level: stop rule, skipped ids, horizon
+    above = {"1": 3, "2": 2}
+    dd3, rs, log = l4_run(lambda tid, lv, rep, n: "ref" if lv <= above[rep] else "wrong", TR + ["--reps", "2"])
+    byrep = dict((x["rep"], x) for x in rs)
+    check("stop rule (default 2): rep 1 calls L1-L5, skips L6-L8", byrep[1]["calls"] == 5 and byrep[1]["skipped"] == ids8[5:]
+          and byrep[1]["pass"] == 3 and byrep[1]["total"] == 8 and byrep[1]["tasks"]["trace-L8"] == 0.0 and byrep[1]["error"] is None)
+    check("stop rule: rep 2 calls L1-L4, skips L5-L8", byrep[2]["calls"] == 4 and byrep[2]["skipped"] == ids8[4:] and byrep[2]["pass"] == 2)
+    check("stop rule: skipped tasks never called, no reply on disk", not any(x[0] in ids8[5:] for x in log if x[1] == "1")
+          and not os.path.exists(os.path.join(dd3, "answers", "tier4-lm-low-1", "replies", "trace-L6.txt")))
+    lr = ev.ladder_rows(ev.read_runs(dd3))
+    check("horizon: half the reps at every level (L3 1/2 counts), skipped = fail", lr[0]["horizon"] == 3 and lr[0]["levels"]["3"] == [1, 2]
+          and lr[0]["levels"]["4"] == [0, 2] and lr[0]["levels"]["8"] == [0, 2])
+    check("horizon_of edge cases", ev.horizon_of({1: (0, 2), 2: (2, 2)}) == 0 and ev.horizon_of({2: (2, 2)}) == 0
+          and ev.horizon_of({1: (1, 1), 2: (1, 1), 4: (1, 1)}) == 2 and ev.horizon_of({}) == 0)
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        ev.main(["summarize", dd3])
+    check("summarize prints the horizon and the skipped levels as fails", "horizon L3" in out.getvalue() and "L6 0/2" in out.getvalue())
+    _, rs, log = l4_run(lambda tid, lv, rep, n: "ref" if lv <= 3 else "wrong", TR + ["--ladder-stop", "0"])
+    check("--ladder-stop 0: never stops", rs[0]["calls"] == 8 and rs[0]["skipped"] == [] and rs[0]["pass"] == 3 and len(log) == 8)
+    _, rs, log = l4_run(lambda tid, lv, rep, n: "ref" if lv <= 3 else "wrong", TR + ["--ladder-stop", "1"])
+    check("--ladder-stop 1: stops at the first failure", rs[0]["calls"] == 4 and rs[0]["skipped"] == ids8[4:])
+    _, rs, log = l4_run(lambda tid, lv, rep, n: "wrong" if lv in (2, 4, 5) else "ref", TR)
+    check("stop rule counts failures in a row (a pass resets it)", rs[0]["calls"] == 5 and rs[0]["skipped"] == ids8[5:] and rs[0]["pass"] == 2
+          and ev.ladder_rows(rs)[0]["horizon"] == 1)
+    _, rs, log = l4_run(lambda tid, lv, rep, n: "ref", ["--families", "trace", "--levels", "2-3"])
+    check("--levels 2-3: two tasks, meta has only those", rs[0]["total"] == 2 and rs[0]["pass"] == 2 and sorted(rs[0]["tasks"]) == ["trace-L2", "trace-L3"])
+
+    # --- timeouts and budget cut-offs are failed tasks, not errors
+    dd5, rs, log = l4_run(lambda tid, lv, rep, n: "timeout" if lv == 2 else ("budget" if lv == 3 else "ref"), TR + ["--ladder-stop", "0"])
+    r = rs[0]
+    check("timeout and budget cut-off: failed tasks with task_fail, not an error", r["error"] is None and r["task_fail"] == {
+          "trace-L2": "timeout", "trace-L3": "budget cut-off"} and r["tasks"]["trace-L2"] == 0.0 and r["tasks"]["trace-L3"] == 0.0
+          and r["pass"] == 6 and r["calls"] == 8 and r["cost_unknown_calls"] == 1 and abs(r["cost_usd"] - 0.034) < 1e-9 and "fail_reason" not in r)
+    n0 = len(log)
+    l4_run(lambda tid, lv, rep, n: "ref", TR + ["--ladder-stop", "0"], dd=dd5, log=log)
+    check("a run with timed-out tasks is finished, not retried", len(log) == n0 and len(ev.read_runs(dd5)) == 1)
+    _, rs, log = l4_run(lambda tid, lv, rep, n: "timeout" if lv >= 2 else "ref", TR)
+    check("timeouts count for the stop rule", rs[0]["calls"] == 3 and rs[0]["skipped"] == ids8[3:] and rs[0]["error"] is None)
+
+    # --- infrastructure errors: one retry; then the run is an error, retried on rerun with finished calls reused
+    _, rs, log = l4_run(lambda tid, lv, rep, n: "apierr" if (lv == 2 and n == 1) else "ref", TR)
+    check("infra error retried once, then fine", rs[0]["error"] is None and rs[0]["pass"] == 8 and sum(1 for x in log if x[0] == "trace-L2") == 2
+          and rs[0]["calls"] == 8)
+    dd6, rs, log = l4_run(lambda tid, lv, rep, n: "timeout" if lv == 2 else ("infra" if lv == 5 else "ref"), TR + ["--ladder-stop", "0"])
+    check("infra error after the retry: run is an error naming the task", len(rs) == 1 and rs[0]["error"] and "trace-L5" in rs[0]["error"]
+          and "claude not found" in rs[0]["error"] and rs[0]["pass"] is None and sum(1 for x in log if x[0] == "trace-L5") == 2
+          and not any(x[0] in ids8[5:] for x in log))
+    check("errored run keeps the finished calls on disk", sorted(os.listdir(os.path.join(dd6, "answers", "tier4-lm-low-1", "calls"))) ==
+          sorted(t + ".json" for t in ids8[:4]))
+    log2 = []
+    _, rs, log2 = l4_run(lambda tid, lv, rep, n: "ref", TR + ["--ladder-stop", "0"], dd=dd6, log=log2)
+    check("rerun resumes: only unfinished tasks are called", sorted(x[0] for x in log2) == ids8[4:])
+    check("resumed record: reused calls summed, timeout kept as a failed task", rs[-1]["error"] is None and rs[-1]["calls"] == 8
+          and rs[-1]["pass"] == 7 and rs[-1]["task_fail"] == {"trace-L2": "timeout"} and rs[-1]["usage"]["output_tokens"] == 340 and len(rs) == 2)
+    lr = ev.ladder_rows(ev.read_runs(dd6))
+    check("summary uses the last record (the error is replaced)", lr[0]["levels"]["2"] == [0, 1] and lr[0]["levels"]["5"] == [1, 1])
+    # a reply without its call record is not reused
+    dd7, rs, log = l4_run(lambda tid, lv, rep, n: "infra" if lv == 3 else "ref", TR)
+    os.remove(os.path.join(dd7, "answers", "tier4-lm-low-1", "calls", "trace-L2.json"))
+    log3 = []
+    _, rs, log3 = l4_run(lambda tid, lv, rep, n: "ref", TR, dd=dd7, log=log3)
+    check("a reply without calls/<id>.json is called again", sorted(x[0] for x in log3) == ids8[1:] and rs[-1]["pass"] == 8)
+
+    # --- dry run, refusals
+    out = io.StringIO(); n0 = len(log)
+    with contextlib.redirect_stdout(out):
+        ev.main(["run", "--suite", "tier4", "--models", "claude-haiku-5-5,claude-sonnet-5-5", "--efforts", "low", "--reps", "2",
+                 "--families", "trace", "--dry-run"], runner=l4_runner(lambda *x: "ref", log))
+    check("dry run: upper bound of calls, estimate labelled a guess, no calls", "At most 32 model call(s)" in out.getvalue()
+          and "GUESS" in out.getvalue() and "at most about" in out.getvalue() and len(log) == n0)
+    for bad_args, want in ((["--families", "nope"], "unknown family"), (["--levels", "x-y"], "--levels"),
+                           (["--ladder-stop", "-1"], "--ladder-stop")):
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                ev.main(["run", "--suite", "tier4", "--models", "m", "--efforts", "low", "--out", tempfile.mkdtemp()] + bad_args,
+                        runner=l4_runner(lambda *x: "ref", []))
+            check("refused: %s" % bad_args, False)
+        except SystemExit as e:
+            check("refused with a message: %s" % " ".join(bad_args), want in str(e))
+    try:
+        ev.main(["run", "--suite", "tier3", "--levels", "1-3", "--models", "m", "--efforts", "low", "--dry-run"])
+        check("--levels on a non-ladder suite refused", False)
+    except SystemExit as e:
+        check("--levels on a non-ladder suite refused", "only to a ladder suite" in str(e))
+
+    for k_, v_ in (("TBR_HOME", _old_home4), ("TIER4_CACHE", _old_cache4)):
+        if v_ is None: os.environ.pop(k_, None)
+        else: os.environ[k_] = v_
+    shutil.rmtree(_h4, ignore_errors=True)
+else:
+    print("NOTE: tier4 ladder tests skipped (tests/tier4-ladder/ladder.py or fam_trace.py not present)")
 
 print("selftest_eval: %d passed, %d failed" % (PASS, FAIL))
 sys.exit(1 if FAIL else 0)
