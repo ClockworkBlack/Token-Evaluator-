@@ -10,7 +10,7 @@ simple (level 1) to extremely hard (level 10). Python 3.8+, stdlib only.
                           a fixed way to divide the match, group resets) that no library implements, right on
                           700 hidden cases and fast on patterns with exponentially many ways to match
   level 9   inventory     EXTREME, no tools: FIFO stock in lots, partial lots, returns, scrapping, repricing with
-                          rounding and profit with fees over 220 events, every figure exact
+                          rounding and profit with fees over 480 events, every figure exact
   level 10  sql-engine    EXTREME: write an in-memory SQL query engine (joins, grouping, three-valued NULL logic,
                           ordering) that gives what SQLite gives on 520 hidden queries, without SQLite
 
@@ -1645,10 +1645,10 @@ def tasks():
         "files": {"README.md": LM_README, "lmatch.py": LM_STUB, "test_visible.py": LM_VISIBLE},
         "allow": TOOLS, "grade": grade_lm,
         "kind": "hard: write a longest-match regex engine from a rule book (no library to copy), with time limits"}
-    iprompt, itruth = inventory_task(random.Random(33))
+    iprompt, itruth = inventory_task(random.Random(33), 480)
     out["inventory"] = {
         "level": 9, "prompt": iprompt, "files": {}, "allow": None, "grade": make_grade_inventory(itruth), "truth": itruth,
-        "kind": "EXTREME: FIFO stock, partial lots, repricing and profit over 220 events, exact to the cent, no tools"}
+        "kind": "EXTREME: FIFO stock, partial lots, repricing and profit over 480 events, exact to the cent, no tools"}
     out["sql-engine"] = {
         "level": 10, "prompt": "Read README.md and write minisql.py as it specifies: your own in-memory SQL query "
                                "engine that gives exactly what SQLite gives for the README's SELECT language, "

@@ -103,7 +103,7 @@ python3 scripts/evaluator.py compare --period month
 | 6 | csv-merge | three seeded CSV files merged and totalled | yes | totals to the cent |
 | 7 | ledger | final balances from 286 ledger rows under seven rules, three of them order-dependent, worked out with no tools | no | every balance to the cent, and both counts |
 | 8 | longest-regex | a regular-expression engine for a rule book of its own (leftmost, longest, a fixed way to divide the match), which no library implements | yes | about 700 hidden cases, all right, and 14 patterns with exponentially many ways to match inside a time limit |
-| 9 | inventory (extreme) | stock kept in lots, first in first out, over 220 events: partial lots, returns, scrapping, repricing with rounding, rejected sales, profit with fees; worked out with no tools | no | units and value of each product, the profit and the rejections, all exact |
+| 9 | inventory (extreme) | stock kept in lots, first in first out, over 480 events: partial lots, returns, scrapping, repricing with rounding, rejected sales, profit with fees; worked out with no tools | no | units and value of each product, the profit and the rejections, all exact |
 | 10 | sql-engine (extreme) | an in-memory SQL query engine (joins, grouping, three-valued NULL logic, ordering, limits) that gives what SQLite gives, written without SQLite | yes | 520 hidden queries on hidden tables, every row, value and type right |
 
 Levels 3 to 6 are the original four tasks (suite v1); their text and hashes are unchanged, so earlier baselines

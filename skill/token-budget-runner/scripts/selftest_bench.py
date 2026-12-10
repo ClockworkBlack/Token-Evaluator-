@@ -548,8 +548,8 @@ def main():
         events = t["prompt"].split("Events:\n")[1].strip().splitlines()
         mine = inventory(events)
         kinds = set(e.split(",")[1] for e in events)
-        check("inventory: an independent reading of the rules gives the grader's truth (220 events, all five kinds, rejections)",
-              len(events) == 220 and kinds == {"BUY", "SELL", "SCRAP", "RETURN", "REPRICE"} and truth["rejected"] >= 5
+        check("inventory: an independent reading of the rules gives the grader's truth (480 events, all five kinds, rejections)",
+              len(events) == 480 and kinds == {"BUY", "SELL", "SCRAP", "RETURN", "REPRICE"} and truth["rejected"] >= 5
               and all(mine[k] == truth[k] if not isinstance(truth[k], float) else abs(mine[k] - truth[k]) < 1e-9 for k in ("rejected",))
               and all(mine[p]["units"] == truth[p]["units"] and abs(mine[p]["value"] - truth[p]["value"]) < 1e-9 for p in ("P1", "P2", "P3", "P4"))
               and abs(mine["profit"] - truth["profit"]) < 1e-9, (mine, truth))
