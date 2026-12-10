@@ -25,7 +25,7 @@ def sh(env, cwd, *args, stdin=None):
 def log_row(i, ts, ctx, sid="big", cwd="/w/app"):
     u = {"input_tokens": 5, "cache_creation_input_tokens": 2500, "cache_read_input_tokens": ctx, "output_tokens": 1100}
     return json.dumps({"type": "assistant", "timestamp": ts, "cwd": cwd, "sessionId": sid, "requestId": "req_%d" % i,
-                       "message": {"id": "m%d" % i, "model": "claude-sonnet-5-5", "role": "assistant", "usage": u}})
+                       "message": {"id": "m%d" % i, "model": "claude-sonnet-5", "role": "assistant", "usage": u}})
 
 
 def main():

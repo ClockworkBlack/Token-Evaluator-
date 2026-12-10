@@ -230,24 +230,30 @@ def log_records():
 
 
 def totals(recs):
+    """Measured usage of a set of requests. Each request is priced from its own usage block (fast mode, US-only
+    inference, a long prompt and web searches included); by_model_effort splits every figure by model and effort."""
     v = [0] * 6
-    usd, priced, eff, out = 0.0, True, 0.0, 0
+    usd, priced, eff, think, searches = 0.0, True, 0.0, 0, 0
     models = defaultdict(int)
     by_model = defaultdict(float)
     for r in recs:
         for i in range(6):
             v[i] += r["v"][i]
-        e = tc.list_usd(r["v"], r["model"])
+        e = tc.rec_usd(r)
         if e is None:
             priced = False
         else:
             usd += e
             by_model[r["model"]] += e
-        eff += tc.effective(r["v"], r["model"])
+        eff += tc.rec_effective(r)
+        think += tc.num(r.get("thinking"))
+        searches += tc.num(r.get("searches"))
         models[r["model"]] += 1
     return {"requests": len(recs), "input": v[0], "cache_write": v[1], "cache_read": v[2], "output": v[3],
+            "thinking": think, "web_searches": searches,
             "tokens": v[0] + v[1] + v[2] + v[3], "weighted": round(eff), "usd": round(usd, 6) if priced else None,
-            "models": dict(models), "usd_by_model": dict((k, round(x, 6)) for k, x in by_model.items())}
+            "models": dict(models), "usd_by_model": dict((k, round(x, 6)) for k, x in by_model.items()),
+            "by_model_effort": tc.breakdown(recs)}
 
 
 # ------------------------------------------------------------------ usage from elsewhere on the account
@@ -422,7 +428,7 @@ def per_point(iv):
     return res
 
 
-def show_intervals(ivs, show_coarse=False):
+def show_intervals(ivs, show_coarse=False, detail=False):
     coarse = [iv for iv in ivs if iv.get("coarse")]
     if not show_coarse:
         ivs = [iv for iv in ivs if not iv.get("coarse")]
@@ -444,6 +450,14 @@ def show_intervals(ivs, show_coarse=False):
             "%s to %s" % (fmt(pp["weighted"][0]), fmt(pp["weighted"][1])),
             "%s to %s" % (fmt(pp["tokens"][0]), fmt(pp["tokens"][1])),
             "%s to %s" % (fmt(pp["requests"][0]), fmt(pp["requests"][1]))))
+        rows = (iv.get("certain") or {}).get("by_model_effort")
+        if detail and rows:
+            print("%12s one point, by model and effort (MEASURED: the requests certainly inside, divided by %d point%s):" % (
+                "", iv["points"], "" if iv["points"] == 1 else "s"))
+            for line in tc.breakdown_lines(rows, per=float(iv["points"]), indent=" " * 13):
+                print(line)
+        elif detail:
+            print("%12s no split by model and effort on file for this stretch; `percent --save` recomputes it from the logs" % "")
         if iv.get("external_sources"):
             print("%12s includes %s of other sources' usage (%s); weighted and requests are this machine's only" % (
                 "", "%s to %s" % (money(iv["certain"].get("external_usd")), money(iv["possible"].get("external_usd"))),
@@ -1227,7 +1241,7 @@ def cmd_percent(a):
         print(json.dumps(ivs, indent=1, default=str))
     else:
         print("%d readings%s; plan '%s'." % (len(rows), "" if since is None else " since %s" % since.astimezone().strftime("%Y-%m-%d %H:%M"), plan_label()))
-        show_intervals(ivs, a.coarse)
+        show_intervals(ivs, a.coarse, a.detail)
     ivs = [iv for iv in ivs if a.coarse or not iv.get("coarse")]
     if a.save and ivs:
         # Points already on file are recomputed from the logs (so they gain what later versions record, such as the
@@ -1321,6 +1335,9 @@ def cmd_bench(a):
                "claude_code_usd": r["cost_usd"], "turns": r["turns"], "denials": r["denials"], "plan": plan,
                "claude_code": ver, "capacity": r["capacity"], "plan_readings": r["readings"][-1:] or None}
         row.update(dict((k, t[k]) for k in ("requests", "input", "cache_write", "cache_read", "output", "tokens", "weighted", "usd")))
+        # thinking is part of output; the split shows what each model and effort (helpers included) really used
+        row.update({"thinking": t.get("thinking") if recs else None, "web_searches": t.get("web_searches") if recs else None,
+                    "by_model_effort": t.get("by_model_effort") if recs else None})
         row["id"] = row_id(row)
         append("bench.jsonl", row)
         out.append(row)
@@ -1342,12 +1359,14 @@ def summarize_bench(rows):
     groups = defaultdict(list)
     for r in rows:
         groups[(r["task"], r["model_asked"], r.get("effort_asked") or "default")].append(r)
-    print("%-11s %-8s %-8s %4s %6s %9s %11s %10s %10s" % ("task", "model", "effort", "runs", "passed", "requests",
-                                                         "tokens", "weighted", "list $"))
+    print("%-11s %-8s %-8s %4s %6s %9s %11s %9s %9s %10s %10s" % ("task", "model", "effort", "runs", "passed", "requests",
+                                                                 "tokens", "output", "thinking", "weighted", "list $"))
     for (task, m, e), rs in sorted(groups.items()):
-        print("%-11s %-8s %-8s %4d %6s %9s %11s %10s %10s" % (
+        think = [r.get("thinking") for r in rs if r.get("thinking") is not None]
+        print("%-11s %-8s %-8s %4d %6s %9s %11s %9s %9s %10s %10s" % (
             task, m, e, len(rs), "%d/%d" % (sum(1 for r in rs if r["passed"]), len(rs)),
             fmt(median([r.get("requests") for r in rs])), fmt(median([r.get("tokens") for r in rs])),
+            fmt(median([r.get("output") for r in rs])), fmt(median(think)) if think else "-",
             fmt(median([r.get("weighted") for r in rs])), money(median([r.get("usd") or r.get("claude_code_usd") for r in rs]))))
 
 
@@ -1578,7 +1597,7 @@ def cmd_reading(a):
 
 
 def daily_usage(recs, with_projects):
-    rows = defaultdict(lambda: [0, 0, 0, 0, 0, 0.0, 0.0, True])
+    rows = defaultdict(lambda: [0, 0, 0, 0, 0, 0.0, 0.0, True, 0, 0])
     for r in recs:
         key = (r["ts"].astimezone().strftime("%Y-%m-%d"), r["model"], r.get("effort", "unknown"),
                tc.show_path(r["project"]) if with_projects else "")
@@ -1586,12 +1605,14 @@ def daily_usage(recs, with_projects):
         x[0] += 1
         for i in range(4):
             x[1 + i] += r["v"][i]
-        x[5] += tc.effective(r["v"], r["model"])
-        usd = tc.list_usd(r["v"], r["model"])
+        x[5] += tc.rec_effective(r)
+        usd = tc.rec_usd(r)
         if usd is None:
             x[7] = False
         else:
             x[6] += usd
+        x[8] += tc.num(r.get("thinking"))
+        x[9] += tc.num(r.get("searches"))
     return rows
 
 
@@ -1601,10 +1622,12 @@ def cmd_export(a):
     recs = log_records()
     rows = daily_usage(recs, a.with_projects)
     with open(os.path.join(dest, "usage_daily.csv"), "w", encoding="utf-8", newline="\n") as f:
-        f.write("date,model,effort,%srequests,input,cache_write,cache_read,output,weighted,usd\n" % ("project," if a.with_projects else ""))
+        f.write("date,model,effort,%srequests,input,cache_write,cache_read,output,weighted,usd,thinking,web_searches\n" % (
+            "project," if a.with_projects else ""))
         for (d, m, e, p), x in sorted(rows.items()):
             f.write(",".join([d, m, e] + ([p.replace(",", " ")] if a.with_projects else []) +
-                             [str(x[0])] + [str(int(v)) for v in x[1:5]] + [str(int(round(x[5]))), ("%.6f" % x[6]) if x[7] else ""]) + "\n")
+                             [str(x[0])] + [str(int(v)) for v in x[1:5]] + [str(int(round(x[5]))), ("%.6f" % x[6]) if x[7] else "",
+                                                                            str(x[8]), str(x[9])]) + "\n")
     keep = ("ts", "source", "platform", "status", "overage_status", "using_overage", "limit_type")
     with open(os.path.join(dest, "readings.jsonl"), "w", encoding="utf-8") as f:
         base = os.path.join(ddir(), "statusline.jsonl")
@@ -1694,6 +1717,8 @@ def main(argv=None):
     p.add_argument("--save", action="store_true", help="file the intervals as observed calibrations for this plan")
     p.add_argument("--json", action="store_true")
     p.add_argument("--coarse", action="store_true", help="also show stretches whose ticks are poorly placed")
+    p.add_argument("--detail", action="store_true", help="under each stretch, the tokens of one point by model and "
+                   "effort (input, cache writes, cache reads, output, thinking)")
     p.add_argument("--whole", action="store_true", help="one stretch per reset period, first tick to last: for "
                    "other sources whose running totals are minutes or hours apart")
     p = sub.add_parser("bench")

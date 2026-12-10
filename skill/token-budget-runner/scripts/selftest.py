@@ -899,7 +899,8 @@ def test_real_shapes(tmp):
        "unknown" in r and [int(r["unknown"][k]) for k in ("input", "cache_write", "cache_read", "output")] == [5, 0, 200, 7], r)
     code, out, _ = tc("--since", "all", "--span", "1d", "--by", "effort", "--csv", "--utc")
     r = dict((x["effort"], int(x["requests"])) for x in csv_rows(out))
-    ok("real logs: --by effort reads the effort recorded on each request", r.get("low") == 3 and r.get("high") == 2, r)
+    ok("real logs: --by effort reads the effort recorded on each request, and an unlogged compaction request takes "
+       "the effort of the conversation that made it", r.get("low") == 4 and r.get("high") == 2, r)
     code, out, _ = tc("--since", "all", "--span", "1d", "--utc")
     ok("real logs: the footer says what was added and what cannot be counted yet",
        "includes 30,159 tokens in 3 unlogged request rows" in out
@@ -1623,6 +1624,244 @@ def test_calibration_features(tmp):
        and o5.startswith("ASK, as a card, every time"), (o1, o2, o3, o4, o5))
 
 
+def test_pricing(tmp):
+    """Per-request pricing, the price table, thinking, the split by model and effort, characters per token, count."""
+    sys.path.insert(0, HERE)
+    import token_counter as counter
+    import evaluator as ev
+    import units
+    import tbr
+    import handover
+
+    # -- the price table
+    ok("price table: every priced model in models.json follows the structure the weights assume (5-minute write 1.25x, "
+       "1-hour write 2x, output 5x input), so none is skipped", counter.PRICING.get("skipped") == []
+       and "models.json" in counter.PRICING["source"], counter.PRICING)
+    want = {"claude-opus-5-5": (0.05, 4.0), "claude-opus-5": (0.1, 5.0), "claude-opus-4-8": (0.1, 5.0),
+            "claude-sonnet-5": (0.1, 2.0), "claude-sonnet-4-6": (0.1, 3.0), "claude-haiku-4-5": (0.1, 1.0),
+            "claude-fable-5-1": (0.025, 10.0), "claude-fable-5": (0.1, 10.0), "claude-mythos-5-1": (0.025, 10.0)}
+    got = dict((m, counter.rate(m)) for m in want)
+    ok("price table: older models are priced from models.json too (Opus 5 $5 and x0.1, Fable 5.1 $10 and x0.025, "
+       "Mythos as its Fable twin)", got == want, got)
+    ids = {"claude-opus-5-5[1m]": 4.0, "us.anthropic.claude-opus-5-5": 4.0, "claude-haiku-4-5-20251001": 1.0,
+           "anthropic.claude-haiku-4-5-20251001-v1:0": 1.0, "claude-opus-4-5@20251101": 5.0, "CLAUDE-SONNET-5-5": 2.0,
+           "claude-opus-4-1-20250805": None, "claude-opus-5-9": None, "gpt-5": None}
+    got = dict((m, counter.rate(m)[1]) for m in ids)
+    ok("price table: an id with a date, a provider prefix or [1m] finds its model; an id with one more version "
+       "number is a different model and stays unpriced", got == ids, got)
+    data = os.path.join(tmp, "data-collide")
+    os.makedirs(data)
+    with open(os.path.join(data, "rates.json"), "w") as f:
+        json.dump({"models": [{"prefix": "claude-opus-5", "cache_read_weight": 0.1, "usd_per_million_input": 5.0},
+                              {"prefix": "claude-newfam", "cache_read_weight": 0.2, "usd_per_million_input": 7.0}]}, f)
+    os.environ["TBR_DATA_DIR"] = data
+    try:
+        counter.load_rates()
+        got = (counter.rate("claude-opus-5-5"), counter.rate("claude-opus-5"), counter.rate("claude-opus-5-20260101"),
+               counter.rate("claude-newfam-3-1"))
+    finally:
+        os.environ.pop("TBR_DATA_DIR", None)
+        counter.load_rates()
+    ok("price table: a saved price for claude-opus-5 does not reprice claude-opus-5-5 (it did: $5 and x0.1 instead "
+       "of $4 and x0.05); a family prefix still covers its versions",
+       got == ((0.05, 4.0), (0.1, 5.0), (0.1, 5.0), (0.2, 7.0)), got)
+
+    # -- each request priced from its own usage block
+    cdir = os.path.join(tmp, "claude-pricing")
+    P = os.path.join(cdir, "projects", "-p")
+    O, H, S, F = "claude-opus-5-5", "claude-haiku-5-5", "claude-sonnet-5-5", "claude-fable-5-2"
+    ts = "2026-12-01T10:00:%02dZ"
+    v = [100, 1000, 100000, 200]            # base on Opus 5.5: 100 + 1,250 + 5,000 + 1,000 = 7,350 weighted = $0.0294
+
+    def row(mid, sid, model, vec, usage=None, extra=None, cc=(None, 0)):
+        d = json.loads(crow(mid, ts % (len(mid) % 50), "/p", sid, model, vec, (vec[1] if cc[0] is None else cc[0], cc[1])))
+        d["message"]["usage"].update(usage or {})
+        d.update(extra or {})
+        return json.dumps(d)
+
+    it = lambda kind, vec, model=None: dict({"type": kind, "input_tokens": vec[0], "cache_creation_input_tokens": vec[1],
+                                             "cache_read_input_tokens": vec[2], "output_tokens": vec[3]},
+                                            **({"model": model} if model else {}))
+    write(os.path.join(P, "p.jsonl"), [
+        row("std", "p-std", O, v, {"speed": "standard", "inference_geo": "global", "service_tier": "standard"}),
+        row("fast", "p-fast", O, v, {"speed": "fast", "inference_geo": "global"}),
+        row("us", "p-us", O, v, {"speed": "standard", "inference_geo": "us"}),
+        row("fastus", "p-fastus", O, v, {"speed": "fast", "inference_geo": "us"}),
+        row("search", "p-search", O, v, {"server_tool_use": {"web_search_requests": 3, "web_fetch_requests": 2}}),
+        row("h-at", "p-h-at", H, [1000, 0, 99000, 100]),                 # prompt exactly 100,000: base card
+        row("h-over", "p-h-over", H, [1001, 0, 99000, 100]),             # 100,001: every token kind x5
+        # one response, two model calls: 60,000 and 120,000 prompt tokens; only the second is over the threshold
+        row("h-iter", "p-h-iter", H, [2000, 0, 178000, 200],
+            {"iterations": [it("message", [1000, 0, 59000, 100]), it("message", [1000, 0, 119000, 100])]}),
+        # an advisor's call inside a Sonnet response: its tokens are Opus tokens
+        row("adv", "p-adv", S, [500, 0, 20000, 300],
+            {"iterations": [it("message", [500, 0, 20000, 300]), it("advisor_message", [20000, 0, 0, 400], O)]}),
+        # Fable declined, Opus 4.8 answered: each model's call is its own
+        row("fb", "p-fb", "claude-opus-4-8", [3000, 0, 0, 800],
+            {"iterations": [it("message", [3000, 0, 0, 50]), it("fallback_message", [3000, 0, 0, 800], "claude-opus-4-8")]},
+            {"requestedModel": F}),
+        row("think", "p-think", F, [10, 0, 0, 200], {"output_tokens_details": {"thinking_tokens": 150}},
+            {"effort": "high", "perTurnEffort": "low"}),
+    ])
+    env = {"CLAUDE_CONFIG_DIR": cdir, "TBR_DATA_DIR": os.path.join(tmp, "data-pricing"), "CODEX_HOME": os.path.join(tmp, "none")}
+    code, out, err = run("token_counter.py", ["--tool", "claude", "--since", "all", "--span", "1d", "--utc", "--by",
+                                              "session,model,effort", "--cost", "--effective", "--thinking", "--csv"], env)
+    rows = csv_rows(out)
+    r = dict(((x.get("session"), x.get("model")), x) for x in rows)
+    usd = lambda sid, model: (r.get((sid, model)) or {}).get("usd")
+    ok("--by takes several keys at once (session,model,effort), each its own CSV column",
+       code == 0 and rows and all(k in rows[0] for k in ("session", "model", "effort", "thinking")), (out[:300], err))
+    ok("fast mode: a request whose usage says speed fast costs twice the table price ($0.0588, not $0.0294); the "
+       "standard request beside it is unchanged", usd("p-std", O) == "0.0294" and usd("p-fast", O) == "0.0588"
+       and r[("p-fast", O)]["effective"] == "14700", (usd("p-std", O), usd("p-fast", O)))
+    ok("US-only inference: x1.1 on every token kind ($0.0323), and on top of fast mode ($0.0647)",
+       usd("p-us", O) == "0.0323" and usd("p-fastus", O) == "0.0647", (usd("p-us", O), usd("p-fastus", O)))
+    ok("web searches: $10 per 1,000 on top of the tokens (3 searches: $0.0294 + $0.03); fetches are free",
+       usd("p-search", O) == "0.0594", usd("p-search", O))
+    ok("Haiku 5.5 long prompt: a request of exactly 100,000 prompt tokens is on the base card ($0.0011), one of "
+       "100,001 pays 5x on every token kind ($0.0057)", usd("p-h-at", H) == "0.0011" and usd("p-h-over", H) == "0.0057"
+       and r[("p-h-over", H)]["effective"] == "57005", (usd("p-h-at", H), usd("p-h-over", H)))
+    ok("a response that ran the model twice is priced call by call: 60,000 and 120,000 prompt tokens cost "
+       "7,400 + 5 x 13,400 = 74,400 weighted, not 5 x 20,800 as one 180,000-token request",
+       (r.get(("p-h-iter", H)) or {}).get("effective") == "74400" and r[("p-h-iter", H)]["requests"] == "1", r.get(("p-h-iter", H)))
+    a_s, a_o = r.get(("p-adv", S)) or {}, r.get(("p-adv", O)) or {}
+    ok("an advisor's call inside a response is counted under the advisor's model (20,000 in, 400 out on Opus), "
+       "the rest under the model that answered",
+       [a_s.get(k) for k in ("input", "cache_read", "output")] == ["500", "20000", "300"]
+       and [a_o.get(k) for k in ("input", "output")] == ["20000", "400"], (a_s, a_o))
+    f_f, f_o = r.get(("p-fb", F)) or {}, r.get(("p-fb", "claude-opus-4-8")) or {}
+    ok("a declined request that fell back: the first call belongs to the model that was asked for, the answer to "
+       "the model that gave it", [f_f.get(k) for k in ("input", "output")] == ["3000", "50"]
+       and [f_o.get(k) for k in ("input", "output")] == ["3000", "800"], (f_f, f_o))
+    th = r.get(("p-think", F)) or {}
+    ok("thinking: the tokens the log records as reasoning are shown as part of output (150 of 200), and the effort "
+       "is the one the request was sent with (perTurnEffort)", th.get("thinking") == "150" and th.get("output") == "200"
+       and th.get("effort") == "low", th)
+    code, out, err = run("token_counter.py", ["--tool", "claude", "--since", "all", "--span", "1d", "--utc", "--cost"], env)
+    ok("the footer says which requests were priced off the base table and how many web searches are in the dollars",
+       "2 on fast mode" in out and "2 on US-only inference" in out and "2 on a long prompt" in out
+       and "3 web search(es), $0.03" in out, out[-700:])
+
+    # -- rates: totals that hold specially priced requests are left out of the flat-price check
+    rdir = os.path.join(tmp, "claude-rates-fast")
+    rp = os.path.join(rdir, "projects", "-r")
+    usd2 = 2 * 4.0 * 7350 / 1e6
+    mu = {O: {"inputTokens": 100, "cacheCreationInputTokens": 1000, "cacheReadInputTokens": 100000, "outputTokens": 200,
+              "cacheCreationEphemeral5mInputTokens": 1000, "cacheCreationEphemeral1hInputTokens": 0, "costUSD": usd2}}
+    write(os.path.join(rp, "r-fast.jsonl"), [row("rf", "r-fast", O, v, {"speed": "fast"}),
+                                             json.dumps({"type": "cost-state", "modelUsage": mu})])
+    env_r = {"CLAUDE_CONFIG_DIR": rdir, "TBR_DATA_DIR": os.path.join(tmp, "data-rates-fast"), "CODEX_HOME": os.path.join(tmp, "none")}
+    code, out, err = run("token_counter.py", ["rates", "--save", "--json"], env_r)
+    try:
+        d = json.loads(out)
+        good = d["session_totals_left_out"] == 1 and d["models"] == [] and not os.path.exists(
+            os.path.join(env_r["TBR_DATA_DIR"], "rates.json")) or json.load(open(os.path.join(env_r["TBR_DATA_DIR"], "rates.json")))["models"] == []
+    except Exception as e:
+        good, out = False, "%s %s %s" % (e, out, err)
+    ok("rates: a session run in fast mode is left out of the flat-price check, so `rates --save` cannot learn a "
+       "doubled price for every Opus request", good, out)
+
+    # -- the split by model and effort
+    recs = list(counter.read_claude(os.path.join(cdir, "projects"), counter.new_stats()).values())
+    split = dict(((x["model"], x["effort"]), x) for x in counter.breakdown(recs))
+    one = split.get((F, "low")) or {}
+    ok("breakdown: one row per model and effort with requests, tokens by kind, thinking, weighted and dollars "
+       "(the declined Fable call lands on its own effort row)", one.get("thinking") == 150 and one.get("output") == 200
+       and one.get("requests") == 1 and (split.get((F, "unknown")) or {}).get("output") == 50
+       and abs(sum(x["usd"] for x in split.values()) - sum(counter.rec_usd(x) for x in recs)) < 1e-5, split)
+    t = ev.totals(recs)
+    ok("evaluator totals: per-request prices, thinking and web searches, and the same split by model and effort",
+       t["thinking"] == 150 and t["web_searches"] == 3 and len(t["by_model_effort"]) == len(split)
+       and abs(t["usd"] - sum(counter.rec_usd(x) for x in recs)) < 1e-6, t)
+    import contextlib
+    buf = io.StringIO()
+    iv = {"window": "seven_day", "from_pct": 10, "to_pct": 12, "points": 2, "minutes": 30.0, "coarse": False,
+          "certain": t, "possible": t}
+    with contextlib.redirect_stdout(buf):
+        ev.show_intervals([iv], detail=True)
+    txt = buf.getvalue()
+    ok("percent --detail: under each stretch, the tokens of ONE point by model and effort (a 2-point stretch "
+       "shows half of each figure: 75 of the 150 thinking tokens)", "one point, by model and effort" in txt
+       and re.search(r"claude-fable-5-2\s+low\s+0\.5\s+5\s+0\s+0\s+100\s+75\s", txt), txt)
+
+    # -- weights that depend on the model, outside the counter
+    u = {"input": 1000, "cacheWrite": 100, "cacheRead": 10000, "output": 200}
+    ok("units: cache reads weigh 0.1 on Haiku 5.5, 0.05 on Opus 5.5 and 0.025 on Fable 5.2 (2,700 / 2,450 weighted "
+       "of the same usage), and a dated id finds its price",
+       [units.effective_tokens(u, m) for m in (None, H, O, F)] == [3200.0, 3200.0, 2700.0, 2450.0]
+       and abs(units.cost_usd({"input": 1e6}, "claude-haiku-4-5-20251001") - 1.0) < 1e-9
+       and abs(units.cost_usd({"input": 1e6}, "claude-opus-4-5") - 5.0) < 1e-9,
+       [units.effective_tokens(u, m) for m in (None, H, O, F)])
+    raw, plain = tbr.estimate_cost(98000, 1000, 500, 5, 2.0, 0.1)
+    _raw, tiered = tbr.estimate_cost(98000, 1000, 500, 5, 2.0, 0.1, (100000, 5.0))
+    # requests send 99k, 100k, 101k, 102k, 103k: the last three are over 100,000 and cost 5x
+    by_hand = sum((0.1 * (98000 + 1000 * i) + 2000 + 2500) * (5 if 98000 + 1000 * (i + 1) > 100000 else 1) for i in range(5))
+    ok("estimate: on a model with a long-prompt price, the requests that send over its threshold cost 5x "
+       "(3 of these 5), and nothing changes for other models", abs(tiered - by_hand) < 1e-6 and tiered > 2.5 * plain
+       and abs(plain - (0.1 * (5 * 98000 + 1000 * 10) + 2 * 5000 + 5 * 2500)) < 1e-6, (plain, tiered, by_hand))
+    base = handover.cost(180000, 2500, 1100, 15, True)
+    ok("fresh-session check: the cost of carrying on uses the session model's own cache-read weight (re-reading "
+       "180,000 tokens 15 times costs half as much at 0.05 as at 0.1) and its long-prompt price",
+       abs(base - (15 * 180000 * 0.1 + 2500 * 2 * 15 + 2500 * 0.1 * 105 + 15 * 1100 * 5 + 180000 * 1.9)) < 1e-6
+       and handover.cost(180000, 2500, 1100, 15, True, 0.05) < base - 0.05 * 15 * 180000 + 1
+       and abs(handover.cost(180000, 2500, 1100, 15, True, 0.1, (100000, 5.0)) - 5 * base) < 1e-6,
+       (base, handover.cost(180000, 2500, 1100, 15, True, 0.05)))
+    st = counter.session_stats([x for x in recs if x["session"] == "p-h-over"])
+    ok("session --json carries what the estimate and the fresh-session check need: the model's cache-read weight "
+       "and its long-prompt price", st["read_weight"] == 0.1 and st["long_prompt"] == [100000, 5.0]
+       and st["priced_off_base"] == {"long_prompt": 1}, st)
+
+    # -- characters per token: input measured from what each step added to the prompt
+    tdir = os.path.join(tmp, "claude-textrate")
+    lines, prompt = [], 10000
+    for i in range(13):
+        lines.append(json.dumps({"type": "assistant", "timestamp": ts % i, "sessionId": "t", "message": {
+            "id": "t%d" % i, "model": S, "role": "assistant", "content": [{"type": "tool_use", "id": "x", "name": "Read", "input": {}}],
+            "usage": {"input_tokens": 5, "cache_read_input_tokens": prompt - 5, "output_tokens": 100,
+                      "output_tokens_details": {"thinking_tokens": 40}}}}))
+        lines.append(json.dumps({"type": "user", "timestamp": ts % i, "sessionId": "t", "message": {
+            "role": "user", "content": [{"type": "tool_result", "tool_use_id": "x", "content": [{"type": "text", "text": "c" * 3000}]}]}}))
+        prompt += 1000 + (100 - 40)        # 3,000 characters became 1,000 tokens; the reply returns without its thinking
+    write(os.path.join(tdir, "projects", "-t", "t.jsonl"), lines)
+    code, out, err = run("token_counter.py", ["textrate", "--json"], {"CLAUDE_CONFIG_DIR": tdir})
+    try:
+        d = json.loads(out)
+        good = d["input"]["value"] == 3.0 and d["input"]["by_model"] == {S: 3.0} and "12 steps" in d["input"]["source"] \
+            and "built in" in d["source"]
+    except Exception as e:
+        good, out = False, "%s %s %s" % (e, out, err)
+    ok("textrate: characters per INPUT token measured from the logs: what a step's new material added to the next "
+       "prompt, the reply's thinking not counted as sent back (3,000 characters -> 1,000 tokens = 3.0)", good, out)
+
+    # -- count: estimated on this computer unless --exact asks the token counting endpoint
+    doc = os.path.join(tmp, "count-me.txt")
+    with open(doc, "w") as f:
+        f.write("c" * 6000)
+    env_c = {"CLAUDE_CONFIG_DIR": tdir, "PATH": os.path.join(tmp, "no-bin"), "PYTHONPATH": ""}
+    code, out, err = run("token_counter.py", ["count", doc, "--model", S, "--json", "--exact"], env_c)
+    try:
+        d = json.loads(out)
+        good = d["exact"] is False and d["tokens"] == 2000 and "3.00 characters per token" in d["files"][0]["how"]
+    except Exception as e:
+        good, out = False, "%s %s %s" % (e, out, err)
+    ok("count: with no way to reach the token counting endpoint, the figure is ESTIMATED at the measured characters "
+       "per input token of that model (6,000 characters -> 2,000 tokens)", good, out)
+    fake = os.path.join(tmp, "fake-sdk", "anthropic")
+    os.makedirs(fake)
+    with open(os.path.join(fake, "__init__.py"), "w") as f:
+        f.write("class _R:\n    input_tokens = 4321\n"
+                "class _M:\n    def count_tokens(self, model, messages):\n"
+                "        assert model == 'claude-sonnet-5-5' and len(messages[0]['content']) == 6000\n        return _R()\n"
+                "class Anthropic:\n    messages = _M()\n")
+    env_c["PYTHONPATH"] = os.path.dirname(fake)
+    code, out, err = run("token_counter.py", ["count", doc, "--model", S, "--exact"], env_c)
+    code2, out2, _ = run("token_counter.py", ["count", doc, "--model", S], env_c)
+    ok("count: with --exact, where the endpoint answers, its figure is used and labelled MEASURED (the model's own "
+       "count); without --exact the endpoint is never called and the text stays on this computer",
+       code == 0 and "MEASURED for claude-sonnet-5-5: 4,321 tokens" in out
+       and "ESTIMATED for claude-sonnet-5-5: 2,000 tokens" in out2 and "Nothing left this computer" in out2, (out, out2, err))
+
+
 def main():
     if "--live" in sys.argv:
         return live_check()
@@ -1637,6 +1876,7 @@ def main():
         test_probe(tmp)
         test_live_stub(tmp)
         test_rates(tmp)
+        test_pricing(tmp)
         test_model_switch_compactions(tmp)
         test_intervals()
         test_graders(tmp)

@@ -1,7 +1,8 @@
 {
- "updated": "2026-12-06",
+ "updated": "2026-12-10",
  "sources": [
   "claude-api skill: SKILL.md Current Models table (cached 2026-11-03), shared/models.md, shared/prompt-caching.md (cache multipliers: 1.25x 5m write, 2x 1h write, ~0.1x read)",
+  "Prices, cache multipliers, fast mode, long-prompt card, US-only inference, batch and web search: https://platform.claude.com/docs/en/about-claude/pricing and /build-with-claude/fast-mode (read 2026-12-10)",
   "Context window / max output: observed via Claude Code CLI (2026-12-06); release months only where the skill gives a dated ID, else null",
   "Energy: https://epoch.ai/gradient-updates/how-much-energy-does-chatgpt-use"
  ],
@@ -36,6 +37,20 @@
    "claude-fable-5"
   ]
  },
+ "pricing": {
+  "checked": "2026-12-10",
+  "structure": "Per model: cache_write_5m = 1.25 x input, cache_write_1h = 2 x input, output = 5 x input; cache_read is model-specific. token_counter.py builds its rate table from the models below.",
+  "us_inference_multiplier": 1.1,
+  "batch_multiplier": 0.5,
+  "fast_multiplier_default": 2,
+  "web_search_usd_per_1000": 10,
+  "same_price_as": {
+   "claude-mythos-5-2": "claude-fable-5-2",
+   "claude-mythos-5-1": "claude-fable-5-1",
+   "claude-mythos-5": "claude-fable-5"
+  },
+  "notes": "fast_multiplier (per model) applies to every token kind of a request whose usage.speed is 'fast'; long_prompt (per model) to every token kind of a request whose prompt is over the threshold; us_inference_multiplier to requests whose usage.inference_geo is 'us'. They multiply together. Web fetch has no charge beyond its tokens."
+ },
  "models": {
   "claude-fable-5-2": {
    "family": "Fable",
@@ -60,7 +75,8 @@
     "max"
    ],
    "status": "current",
-   "notes": "Cache prices per skill (write 5m $10, 1h $16, read $0.20)."
+   "notes": "Cache prices per skill (write 5m $10, 1h $16, read $0.20).",
+   "fast_multiplier": 2
   },
   "claude-fable-5-1": {
    "family": "Fable",
@@ -135,7 +151,8 @@
     "max"
    ],
    "status": "current",
-   "notes": "Cache read $0.20 per skill (0.05x); writes via 1.25x/2x."
+   "notes": "Cache read $0.20 per skill (0.05x); writes via 1.25x/2x.",
+   "fast_multiplier": 2
   },
   "claude-opus-5": {
    "family": "Opus",
@@ -160,7 +177,8 @@
     "max"
    ],
    "status": "older",
-   "notes": "Cache read 0.1x (skill's general multiplier)."
+   "notes": "Cache read 0.1x (skill's general multiplier).",
+   "fast_multiplier": 2
   },
   "claude-opus-4-8": {
    "family": "Opus",
@@ -245,11 +263,11 @@
    "context_window": 200000,
    "max_output": 32000,
    "price_per_mtok": {
-    "input": null,
-    "output": null,
-    "cache_write_5m": null,
-    "cache_write_1h": null,
-    "cache_read": null
+    "input": 5,
+    "output": 25,
+    "cache_write_5m": 6.25,
+    "cache_write_1h": 10,
+    "cache_read": 0.5
    },
    "efforts": [
     "low",
@@ -356,7 +374,11 @@
     "max"
    ],
    "status": "current",
-   "notes": "Prices apply to prompts <=100K tokens; above that $0.50 in / $2.50 out. Cache read 0.1x (general multiplier)."
+   "notes": "Prices apply to prompts <=100K tokens; above that $0.50 in / $2.50 out. Cache read 0.1x (general multiplier). A request whose prompt (input + cache reads + cache writes) is over 100,000 tokens pays 5x on every token kind.",
+   "long_prompt": {
+    "over_tokens": 100000,
+    "multiplier": 5
+   }
   },
   "claude-haiku-4-5": {
    "family": "Haiku",

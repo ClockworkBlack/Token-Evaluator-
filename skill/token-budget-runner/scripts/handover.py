@@ -175,11 +175,20 @@ def saved(key, cwd=None):
 
 # ------------------------------------------------------------------ is a fresh session worth it?
 
-def cost(context, growth, output, turns, cold):
+def cost(context, growth, output, turns, cold, read_weight=READ_WEIGHT, long_prompt=None):
     """Weighted tokens for `turns` requests: each re-reads the context (which grows), plus output; a cold cache
-    first writes the whole context once instead of reading it."""
-    base = turns * context * READ_WEIGHT + growth * WRITE_WEIGHT * turns + growth * READ_WEIGHT * turns * (turns - 1) / 2.0 + turns * output * 5
-    return base + (context * (WRITE_WEIGHT - READ_WEIGHT) if cold else 0)
+    first writes the whole context once instead of reading it. read_weight is what a cached token costs on the
+    session's model (0.1 Haiku 5.5, 0.05 Sonnet 5.5 and Opus 5.5, 0.025 Fable 5.2): a low one makes re-reading a
+    long context cheap, so it changes when a fresh session pays. long_prompt is (tokens, multiplier) on a model
+    that charges more for a request whose prompt is over that size (Haiku 5.5: 100,000, x5 on every token kind)."""
+    total = 0.0
+    for i in range(int(turns)):
+        prompt = context + growth * (i + 1)                    # what this request sends: the context so far plus the new material
+        one = (context + growth * i) * read_weight + growth * WRITE_WEIGHT + output * 5
+        if cold and i == 0:
+            one += context * (WRITE_WEIGHT - read_weight)
+        total += one * (long_prompt[1] if long_prompt and prompt > long_prompt[0] else 1.0)
+    return total
 
 
 def session_numbers():
@@ -459,8 +468,8 @@ def fresh_start(s):
 
 
 def handover_read_tokens(root):
-    """(tokens, source) to read the handover in the new session: the sealed HANDOFF.md and the newest handover document, at about
-    3.5 characters per token, else the built-in figure."""
+    """(tokens, source) to read the handover in the new session: the sealed HANDOFF.md and the newest handover document, at the
+    measured characters per input token (token_counter.py textrate), else the built-in figure."""
     paths = []
     if root:
         paths.append(os.path.join(root, "handoff", "HANDOFF.md"))
@@ -473,7 +482,14 @@ def handover_read_tokens(root):
             pass
     size = sum(os.path.getsize(p) for p in paths if os.path.isfile(p))
     if size:
-        return max(size / 3.5, 2000.0), "MEASURED size of the handover on disk"
+        per = 2.25
+        try:
+            sys.path.insert(0, HERE)
+            import token_counter as tc
+            per = tc.input_rate(tc.stored_chars_per_token())[0]
+        except Exception:
+            pass
+        return max(size / per, 2000.0), "MEASURED size of the handover on disk"
     return float(HANDOVER_READ_DEFAULT), "built-in ESTIMATE"
 
 
@@ -515,13 +531,18 @@ def check(a):
     idle = s.get("idle_minutes")
     reset_wait = waiting_for_reset(root)
     cold = reset_wait or (idle is not None and idle >= CACHE_MINUTES)
-    keep_going = cost(ctx, g, o, turns, cold)
+    try:
+        rw = float(s.get("read_weight") or READ_WEIGHT)       # measured session's model, from the price table
+    except (TypeError, ValueError):
+        rw = READ_WEIGHT
+    lp = s.get("long_prompt") if isinstance(s.get("long_prompt"), (list, tuple)) and len(s.get("long_prompt")) == 2 else None
+    keep_going = cost(ctx, g, o, turns, cold, rw, lp)
     ps, start_src = fresh_start(s)
     measured_start = start_src != "built-in"
     read_tok, read_src = handover_read_tokens(root)
     fresh_ctx = ps + read_tok           # a new session starts where this project's sessions start, then reads the handover
-    write_it = cost(ctx, 0, DOC_TOKENS / 5.0, 1, cold)          # the one request that writes the handover here
-    fresh = write_it + cost(fresh_ctx, g, o, turns, True)        # a new session always starts with a cold cache
+    write_it = cost(ctx, 0, DOC_TOKENS / 5.0, 1, cold, rw, lp)  # the one request that writes the handover here
+    fresh = write_it + cost(fresh_ctx, g, o, turns, True, rw, lp)   # a new session always starts with a cold cache
     saving = keep_going - fresh
     min_pct, min_tok = thresholds(s.get("session"))
     fill_pct, window, auto_pct = ctx_settings(s.get("session"))

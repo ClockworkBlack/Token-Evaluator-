@@ -25,7 +25,7 @@ Scripts do the measuring, arithmetic and checking; you answer one routing questi
 |---|---|
 | `handover.py` | preflight at every load (plan usage % + context), fresh-session handover, and `handover.py cleanup` (archive old chats after a handover, by cards or automatically, only when nothing is running in them and they are idle) |
 | `tbr.py` | task folder, mode switch at any point (`switch go`), ledger, budget gate, estimate, checks, handoff seal, resume brief and schedule, mode, standards, permissions, report |
-| `token_counter.py` | measured tokens from Claude Code's logs by span, project, model, effort or session; plan readings; context size; `sources` lists every data source it can reach and what it cannot |
+| `token_counter.py` | measured tokens from Claude Code's logs by span, project, model, effort or session (`--by model,effort` for both at once), each request priced as it was billed; `count FILE` for the tokens of text not yet sent; plan readings; context size; `sources` lists every data source it can reach and what it cannot |
 | `statusline_logger.py` | status line that records plan usage %, reset times and effort |
 | `prefs.py` | saved defaults: this project or All Time |
 | `units.py` | shows any figure as usage %, tokens, credits or dollars |
@@ -156,7 +156,7 @@ Every recommendation names both model and effort. Take the first rule that fits;
 
 - Defaults come from `skill/token-budget-runner/defaults/routing.json`, which `tbr.py` and `evaluate.py` read. It is built from the full model x effort evaluation in `tests/eval-mass/`, and each result is labelled with its sample size. Quote only what is there; do not invent numbers. With no row for a task type, use the tables above.
 - Change a choice only when `stats.py compare` finds p < 0.05 with n >= 5 per side. Otherwise say "no significant difference yet (n=...)".
-- Subagents: pass `model` and `effort` on every Agent call. Confirm what ran with `token_counter.py --since 15m --by model` and `--by effort`.
+- Subagents: pass `model` and `effort` on every Agent call. Confirm what ran with `token_counter.py --since 15m --by model,effort`.
 - Yourself: a session can't change its own model or effort. It needs the highest tier it does itself. Below it: ask the user to switch (`/model`, `/effort`) as a card, or, with `sessions.auto_switch_model` on, open a fresh session at that tier from a sealed handoff without asking. Nobody there: do only steps at or below your tier.
 - A step that fails its check goes up one tier, once. Tier B work fully checked by a test may start at haiku/low.
 - Before computing from data or configuration, read the documentation beside it and use its definitions. Put that sentence in every subagent brief. Evidence: references/routing.md.

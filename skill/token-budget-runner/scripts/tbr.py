@@ -396,7 +396,8 @@ def cmd_gate(a):
             die("--turns must be at least 1 (tool calls + 1).")
         growth = stats["growth_per_request"] if a.growth is None else amount(a.growth)
         output = stats["output_per_request"] if a.output is None else amount(a.output)
-        raw, wtd = estimate_cost(stats["context_now"], growth, output, t, read_weight=stats.get("read_weight", 0.1))
+        raw, wtd = estimate_cost(stats["context_now"], growth, output, t, read_weight=stats.get("read_weight", 0.1),
+                                 long_prompt=stats.get("long_prompt"))
         factor, why = learned_factor() if not a.no_learned else (1.0, None)
         est_raw = (raw, wtd)
         raw, wtd = raw * factor, wtd * factor
@@ -706,21 +707,28 @@ def from_usage(snaps):
     return avg2 + growth * (n2 - 1) / 2.0, growth, (b["out"] - a["out"]) / n2, (b["eff"] - a["eff"]) / max(1.0, raw), n2
 
 
-def estimate_cost(context, growth, output, turns, write_weight=2.0, read_weight=0.1):
+def estimate_cost(context, growth, output, turns, write_weight=2.0, read_weight=0.1, long_prompt=None):
     """(raw tokens, weighted tokens) for the next `turns` requests.
 
     Each request re-reads the context so far from the cache (weight `read_weight`: 0.1 for Haiku 5.5, 0.05 for
     Sonnet 5.5 and Opus 5.5, 0.025 for Fable 5.2), adds `growth` new tokens that are written to the cache
-    (weight `write_weight`), and produces `output` tokens (weight 5)."""
+    (weight `write_weight`), and produces `output` tokens (weight 5). `long_prompt` is (tokens, multiplier) on a
+    model that charges more for a request whose prompt is over that size (Haiku 5.5: 100,000 tokens, x5 on every
+    token kind of that request)."""
     t = turns
     ctx = t * context + growth * t * (t + 1) / 2.0
     raw = ctx + t * output
-    weighted = read_weight * (ctx - growth * t) + write_weight * growth * t + 5.0 * output * t
+    if not long_prompt:
+        return raw, read_weight * (ctx - growth * t) + write_weight * growth * t + 5.0 * output * t
+    weighted = 0.0
+    for i in range(int(t)):
+        one = read_weight * (context + growth * i) + write_weight * growth + 5.0 * output
+        weighted += one * (long_prompt[1] if context + growth * (i + 1) > long_prompt[0] else 1.0)
     return raw, weighted
 
 
 def cmd_estimate(a):
-    context, ratio = None, None
+    context, ratio, long_prompt = None, None, None
     growth = None if a.growth is None else float(amount(a.growth))     # given figures replace measured ones
     output = None if a.output is None else float(amount(a.output))
     read_weight = None if a.read_weight is None else float(a.read_weight)
@@ -739,16 +747,23 @@ def cmd_estimate(a):
         # No logs (the Claude apps, a new project): the context from its text, at the measured characters per token.
         sys.path.insert(0, HERE)
         import token_counter as tc
-        cpt = (calibration_model() or {}).get("chars_per_token") or tc.chars_per_token()
+        cpt = (calibration_model() or {}).get("chars_per_token") or {}
+        if not cpt.get("input"):        # no measurement on file yet, or one filed before input was measured
+            cpt = tc.chars_per_token()
         chars = 0.0
         if a.context_chars is not None:
             chars += amount(a.context_chars)
         for path in a.context_file or []:
             with open(path, "r", encoding="utf-8", errors="replace") as f:
                 chars += len(f.read())
-        context = chars / float(cpt["value"])
-        print("ESTIMATED context from %s characters at %.2f characters per token (%s): %s tokens" % (
-            fmt(chars), cpt["value"], cpt["source"], fmt(context)))
+        # Text in the context is input: converted at the characters per INPUT token (reply text packs differently).
+        per, src = tc.input_rate(cpt, getattr(a, "model", None))
+        long_prompt = tc.model_extras(a.model).get("long_prompt") if getattr(a, "model", None) else None
+        if read_weight is None and getattr(a, "model", None) and tc.table_id(a.model):
+            read_weight = tc.rate(a.model)[0]         # the named model's own cache-read weight
+        context = chars / per
+        print("ESTIMATED context from %s characters at %.2f characters per input token (%s): %s tokens. "
+              "`token_counter.py count FILE --model ID --exact` gives the exact count of a file (it sends the file to Anthropic)." % (fmt(chars), per, src, fmt(context)))
     elif a.source:
         sys.path.insert(0, HERE)
         import token_counter as tc
@@ -763,6 +778,7 @@ def cmd_estimate(a):
         output = s["output_per_request"] if output is None else output
         ratio = s["effective_per_token"]
         read_weight = s.get("read_weight", 0.1) if read_weight is None else read_weight
+        long_prompt = s.get("long_prompt")
         print("MEASURED from %s session %s: context %s, growth %s/request, output %s/request" % (
             a.source, sid, fmt(context), fmt(growth), fmt(output)))
     else:
@@ -774,7 +790,7 @@ def cmd_estimate(a):
     if t < 1:
         die("--turns must be at least 1 (tool calls + 1).")
     read_weight = 0.1 if read_weight is None else read_weight
-    raw, weighted = estimate_cost(context, growth, output, t, float(a.write_weight), read_weight)
+    raw, weighted = estimate_cost(context, growth, output, t, float(a.write_weight), read_weight, long_prompt)
     factor = float(a.factor)
     if a.factor == "1.0" and not a.no_learned:
         lf, why = learned_factor()
@@ -787,6 +803,10 @@ def cmd_estimate(a):
         ("%g" % read_weight), a.write_weight, fmt(weighted), fmt(weighted * 2.0)))
     print("  one re-write of the cached context would add about %s weighted; keep at least that in reserve "
           "when the budget is plan %% or weighted." % fmt(float(a.write_weight) * (context + growth * t)))
+    if long_prompt and context + growth * t > long_prompt[0]:
+        over = sum(1 for i in range(t) if context + growth * (i + 1) > long_prompt[0])
+        print("  includes this model's long-prompt price: %d of the %d requests send over %s tokens and cost x%g on "
+              "every token kind. A fresh, smaller context avoids it." % (over, t, fmt(long_prompt[0]), long_prompt[1]))
     return 0
 
 
@@ -2545,6 +2565,8 @@ def main(argv=None):
     p.add_argument("--output")
     p.add_argument("--context-chars", help="instead of --context: characters of text in the context (Claude apps)")
     p.add_argument("--context-file", action="append", help="instead of --context: files whose text is in the context")
+    p.add_argument("--model", help="with --context-chars or --context-file: the model that will read the text, for its "
+                                   "own characters per token (models count the same text differently)")
     p.add_argument("--factor", default="1.0")
     p.add_argument("--no-learned", action="store_true", help="do not apply the learned estimate correction")
     p.add_argument("--write-weight", default="2", help="weight of newly cached tokens (default 2)")

@@ -40,10 +40,21 @@ def split(usage):
             "cache_read": _num(u, "cacheRead", "cache_read_input_tokens"), "output": _num(u, "output", "output_tokens")}
 
 
-def effective_tokens(usage):
+def read_weight(model=None):
+    """What a cached input token costs relative to a fresh one on this model (0.1, 0.05 or 0.025: the price table
+    in models.json); 0.1 when the model is not given or not in the table."""
+    if not model:
+        return W_READ
+    import token_counter as tc
+    return tc.rate(model)[0]
+
+
+def effective_tokens(usage, model=None):
+    """Cost in fresh-input-token units. Give the model: cache reads weigh 0.1 on some models and as little as
+    0.025 on others, and without it the 0.1 of the oldest price card is used."""
     s = split(usage)
     return (s["input"] + W_CACHE_1H * s["cache_write_1h"] + W_CACHE_5M * s["cache_write_5m"]
-            + W_READ * s["cache_read"] + W_OUT * s["output"])
+            + read_weight(model) * s["cache_read"] + W_OUT * s["output"])
 
 
 def load_prices():
@@ -53,7 +64,13 @@ def load_prices():
 
 def cost_usd(usage, model):
     """List-price cost in USD, or None when the model's price is unknown/null. Falls back to a reported cost."""
-    price = (load_prices().get(model) or {}).get("price_per_mtok") or {}
+    prices = load_prices()
+    price = (prices.get(model) or {}).get("price_per_mtok")
+    if price is None and model:      # an id with a date or provider prefix: the row the price table gives it
+        import token_counter as tc
+        row = tc.table_id(model)
+        price = (prices.get(row[0]) or {}).get("price_per_mtok") if row else None
+    price = price or {}
     s = split(usage)
     if any(price.get(k) is None for k in s if s[k]):
         reported = usage.get("total_cost_usd", usage.get("cost_usd"))
@@ -146,7 +163,7 @@ def show(amount, kind="tokens", pref=None, model=None, advanced=None):
     pref = pref if pref is not None else prefs.load()
     advanced = pref.get("display.advanced", False) if advanced is None else advanced
     usage = amount if kind == "usage" else None
-    tokens = effective_tokens(usage) if usage else (float(amount) if kind == "tokens" else None)
+    tokens = effective_tokens(usage, model) if usage else (float(amount) if kind == "tokens" else None)
     usd = cost_usd(usage, model) if usage and model else (float(amount) if kind == "usd" else None)
     unit, cal = _unit(pref), usage_ratio()
     if tokens is not None and cal and unit in ("usage_percent", "percent"):
@@ -170,7 +187,7 @@ def show(amount, kind="tokens", pref=None, model=None, advanced=None):
     else:
         text = usd_text(usd)
     if advanced and usage:
-        text += "\n" + _advanced(usage, tokens, cal)
+        text += "\n" + _advanced(usage, tokens, cal, model)
     return text
 
 
@@ -182,12 +199,12 @@ def _credits(usd):
     return ("%.0f" % usd) if usd >= 10 else ("%.2f" % usd)
 
 
-def _advanced(usage, tokens, cal):
+def _advanced(usage, tokens, cal, model=None):
     s = split(usage)
     lines = ["  raw: input %s, cache write 5m %s, 1h %s, cache read %s, output %s" % tuple(
         human(s[k]) for k in ("input", "cache_write_5m", "cache_write_1h", "cache_read", "output")),
         "  weights: input 1, cache write 1h %g / 5m %g, cache read %g, output %g; effective %s" % (
-            W_CACHE_1H, W_CACHE_5M, W_READ, W_OUT, human(tokens))]
+            W_CACHE_1H, W_CACHE_5M, read_weight(model), W_OUT, human(tokens))]
     if cal:
         lines.append("  ratio: %.3g%% per 1M effective tokens (%s window, %d reading(s), range %.3g-%.3g)" % (
             cal["ratio"] * 1e6, cal["window"], cal["n"], cal["low"] * 1e6, cal["high"] * 1e6))
