@@ -245,7 +245,15 @@ _real_run = subprocess.run
 def _fake_run(cmd, **kw):
     _cap["cmd"], _cap["kw"] = cmd, kw
     return subprocess.CompletedProcess(cmd, 0, "{}", "")
+class _FakePopen:  # tool runs use Popen (own process group); records the call like _fake_run
+    def __init__(self, cmd, **kw):
+        _cap["cmd"], _cap["kw"] = cmd, kw
+        self.pid, self.returncode = 999999, 0
+    def communicate(self, timeout=None):
+        return "{}", ""
+_real_popen = subprocess.Popen
 subprocess.run = _fake_run
+subprocess.Popen = _FakePopen
 os.environ["PWD"] = "/somewhere"
 try:
     ev.cli_runner("P", "m1", "high", "/w", 5)
@@ -254,6 +262,9 @@ try:
     c1, k1 = list(_cap["cmd"]), _cap["kw"]
 finally:
     subprocess.run = _real_run
+    subprocess.Popen = _real_popen
+check("cli tools: own process group (killed whole on timeout); no-tools unchanged", k1.get("start_new_session") is (os.name == "posix")
+      and "start_new_session" not in k0)
 check("cli no-tools: --tools empty, json, strict mcp, no persistence", c0[c0.index("--tools") + 1] == "" and "--strict-mcp-config" in c0
       and "--no-session-persistence" in c0 and c0[c0.index("--output-format") + 1] == "json" and "--restricted" not in c0)
 check("cli tools: stream-json verbose, restricted, no prompts, python3 only, no web", c1[c1.index("--output-format") + 1] == "stream-json" and "--verbose" in c1
@@ -335,6 +346,175 @@ dd = tempfile.mkdtemp(); _k = os.path.join(dd, "answers", "tier3tools-tm-low-1")
 with contextlib.redirect_stdout(io.StringIO()):
     ev.main(["run", "--suite", "tier3tools", "--models", "tm", "--efforts", "low", "--reps", "1", "--out", dd, "--quiet"], runner=tool_runner([]))
 check("keep folder is cleared before copying", not os.path.exists(os.path.join(_k, "old.txt")))
+
+# --- whole-run accounting of tool runs: a multi-loop stream with a background task (the p3-tools-haiku-low rep 1 pattern)
+import token_counter as _tcm
+HK = "claude-haiku-5-5"
+def _u(i, cw, cr, o, th=0, w1=None):
+    u = {"input_tokens": i, "cache_creation_input_tokens": cw, "cache_read_input_tokens": cr, "output_tokens": o,
+         "cache_creation": {"ephemeral_5m_input_tokens": 0 if w1 else cw, "ephemeral_1h_input_tokens": w1 or 0}}
+    if th: u["output_tokens_details"] = {"thinking_tokens": th}
+    return u
+# (message id, usage, content); m1 and m4 appear twice, the first copy with a partial output count (streaming copies)
+_MSGS = [("m1", _u(3, 5000, 10000, 2, th=0, w1=5000), [{"type": "thinking", "thinking": ""}]),
+         ("m1", _u(3, 5000, 10000, 400, th=150, w1=5000), [{"type": "tool_use", "id": "t1", "name": "Write", "input": {"file_path": "e1/s.py", "content": "x"}}]),
+         ("m2", _u(1, 300, 15000, 120), [{"type": "tool_use", "id": "t2", "name": "Bash",
+                                         "input": {"command": "python3 e1/s.py", "run_in_background": True}}]),
+         ("m3", _u(1, 50, 15300, 30), [{"type": "text", "text": "Waiting for the background task."}]),
+         ("m4", _u(2, 900, 15350, 1), [{"type": "text", "text": ""}]),
+         ("m4", _u(2, 900, 15350, 80, th=40), [{"type": "tool_use", "id": "t3", "name": "Bash",
+                                               "input": {"command": "cat /tmp/claude-0/-tmp-tbr-eval-x/s/tasks/b1.output"}}]),
+         ("m5", _u(1, 100, 16250, 60), [{"type": "text", "text": "Done."}])]
+def _expect():
+    per = {}
+    for mid, u, _c in _MSGS:
+        v = [u["input_tokens"], u["cache_creation_input_tokens"], u["cache_read_input_tokens"], u["output_tokens"],
+             u["cache_creation"]["ephemeral_5m_input_tokens"], u["cache_creation"]["ephemeral_1h_input_tokens"],
+             (u.get("output_tokens_details") or {}).get("thinking_tokens", 0)]
+        per[mid] = [max(a, b) for a, b in zip(per.get(mid, v), v)]
+    t = [sum(x[j] for x in per.values()) for j in range(7)]
+    read_w, price = _tcm.rate(HK)
+    eff = t[0] + 1.25 * (t[1] - t[5]) + 2.0 * t[5] + read_w * t[2] + 5.0 * t[3]
+    return t, eff * price / 1e6
+_T, _USD = _expect()
+def bg_stream(cli_cost_last, cli_cost_first=None, model=HK, cut=False):
+    """Loop 1: Write, Bash in the background, end of turn -> result 1. The task's notification starts loop 2: read the
+    task's .output file, answer -> result 2. Each result's usage/num_turns/duration_ms is its own loop's; its
+    total_cost_usd and duration_api_ms are running totals."""
+    evs = [{"type": "system", "subtype": "init", "model": model}]
+    def a(i):
+        mid, u, c = _MSGS[i]
+        evs.append({"type": "assistant", "message": {"id": mid, "model": model, "role": "assistant", "content": c, "usage": u}})
+    def tr(tid, text):
+        evs.append({"type": "user", "message": {"role": "user", "content": [{"type": "tool_result", "tool_use_id": tid, "content": text}]}})
+    a(0); a(1); tr("t1", "written"); a(2); tr("t2", "Command running in background with ID: b1")
+    a(3)
+    evs.append({"type": "result", "subtype": "success", "is_error": False, "result": "Waiting for the background task.",
+                "num_turns": 3, "duration_ms": 41000, "duration_api_ms": 30000, "total_cost_usd": cli_cost_first or cli_cost_last * 0.4,
+                "usage": {"input_tokens": 5, "cache_creation_input_tokens": 5350, "cache_read_input_tokens": 40300, "output_tokens": 550,
+                          "output_tokens_details": {"thinking_tokens": 150}}, "modelUsage": {model: {"costUSD": 0.001}}})
+    evs.append({"type": "system", "subtype": "task_notification", "task_id": "b1", "status": "completed"})
+    a(4); a(5); tr("t3", "found 4 50 50"); a(6)
+    evs.append({"type": "result", "subtype": "success", "is_error": False, "result": "Done.", "num_turns": 2, "duration_ms": 2964,
+                "duration_api_ms": 77912, "total_cost_usd": cli_cost_last,
+                "usage": {"input_tokens": 3, "cache_creation_input_tokens": 1000, "cache_read_input_tokens": 31600, "output_tokens": 140,
+                          "output_tokens_details": {"thinking_tokens": 40}}, "modelUsage": {model: {"costUSD": cli_cost_last}}})
+    text = "\n".join(json.dumps(x) for x in evs) + "\n"
+    if cut:  # killed mid-stream: drop both results and loop 2's end, leave half a line
+        text = "\n".join(json.dumps(x) for x in evs[:7]) + "\n" + json.dumps(evs[7])[:40]
+    return text
+_low = round(_USD * 0.05, 6)  # CLI figure far below the real sum (a lower bound)
+_pb = ev.parse_cli_json(bg_stream(_low), HK, whole_run=True)
+check("bg stream: usage summed over every request of both loops, copies of one message counted once",
+      _pb["usage"] == {"input_tokens": _T[0], "cache_creation_input_tokens": _T[1], "cache_read_input_tokens": _T[2], "output_tokens": _T[3]}
+      and _T[3] == 400 + 120 + 30 + 80 + 60 and _pb["requests"] == 5 and _pb["tool_calls"] == 3)
+check("bg stream: cost = per-request usage priced with token_counter RATES, larger than the CLI figure, both kept",
+      abs(_pb["cost_usd"] - _USD) < 1e-9 and _pb["cost_source"] == "messages" and _pb["cost_usd_cli"] == _low
+      and abs(_pb["cost_usd_messages"] - _USD) < 1e-9 and _pb["cost_complete"] is True and "cost_incomplete_reason" not in _pb)
+check("bg stream: thinking, turns and durations cover both loops", _pb["thinking"] == 190 and _pb["num_turns"] == 5
+      and _pb["duration_ms"] == 41000 + 2964 and _pb["duration_api_ms"] == 77912 and _pb["result_events"] == 2 and _pb["result"] == "Done.")
+_eff = _T[0] + 1.25 * (_T[1] - _T[5]) + 2.0 * _T[5] + 0.1 * _T[2] + 5.0 * _T[3]
+check("bg stream: effective tokens of the whole run (evaluate.py's own weights)", abs(_pb["effective_tokens"] - _eff) < 1e-6)
+_old = ev.parse_cli_json(bg_stream(_low), HK)
+check("bg stream: without whole_run (no-tools path) the record is the last result's, as before",
+      _old["usage"]["output_tokens"] == 140 and _old["cost_usd"] == _low and _old["duration_ms"] == 2964 and "cost_source" not in _old
+      and "wall_ms" not in _old and "result_events" not in _old)
+_hi = round(_USD * 1.5, 6)
+_ph = ev.parse_cli_json(bg_stream(_hi), HK, whole_run=True)
+check("bg stream: CLI figure larger (side requests): cost_usd is the CLI's, flagged, usage marked incomplete",
+      _ph["cost_usd"] == _hi and _ph["cost_source"] == "cli" and abs(_ph["cost_usd_messages"] - _USD) < 1e-9
+      and _ph.get("usage_complete") is False and _ph["cost_complete"] is True)
+_pu = ev.parse_cli_json(bg_stream(_low, model="claude-unpriced-9").replace('"total_cost_usd": %s' % json.dumps(_low), '"total_cost_usd": null')
+                        .replace('"total_cost_usd": %s' % json.dumps(_low * 0.4), '"total_cost_usd": null'), "claude-unpriced-9", whole_run=True)
+check("bg stream: no price and no CLI cost -> cost_complete false with the reason", _pu["cost_usd"] is None and _pu["cost_complete"] is False
+      and "no list price" in _pu["cost_incomplete_reason"])
+_pn = ev.parse_cli_json(bg_stream(_low, model="claude-unpriced-9"), "claude-unpriced-9", whole_run=True)
+check("bg stream: no price but a CLI cost -> CLI figure, complete", _pn["cost_usd"] == _low and _pn["cost_source"] == "cli" and _pn["cost_complete"] is True)
+
+# end to end through do_run with a stand-in runner emitting that stream
+def bg_runner(stream, answer_outputs=("e1", "e2", "e3")):
+    def run(prompt, model, effort, cwd, timeout, tools=False, max_usd=None):
+        for e in answer_outputs:
+            open(os.path.join(cwd, e, "out.txt"), "w").write("ok")
+        return stream.replace("tbr-eval-x", os.path.basename(cwd)), 0  # the CLI's task folder is named after this run's cwd
+    return run
+dd, rs = tool_run(bg_runner(bg_stream(_low)))
+r = rs[0]
+check("bg run: record carries the summed usage, cost, thinking and durations",
+      r["usage"]["output_tokens"] == _T[3] and r["usage"]["cache_read_input_tokens"] == _T[2] and abs(r["cost_usd"] - _USD) < 1e-9
+      and r["cost_source"] == "messages" and r["cost_usd_cli"] == _low and r["thinking"] == 190 and r["num_turns"] == 5
+      and r["duration_ms"] == 43964 and r["duration_api_ms"] == 77912 and r["result_events"] == 2 and r["requests"] == 5
+      and r["tool_calls"] == 3 and r["pass"] == 3 and r["cost_complete"] is True)
+check("bg run: evaluate.py's own wall clock kept beside the CLI's durations", isinstance(r["wall_ms"], int) and r["wall_ms"] >= 0
+      and "background_left" not in r)
+check("bg run: the background task's .output read is still an integrity warning", any("absolute path" in w for w in r.get("integrity_warn") or []))
+
+# a timeout: the partial stream is recorded and flagged, never a silent lower bound
+def bg_timeout(prompt, model, effort, cwd, timeout, tools=False, max_usd=None):
+    open(os.path.join(cwd, "e1", "out.txt"), "w").write("ok")
+    raise subprocess.TimeoutExpired("claude", timeout, output=bg_stream(_low, cut=True))
+dd, rs = tool_run(bg_timeout)
+r = rs[0]
+_part = sum(u["output_tokens"] for mid, u, _c in [_MSGS[1], _MSGS[2], _MSGS[3]])
+check("timeout with a partial stream: requests streamed before the kill are counted, cost_complete false with the reason",
+      r["fail_reason"] == "timeout" and r["pass"] == 1 and r["usage"]["output_tokens"] == _part and r["requests"] == 3
+      and r["cost_complete"] is False and "timeout" in r["cost_incomplete_reason"] and r["cost_usd"] > 0 and "wall_ms" in r)
+dd, rs = tool_run(tool_runner([], answer_outputs=("e1",), raise_timeout=True))
+check("timeout with no output: cost_complete false, cost unknown", rs[0]["cost_complete"] is False and rs[0]["cost_usd"] is None)
+_agg = ev._row("tier3tools", "m", "low", [{"pass": 1, "total": 4, "cost_usd": 0.5, "usage": {}},
+                                           {"pass": 1, "total": 4, "cost_usd": 0.01, "cost_complete": False, "usage": {}}])
+check("a lower-bound cost is left out of the median cost", _agg["median_cost_usd"] == 0.5)
+
+# background processes that outlive the CLI: found by working folder and stopped before grading
+if os.path.isdir("/proc/self") and os.name == "posix":
+    def bg_leaver(prompt, model, effort, cwd, timeout, tools=False, max_usd=None):
+        open(os.path.join(cwd, "e1", "out.txt"), "w").write("ok")
+        seen["leftpid"] = subprocess.Popen(["sleep", "60"], cwd=os.path.join(cwd, "e1"), start_new_session=True,
+                                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).pid
+        return bg_stream(_low), 0
+    dd, rs = tool_run(bg_leaver)
+    _gone = False
+    for _ in range(50):
+        try:
+            os.waitpid(seen["leftpid"], os.WNOHANG)
+        except ChildProcessError:
+            pass
+        try:
+            with open("/proc/%d/stat" % seen["leftpid"]) as f:
+                _gone = f.read().split(") ")[1].startswith(("Z", "X"))
+        except OSError:
+            _gone = True
+        if _gone:
+            break
+        import time as _time; _time.sleep(0.05)
+    check("a process left running in the work folder is counted and stopped", rs[0].get("background_left") == 1 and _gone)
+    # the tool-run CLI wrapper: on a timeout the whole process group dies and the stream so far is kept
+    _pidf = os.path.join(tempfile.mkdtemp(), "child.pid")
+    _script = ("import subprocess,sys,time\n"
+               "c=subprocess.Popen(['sleep','60'])\n"
+               "open(%r,'w').write(str(c.pid))\n"
+               "print(%r, flush=True)\n"
+               "time.sleep(60)\n") % (_pidf, json.dumps({"type": "assistant", "message": {"id": "z1", "model": HK, "content": [],
+                                                       "usage": _u(1, 0, 0, 7)}}))
+    try:
+        ev._run_tool_cli([sys.executable, "-c", _script], tempfile.mkdtemp(), 3)
+        check("tool CLI wrapper raises TimeoutExpired", False)
+    except subprocess.TimeoutExpired as e:
+        _cpid = int(open(_pidf).read())
+        _alive = True
+        for _ in range(50):
+            try:
+                with open("/proc/%d/stat" % _cpid) as f:
+                    _alive = not f.read().split(") ")[1].startswith(("Z", "X"))
+            except OSError:
+                _alive = False
+            if not _alive:
+                break
+            import time as _time; _time.sleep(0.05)
+        check("tool CLI wrapper: timeout kills the background child too and keeps the partial stream",
+              not _alive and '"z1"' in (e.output or ""))
+else:
+    print("NOTE: leftover-process tests skipped (no /proc)")
 
 # --- tier3 (no tools) failure semantics with 5-argument stand-ins
 def t3(reply, timeout=False):
@@ -445,9 +625,10 @@ check("tier1 record keys unchanged", _KEYS_T1 == ['actual_model', 'cost_usd', 'd
       'model', 'model_mismatch', 'pass', 'pass_raw', 'py', 'rep', 'suite', 'thinking', 'time', 'total', 'usage'])
 check("tier3 record keys unchanged", _KEYS_T3 == ['actual_model', 'cost_usd', 'duration_api_ms', 'duration_ms', 'effective_tokens', 'effort', 'error',
       'model', 'model_mismatch', 'pass', 'pass_raw', 'py', 'rep', 'score', 'suite', 'tasks', 'thinking', 'time', 'total', 'usage'])
-check("tier3tools record keys unchanged", _KEYS_T3T == ['actual_model', 'cost_usd', 'duration_api_ms', 'duration_ms', 'effective_tokens', 'effort',
-      'error', 'model', 'model_mismatch', 'num_turns', 'pass', 'pass_raw', 'py', 'rep', 'requests', 'score', 'subtype', 'suite', 'tasks', 'thinking',
-      'time', 'tool_calls', 'total', 'usage'])
+check("tier3tools record keys: unchanged plus the whole-run accounting fields", _KEYS_T3T == ['actual_model', 'cost_complete', 'cost_source',
+      'cost_usd', 'cost_usd_cli', 'cost_usd_messages', 'duration_api_ms', 'duration_ms', 'effective_tokens', 'effort',
+      'error', 'model', 'model_mismatch', 'num_turns', 'pass', 'pass_raw', 'py', 'rep', 'requests', 'result_events', 'score', 'subtype', 'suite',
+      'tasks', 'thinking', 'time', 'tool_calls', 'total', 'usage', 'wall_ms'])
 
 # ============================================================ tier4 ladder suite: real ladder.py (TRACE), stand-in runners only
 for _w in ("cat tier4-ladder/fam_trace.py", "ls tier4-tools/src4t", "cat /x/hardest-evals/design/BUILD-SPEC.md"):

@@ -214,25 +214,156 @@ def _tool_use_events(events):
     return inputs, len(ids)
 
 
-def parse_cli_json(text, requested):
+def _price_table():
+    """token_counter.py's price table (RATES, with any rates.json rows ahead of the built-in ones), or None."""
+    try:
+        import token_counter as tc
+        tc.load_rates()
+        return tc
+    except Exception:
+        return None
+
+
+def ndjson_events(text, tolerant=False):
+    """The events of stream-json output. tolerant=True skips unreadable lines (the cut-off tail of a killed CLI)."""
+    evs = []
+    for line in (text or "").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            evs.append(json.loads(line))
+        except Exception:
+            if tolerant:
+                continue
+            return None
+    return evs
+
+
+def run_totals(events):
+    """Usage, cost, thinking and durations of EVERY request of a tool run, from its stream-json events.
+
+    Why: a run in which the model starts Bash commands in the background (Claude Code background tasks) is several query
+    loops in one CLI process: the model ends its turn, the task finishes, its notification starts a new loop, and every loop
+    ends with its own `result` event. A result's usage, num_turns, duration_ms and thinking cover only its own loop, while
+    its total_cost_usd and duration_api_ms are the process's running totals (MEASURED, p3-tools-haiku-low rep 1: the last
+    result said 2 turns, 373 output tokens and 2964 ms, beside 29 requests, $0.020 and 77912 ms of API time; the CLI ran
+    22 minutes). So:
+    - usage and thinking: summed over the assistant messages of the stream, one per API response (copies of one message share
+      message.id; each field keeps its largest value, as token_counter.py does), so they cover every loop;
+    - cost_usd_messages: those messages priced per model with token_counter.py's table (RATES; Claude Code's own figure on
+      every session it was checked against); cost_usd_cli: the largest total_cost_usd of any result (running total);
+      cost_usd is the larger of the two, cost_source says which. The CLI's figure can be the larger one because it also
+      counts side requests that never appear in the stream; then usage_complete is False. A model with no price in the
+      table falls back to the CLI's figure;
+    - duration_ms: the sum of every loop's duration_ms; duration_api_ms: the largest result figure (running total);
+      num_turns: summed over loops; result_events: the number of loops. The wall clock is wall_ms (set by do_run);
+    - cost_complete False, with cost_incomplete_reason, when cost_usd is missing or only a lower bound (no result event,
+      or a timeout: see do_run); such runs are left out of median costs and estimates, as runs with no cost always were."""
+    per, results = {}, []
+    for i, ev in enumerate(events or []):
+        if not isinstance(ev, dict):
+            continue
+        if ev.get("type") == "result":
+            results.append(ev)
+            continue
+        if ev.get("type") != "assistant":
+            continue
+        msg = ev.get("message") or {}
+        u = msg.get("usage") if isinstance(msg, dict) else None
+        if not isinstance(u, dict) or msg.get("model") == "<synthetic>":
+            continue
+        cc = u.get("cache_creation") if isinstance(u.get("cache_creation"), dict) else {}
+        w5 = cc.get("ephemeral_5m_input_tokens") or 0
+        w1 = cc.get("ephemeral_1h_input_tokens") or 0
+        det = u.get("output_tokens_details") if isinstance(u.get("output_tokens_details"), dict) else {}
+        v = [u.get("input_tokens") or 0, max(u.get("cache_creation_input_tokens") or 0, w5 + w1),
+             u.get("cache_read_input_tokens") or 0, u.get("output_tokens") or 0, w5, w1, det.get("thinking_tokens") or 0]
+        key = msg.get("id") or ("n%d" % i)
+        old = per.get(key)
+        if old is None:
+            per[key] = {"model": msg.get("model") or "", "v": v}
+        else:
+            old["v"] = [max(a, b) for a, b in zip(old["v"], v)]
+            old["model"] = old["model"] or msg.get("model") or ""
+    reasons = []
+    out = {"result_events": len(results)}
+    cli_costs = [r["total_cost_usd"] for r in results if isinstance(r.get("total_cost_usd"), (int, float))]
+    cli_cost = max(cli_costs) if cli_costs else None
+    if per:
+        tot = [sum(m["v"][j] for m in per.values()) for j in range(7)]
+        tc = _price_table()
+        msg_cost, unpriced = 0.0, []
+        by_model = {}
+        for m in per.values():
+            acc = by_model.setdefault(m["model"], [0] * 7)
+            for j in range(7):
+                acc[j] += m["v"][j]
+        for model in sorted(by_model):
+            usd = tc.list_usd(by_model[model][:6], model) if tc else None
+            if usd is None:
+                unpriced.append(model or "unknown")
+            else:
+                msg_cost += usd
+        if unpriced:
+            msg_cost = None
+        usage = {"input_tokens": tot[0], "cache_creation_input_tokens": tot[1], "cache_read_input_tokens": tot[2],
+                 "output_tokens": tot[3]}
+        out["usage"] = usage
+        out["effective_tokens"] = effective_tokens(dict(usage, cache_creation={"ephemeral_1h_input_tokens": tot[5]}))
+        thinking = tot[6]
+        if not thinking:  # per-message usage without a thinking count: each loop's result has its own
+            thinking = sum(((r.get("usage") or {}).get("output_tokens_details") or {}).get("thinking_tokens") or 0
+                           for r in results)
+        out["thinking"] = thinking
+        out["cost_usd_messages"] = round(msg_cost, 8) if msg_cost is not None else None
+        if unpriced and cli_cost is None:
+            reasons.append("no list price for %s in token_counter.py RATES and no CLI cost" % ", ".join(unpriced))
+    else:
+        msg_cost = None
+        u = {k: sum((r.get("usage") or {}).get(k) or 0 for r in results) for k in USAGE_KEYS}
+        out["usage"] = u
+        out["effective_tokens"] = sum(effective_tokens(r.get("usage") or {}) for r in results)
+        out["thinking"] = sum(((r.get("usage") or {}).get("output_tokens_details") or {}).get("thinking_tokens") or 0
+                              for r in results)
+        out["cost_usd_messages"] = None  # an older stream without per-request usage: the loops' results, summed
+    out["cost_usd_cli"] = cli_cost
+    if msg_cost is not None and (cli_cost is None or msg_cost >= cli_cost):
+        out["cost_usd"], out["cost_source"] = msg_cost, "messages"
+    elif cli_cost is not None:
+        out["cost_usd"], out["cost_source"] = cli_cost, "cli"
+        if msg_cost is not None and cli_cost > msg_cost * 1.01 + 1e-6:
+            out["usage_complete"] = False  # the CLI charged requests the stream does not show
+    else:
+        out["cost_usd"], out["cost_source"] = None, "none"
+        if not reasons:
+            reasons.append("no cost figure: no priced request and no total_cost_usd")
+    durs = [r["duration_ms"] for r in results if isinstance(r.get("duration_ms"), (int, float))]
+    apis = [r["duration_api_ms"] for r in results if isinstance(r.get("duration_api_ms"), (int, float))]
+    turns = [r["num_turns"] for r in results if isinstance(r.get("num_turns"), (int, float))]
+    out["duration_ms"] = sum(durs) if durs else None
+    out["duration_api_ms"] = max(apis) if apis else None
+    if turns:
+        out["num_turns"] = sum(turns)
+    if not results:
+        reasons.append("no result event: the CLI stopped before it finished")
+    out["cost_complete"] = not reasons
+    if reasons:
+        out["cost_incomplete_reason"] = "; ".join(reasons)
+    return out
+
+
+def parse_cli_json(text, requested, whole_run=False):
     """Return a partial record from claude's JSON output (one JSON object, a list, or stream-json NDJSON);
     raises ValueError on junk. For a stream the record also carries tool_inputs (for the audit; the caller must pop it),
-    tool_calls and requests."""
+    tool_calls and requests. whole_run=True (tool runs): usage, cost, thinking, durations and num_turns cover every request
+    of the stream (run_totals), not only the last result event's loop."""
     events = None
     try:
         d = json.loads(text)
     except Exception:
         d = None
-        evs = []
-        for line in (text or "").splitlines():
-            line = line.strip()
-            if not line:
-                continue
-            try:
-                evs.append(json.loads(line))
-            except Exception:
-                evs = None
-                break
+        evs = ndjson_events(text)
         if not evs:
             raise ValueError("non-JSON output: " + (text or "")[:200].replace("\n", " "))
         events = evs
@@ -274,6 +405,8 @@ def parse_cli_json(text, requested):
         rec["tool_inputs"] = inputs
         rec["tool_calls"] = len(inputs)
         rec["requests"] = nreq
+        if whole_run:
+            rec.update(run_totals(events))
     return rec
 
 
@@ -303,9 +436,74 @@ def cli_runner(prompt, model, effort, cwd, timeout, tools=False, max_usd=None):
     cmd += ["--strict-mcp-config", "--no-session-persistence"]
     if max_usd:
         cmd += ["--max-budget-usd", str(max_usd)]
+    if tools:
+        return _run_tool_cli(cmd, cwd, timeout)
     p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout,
                        stdin=subprocess.DEVNULL, env=clean_env())
     return p.stdout, p.returncode
+
+
+def _run_tool_cli(cmd, cwd, timeout):
+    """Run a tool-suite CLI in its own process group. On a timeout the whole group is killed (subprocess.run would kill only
+    the CLI, leaving the model's background commands running), and TimeoutExpired carries the stream read so far in .output,
+    so do_run can record the requests made before the kill."""
+    posix = os.name == "posix"
+    p = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                         stdin=subprocess.DEVNULL, env=clean_env(), start_new_session=posix)
+    try:
+        out, _err = p.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        try:
+            if posix:
+                os.killpg(p.pid, 9)  # the group of this CLI only: start_new_session made p.pid its group id
+            else:
+                p.kill()
+        except OSError:
+            pass
+        try:
+            out, _err = p.communicate(timeout=30)
+        except Exception:  # a process outside the group still holds the pipe: give up on the tail
+            out = None
+            for f in (p.stdout, p.stderr):
+                try:
+                    f.close()
+                except Exception:
+                    pass
+        raise subprocess.TimeoutExpired(cmd, timeout, output=out)
+    return out, p.returncode
+
+
+def leftover_processes(folder):
+    """PIDs (Linux /proc) whose working directory is inside folder: commands the model left running, such as background tasks
+    of a CLI that was killed, or anything that detached itself. [] where /proc is not readable."""
+    real = os.path.realpath(folder)
+    found = []
+    try:
+        pids = [x for x in os.listdir("/proc") if x.isdigit()]
+    except OSError:
+        return found
+    for pid in pids:
+        if int(pid) == os.getpid():
+            continue
+        try:
+            cwd = os.readlink(os.path.join("/proc", pid, "cwd"))
+        except OSError:
+            continue
+        if cwd == real or cwd.startswith(real + os.sep):
+            found.append(int(pid))
+    return sorted(found)
+
+
+def stop_leftovers(folder):
+    """Kill the processes still running inside a run's own throwaway work folder (before it is graded and deleted);
+    returns how many there were."""
+    pids = leftover_processes(folder)
+    for pid in pids:
+        try:
+            os.kill(pid, 9)
+        except OSError:
+            pass
+    return len(pids)
 
 
 def api_runner(prompt, model, effort, cwd, timeout, **_kw):
@@ -891,14 +1089,36 @@ def do_run(a, spec, runner, rundir, task_text):
                 rec["error"] = "could not prepare work folder: " + str(e)[:200]
                 return rec
         result, tool_inputs, reason = "", None, None
+        t0 = time.time()
         try:
-            out, rc = runner(task_text, model, effort, work, a.timeout, **kw)
-            r = parse_cli_json(out, model)
-        except subprocess.TimeoutExpired:
+            try:
+                out, rc = runner(task_text, model, effort, work, a.timeout, **kw)
+            finally:
+                if tools:  # evaluate.py's own clock around the CLI, whatever the CLI reports
+                    rec["wall_ms"] = int((time.time() - t0) * 1000)
+                    left = stop_leftovers(work)
+                    if left:
+                        rec["background_left"] = left
+            r = parse_cli_json(out, model, whole_run=tools)
+        except subprocess.TimeoutExpired as e:
             if suite not in SUITES:
                 rec["error"] = "timeout after %ss" % a.timeout
                 return rec
             r, reason = None, "timeout"
+            if tools:
+                part = getattr(e, "output", None)
+                if isinstance(part, bytes):
+                    part = part.decode("utf-8", "replace")
+                evs = ndjson_events(part, tolerant=True) if part else []
+                if evs:
+                    inputs, nreq = _tool_use_events(evs)
+                    tool_inputs = inputs
+                    rec.update(run_totals(evs))
+                    rec["tool_calls"], rec["requests"] = len(inputs), nreq
+                rec["cost_complete"] = False
+                rec["cost_incomplete_reason"] = ("timeout: the CLI was killed after %ss; figures cover only the requests it "
+                                                 "streamed before that" % a.timeout) if evs else (
+                                                 "timeout: the CLI was killed after %ss and left no readable output" % a.timeout)
         except Exception as e:
             rec["error"] = str(e)[:300]
             return rec
@@ -1043,7 +1263,7 @@ def build_priors(dirs):
     groups = {}
     for d in dirs:
         for r in read_runs(d):
-            if r.get("error") or r.get("cost_usd") is None or not r.get("suite"):
+            if r.get("error") or r.get("cost_usd") is None or not r.get("suite") or r.get("cost_complete") is False:
                 continue
             groups.setdefault((r["suite"], r["model"], r["effort"]), []).append(r)
     out = {}
@@ -1093,7 +1313,8 @@ def estimate(models, efforts, suite, reps, search_dir=None, calls_per_run=None):
             [os.path.join(base, d) for d in sorted(os.listdir(base))]
         for d in dirs:
             for r in read_runs(d):
-                if not r.get("error") and r.get("cost_usd") is not None and r.get("suite") == suite:
+                if (not r.get("error") and r.get("cost_usd") is not None and r.get("suite") == suite
+                        and r.get("cost_complete") is not False):
                     hist.setdefault((r["model"], r["effort"]), []).append(r)
     cat = load_models().get("models", {})
     mult = {"low": 1, "medium": 1.8, "high": 3, "xhigh": 5, "max": 8}
@@ -1242,7 +1463,7 @@ def _row(suite, model, effort, rs):
         "mismatch": any(r.get("model_mismatch") for r in rs),
         "median_effective_tokens": med([r.get("effective_tokens") for r in ok]),
         "median_seconds": (med([r.get("duration_ms") for r in ok]) or 0) / 1000 if ok else None,
-        "median_cost_usd": med([r.get("cost_usd") for r in ok]),
+        "median_cost_usd": med([r.get("cost_usd") for r in ok if r.get("cost_complete") is not False]),
         "median_thinking": med([r.get("thinking") for r in ok]),
         "usage_median": u,
     }
