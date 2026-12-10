@@ -1,0 +1,6 @@
+tier4-claude-sonnet-5-5-medium-2 3/6  slide-L3 ok  slide-L4 ok  slide-L5 ok  slide-L6 FAIL  slide-L7 FAIL  slide-L8 FAIL
+TASKS {"slide-L3": 1.0, "slide-L4": 1.0, "slide-L5": 1.0, "slide-L6": 0.0, "slide-L7": 0.0, "slide-L8": 0.0}
+SCORE 3/6
+slide-L6: no ANSWER line
+slide-L7: not attempted
+slide-L8: not attempted

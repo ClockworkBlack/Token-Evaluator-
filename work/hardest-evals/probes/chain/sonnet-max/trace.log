@@ -3,3 +3,7 @@ $ /usr/local/bin/python3 /home/user/Token-Evaluator-/skill/token-budget-runner/s
 Plan: 1 run(s) = 1 model(s) x their supported effort(s) x 1 rep(s), suite tier4
 At most 4 model call(s) = 1 family (trace) x 4 level(s) x 1 run(s); the stop rule (1 failed levels in a row ends a family) usually makes it fewer.
     claude-sonnet-5-5      max     rep 1  trace-L5   PASS
+    claude-sonnet-5-5      max     rep 1  trace-L6   PASS
+    claude-sonnet-5-5      max     rep 1  trace-L7   FAIL timeout
+  claude-sonnet-5-5      max     rep 1: 2/4 passed, 3 call(s), 1 skipped by the stop rule, 39.7 min wall, $2.634
+Records: /home/user/Token-Evaluator-/work/hardest-evals/probes/chain/sonnet-max/trace/runs.jsonl

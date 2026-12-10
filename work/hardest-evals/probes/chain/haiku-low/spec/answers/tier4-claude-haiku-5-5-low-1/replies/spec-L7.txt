@@ -1,0 +1,577 @@
+```python
+import re
+
+
+def _collapse(s):
+    return re.sub(r" {2,}", " ", s)
+
+
+def _dedup(t):
+    out = []
+    for x in t:
+        if x not in out:
+            out.append(x)
+    return out
+
+
+def _addt(t, x):
+    return t if x in t else t + [x]
+
+
+def _rmt(t, x):
+    return [y for y in t if y != x]
+
+
+def _clamp(v, a, b):
+    return min(max(v, a), b)
+
+
+def transform(rec):
+    q = rec["qty"]
+    pr = rec["price"]
+    sc = rec["score"]
+    nm = rec["name"]
+    cd = rec["code"]
+    tg = list(rec["tags"])
+    vp = bool(rec["vip"])
+    rg = rec["region"]
+    p = 0  # pending skips
+
+    def go():
+        nonlocal p
+        if p > 0:
+            p -= 1
+            return False
+        return True
+
+    def out():
+        return {"qty": q, "price": pr, "score": sc, "name": nm,
+                "code": cd, "tags": list(tg), "vip": vp, "region": rg}
+
+    if go() and "5" in cd: p = 1  # 1
+    if go(): pr += len(tg)  # 2
+    if go() and pr > 967: sc += len(tg)  # 3
+    if go(): nm += "-Q"  # 4
+    if go() and sc == -40: q += 5  # 5
+    if go() and pr % 4 == 0: q *= 3  # 6
+    if go(): tg = _addt(tg, "flash")  # 7
+    if go(): nm, cd = cd, nm  # 8
+    if go(): cd = "c" + cd  # 9
+    if go(): q -= 22  # 10
+    if go(): nm = nm.replace(" ", "")  # 11
+    if go(): q += 5  # 12
+    if go() and not vp: q += len(tg)  # 13
+    if go() and sc >= -12: pr *= 3  # 14
+    if go() and sc == 11: p = 3  # 15
+    if go() and rg in ("south", "east", "west"): cd += "0"  # 16
+    if go() and -11 <= sc <= 28: q += 20  # 17
+    if go(): sc -= 18  # 18
+    if go() and "green" not in tg: cd, nm = nm, cd  # 19
+    if go() and rg in ("south", "central"): nm, cd = cd, nm  # 20
+    if go(): tg = tg[:2]  # 21
+    if go() and vp: nm = nm.replace("8", "Qb")  # 22
+    if go() and pr % 3 == 0: p = 2  # 23
+    if go() and (len(tg) > 1 or rg == "east"): q += 5  # 24
+    if go(): cd = cd[:6]  # 25
+    if go() and not vp: pr -= 5  # 26
+    if go() and vp: pr += 19  # 27
+    if go() and sc > 3: tg = _rmt(tg, "red")  # 28
+    if go() and q > 9: nm = nm.upper()  # 29
+    if go() and "green" in tg: nm += "yxK"  # 30
+    if go() and rg in ("north", "south", "west"): cd += "9"  # 31
+    if go() and vp: q = q // 3  # 32
+    if go() and pr >= 1097: vp = not vp  # 33
+    if go(): cd = "1" + cd  # 34
+    if go(): pr -= 17  # 35
+    if go() and len(tg) > 1: q += 12  # 36
+    if go() and cd.startswith("1ff") and not vp: pr += len(nm)  # 37
+    if go() and q < 38: sc += 8  # 38
+    if go(): tg = _rmt(tg, "bulk")  # 39
+    if go(): cd = "x" + cd  # 40
+    if go() and pr == 3479: rg = "west"  # 41
+    if go() and len(nm) <= 20: tg = sorted(tg)  # 42
+    if go() and q == 27: cd = cd.lower()  # 43
+    if go() and len(nm) > 13: q -= 12  # 44
+    if go() and pr <= 329: q += 19  # 45
+    if go() and not (pr == 331): sc += len(cd)  # 46
+    if go() and not (pr > 1120): nm = nm.lower()  # 47
+    if go(): sc += len(tg)  # 48
+    if go() and ("k" in nm or pr > 1392): sc *= 2  # 49
+    if go() and not (q % 4 == 0): tg = _rmt(tg, "sale")  # 50
+    if go(): sc, pr = pr, sc  # 51
+    if go() and pr >= 41 and len(tg) == 2: q += len(nm)  # 52
+    if go(): nm += "yR-"  # 53
+    if go() and "new" in tg: q = q // 5  # 54
+    if go() and vp: cd, nm = nm, cd  # 55
+    if go() and cd.startswith("cl"): pr -= 8  # 56
+    if go() and pr >= 52: sc += 21  # 57
+    if go() and "new" in tg: tg = tg[::-1]  # 58
+    if go() and sc % 3 == 0: cd = cd.lower()  # 59
+    if go(): sc += 8  # 60
+    if go(): vp = not vp  # 61
+    if go(): tg = _dedup(tg)  # 62
+    if go() and pr <= -50: vp = False  # 63
+    if go() and q >= 12: cd = "1K" + cd  # 64
+    if go() and len(tg) >= 2: sc -= 9  # 65
+    if go() and pr % 2 == 0: cd = "b-9" + cd  # 66
+    if go() and 500 <= sc <= 987: q *= 3  # 67
+    if go(): nm = nm.rjust(18, "x")  # 68
+    if go() and q % 2 == 1: cd = "z" + cd  # 69
+    if go() and vp: pr += 12  # 70
+    if go() and rg in ("south", "east") and "green" in tg: pr += q  # 71
+    if go() and sc % 4 == 0: sc = sc // 2  # 72
+    if go() and (vp or len(nm) < 21): q -= 13  # 73
+    if go() and len(tg) >= 2: pr, sc = sc, pr  # 74
+    if go() and sc >= 152: pr *= 3  # 75
+    if go(): nm = _collapse(nm)  # 76
+    if go() and pr > 570: q = q % 11  # 77
+    if go() and pr > 6: p = 2  # 78
+    if go() and q % 2 == 0: p = 3  # 79
+    if go() and sc < 405: nm = nm[:15]  # 80
+    if go() and sc <= 218: nm = "x" + nm  # 81
+    if go(): cd = cd.rjust(16, "0")  # 82
+    if go() and (sc % 5 == 0 or len(nm) >= 20): nm = nm.rjust(21, "0")  # 83
+    if go() and not (q == 17): tg = _addt(tg, "red")  # 84
+    if go(): nm, cd = cd, nm  # 85
+    if go() and len(nm) > 20: p = 1  # 86
+    if go(): cd += "xb-"  # 87
+    if go() and rg == "south": nm = nm.replace(" ", "")  # 88
+    if go() and "red" not in tg: cd += "-c"  # 89
+    if go() and q % 4 == 0: cd = "x" + cd  # 90
+    if go() and sc % 2 == 1: tg = _addt(tg, "old")  # 91
+    if go() and (rg in ("north", "south", "east") or rg in ("south", "east")): pr *= 2  # 92
+    if go() and sc % 3 == 0: rg = "central"  # 93
+    if go() and (q > 16 or not vp): cd, nm = nm, cd  # 94
+    if go(): cd = cd.replace("b-", "K")  # 95
+    if go() and (len(tg) > 2 or nm.startswith("x")): pr -= 21  # 96
+    if go() and "red" in tg: rg = "north"  # 97
+    if go(): pr += len(cd)  # 98
+    if go() and rg in ("north", "south", "east"): nm = "yc" + nm  # 99
+    if go() and pr % 2 == 0: pr += len(cd)  # 100
+    if go(): tg = _addt(tg, "new")  # 101
+    if go() and "old" in tg: cd += "c"  # 102
+    if go() and vp: nm = nm.strip(" ")  # 103
+    if go() and 29 <= q <= 35: nm = "Kb9" + nm  # 104
+    if go(): q = q // 5  # 105
+    if go() and not (q % 2 == 1): q = q % 11  # 106
+    if go() and q > 0: pr -= 19  # 107
+    if go() and sc % 3 == 0: rg = "east"  # 108
+    if go() and (len(tg) == 4 or cd.startswith("K91")): rg = "central"  # 109
+    if go() and len(nm) >= 22: q += 18  # 110
+    if go(): sc -= 6  # 111
+    if go() and len(tg) >= 3: sc += 5  # 112
+    if go() and vp: cd = _collapse(cd)  # 113
+    if go(): vp = False  # 114
+    if go() and not (len(tg) < 4): q -= 18  # 115
+    if go() and "gift" in tg: tg = _rmt(tg, "red")  # 116
+    if go() and pr <= -113: tg = sorted(tg)  # 117
+    if go() and len(tg) >= 4 and nm.startswith("yc"): cd = cd[:13]  # 118
+    if go() and rg in ("south", "west"): sc = _clamp(sc, -31, 776)  # 119
+    if go() and q % 5 == 0: tg = tg[:1]  # 120
+    if go() and q == 10: p = 1  # 121
+    if go() and pr > -67: pr -= 18  # 122
+    if go() and len(tg) == 3 and rg in ("north", "south", "west"): q += 22  # 123
+    if go() and ("new" in tg or len(cd) < 16): nm = nm.upper()  # 124
+    if go(): pr += 17  # 125
+    if go() and rg == "east" and sc % 6 == 0: q = -4  # 126
+    if go() and (pr == 1180 or q < -4): pr = 293  # 127
+    if go() and q <= 20: nm = "yx" + nm  # 128
+    if go() and q % 3 == 0: tg = _addt(tg, "bulk")  # 129
+    if go(): tg = _addt(tg, "green")  # 130
+    if go() and not (pr > 333): sc = sc % 10  # 131
+    if go() and len(nm) == 25: tg = _addt(tg, "bulk")  # 132
+    if go() and nm.startswith("yx"): tg = _addt(tg, "flash")  # 133
+    if go() and q % 6 == 0: p = 2  # 134
+    if go(): tg = tg[:3]  # 135
+    if go() and len(tg) >= 3: pr += q  # 136
+    if go() and q % 2 == 1: sc += len(tg)  # 137
+    if go() and q % 5 == 0: tg = sorted(tg)  # 138
+    if go() and pr % 2 == 1: nm = "0cb" + nm  # 139
+    if go(): q = 1  # 140
+    if go() and pr < -21: cd += "1R"  # 141
+    if go() and len(tg) <= 3: cd += "bQ"  # 142
+    if go() and -111 <= pr <= 280: p = 1  # 143
+    if go(): tg = _addt(tg, "blue")  # 144
+    if go() and not (len(tg) <= 4): vp = not vp  # 145
+    if go() and len(cd) > 26: pr -= 7  # 146
+    if go() and sc <= 115: p = 3  # 147
+    if go() and pr > 757: q += 13  # 148
+    if go() and cd.startswith("z"): nm += "0-"  # 149
+    if go() and sc >= 1751: p = 3  # 150
+    if go() and (rg in ("south", "west", "central") or pr % 2 == 0): q = q // 2  # 151
+    if go() and "old" in tg: q = q // 2  # 152
+    if go(): sc += len(tg)  # 153
+    if go() and "y" in nm: nm = "czQ" + nm  # 154
+    if go() and len(tg) > 4: cd = cd.replace(" ", "")  # 155
+    if go() and (len(cd) == 21 or "1K" in nm): nm = nm.lower()  # 156
+    if go(): nm = "K" + nm  # 157
+    if go() and q <= 0: cd = cd.replace("b", "")  # 158
+    if go() and q == 1: p = 3  # 159
+    if go() and (cd.startswith("xc") or -18 <= sc <= -9): cd, nm = nm, cd  # 160
+    if go() and sc >= 5: pr -= 17  # 161
+    if go() and len(tg) > 6: sc += 15  # 162
+    if go() and pr >= 362: nm = "zxy" + nm  # 163
+    if go() and len(cd) >= 16: sc -= 13  # 164
+    if go() and vp: q -= 5  # 165
+    if go() and nm.startswith("zx"): q += sc  # 166
+    if go(): vp = not vp  # 167
+    if go() and sc < 64: tg = _addt(tg, "red")  # 168
+    if go() and len(nm) <= 33: nm, cd = cd, nm  # 169
+    if go() and q % 2 == 0: q += len(tg)  # 170
+    if go() and "old" in tg: sc = sc // 3  # 171
+    if go() and len(tg) > 6: nm = "z" + nm  # 172
+    if go() and len(nm) <= 34: tg = _rmt(tg, "sale")  # 173
+    if go() and not vp: cd = cd.upper()  # 174
+    if go() and sc % 2 == 0: tg = _addt(tg, "flash")  # 175
+    if go() and len(cd) <= 17: cd = "bz" + cd  # 176
+    if go() and vp: q *= 3  # 177
+    if go(): cd += "Qb"  # 178
+    if go() and (len(tg) > 5 or q % 2 == 0): sc += 19  # 179
+    if go() and ("old" in tg and q % 2 == 1): vp = not vp  # 180
+    if go() and len(cd) >= 27: p = 1  # 181
+    if go(): rg = "south"  # 182
+    if go(): q += len(cd)  # 183
+    if go(): sc += 11  # 184
+    if go() and sc >= 127: sc += q  # 185
+    if go() and rg == "west": q -= 1  # 186
+    if go() and pr <= 575: sc += 5  # 187
+    if go() and len(tg) <= 4: p = 3  # 188
+    if go() and "R-x" in nm: q += 20  # 189
+    if go() and (len(tg) == 6 or sc <= 36): cd = "a" + cd  # 190
+    if go(): q += len(tg)  # 191
+    if go(): nm, cd = cd, nm  # 192
+    if go(): pr -= 1  # 193
+    if go(): nm = nm.replace("XX", "")  # 194
+    if go() and pr % 4 == 0: cd = cd.rjust(28, "0")  # 195
+    if go() and rg in ("north", "south", "west"): tg = _addt(tg, "flash")  # 196
+    if go() and ("M" in cd or rg == "east"): cd = cd.replace("-c", "Qx")  # 197
+    if go(): pr = pr // 3  # 198
+    if go() and sc % 2 == 0: cd = _collapse(cd)  # 199
+    if go(): nm = nm[::-1]  # 200
+    if go() and q <= 161: q *= 3  # 201
+    if go() and len(tg) == 5: tg = tg[:2]  # 202
+    if go() and pr >= 166: pr -= 24  # 203
+    if go() and rg in ("north", "central"): nm = nm.replace("CY", "0")  # 204
+    if go() and sc > 62: pr += 4  # 205
+    if go(): tg = _addt(tg, "flash")  # 206
+    if go() and q % 4 == 0: nm = "cRz" + nm  # 207
+    if go() and sc == 235: p = 2  # 208
+    if go() and "red" in tg: nm = "xz1" + nm  # 209
+    if go() and pr <= 642 and vp: q -= 4  # 210
+    if go(): q *= 2  # 211
+    if go() and len(nm) <= 25: sc += len(cd)  # 212
+    if go() and not (sc <= 118): q += 5  # 213
+    if go() and vp: pr -= 3  # 214
+    if go() and "bulk" in tg: nm = "-9y" + nm  # 215
+    if go() and q % 6 == 0: q -= 22  # 216
+    if go() and "red" in tg: q += len(cd)  # 217
+    if go() and len(nm) < 29: tg = _addt(tg, "gift")  # 218
+    if go() and q == 500: p = 1  # 219
+    if go() and -34 <= pr <= 683: p = 3  # 220
+    if go() and cd.startswith("zK"): tg = _addt(tg, "red")  # 221
+    if go() and len(tg) > 5: tg = _rmt(tg, "new")  # 222
+    if go() and pr >= -79: tg = _addt(tg, "sale")  # 223
+    if go() and len(tg) >= 4: cd = cd.replace("BC", "")  # 224
+    if go() and ("red" in tg and cd.startswith("0K")): sc += len(cd)  # 225
+    if go(): sc += len(tg)  # 226
+    if go(): q += 1  # 227
+    if go() and pr % 2 == 0: pr += len(cd)  # 228
+    if go() and not (pr <= 279): nm += "00"  # 229
+    if go() and (rg in ("north", "central") or pr % 5 == 0): tg = _addt(tg, "sale")  # 230
+    if go() and "x8" in nm: nm += "K0x"  # 231
+    if go() and (q >= 271 or cd.startswith("z")): pr += 18  # 232
+    if go() and len(cd) <= 27: q += sc  # 233
+    if go() and pr % 2 == 1: cd += "KzQ"  # 234
+    if go() and "red" not in tg: p = 1  # 235
+    if go(): cd += "bQ"  # 236
+    if go(): cd = "1" + cd  # 237
+    if go(): q -= 24  # 238
+    if go() and pr >= 320: pr -= 20  # 239
+    if go(): pr, q = q, pr  # 240
+    if go() and rg in ("north", "west", "central"): cd = cd[::-1]  # 241
+    if go(): cd = _collapse(cd)  # 242
+    if go() and sc > 81: cd += "1aR"  # 243
+    if go() and (sc % 2 == 1 or pr <= 199): p = 3  # 244
+    if go(): pr = pr // 2  # 245
+    if go(): cd += "R"  # 246
+    if go() and len(tg) >= 5 and pr > 177: pr += 23  # 247
+    if go() and -18 <= q <= 39: pr -= 3  # 248
+    if go() and "zKQ" in cd: vp = True  # 249
+    if go() and not (len(nm) < 22): cd = cd.replace("00", "x9")  # 250
+    if go() and pr >= 147: p = 2  # 251
+    if go() and vp: cd = "Q" + cd  # 252
+    if go() and sc % 3 == 0: tg = _addt(tg, "blue")  # 253
+    if go() and len(nm) > 35: tg = tg[::-1]  # 254
+    if go() and vp: sc, q = q, sc  # 255
+    if go(): pr += len(tg)  # 256
+    if go(): tg = tg[::-1]  # 257
+    if go() and cd.startswith("Qb"): p = 3  # 258
+    if go() and 220 <= pr <= 330: nm += "0y-"  # 259
+    if go() and pr <= 231: p = 3  # 260
+    if go(): cd = cd.replace("xK", "c")  # 261
+    if go() and (pr <= 374 or pr % 6 == 0): tg = tg[::-1]  # 262
+    if go(): vp = False  # 263
+    if go() and not (pr <= 102): nm = "Kz" + nm  # 264
+    if go() and q % 2 == 0: cd += "11c"  # 265
+    if go() and "red" in tg: sc -= 9  # 266
+    if go() and rg in ("north", "west", "central"): sc = sc % 10  # 267
+    if go() and len(nm) == 38: vp = not vp  # 268
+    if go() and ("v" in cd or sc < 125): cd = cd.replace("K", "9x")  # 269
+    if go() and sc <= 114: q += 16  # 270
+    if go(): pr += sc  # 271
+    if go() and pr >= 140: nm = "-" + nm  # 272
+    if go() and 117 <= q <= 583: pr += q  # 273
+    if go() and "ra" in cd: cd = cd.rjust(38, "x")  # 274
+    if go() and sc < 186: cd = "czR" + cd  # 275
+    if go() and len(nm) == 37: q += 10  # 276
+    if go(): pr -= 13  # 277
+    if go(): q += len(nm)  # 278
+    if go() and q == 76: tg = _rmt(tg, "sale")  # 279
+    if go(): q *= 2  # 280
+    if go() and q == 328: cd = cd.rjust(43, "-")  # 281
+    if go() and len(nm) >= 25: q += len(tg)  # 282
+    if go() and len(cd) < 35: sc += 19  # 283
+    if go() and len(tg) <= 4: cd += "Q"  # 284
+    if go() and len(nm) < 34: tg = _addt(tg, "promo")  # 285
+    if go() and len(tg) >= 8: sc = sc // 5  # 286
+    if go() and "green" in tg: q += 17  # 287
+    if go() and ("-Ry" in nm or pr >= 323): p = 1  # 288
+    if go() and q <= 193: p = 3  # 289
+    if go() and q < 227: pr = _clamp(pr, -764, 140)  # 290
+    if go() and not (q % 2 == 0): q += pr  # 291
+    if go() and (q >= 355 or sc == 396): nm = "1" + nm  # 292
+    if go() and len(nm) > 31: sc = sc // 2  # 293
+    if go() and len(tg) <= 4: cd = "yKx" + cd  # 294
+    if go(): cd += "yKa"  # 295
+    if go(): q += 7  # 296
+    if go() and (sc < 56 and not vp): sc -= 22  # 297
+    if go() and (pr % 2 == 0 and q == 294): return out()  # 298
+    if go() and len(tg) > 8: return out()  # 299
+    if go(): q += 18  # 300
+    if go() and not (len(tg) == 5): nm = nm.replace("b", "y")  # 301
+    if go() and q % 3 == 0: nm = "ybc" + nm  # 302
+    if go() and vp: nm = _collapse(nm)  # 303
+    if go() and sc < 186: q = _clamp(q, 271, 858)  # 304
+    if go() and pr == 161: q = q // 5  # 305
+    if go() and len(nm) > 31: sc -= 8  # 306
+    if go() and (len(tg) > 4 or sc % 3 == 0): p = 2  # 307
+    if go(): cd = cd[::-1]  # 308
+    if go(): pr -= 7  # 309
+    if go() and vp: tg = _rmt(tg, "sale")  # 310
+    if go() and not vp: p = 2  # 311
+    if go() and pr < 128: vp = not vp  # 312
+    if go() and "promo" in tg: pr += sc  # 313
+    if go() and (len(tg) > 7 and sc % 2 == 0): return out()  # 314
+    if go(): sc, pr = pr, sc  # 315
+    if go() and (len(cd) > 48 or q > 339): pr -= 11  # 316
+    if go() and sc >= 59: tg = _addt(tg, "blue")  # 317
+    if go(): pr = pr % 13  # 318
+    if go() and q == 285: sc = sc // 2  # 319
+    if go() and nm.startswith("1c"): pr = pr % 3  # 320
+    if go(): sc = sc % 10  # 321
+    if go() and "Ka" in nm: tg = _addt(tg, "new")  # 322
+    if go(): tg = tg[::-1]  # 323
+    if go() and q < 338: cd = cd.rjust(56, "x")  # 324
+    if go() and pr == 5: rg = "central"  # 325
+    if go(): q += pr  # 326
+    if go() and rg == "east": pr = pr // 3  # 327
+    if go() and q >= 536: tg = _rmt(tg, "blue")  # 328
+    if go(): tg = _addt(tg, "old")  # 329
+    if go() and ("gift" in tg and sc == 2): p = 1  # 330
+    if go(): sc += len(tg)  # 331
+    if go() and 5 <= pr <= 10: p = 1  # 332
+    if go() and 2 <= pr <= 11: nm = "b" + nm  # 333
+    if go() and nm.startswith("1-"): vp = True  # 334
+    if go() and rg == "central" and not vp: nm = "Q" + nm  # 335
+    if go() and len(tg) > 6: cd = cd.replace(" ", "")  # 336
+    if go() and pr % 2 == 1: nm += "10x"  # 337
+    if go() and len(tg) > 5: tg = tg[::-1]  # 338
+    if go() and "xYC" in cd: p = 2  # 339
+    if go() and rg == "central" and sc % 5 == 0: q, pr = pr, q  # 340
+    if go() and len(tg) <= 7: p = 1  # 341
+    if go() and q % 2 == 1: nm = nm[:24]  # 342
+    if go(): cd = cd[:53]  # 343
+    if go() and rg in ("north", "west", "central"): sc = sc // 3  # 344
+    if go() and sc < 4: pr = pr // 4  # 345
+    if go() and q <= 340: sc -= 5  # 346
+    if go() and not (q < 395): pr -= 17  # 347
+    if go() and q == 456: nm = nm.replace("z", "")  # 348
+    if go() and len(tg) <= 5: sc *= 3  # 349
+    if go() and q > 600: tg = sorted(tg)  # 350
+    if go(): tg = tg[::-1]  # 351
+    if go() and pr < 5: sc += len(tg)  # 352
+    if go() and len(cd) <= 43: q += 19  # 353
+    if go() and len(tg) > 7: sc += pr  # 354
+    if go() and nm.startswith("-Kz"): p = 2  # 355
+    if go() and 347 <= q <= 546: sc = sc % 8  # 356
+    if go(): pr = pr // 5  # 357
+    if go(): nm = nm.strip(" ")  # 358
+    if go() and not (q < 275): pr += 16  # 359
+    if go() and (len(tg) < 6 and pr < 16): pr += len(tg)  # 360
+    if go(): nm = nm.replace("B", "x")  # 361
+    if go() and len(tg) >= 7: p = 3  # 362
+    if go(): nm, cd = cd, nm  # 363
+    if go(): nm = "Qx" + nm  # 364
+    if go() and sc > 3: nm = nm.lower()  # 365
+    if go() and sc <= 12: q -= 24  # 366
+    if go() and q % 4 == 0: p = 1  # 367
+    if go(): pr -= 12  # 368
+    if go(): nm = nm.replace("x", "zQ")  # 369
+    if go() and len(nm) >= 60: vp = not vp  # 370
+    if go() and pr > 4: nm = _collapse(nm)  # 371
+    if go() and nm.startswith("Q-K"): q = q // 5  # 372
+    if go() and sc < -1: tg = _addt(tg, "sale")  # 373
+    if go() and rg in ("south", "east", "central"): p = 2  # 374
+    if go() and rg in ("north", "south") and "K" in cd: cd = cd.replace("x", "-y")  # 375
+    if go(): pr = pr % 10  # 376
+    if go() and pr <= 15: p = 1  # 377
+    if go() and (rg == "south" or cd.startswith("x")): q += 19  # 378
+    if go() and len(tg) > 8: p = 3  # 379
+    if go(): sc *= 2  # 380
+    if go() and pr % 5 == 0: pr -= 22  # 381
+    if go() and len(tg) < 7: vp = not vp  # 382
+    if go() and not (len(tg) == 6): pr *= 2  # 383
+    if go(): tg = _addt(tg, "new")  # 384
+    if go() and sc >= 11: nm = nm.replace("yb", "")  # 385
+    if go() and (nm.startswith("QzQ") and cd.startswith("c")): tg = _rmt(tg, "old")  # 386
+    if go() and cd.startswith("1"): q -= 16  # 387
+    if go() and len(tg) < 7: rg = "east"  # 388
+    if go() and len(nm) <= 48: cd = "y0" + cd  # 389
+    if go() and not vp: tg = _rmt(tg, "gift")  # 390
+    if go() and sc > 19: tg = tg[::-1]  # 391
+    if go() and rg == "west": nm = nm.rjust(82, "-")  # 392
+    if go() and "red" in tg: q *= 2  # 393
+    if go() and pr <= 21: cd += "-19"  # 394
+    if go(): nm = nm.replace("1", "10")  # 395
+    if go() and nm.startswith("qzQ"): p = 2  # 396
+    if go() and len(tg) >= 6: p = 2  # 397
+    if go() and cd.startswith("QK"): sc += len(tg)  # 398
+    if go() and "yb" in cd: nm = nm.lower()  # 399
+    if go() and len(nm) <= 36: sc, pr = pr, sc  # 400
+    if go() and sc == 1: tg = tg[::-1]  # 401
+    if go() and cd.startswith("-Kz"): q = 1404  # 402
+    if go() and q < 250: nm = nm.lower()  # 403
+    if go() and len(tg) <= 5: nm += "yR"  # 404
+    if go() and not (len(tg) == 6): nm = nm.replace("ck", "")  # 405
+    if go() and sc == -2: cd = cd.upper()  # 406
+    if go() and "yyc" in cd: return out()  # 407
+    if go() and sc < 22: nm = nm[::-1]  # 408
+    if go() and -16 <= pr <= 7: p = 2  # 409
+    if go() and vp: nm = nm[::-1]  # 410
+    if go() and pr <= 16: sc += 8  # 411
+    if go() and pr <= 4: sc *= 3  # 412
+    if go() and 6 <= sc <= 8: nm += "cxx"  # 413
+    if go() and sc % 2 == 0: p = 2  # 414
+    if go(): q = q // 4  # 415
+    if go(): cd = cd.lower()  # 416
+    if go() and len(tg) >= 5: pr = pr % 9  # 417
+    if go() and len(tg) <= 7: pr *= 2  # 418
+    if go() and pr == 16: cd = "99" + cd  # 419
+    if go() and pr % 2 == 0: q *= 2  # 420
+    if go() and (pr % 2 == 1 and "k" in nm): nm = nm.lower()  # 421
+    if go(): sc, pr = pr, sc  # 422
+    if go() and vp: sc *= 2  # 423
+    if go(): sc -= 16  # 424
+    if go() and len(cd) == 32: pr, q = q, pr  # 425
+    if go() and (len(tg) < 7 and sc % 2 == 0): vp = not vp  # 426
+    if go() and not ("Qz" in nm): nm = "b1" + nm  # 427
+    if go(): sc -= 13  # 428
+    if go() and pr % 2 == 1: q = q % 7  # 429
+    if go() and not nm.startswith("b1"): nm = nm.replace("Q", "")  # 430
+    if go(): tg = _addt(tg, "blue")  # 431
+    if go() and q % 4 == 0: q += len(tg)  # 432
+    if go() and len(tg) == 7: nm = "c" + nm  # 433
+    if go(): pr += 12  # 434
+    if go() and not vp: rg = "central"  # 435
+    if go() and sc < -21: tg = _rmt(tg, "red")  # 436
+    if go() and "a" not in nm: sc += len(tg)  # 437
+    if go(): nm += "y"  # 438
+    if go() and not (q > 1134): tg = tg[::-1]  # 439
+    if go() and (nm.startswith("c-") or rg == "south"): q += 22  # 440
+    if go() and "green" in tg: cd = cd.replace("i", "cK")  # 441
+    if go() and sc < -6: cd = cd.replace(" ", "")  # 442
+    if go(): pr += sc  # 443
+    if go() and q > 1065: sc = sc % 9  # 444
+    if go() and not (q % 2 == 0): sc = sc // 3  # 445
+    if go() and not (q % 2 == 1): q += pr  # 446
+    if go() and len(tg) == 8: tg = tg[:1]  # 447
+    if go() and q % 3 == 0: p = 2  # 448
+    if go() and cd.startswith("y0"): nm = nm.upper()  # 449
+    if go() and vp: sc += 23  # 450
+    if go() and q % 2 == 0: cd = cd.lower()  # 451
+    if go() and rg in ("south", "east"): cd = cd.replace("-", "")  # 452
+    if go() and pr % 5 == 0: nm = nm.replace("0", "KR")  # 453
+    if go() and not vp: pr *= 3  # 454
+    if go() and q == 1148: cd += "c0"  # 455
+    if go() and q >= 1056: q += len(cd)  # 456
+    if go() and (q > 1935 or rg in ("west", "central")): nm = nm.upper()  # 457
+    if go() and sc % 3 == 0: sc, pr = pr, sc  # 458
+    if go() and len(cd) == 56: q *= 2  # 459
+    if go() and q < 704: sc += q  # 460
+    if go() and nm.startswith("C"): tg = _addt(tg, "flash")  # 461
+    if go(): cd += "zRc"  # 462
+    if go() and len(tg) >= 7: sc += len(cd)  # 463
+    if go() and len(tg) >= 5: p = 1  # 464
+    if go(): sc += len(cd)  # 465
+    if go(): tg = _addt(tg, "bulk")  # 466
+    if go() and rg in ("north", "south", "west"): q -= 18  # 467
+    if go() and q < 1034: sc = sc // 2  # 468
+    if go(): nm = nm.rjust(44, "x")  # 469
+    if go(): tg = _rmt(tg, "red")  # 470
+    if go() and ("1Ry" in nm or q == 309): sc += 12  # 471
+    if go() and sc >= 92: q += len(cd)  # 472
+    if go() and cd.startswith("y"): pr -= 6  # 473
+    if go() and sc < 58: sc += q  # 474
+    if go() and pr > 10: cd = "b" + cd  # 475
+    if go() and len(nm) <= 68: p = 2  # 476
+    if go(): nm += "b"  # 477
+    if go() and not vp: tg = sorted(tg)  # 478
+    if go(): pr = pr // 4  # 479
+    if go() and sc == 209: cd = cd.upper()  # 480
+    if go() and (nm.startswith("xx") or pr % 2 == 1): cd = "-" + cd  # 481
+    if go(): sc -= 10  # 482
+    if go() and len(nm) > 51: q += 17  # 483
+    if go() and pr == 14: nm, cd = cd, nm  # 484
+    if go() and len(tg) >= 8: q += 19  # 485
+    if go(): q, sc = sc, q  # 486
+    if go(): q += 20  # 487
+    if go() and sc >= 1106: q += len(tg)  # 488
+    if go() and (nm.startswith("Q") or not vp): tg = tg[::-1]  # 489
+    if go(): pr -= 12  # 490
+    if go(): nm = _collapse(nm)  # 491
+    if go() and sc == 593: vp = True  # 492
+    if go() and len(tg) == 5: return out()  # 493
+    if go(): tg = _addt(tg, "green")  # 494
+    if go(): cd = cd.replace("s", "")  # 495
+    if go(): pr = pr // 5  # 496
+    if go(): vp = not vp  # 497
+    if go() and (vp or pr <= -3): sc += 9  # 498
+    if go() and len(tg) >= 8: q = q // 5  # 499
+    if go(): pr, q = q, pr  # 500
+    if go() and pr <= 93: p = 1  # 501
+    if go() and pr <= 312: nm, cd = cd, nm  # 502
+    if go() and q >= -3: nm = nm.replace(" ", "")  # 503
+    if go() and len(tg) == 6: p = 3  # 504
+    if go() and pr <= 1045: p = 2  # 505
+    if go() and sc > 3480: cd = "bx" + cd  # 506
+    if go() and rg in ("south", "east", "central"): cd += "b"  # 507
+    if go() and "sale" in tg: sc = sc // 5  # 508
+    if go() and "new" in tg: q += 22  # 509
+    if go(): pr += 11  # 510
+    if go(): tg = _addt(tg, "sale")  # 511
+    if go(): pr = _clamp(pr, 95, 3556)  # 512
+    if go(): pr += q  # 513
+    if go() and q <= 24: tg = _addt(tg, "red")  # 514
+    if go() and "9" in nm: sc *= 3  # 515
+    if go() and rg not in ("south", "central"): pr *= 2  # 516
+    if go(): cd = cd.replace("x", "QK")  # 517
+    if go() and rg in ("north", "central"): nm = nm[:41]  # 518
+    if go() and len(tg) <= 7: cd += "-z"  # 519
+    if go() and len(tg) >= 10: p = 2  # 520
+    if go() and len(cd) <= 49: q, pr = pr, q  # 521
+    if go() and rg in ("south", "west"): nm = nm.upper()  # 522
+    if go() and len(cd) == 59: sc = 2308  # 523
+    if go() and not nm.startswith("XX"): q -= 25  # 524
+
+    return out()
+```

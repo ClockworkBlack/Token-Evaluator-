@@ -1,0 +1,24 @@
+Ten SKUs are below their reorder level at the cutoff. I worked this out by hand, since no tools were available.
+
+**Voids that took effect before the cutoff:** E0866, E0944, E0978, E0997, E0974, E1093, E1095, E1136, E1186, E1204, E1175, E1250 and E1263. The VOIDs at E1304, E1338, E1360, E1361 and E1364 land at or after the cutoff, so they cancel nothing.
+
+**Events counted:** every line up to and including E1285. Every line after it is at or past the cutoff once converted to UTC.
+
+**SKUs below reorder level:**
+
+| SKU | On hand | Reorder level |
+|---|---|---|
+| K-107 | 248 | 251 |
+| K-175 | 388 | 390 |
+| K-242 | 324 | 326 |
+| K-387 | 135 | 139 |
+| K-576 | 427 | 428 |
+| K-660 | 647 | 757 |
+| K-680 | 130 | 133 |
+| K-802 | 192 | 195 |
+| K-841 | 189 | 190 |
+| K-947 | 225 | 288 |
+
+Two of the other SKUs clear their reorder level only narrowly: K-748 at 396 against 395, and K-790 at 168 against 165.
+
+ANSWER: K-107, K-175, K-242, K-387, K-576, K-660, K-680, K-802, K-841, K-947

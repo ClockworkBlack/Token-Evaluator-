@@ -1,0 +1,23 @@
+Five SKUs are below their reorder level at the cutoff. I converted every timestamp to UTC, dropped lines at or after 2026-11-14T14:30 UTC, and applied the VOIDs that took effect before the cutoff.
+
+Voided events: E0618, E0626, E0658, E0693, E0752, E0745, E0796 and E0802. E0883 and E0885 fall after the cutoff, so they cancel nothing.
+
+Totals for the SKUs below their reorder level:
+
+| SKU | Total on hand | Reorder level |
+|---|---|---|
+| K-183 | 236 | 240 |
+| K-506 | 212 | 216 |
+| K-561 | 143 | 164 |
+| K-656 | 358 | 363 |
+| K-905 | 177 | 180 |
+
+Closest SKUs that stay at or above their level:
+- **K-380:** 381 against 377.
+- **K-428:** 161 against 160.
+- **K-903:** 137 against 134.
+- **K-962:** 258 against 254.
+
+For K-656, the COUNT events set EAST to 120, WEST to 61 and RIVER to 60 before later events adjust them. The HARBOR 119 count (E0881) falls after the cutoff and is ignored.
+
+ANSWER: K-183, K-506, K-561, K-656, K-905

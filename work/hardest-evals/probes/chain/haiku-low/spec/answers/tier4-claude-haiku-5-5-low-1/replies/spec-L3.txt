@@ -1,0 +1,266 @@
+I traced the rules by hand without running the code. The skip counter is decremented for each rule it passes over, and `stop` (rules 1 and 41) breaks out of the loop and returns the current values.
+
+```python
+import re
+
+def transform(rec):
+    qty = rec["qty"]
+    price = rec["price"]
+    score = rec["score"]
+    name = rec["name"]
+    code = rec["code"]
+    tags = list(rec["tags"])
+    vip = rec["vip"]
+    region = rec["region"]
+
+    def collapse(s):
+        return re.sub(r" {2,}", " ", s)
+
+    def dedupe(lst):
+        seen = []
+        for t in lst:
+            if t not in seen:
+                seen.append(t)
+        return seen
+
+    def clamp(v, a, b):
+        if v < a:
+            return a
+        if v > b:
+            return b
+        return v
+
+    skip = 0
+    for n in range(1, 81):
+        if skip > 0:
+            skip -= 1
+            continue
+
+        if n == 1:
+            if vip is True and len(code) > 5:
+                break
+        elif n == 2:
+            if price == 543:
+                price += 23
+        elif n == 3:
+            score = score % 15
+        elif n == 4:
+            if price <= 767:
+                price += 8
+        elif n == 5:
+            tags = [t for t in tags if t != "red"]
+        elif n == 6:
+            if score % 2 == 0:
+                vip = True
+        elif n == 7:
+            if code.startswith("9"):
+                code = code + "K-x"
+        elif n == 8:
+            name = collapse(name)
+        elif n == 9:
+            if len(name) <= 3 or "bulk" in tags:
+                tags = dedupe(tags)
+        elif n == 10:
+            qty = qty // 4
+        elif n == 11:
+            if price == 1306:
+                price, qty = qty, price
+        elif n == 12:
+            if len(tags) > 3:
+                price, qty = qty, price
+        elif n == 13:
+            qty = qty // 5
+        elif n == 14:
+            if "new" not in tags:
+                tags.append("new")
+        elif n == 15:
+            if "ora" in name:
+                skip = 2
+        elif n == 16:
+            if 242 <= price <= 671:
+                code = code[:1]
+        elif n == 17:
+            if code.startswith("ae"):
+                score += qty
+        elif n == 18:
+            if price <= 624:
+                code = code + "xz9"
+        elif n == 19:
+            if code.startswith("3xz"):
+                skip = 3
+        elif n == 20:
+            if score % 5 == 0:
+                code = code.replace("E", "")
+        elif n == 21:
+            if "E" in name:
+                vip = False
+        elif n == 22:
+            region = "south"
+        elif n == 23:
+            if price <= 992:
+                tags.reverse()
+        elif n == 24:
+            if qty % 2 == 0:
+                price -= 24
+        elif n == 25:
+            qty += 14
+        elif n == 26:
+            tags.reverse()
+        elif n == 27:
+            if qty <= 164:
+                score -= 14
+        elif n == 28:
+            if qty >= 78:
+                name = name + "ab"
+        elif n == 29:
+            code = "cK" + code
+        elif n == 30:
+            if score % 2 == 1:
+                tags = tags[:3]
+        elif n == 31:
+            if price >= 237:
+                qty -= 7
+        elif n == 32:
+            qty += len(tags)
+        elif n == 33:
+            if len(tags) <= 3:
+                code = code + "zay"
+        elif n == 34:
+            name, code = code, name
+        elif n == 35:
+            if score % 4 == 0:
+                name = name.replace(" ", "")
+        elif n == 36:
+            qty += 17
+        elif n == 37:
+            if qty % 2 == 0 and "green" not in tags:
+                tags.append("green")
+        elif n == 38:
+            score = score // 4
+        elif n == 39:
+            if qty > 32 or len(name) <= 12:
+                qty += len(tags)
+        elif n == 40:
+            if "o" in code:
+                vip = True
+        elif n == 41:
+            if len(tags) >= 2:
+                break
+        elif n == 42:
+            code = code.replace("pe", "01")
+        elif n == 43:
+            if price % 2 == 1:
+                score += len(name)
+        elif n == 44:
+            if len(name) == 7:
+                price = clamp(price, 390, 1280)
+        elif n == 45:
+            qty *= 3
+        elif n == 46:
+            if len(name) > 7:
+                region = "central"
+        elif n == 47:
+            if len(name) > 8:
+                score += 17
+        elif n == 48:
+            if not (price % 4 == 0):
+                name = name[::-1]
+        elif n == 49:
+            name = collapse(name)
+        elif n == 50:
+            if len(code) <= 14:
+                code = code[:1]
+        elif n == 51:
+            price += qty
+        elif n == 52:
+            if vip is True:
+                vip = False
+        elif n == 53:
+            if name.startswith("yaz"):
+                vip = True
+        elif n == 54:
+            code = code.upper()
+        elif n == 55:
+            if len(name) <= 7 or (-1 <= score <= 15):
+                price += qty
+        elif n == 56:
+            name = name[:7]
+        elif n == 57:
+            name = name + "1a1"
+        elif n == 58:
+            score += 18
+        elif n == 59:
+            if name.startswith("y"):
+                price -= 17
+        elif n == 60:
+            if price > 845:
+                price -= 24
+        elif n == 61:
+            if price % 2 == 1:
+                name, code = code, name
+        elif n == 62:
+            if len(code) < 1:
+                score += 12
+        elif n == 63:
+            if name.startswith("y"):
+                code = code + "c9a"
+        elif n == 64:
+            if ("ER" in name) or name.startswith("y"):
+                skip = 1
+        elif n == 65:
+            if score % 3 == 0:
+                score += 10
+        elif n == 66:
+            price += len(code)
+        elif n == 67:
+            if score >= 32:
+                name = name + "c"
+        elif n == 68:
+            if vip is True:
+                code = code.lower()
+        elif n == 69:
+            if "green" not in tags:
+                tags.append("green")
+        elif n == 70:
+            if name.startswith("yaz"):
+                code = "x" + code
+        elif n == 71:
+            if not (len(code) >= 16):
+                price += 2
+        elif n == 72:
+            price -= 12
+        elif n == 73:
+            if score % 2 == 1:
+                code = code.strip(" ")
+        elif n == 74:
+            if not (score % 2 == 0):
+                price = clamp(price, 731, 1337)
+        elif n == 75:
+            if price % 2 == 1:
+                code, name = name, code
+        elif n == 76:
+            if code.startswith("yaz"):
+                score += len(name)
+        elif n == 77:
+            tags.reverse()
+        elif n == 78:
+            if price % 3 == 0:
+                score = 29
+        elif n == 79:
+            if not code.startswith("y"):
+                price = price // 5
+        elif n == 80:
+            if score % 3 == 0:
+                price += 14
+
+    return {
+        "qty": int(qty),
+        "price": int(price),
+        "score": int(score),
+        "name": name,
+        "code": code,
+        "tags": list(tags),
+        "vip": bool(vip),
+        "region": region,
+    }
+```

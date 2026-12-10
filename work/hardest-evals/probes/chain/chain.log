@@ -40,3 +40,17 @@
   fable-high    induce  not run: top of the range (L8) already passed by opus-high
   opus-max      induce  not run: top of the range (L8) already passed by opus-high
   fable-max     induce  not run: top of the range (L8) already passed by fable-high
+  haiku-low     logic   done: horizon L6 (start L1)
+  haiku-max     logic   start L7..L8
+  haiku-low     join    done: horizon L2 (start L1)
+  haiku-low     spec    start L1..L9
+  haiku-max     join    start L3..L8
+  sonnet-medium slide   done: horizon L5 (start L3)
+  sonnet-medium count   done: horizon L5 (start L3)
+  sonnet-medium logic   start L5..L8
+  sonnet-medium join    start L1..L8
+  fable-high    trace   done: horizon L9 (start L9)
+  opus-high     count   start L4..L12
+  sonnet-max    trace   done: horizon L6 (start L5)
+  haiku-max     logic   done: horizon L6 (start L7)
+  opus-high     slide   start L4..L8

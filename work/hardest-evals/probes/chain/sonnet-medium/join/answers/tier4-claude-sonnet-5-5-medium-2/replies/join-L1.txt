@@ -1,0 +1,25 @@
+Three SKUs end below their reorder level at the cutoff: K-481, K-725 and K-830. I converted every timestamp to UTC and dropped lines at or after 2026-11-08T09:15 UTC. I then applied the VOIDs that fall before the cutoff and replayed each SKU's events in instant order.
+
+- **VOIDs applied:** E0886, E0932, E0962, E0966 and E0975 are cancelled. E1004 and everything after it fall after the cutoff.
+- **Same-instant ordering:** the K-382 COUNT at WEST (E0951) comes before the K-382 MOVE (E0952), so the count of 70 is followed by +12.
+
+| SKU | Total on hand | Reorder level | Below? |
+|---|---|---|---|
+| K-105 | 308 | 208 | no |
+| K-203 | 99 | 95 | no |
+| K-229 | 71 | 67 | no |
+| K-382 | 80 | 80 | no (equal, not strictly below) |
+| K-481 | 172 | 173 | **yes** |
+| K-677 | 272 | 189 | no |
+| K-712 | 136 | 81 | no |
+| K-725 | 57 | 59 | **yes** |
+| K-777 | 129 | 98 | no |
+| K-823 | 61 | 50 | no |
+| K-830 | 214 | 219 | **yes** |
+| K-876 | 137 | 135 | no |
+
+Two COUNT events matter for the three below-level SKUs:
+- **K-481:** the RIVER count of 62 overrides everything earlier there, leaving RIVER 62, CENTRAL 74 and WEST 36.
+- **K-830:** the WEST count of 17 resets that warehouse, leaving WEST 63, CENTRAL 129 and RIVER 22. The later CENTRAL count (E1030) is after the cutoff and ignored.
+
+ANSWER: K-481, K-725, K-830

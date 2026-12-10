@@ -1,0 +1,1022 @@
+The function applies all 328 rules in order. Each rule is guarded by a `nxt` counter so that skipped rules never run, and `stop` returns early. I checked the skip ranges and the tag, string and integer operations against the rule text, but I could not execute the code.
+
+```python
+import re
+
+def transform(rec):
+    q = rec['qty']
+    p = rec['price']
+    sc = rec['score']
+    nm = rec['name']
+    cd = rec['code']
+    tg = list(rec['tags'])
+    v = rec['vip']
+    rg = rec['region']
+    nxt = 0
+
+    def pack():
+        return {'qty': q, 'price': p, 'score': sc, 'name': nm,
+                'code': cd, 'tags': list(tg), 'vip': bool(v), 'region': rg}
+
+    def lpad(s, ch, n):
+        while len(s) < n:
+            s = ch + s
+        return s
+
+    def dedupe(t):
+        out = []
+        for x in t:
+            if x not in out:
+                out.append(x)
+        return out
+
+    def collapse(s):
+        return re.sub(' {2,}', ' ', s)
+
+    # Rule 1
+    if 1 >= nxt and (len(cd) > 3 or 'new' in tg):
+        sc += len(cd)
+    # Rule 2
+    if 2 >= nxt and p % 2 == 1:
+        sc, p = p, sc
+    # Rule 3
+    if 3 >= nxt:
+        q -= 20
+    # Rule 4
+    if 4 >= nxt and sc % 2 == 0:
+        cd = cd[:1]
+    # Rule 5
+    if 5 >= nxt and rg in ('north', 'east', 'west'):
+        nm = collapse(nm)
+    # Rule 6
+    if 6 >= nxt and p == 246:
+        cd += 'ab'
+    # Rule 7
+    if 7 >= nxt and v:
+        cd = '-x' + cd
+    # Rule 8
+    if 8 >= nxt and ('blue' in tg and 'new' in tg):
+        sc *= 2
+    # Rule 9
+    if 9 >= nxt and rg in ('east', 'central'):
+        q += len(tg)
+    # Rule 10
+    if 10 >= nxt and (len(tg) >= 2 or len(tg) < 1):
+        q -= 6
+    # Rule 11
+    if 11 >= nxt and (not v or p < 23):
+        nm, cd = cd, nm
+    # Rule 12
+    if 12 >= nxt and len(tg) <= 1:
+        nxt = 16
+    # Rule 13
+    if 13 >= nxt and q >= 27:
+        tg = tg[::-1]
+    # Rule 14
+    if 14 >= nxt and len(tg) == 2 and 'promo' not in tg:
+        tg.append('promo')
+    # Rule 15
+    if 15 >= nxt and len(nm) <= 8:
+        q += len(cd)
+    # Rule 16
+    if 16 >= nxt and len(tg) > 4:
+        tg = tg[:1]
+    # Rule 17
+    if 17 >= nxt and len(cd) <= 3:
+        cd += 'Qc'
+    # Rule 18
+    if 18 >= nxt and 'blue' not in tg:
+        tg.append('blue')
+    # Rule 19
+    if 19 >= nxt:
+        v = not v
+    # Rule 20
+    if 20 >= nxt and rg == 'north':
+        nxt = 24
+    # Rule 21
+    if 21 >= nxt and p > -5:
+        q -= 20
+    # Rule 22
+    if 22 >= nxt and sc > -24:
+        q += len(tg)
+    # Rule 23
+    if 23 >= nxt and p == 246:
+        q += 5
+    # Rule 24
+    if 24 >= nxt:
+        nm += 'x'
+    # Rule 25
+    if 25 >= nxt:
+        nm = nm.replace('i', '')
+    # Rule 26
+    if 26 >= nxt and len(nm) <= 5:
+        nxt = 29
+    # Rule 27
+    if 27 >= nxt:
+        sc = 607
+    # Rule 28
+    if 28 >= nxt and q < 26:
+        p += 2
+    # Rule 29
+    if 29 >= nxt and sc % 4 == 0:
+        q = q % 7
+    # Rule 30
+    if 30 >= nxt and q < -2:
+        sc *= 3
+    # Rule 31
+    if 31 >= nxt and q <= -21:
+        q += 15
+    # Rule 32
+    if 32 >= nxt and v:
+        p -= 5
+    # Rule 33
+    if 33 >= nxt and not (p == 764):
+        nm = 'R9Q' + nm
+    # Rule 34
+    if 34 >= nxt:
+        cd = cd[::-1]
+    # Rule 35
+    if 35 >= nxt:
+        p *= 2
+    # Rule 36
+    if 36 >= nxt and (p % 4 == 0 and 'blue' in tg):
+        q += 10
+    # Rule 37
+    if 37 >= nxt and 'Ql' in nm:
+        nm = nm[:4]
+    # Rule 38
+    if 38 >= nxt and q % 3 == 0:
+        q += len(tg)
+    # Rule 39
+    if 39 >= nxt and len(tg) >= 4:
+        tg = [t for t in tg if t != 'green']
+    # Rule 40
+    if 40 >= nxt and sc % 2 == 0 and 'red' not in tg:
+        tg.append('red')
+    # Rule 41
+    if 41 >= nxt:
+        cd, nm = nm, cd
+    # Rule 42
+    if 42 >= nxt and len(nm) < 5:
+        cd = cd[::-1]
+    # Rule 43
+    if 43 >= nxt:
+        cd = lpad(cd, 'x', 24)
+    # Rule 44
+    if 44 >= nxt and len(nm) < 6:
+        sc += 11
+    # Rule 45
+    if 45 >= nxt and rg in ('north', 'west'):
+        v = False
+    # Rule 46
+    if 46 >= nxt and len(cd) == 24:
+        q += len(tg)
+    # Rule 47
+    if 47 >= nxt:
+        nm = nm.replace(' ', '')
+    # Rule 48
+    if 48 >= nxt:
+        cd = collapse(cd)
+    # Rule 49
+    if 49 >= nxt and 'oto' in nm:
+        nm += 'c'
+    # Rule 50
+    if 50 >= nxt and rg != 'central':
+        sc -= 9
+    # Rule 51
+    if 51 >= nxt and v:
+        tg = dedupe(tg)
+    # Rule 52
+    if 52 >= nxt:
+        nm = nm.lower()
+    # Rule 53
+    if 53 >= nxt:
+        sc *= 2
+    # Rule 54
+    if 54 >= nxt and len(tg) > 3:
+        p *= 2
+    # Rule 55
+    if 55 >= nxt:
+        sc -= 18
+    # Rule 56
+    if 56 >= nxt and v and len(cd) <= 23:
+        return pack()
+    # Rule 57
+    if 57 >= nxt and nm.startswith('cqx'):
+        return pack()
+    # Rule 58
+    if 58 >= nxt and q % 4 == 0:
+        nm = lpad(nm, 'x', 11)
+    # Rule 59
+    if 59 >= nxt and not v:
+        tg = [t for t in tg if t != 'sale']
+    # Rule 60
+    if 60 >= nxt and len(tg) <= 2:
+        cd = cd.lower()
+    # Rule 61
+    if 61 >= nxt and q % 4 == 0:
+        q //= 2
+    # Rule 62
+    if 62 >= nxt and 'lc' in nm:
+        q += 6
+    # Rule 63
+    if 63 >= nxt:
+        rg = 'north'
+    # Rule 64
+    if 64 >= nxt and not v:
+        v = not v
+    # Rule 65
+    if 65 >= nxt:
+        cd = '9' + cd
+    # Rule 66
+    if 66 >= nxt and ('xx' in cd and v):
+        q += len(tg)
+    # Rule 67
+    if 67 >= nxt and q == 27:
+        nm += '1KQ'
+    # Rule 68
+    if 68 >= nxt and (sc == 24 and 'blue' in tg):
+        nm = nm[:1]
+    # Rule 69
+    if 69 >= nxt and len(nm) >= 11:
+        q += 9
+    # Rule 70
+    if 70 >= nxt and sc % 3 == 0:
+        sc += 23
+    # Rule 71
+    if 71 >= nxt:
+        tg = [t for t in tg if t != 'green']
+    # Rule 72
+    if 72 >= nxt:
+        p += 24
+    # Rule 73
+    if 73 >= nxt and sc > 3160:
+        cd = cd.upper()
+    # Rule 74
+    if 74 >= nxt:
+        q -= 1
+    # Rule 75
+    if 75 >= nxt and 17 <= sc <= 1108:
+        p = p % 14
+    # Rule 76
+    if 76 >= nxt and q > 10:
+        cd = cd.replace('x', '')
+    # Rule 77
+    if 77 >= nxt and len(tg) <= 3:
+        nm = lpad(nm, 'x', 12)
+    # Rule 78
+    if 78 >= nxt:
+        p += len(cd)
+    # Rule 79
+    if 79 >= nxt and p <= 107:
+        cd = cd[::-1]
+    # Rule 80
+    if 80 >= nxt:
+        tg = [t for t in tg if t != 'sale']
+    # Rule 81
+    if 81 >= nxt and q % 2 == 1:
+        q, p = p, q
+    # Rule 82
+    if 82 >= nxt and q == 14:
+        sc = 3632
+    # Rule 83
+    if 83 >= nxt and ('xx' in nm and q == 44):
+        cd = cd.lower()
+    # Rule 84
+    if 84 >= nxt:
+        nm = nm[::-1]
+    # Rule 85
+    if 85 >= nxt:
+        cd = cd[::-1]
+    # Rule 86
+    if 86 >= nxt and 'R' in cd:
+        rg = 'south'
+    # Rule 87
+    if 87 >= nxt:
+        sc += 8
+    # Rule 88
+    if 88 >= nxt and not (q % 5 == 0):
+        cd += 'aR'
+    # Rule 89
+    if 89 >= nxt:
+        sc -= 12
+    # Rule 90
+    if 90 >= nxt and p <= 161:
+        sc *= 3
+    # Rule 91
+    if 91 >= nxt and q > 228:
+        nm = nm[:10]
+    # Rule 92
+    if 92 >= nxt and (len(tg) < 2 and p >= 139):
+        nxt = 94
+    # Rule 93
+    if 93 >= nxt and 'sale' not in tg:
+        tg.append('sale')
+    # Rule 94
+    if 94 >= nxt and p == 1275:
+        cd = cd[::-1]
+    # Rule 95
+    if 95 >= nxt:
+        p //= 5
+    # Rule 96
+    if 96 >= nxt and len(nm) <= 9:
+        nxt = 99
+    # Rule 97
+    if 97 >= nxt and 'bulk' in tg:
+        tg = dedupe(tg)
+    # Rule 98
+    if 98 >= nxt and -11 <= sc <= 3642:
+        q += sc
+    # Rule 99
+    if 99 >= nxt:
+        p -= 13
+    # Rule 100
+    if 100 >= nxt:
+        q *= 3
+    # Rule 101
+    if 101 >= nxt and not (rg in ('north', 'central')):
+        q -= 5
+    # Rule 102
+    if 102 >= nxt and len(cd) < 22:
+        q = q % 8
+    # Rule 103
+    if 103 >= nxt and rg in ('south', 'east', 'west'):
+        nxt = 106
+    # Rule 104
+    if 104 >= nxt:
+        nm = 'x' + nm
+    # Rule 105
+    if 105 >= nxt:
+        nm = nm[::-1]
+    # Rule 106
+    if 106 >= nxt and p % 3 == 0:
+        nxt = 109
+    # Rule 107
+    if 107 >= nxt:
+        sc *= 3
+    # Rule 108
+    if 108 >= nxt:
+        cd = cd.replace('AB', 'z')
+    # Rule 109
+    if 109 >= nxt and sc >= 3643:
+        q -= 24
+    # Rule 110
+    if 110 >= nxt and len(tg) == 5:
+        v = False
+    # Rule 111
+    if 111 >= nxt and (sc % 2 == 0 and 'x' in nm):
+        nm = nm.replace('a', '')
+    # Rule 112
+    if 112 >= nxt:
+        nm = nm[:14]
+    # Rule 113
+    if 113 >= nxt and len(tg) >= 3:
+        q *= 2
+    # Rule 114
+    if 114 >= nxt and not (sc % 5 == 0):
+        tg = tg[::-1]
+    # Rule 115
+    if 115 >= nxt:
+        q += len(tg)
+    # Rule 116
+    if 116 >= nxt and (sc <= 3642 or 'ar' in nm):
+        nxt = 118
+    # Rule 117
+    if 117 >= nxt:
+        p, sc = sc, p
+    # Rule 118
+    if 118 >= nxt and -21 <= sc <= 40:
+        cd = cd.lower()
+    # Rule 119
+    if 119 >= nxt and len(cd) >= 14:
+        sc += 3
+    # Rule 120
+    if 120 >= nxt:
+        sc = sc % 10
+    # Rule 121
+    if 121 >= nxt and len(tg) > 5 and 'bulk' not in tg:
+        tg.append('bulk')
+    # Rule 122
+    if 122 >= nxt and sc >= 9:
+        q -= 11
+    # Rule 123
+    if 123 >= nxt and len(tg) <= 2:
+        cd = lpad(cd, '0', 7)
+    # Rule 124
+    if 124 >= nxt and 'sale' in tg:
+        q += 5
+    # Rule 125
+    if 125 >= nxt and 'sale' in tg:
+        nxt = 128
+    # Rule 126
+    if 126 >= nxt:
+        sc -= 1
+    # Rule 127
+    if 127 >= nxt and q == 14 and 'green' not in tg:
+        tg.append('green')
+    # Rule 128
+    if 128 >= nxt and 'sale' in tg:
+        sc -= 1
+    # Rule 129
+    if 129 >= nxt:
+        cd = cd.replace('7a', '')
+    # Rule 130
+    if 130 >= nxt and len(tg) == 5:
+        rg = 'east'
+    # Rule 131
+    if 131 >= nxt and cd.startswith('9r'):
+        q += 13
+    # Rule 132
+    if 132 >= nxt and not cd.startswith('kg'):
+        q -= 13
+    # Rule 133
+    if 133 >= nxt and rg in ('east', 'west'):
+        q -= 16
+    # Rule 134
+    if 134 >= nxt and 'promo' in tg and 'green' not in tg:
+        tg.append('green')
+    # Rule 135
+    if 135 >= nxt and sc == 7:
+        p *= 3
+    # Rule 136
+    if 136 >= nxt:
+        sc //= 3
+    # Rule 137
+    if 137 >= nxt and nm.startswith('d'):
+        nxt = 141
+    # Rule 138
+    if 138 >= nxt and len(nm) == 8:
+        v = True
+    # Rule 139
+    if 139 >= nxt and q > 107:
+        cd, nm = nm, cd
+    # Rule 140
+    if 140 >= nxt and len(cd) < 21:
+        p += len(cd)
+    # Rule 141
+    if 141 >= nxt and rg in ('south', 'east', 'central'):
+        nxt = 144
+    # Rule 142
+    if 142 >= nxt:
+        nm = nm.replace(' ', '')
+    # Rule 143
+    if 143 >= nxt and len(tg) > 3:
+        p //= 3
+    # Rule 144
+    if 144 >= nxt:
+        nm = nm.strip(' ')
+    # Rule 145
+    if 145 >= nxt and q == 664:
+        sc -= 20
+    # Rule 146
+    if 146 >= nxt:
+        p += sc
+    # Rule 147
+    if 147 >= nxt and not (0 <= sc <= 1):
+        rg = 'south'
+    # Rule 148
+    if 148 >= nxt and q < 12:
+        cd += '0cK'
+    # Rule 149
+    if 149 >= nxt and (sc < 0 or q > 2997):
+        sc += 5
+    # Rule 150
+    if 150 >= nxt:
+        cd = 'Q' + cd
+    # Rule 151
+    if 151 >= nxt and nm.startswith('eno') and 'new' not in tg:
+        tg.append('new')
+    # Rule 152
+    if 152 >= nxt and q % 2 == 1:
+        sc *= 3
+    # Rule 153
+    if 153 >= nxt and p % 5 == 0:
+        nm = 'ca' + nm
+    # Rule 154
+    if 154 >= nxt:
+        cd, nm = nm, cd
+    # Rule 155
+    if 155 >= nxt:
+        cd = '-' + cd
+    # Rule 156
+    if 156 >= nxt and p >= 10982:
+        nm = lpad(nm, '-', 18)
+    # Rule 157
+    if 157 >= nxt and len(nm) < 24:
+        cd, nm = nm, cd
+    # Rule 158
+    if 158 >= nxt and 20 <= q <= 616:
+        q += 20
+    # Rule 159
+    if 159 >= nxt and rg == 'east':
+        q += 3
+    # Rule 160
+    if 160 >= nxt:
+        p += 22
+    # Rule 161
+    if 161 >= nxt and not (q % 2 == 0):
+        tg = tg[::-1]
+    # Rule 162
+    if 162 >= nxt and q <= -10:
+        cd += '-x'
+    # Rule 163
+    if 163 >= nxt and cd.startswith('-'):
+        nxt = 166
+    # Rule 164
+    if 164 >= nxt and len(tg) <= 5:
+        cd = cd.upper()
+    # Rule 165
+    if 165 >= nxt and not (sc >= 6):
+        tg = [t for t in tg if t != 'bulk']
+    # Rule 166
+    if 166 >= nxt:
+        q += 3
+    # Rule 167
+    if 167 >= nxt and v:
+        tg = [t for t in tg if t != 'gift']
+    # Rule 168
+    if 168 >= nxt and p < 28:
+        cd = cd.upper()
+    # Rule 169
+    if 169 >= nxt and rg in ('south', 'west', 'central'):
+        cd += 'x0'
+    # Rule 170
+    if 170 >= nxt and len(nm) <= 26:
+        sc *= 2
+    # Rule 171
+    if 171 >= nxt and (len(tg) < 3 or sc % 2 == 0):
+        nxt = 174
+    # Rule 172
+    if 172 >= nxt and q <= -24:
+        q, p = p, q
+    # Rule 173
+    if 173 >= nxt and not (p % 3 == 0):
+        q //= 2
+    # Rule 174
+    if 174 >= nxt and p % 4 == 0:
+        tg = sorted(tg)
+    # Rule 175
+    if 175 >= nxt and not (len(nm) < 29):
+        sc += len(cd)
+    # Rule 176
+    if 176 >= nxt and p < 307:
+        p *= 3
+    # Rule 177
+    if 177 >= nxt:
+        cd = 'b' + cd
+    # Rule 178
+    if 178 >= nxt:
+        q -= 11
+    # Rule 179
+    if 179 >= nxt and len(nm) > 30:
+        nxt = 183
+    # Rule 180
+    if 180 >= nxt and 'sale' not in tg:
+        tg.append('sale')
+    # Rule 181
+    if 181 >= nxt:
+        nm = 'Kc' + nm
+    # Rule 182
+    if 182 >= nxt and q >= -50:
+        q *= 2
+    # Rule 183
+    if 183 >= nxt and p == 968:
+        q -= 13
+    # Rule 184
+    if 184 >= nxt:
+        sc += 20
+    # Rule 185
+    if 185 >= nxt and sc % 2 == 1:
+        nm = nm.replace('9r', '0-')
+    # Rule 186
+    if 186 >= nxt and (v or rg in ('north', 'west', 'central')):
+        nm = '1z' + nm
+    # Rule 187
+    if 187 >= nxt and (len(cd) == 13 and cd.startswith('b-')):
+        nm = 'bzz' + nm
+    # Rule 188
+    if 188 >= nxt and q <= -86:
+        cd = '-Q' + cd
+    # Rule 189
+    if 189 >= nxt:
+        cd += '-'
+    # Rule 190
+    if 190 >= nxt and len(cd) >= 18:
+        nxt = 193
+    # Rule 191
+    if 191 >= nxt:
+        cd = '9K9' + cd
+    # Rule 192
+    if 192 >= nxt:
+        nm = lpad(nm, '0', 33)
+    # Rule 193
+    if 193 >= nxt and p >= 468:
+        p += 20
+    # Rule 194
+    if 194 >= nxt and len(cd) < 17:
+        tg = tg[:1]
+    # Rule 195
+    if 195 >= nxt and q <= -14 and 'red' not in tg:
+        tg.append('red')
+    # Rule 196
+    if 196 >= nxt and len(cd) > 23:
+        nxt = 198
+    # Rule 197
+    if 197 >= nxt and q <= -58:
+        q += 9
+    # Rule 198
+    if 198 >= nxt and not nm.startswith('K'):
+        p *= 3
+    # Rule 199
+    if 199 >= nxt and 'r' in nm:
+        p *= 3
+    # Rule 200
+    if 200 >= nxt and not (p % 3 == 0):
+        cd = cd.lower()
+    # Rule 201
+    if 201 >= nxt and (p == 432 or q == 1936):
+        tg = tg[::-1]
+    # Rule 202
+    if 202 >= nxt and not v:
+        v = not v
+    # Rule 203
+    if 203 >= nxt:
+        sc -= 16
+    # Rule 204
+    if 204 >= nxt and (len(nm) >= 17 and sc < 5):
+        v = not v
+    # Rule 205
+    if 205 >= nxt and rg == 'east':
+        sc *= 3
+    # Rule 206
+    if 206 >= nxt and p > 11027:
+        sc -= 11
+    # Rule 207
+    if 207 >= nxt and len(cd) > 24:
+        sc = -9
+    # Rule 208
+    if 208 >= nxt and not v:
+        tg = [t for t in tg if t != 'red']
+    # Rule 209
+    if 209 >= nxt and len(tg) == 2 and 'flash' not in tg:
+        tg.append('flash')
+    # Rule 210
+    if 210 >= nxt and p > 10619:
+        q -= 2
+    # Rule 211
+    if 211 >= nxt and not (len(tg) >= 5):
+        sc = sc % 6
+    # Rule 212
+    if 212 >= nxt and v:
+        cd += '0--'
+    # Rule 213
+    if 213 >= nxt and (len(cd) == 24 and cd.startswith('b-')):
+        v = not v
+    # Rule 214
+    if 214 >= nxt and len(tg) <= 5:
+        rg = 'north'
+    # Rule 215
+    if 215 >= nxt and 'o' in nm:
+        nm = nm.upper()
+    # Rule 216
+    if 216 >= nxt:
+        cd = 'y' + cd
+    # Rule 217
+    if 217 >= nxt and cd.startswith('y9'):
+        p += 25
+    # Rule 218
+    if 218 >= nxt and ('x' in nm and q % 2 == 1):
+        q -= 19
+    # Rule 219
+    if 219 >= nxt and (len(nm) > 16 and len(cd) < 26):
+        nxt = 222
+    # Rule 220
+    if 220 >= nxt:
+        nm = nm[:31]
+    # Rule 221
+    if 221 >= nxt and 2 <= sc <= 6:
+        cd, nm = nm, cd
+    # Rule 222
+    if 222 >= nxt and p >= 97999:
+        v = False
+    # Rule 223
+    if 223 >= nxt:
+        tg = dedupe(tg)
+    # Rule 224
+    if 224 >= nxt and len(tg) == 4:
+        nxt = 228
+    # Rule 225
+    if 225 >= nxt and p == 3324:
+        return pack()
+    # Rule 226
+    if 226 >= nxt and (sc > 1 or 'sale' in tg):
+        sc += len(tg)
+    # Rule 227
+    if 227 >= nxt and 'old' in tg:
+        p += 1
+    # Rule 228
+    if 228 >= nxt and sc < 8:
+        sc *= 3
+    # Rule 229
+    if 229 >= nxt and cd.startswith('yb'):
+        p += 4
+    # Rule 230
+    if 230 >= nxt and p > 241:
+        cd = cd.replace('y', 'Q1')
+    # Rule 231
+    if 231 >= nxt and len(cd) > 19:
+        cd += '0'
+    # Rule 232
+    if 232 >= nxt and p >= 32813:
+        tg = tg[::-1]
+    # Rule 233
+    if 233 >= nxt:
+        nm = nm.replace('c', 'Ry')
+    # Rule 234
+    if 234 >= nxt and rg in ('north', 'west'):
+        q += 24
+    # Rule 235
+    if 235 >= nxt and (len(nm) >= 26 and len(tg) == 3):
+        sc += len(tg)
+    # Rule 236
+    if 236 >= nxt and len(nm) == 22:
+        cd = 'Rax' + cd
+    # Rule 237
+    if 237 >= nxt:
+        cd = lpad(cd, '-', 26)
+    # Rule 238
+    if 238 >= nxt:
+        nm = nm.replace(' ', '')
+    # Rule 239
+    if 239 >= nxt and sc % 4 == 0:
+        p += 16
+    # Rule 240
+    if 240 >= nxt:
+        p += 14
+    # Rule 241
+    if 241 >= nxt and nm.startswith('000'):
+        nxt = 242
+    # Rule 242
+    if 242 >= nxt and not (len(tg) < 5):
+        nxt = 246
+    # Rule 243
+    if 243 >= nxt and sc >= 18:
+        p *= 2
+    # Rule 244
+    if 244 >= nxt and 'bulk' not in tg:
+        tg.append('bulk')
+    # Rule 245
+    if 245 >= nxt and ('red' in tg or 'blue' in tg):
+        cd = cd.replace('-0', '9-')
+    # Rule 246
+    if 246 >= nxt and p <= 31899:
+        sc += p
+    # Rule 247
+    if 247 >= nxt and ('sale' in tg or rg in ('west', 'central')):
+        v = not v
+    # Rule 248
+    if 248 >= nxt and (p % 5 == 0 and q % 2 == 0):
+        sc -= 3
+    # Rule 249
+    if 249 >= nxt and len(nm) > 17 and 'green' not in tg:
+        tg.append('green')
+    # Rule 250
+    if 250 >= nxt and nm.startswith('1z'):
+        v = not v
+    # Rule 251
+    if 251 >= nxt and len(tg) > 5:
+        sc //= 5
+    # Rule 252
+    if 252 >= nxt and v:
+        nxt = 255
+    # Rule 253
+    if 253 >= nxt:
+        p = 31873
+    # Rule 254
+    if 254 >= nxt and q % 3 == 0:
+        q //= 2
+    # Rule 255
+    if 255 >= nxt:
+        sc //= 3
+    # Rule 256
+    if 256 >= nxt and p > 33083:
+        q -= 13
+    # Rule 257
+    if 257 >= nxt and not v:
+        sc -= 22
+    # Rule 258
+    if 258 >= nxt and rg in ('north', 'south'):
+        sc *= 2
+    # Rule 259
+    if 259 >= nxt and q == 8:
+        q //= 2
+    # Rule 260
+    if 260 >= nxt and q == 10892:
+        sc += 17
+    # Rule 261
+    if 261 >= nxt and len(cd) > 27:
+        nxt = 264
+    # Rule 262
+    if 262 >= nxt and (v and len(cd) <= 26):
+        nxt = 264
+    # Rule 263
+    if 263 >= nxt:
+        p += len(tg)
+    # Rule 264
+    if 264 >= nxt and v:
+        nxt = 268
+    # Rule 265
+    if 265 >= nxt and len(nm) >= 19:
+        p += len(cd)
+    # Rule 266
+    if 266 >= nxt and nm.startswith('KR'):
+        q, sc = sc, q
+    # Rule 267
+    if 267 >= nxt:
+        nm = '1R' + nm
+    # Rule 268
+    if 268 >= nxt and len(tg) > 6:
+        cd = '0KK' + cd
+    # Rule 269
+    if 269 >= nxt and sc <= -40:
+        cd = cd[:25]
+    # Rule 270
+    if 270 >= nxt and v:
+        nxt = 274
+    # Rule 271
+    if 271 >= nxt and sc >= -38:
+        q *= 3
+    # Rule 272
+    if 272 >= nxt and len(tg) <= 6:
+        nxt = 276
+    # Rule 273
+    if 273 >= nxt and sc % 5 == 0:
+        tg = sorted(tg)
+    # Rule 274
+    if 274 >= nxt:
+        sc *= 2
+    # Rule 275
+    if 275 >= nxt and not v:
+        nxt = 279
+    # Rule 276
+    if 276 >= nxt and sc % 3 == 0:
+        p += 6
+    # Rule 277
+    if 277 >= nxt and 2410 <= p <= 33083:
+        p //= 3
+    # Rule 278
+    if 278 >= nxt and not v:
+        rg = 'east'
+    # Rule 279
+    if 279 >= nxt and v:
+        nm = lpad(nm, '-', 17)
+    # Rule 280
+    if 280 >= nxt and len(tg) > 4:
+        cd = 'za' + cd
+    # Rule 281
+    if 281 >= nxt and q >= -29:
+        cd = lpad(cd, '-', 31)
+    # Rule 282
+    if 282 >= nxt:
+        nm += '01'
+    # Rule 283
+    if 283 >= nxt and p % 2 == 0:
+        nxt = 287
+    # Rule 284
+    if 284 >= nxt and nm.startswith('1R'):
+        nxt = 288
+    # Rule 285
+    if 285 >= nxt and 'bulk' in tg:
+        cd += 'QR'
+    # Rule 286
+    if 286 >= nxt and q > -34:
+        rg = 'east'
+    # Rule 287
+    if 287 >= nxt:
+        q += 7
+    # Rule 288
+    if 288 >= nxt and len(cd) < 28:
+        rg = 'west'
+    # Rule 289
+    if 289 >= nxt and -34 <= sc <= 91:
+        nxt = 293
+    # Rule 290
+    if 290 >= nxt and q >= -70:
+        q += len(cd)
+    # Rule 291
+    if 291 >= nxt and (len(tg) < 5 and 'blue' in tg):
+        nm = nm.replace('XX', 'Rz')
+    # Rule 292
+    if 292 >= nxt and -15 <= q <= 23:
+        nxt = 294
+    # Rule 293
+    if 293 >= nxt:
+        p -= 15
+    # Rule 294
+    if 294 >= nxt and p <= 1174:
+        cd = 'yx' + cd
+    # Rule 295
+    if 295 >= nxt and len(nm) == 20:
+        sc += 2
+    # Rule 296
+    if 296 >= nxt and ('US' in nm or sc % 3 == 0):
+        nm = nm.replace('-q', 'QQ')
+    # Rule 297
+    if 297 >= nxt and -16 <= q <= 46:
+        sc += len(tg)
+    # Rule 298
+    if 298 >= nxt and len(tg) >= 4:
+        nm += '-'
+    # Rule 299
+    if 299 >= nxt:
+        p *= 2
+    # Rule 300
+    if 300 >= nxt and len(nm) >= 37 and 'blue' not in tg:
+        tg.append('blue')
+    # Rule 301
+    if 301 >= nxt and len(nm) < 35:
+        cd += 'Qz'
+    # Rule 302
+    if 302 >= nxt and len(tg) == 6:
+        cd = 'R' + cd
+    # Rule 303
+    if 303 >= nxt and (v and q % 3 == 0):
+        nxt = 307
+    # Rule 304
+    if 304 >= nxt:
+        nm += 'ay'
+    # Rule 305
+    if 305 >= nxt:
+        tg = tg[::-1]
+    # Rule 306
+    if 306 >= nxt and v:
+        tg = sorted(tg)
+    # Rule 307
+    if 307 >= nxt:
+        nm = lpad(nm, 'x', 41)
+    # Rule 308
+    if 308 >= nxt and 'sale' in tg:
+        p -= 8
+    # Rule 309
+    if 309 >= nxt and q == 734:
+        nm = nm[::-1]
+    # Rule 310
+    if 310 >= nxt and len(tg) >= 4:
+        sc, p = p, sc
+    # Rule 311
+    if 311 >= nxt:
+        sc -= 3
+    # Rule 312
+    if 312 >= nxt and sc % 2 == 1:
+        nm = nm.lower()
+    # Rule 313
+    if 313 >= nxt:
+        q += 11
+    # Rule 314
+    if 314 >= nxt and len(tg) > 6:
+        tg = [t for t in tg if t != 'green']
+    # Rule 315
+    if 315 >= nxt and sc <= 2451:
+        sc += 22
+    # Rule 316
+    if 316 >= nxt and '0' in cd:
+        cd = 'xc' + cd
+    # Rule 317
+    if 317 >= nxt and '9r' in nm:
+        tg = tg[::-1]
+    # Rule 318
+    if 318 >= nxt:
+        cd = cd[::-1]
+    # Rule 319
+    if 319 >= nxt and p % 2 == 0:
+        tg = [t for t in tg if t != 'bulk']
+    # Rule 320
+    if 320 >= nxt:
+        nm = nm[::-1]
+    # Rule 321
+    if 321 >= nxt and len(cd) > 31:
+        nxt = 325
+    # Rule 322
+    if 322 >= nxt:
+        cd, nm = nm, cd
+    # Rule 323
+    if 323 >= nxt:
+        p -= 11
+    # Rule 324
+    if 324 >= nxt and rg in ('north', 'west'):
+        nm = nm.replace('1Q', 'aQ')
+    # Rule 325
+    if 325 >= nxt and not v:
+        cd += '1'
+    # Rule 326
+    if 326 >= nxt and sc % 6 == 0:
+        sc -= 24
+    # Rule 327
+    if 327 >= nxt and p % 2 == 0:
+        q -= 23
+    # Rule 328
+    if 328 >= nxt:
+        sc, p = p, sc
+
+    return pack()
+```

@@ -1,0 +1,21 @@
+Four SKUs are below their reorder level at the cutoff. I worked this out by hand, converting each timestamp to UTC, dropping voided events and any event at or after the cutoff, and handling COUNT events per warehouse.
+
+| SKU | Total on hand | Reorder level | Below? |
+|---|---|---|---|
+| K-213 | 196 | 198 | yes |
+| K-320 | 214 | 217 | yes |
+| K-377 | 280 | 284 | yes |
+| K-785 | 301 | 306 | yes |
+
+Several others are only just above their level:
+- K-168 is at 404 against 402.
+- K-626 is at 256 against 255.
+- K-954 is at 264 against 261.
+- K-981 is at 239 against 238.
+- K-996 is at 83 against 82.
+
+Two cases need care:
+- **K-866:** its COUNT (E0983) and a MOVE (E0984) land at the same UTC instant. File order puts the COUNT first, so the MOVE's +4 applies after it. K-866 totals 411, so this does not change the result.
+- **K-323:** the void of E1091 is effective at 13:23 UTC, so the 20-unit shipment never happened. K-323 totals 197 against 194.
+
+ANSWER: K-213, K-320, K-377, K-785

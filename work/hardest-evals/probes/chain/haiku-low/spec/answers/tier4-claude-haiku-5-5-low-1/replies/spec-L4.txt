@@ -1,0 +1,407 @@
+The function applies all 128 rules in order, using a skip counter so skipped rules have no effect and returning early on `stop`. I couldn't run it here, so it is checked by reading only.
+
+```python
+def _lpad(s, z, n):
+    while len(s) < n:
+        s = z + s
+    return s
+
+
+def _add_tag(r, x):
+    if x not in r['tags']:
+        r['tags'].append(x)
+
+
+def _remove_tag(r, x):
+    r['tags'] = [t for t in r['tags'] if t != x]
+
+
+def _dedupe(tags):
+    out = []
+    for t in tags:
+        if t not in out:
+            out.append(t)
+    return out
+
+
+def _rule(k, r):
+    # Returns None normally, 'stop' to halt, or an int j to skip the next j rules.
+    if k == 1:
+        if r['price'] > 1116:
+            return 'stop'
+    elif k == 2:
+        r['code'] = r['code'] + 'Kyy'
+    elif k == 3:
+        if r['qty'] % 5 == 0:
+            r['code'] = r['code'][::-1]
+    elif k == 4:
+        if not (181 <= r['price'] <= 189):
+            return 3
+    elif k == 5:
+        if r['score'] > 44:
+            return 1
+    elif k == 6:
+        r['score'] = -40
+    elif k == 7:
+        r['score'], r['price'] = r['price'], r['score']
+    elif k == 8:
+        if r['qty'] % 2 == 0:
+            r['code'] = r['code'][::-1]
+    elif k == 9:
+        r['qty'] = r['qty'] + len(r['tags'])
+    elif k == 10:
+        if 'bE' in r['code']:
+            r['tags'] = r['tags'][:1]
+    elif k == 11:
+        r['vip'] = True
+    elif k == 12:
+        r['score'] = r['score'] - 25
+    elif k == 13:
+        if r['qty'] >= 12:
+            r['qty'] = r['qty'] % 10
+    elif k == 14:
+        if r['qty'] < 0:
+            r['qty'] = 0
+        elif r['qty'] > 5:
+            r['qty'] = 5
+    elif k == 15:
+        if len(r['code']) == 7:
+            _add_tag(r, 'flash')
+    elif k == 16:
+        r['name'] = r['name'][::-1]
+    elif k == 17:
+        if r['price'] % 4 == 0:
+            r['name'] = r['name'][:1]
+    elif k == 18:
+        r['score'] = r['score'] + 23
+    elif k == 19:
+        r['qty'] = r['qty'] + len(r['tags'])
+    elif k == 20:
+        if len(r['tags']) != 4:
+            r['price'] = r['price'] + len(r['tags'])
+    elif k == 21:
+        if len(r['code']) < 8:
+            r['score'] = r['score'] + r['price']
+    elif k == 22:
+        r['code'] = r['code'].replace('c', 'yc')
+    elif k == 23:
+        if r['price'] == 935:
+            r['name'], r['code'] = r['code'], r['name']
+    elif k == 24:
+        if len(r['tags']) == 2 and r['region'] in ('north', 'south'):
+            r['code'] = _lpad(r['code'], '-', 9)
+    elif k == 25:
+        if r['price'] == 425:
+            r['code'], r['name'] = r['name'], r['code']
+    elif k == 26:
+        if r['score'] % 4 == 0:
+            r['code'] = r['code'][:4]
+    elif k == 27:
+        if len(r['code']) < 5:
+            r['price'] = 195
+    elif k == 28:
+        if 'blue' in r['tags']:
+            _add_tag(r, 'new')
+    elif k == 29:
+        r['price'] = r['price'] - 13
+    elif k == 30:
+        if len(r['tags']) > 4:
+            r['name'] = '1' + r['name']
+    elif k == 31:
+        if r['region'] in ('south', 'east', 'west'):
+            r['code'] = 'c' + r['code']
+    elif k == 32:
+        if len(r['tags']) > 4:
+            return 3
+    elif k == 33:
+        if r['code'].startswith('c'):
+            r['price'] = 808
+    elif k == 34:
+        if 'old' in r['tags']:
+            r['qty'] = r['qty'] // 4
+    elif k == 35:
+        if len(r['tags']) <= 2:
+            r['price'] = r['price'] + 15
+    elif k == 36:
+        if r['region'] in ('east', 'west'):
+            r['price'] = r['price'] + len(r['code'])
+    elif k == 37:
+        if 'sale' in r['tags']:
+            return 2
+    elif k == 38:
+        if len(r['code']) > 5:
+            r['price'] = r['price'] + len(r['name'])
+    elif k == 39:
+        if r['region'] == 'east':
+            r['price'] = r['price'] // 2
+    elif k == 40:
+        if r['code'].startswith('c1'):
+            r['qty'] = r['qty'] + 23
+    elif k == 41:
+        if len(r['tags']) < 4:
+            r['name'] = r['name'][::-1]
+    elif k == 42:
+        if r['region'] in ('east', 'west'):
+            r['score'] = r['score'] + r['qty']
+    elif k == 43:
+        r['code'] = r['code'] + 'K0'
+    elif k == 44:
+        r['name'] = r['name'].lower()
+    elif k == 45:
+        if len(r['name']) > 15 and 'green' in r['tags']:
+            r['name'] = r['name'].strip(' ')
+    elif k == 46:
+        if 'blue' in r['tags']:
+            return 3
+    elif k == 47:
+        if len(r['code']) >= 10:
+            r['price'] = r['price'] // 2
+    elif k == 48:
+        if 'red' in r['tags']:
+            r['qty'] = r['qty'] + len(r['tags'])
+    elif k == 49:
+        if len(r['tags']) == 1:
+            r['region'] = 'central'
+    elif k == 50:
+        if r['qty'] <= 10:
+            return 1
+    elif k == 51:
+        if 'sale' in r['tags']:
+            r['qty'] = r['qty'] + len(r['tags'])
+    elif k == 52:
+        r['code'] = 'ax9' + r['code']
+    elif k == 53:
+        r['code'] = r['code'].replace('H', 'K')
+    elif k == 54:
+        if len(r['code']) > 14:
+            r['name'] = ' '.join(r['name'].split(' ')) if False else _collapse(r['name'])
+    elif k == 55:
+        if not (r['qty'] <= 5):
+            r['code'] = r['code'] + '9c'
+    elif k == 56:
+        if 'sale' in r['tags']:
+            r['qty'] = r['qty'] % 8
+    elif k == 57:
+        if 'new' in r['tags']:
+            r['price'] = r['price'] % 6
+    elif k == 58:
+        if r['region'] in ('north', 'south', 'central'):
+            return 3
+    elif k == 59:
+        r['name'] = _collapse(r['name'])
+    elif k == 60:
+        _add_tag(r, 'flash')
+    elif k == 61:
+        r['code'] = r['code'][::-1]
+    elif k == 62:
+        _add_tag(r, 'gift')
+    elif k == 63:
+        if r['price'] < 210:
+            _add_tag(r, 'bulk')
+    elif k == 64:
+        if r['region'] == 'north':
+            r['name'] = r['name'][:11]
+    elif k == 65:
+        if r['price'] < 417:
+            return 2
+    elif k == 66:
+        r['region'] = 'north'
+    elif k == 67:
+        r['name'] = r['name'].replace('m', '')
+    elif k == 68:
+        r['code'] = r['code'].upper()
+    elif k == 69:
+        if r['code'].startswith('ax9') or r['price'] % 2 == 0:
+            r['code'], r['name'] = r['name'], r['code']
+    elif k == 70:
+        if r['score'] >= 16:
+            r['code'] = _lpad(r['code'], 'x', 20)
+    elif k == 71:
+        r['name'], r['code'] = r['code'], r['name']
+    elif k == 72:
+        r['price'] = r['price'] // 3
+    elif k == 73:
+        r['tags'] = _dedupe(r['tags'])
+    elif k == 74:
+        r['qty'] = r['qty'] + len(r['tags'])
+    elif k == 75:
+        if r['price'] % 6 == 0:
+            r['code'], r['name'] = r['name'], r['code']
+    elif k == 76:
+        r['code'] = r['code'].replace(' ', '')
+    elif k == 77:
+        if 'Y' in r['code']:
+            r['score'] = r['score'] % 3
+    elif k == 78:
+        if len(r['code']) > 10:
+            r['qty'] = r['qty'] + 11
+    elif k == 79:
+        if 'd' not in r['name']:
+            r['price'] = r['price'] // 4
+    elif k == 80:
+        if r['region'] in ('north', 'west'):
+            r['qty'] = r['qty'] + r['score']
+    elif k == 81:
+        if 'y' in r['code']:
+            r['region'] = 'south'
+    elif k == 82:
+        r['qty'] = r['qty'] % 5
+    elif k == 83:
+        if 'bulk' in r['tags']:
+            r['name'] = r['name'].strip(' ')
+    elif k == 84:
+        r['price'] = r['price'] // 4
+    elif k == 85:
+        if r['qty'] % 2 == 0:
+            r['name'] = 'bK' + r['name']
+    elif k == 86:
+        if r['score'] % 6 == 0:
+            r['score'] = r['score'] // 2
+    elif k == 87:
+        if 'b' in r['name']:
+            return 3
+    elif k == 88:
+        if 'flash' not in r['tags']:
+            r['code'] = r['code'].replace('p', '09')
+    elif k == 89:
+        r['name'] = '0x' + r['name']
+    elif k == 90:
+        _remove_tag(r, 'red')
+    elif k == 91:
+        if len(r['code']) == 11:
+            r['score'] = r['score'] // 2
+    elif k == 92:
+        if r['qty'] == 3:
+            return 'stop'
+    elif k == 93:
+        if 'old' in r['tags']:
+            r['vip'] = not r['vip']
+    elif k == 94:
+        r['name'] = r['name'] + 'z9'
+    elif k == 95:
+        if len(r['code']) < 16:
+            r['price'] = r['price'] + 10
+    elif k == 96:
+        if 'blue' in r['tags']:
+            r['tags'] = r['tags'][:2]
+    elif k == 97:
+        if len(r['tags']) < 4:
+            r['tags'] = r['tags'][::-1]
+    elif k == 98:
+        if len(r['tags']) < 4:
+            r['score'] = r['score'] * 3
+    elif k == 99:
+        if 'o' in r['name']:
+            r['vip'] = not r['vip']
+    elif k == 100:
+        r['code'] = r['code'].upper()
+    elif k == 101:
+        r['score'] = r['score'] % 5
+    elif k == 102:
+        if r['price'] % 3 == 0:
+            r['name'] = 'R' + r['name']
+    elif k == 103:
+        if r['score'] >= 2:
+            _remove_tag(r, 'green')
+    elif k == 104:
+        r['name'] = r['name'].replace('9', 'R0')
+    elif k == 105:
+        if r['vip'] is True:
+            _remove_tag(r, 'gift')
+    elif k == 106:
+        if r['vip'] is False:
+            r['tags'] = r['tags'][::-1]
+    elif k == 107:
+        if r['region'] in ('north', 'west', 'central'):
+            r['tags'] = r['tags'][:2]
+    elif k == 108:
+        r['tags'] = r['tags'][:3]
+    elif k == 109:
+        if r['price'] < 53:
+            r['code'] = '9za' + r['code']
+    elif k == 110:
+        r['name'] = r['name'] + 'R0'
+    elif k == 111:
+        if r['score'] % 2 == 0:
+            r['price'] = r['price'] * 2
+    elif k == 112:
+        if r['vip'] is True:
+            r['name'] = r['name'].lower()
+    elif k == 113:
+        if r['score'] % 2 == 1:
+            r['name'] = r['name'].lower()
+    elif k == 114:
+        if r['score'] % 2 == 0 or r['vip'] is True:
+            return 3
+    elif k == 115:
+        if r['score'] == 3:
+            r['score'] = r['score'] + 20
+    elif k == 116:
+        if 'I' not in r['code']:
+            r['qty'] = r['qty'] // 3
+    elif k == 117:
+        if r['name'].startswith('rbk'):
+            r['qty'] = r['qty'] - 22
+    elif k == 118:
+        if 'bulk' in r['tags']:
+            r['score'] = r['score'] // 4
+    elif k == 119:
+        if r['score'] >= 2:
+            r['name'] = r['name'].replace('b', 'Q')
+    elif k == 120:
+        r['vip'] = True
+    elif k == 121:
+        r['qty'] = r['qty'] + 17
+    elif k == 122:
+        if len(r['code']) == 12 or len(r['code']) <= 9:
+            r['price'] = r['price'] * 3
+    elif k == 123:
+        if r['region'] in ('east', 'central'):
+            _add_tag(r, 'red')
+    elif k == 124:
+        if len(r['code']) > 10:
+            r['score'] = r['score'] - 13
+    elif k == 125:
+        if len(r['tags']) <= 2:
+            r['name'] = r['name'][::-1]
+    elif k == 126:
+        r['price'] = r['price'] * 3
+    elif k == 127:
+        r['code'] = r['code'].replace('A', '-R')
+    elif k == 128:
+        if r['score'] == -11:
+            _remove_tag(r, 'old')
+    return None
+
+
+def _collapse(s):
+    out = []
+    for ch in s:
+        if ch == ' ' and out and out[-1] == ' ':
+            continue
+        out.append(ch)
+    return ''.join(out)
+
+
+def transform(rec):
+    r = {
+        'qty': rec['qty'],
+        'price': rec['price'],
+        'score': rec['score'],
+        'name': rec['name'],
+        'code': rec['code'],
+        'tags': list(rec['tags']),
+        'vip': rec['vip'],
+        'region': rec['region'],
+    }
+    skip_until = 0
+    for k in range(1, 129):
+        if k <= skip_until:
+            continue
+        res = _rule(k, r)
+        if res == 'stop':
+            break
+        if isinstance(res, int):
+            skip_until = k + res
+    return r
+```

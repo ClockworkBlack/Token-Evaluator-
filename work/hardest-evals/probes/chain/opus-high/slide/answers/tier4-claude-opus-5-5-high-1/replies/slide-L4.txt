@@ -1,0 +1,33 @@
+Found by planning the tile cycling around the outer ring and centre, then checked by playing every move out below.
+
+**Move-by-move check** (the letter is the direction the empty cell moves):
+
+| # | Move | Board after move |
+|---|------|-----------------|
+| 0 | start | 342 / 816 / 57_ |
+| 1 | L | 342 / 816 / 5_7 |
+| 2 | L | 342 / 816 / _57 |
+| 3 | U | 342 / _16 / 857 |
+| 4 | U | _42 / 316 / 857 |
+| 5 | R | 4_2 / 316 / 857 |
+| 6 | D | 412 / 3_6 / 857 |
+| 7 | L | 412 / _36 / 857 |
+| 8 | D | 412 / 836 / _57 |
+| 9 | R | 412 / 836 / 5_7 |
+| 10 | R | 412 / 836 / 57_ |
+| 11 | U | 412 / 83_ / 576 |
+| 12 | L | 412 / 8_3 / 576 |
+| 13 | L | 412 / _83 / 576 |
+| 14 | D | 412 / 583 / _76 |
+| 15 | R | 412 / 583 / 7_6 |
+| 16 | U | 412 / 5_3 / 786 |
+| 17 | L | 412 / _53 / 786 |
+| 18 | U | _12 / 453 / 786 |
+| 19 | R | 1_2 / 453 / 786 |
+| 20 | R | 12_ / 453 / 786 |
+| 21 | D | 123 / 45_ / 786 |
+| 22 | D | 123 / 456 / 78_ |
+
+The final board matches the goal, and the sequence is 22 moves long.
+
+ANSWER: LLUURDLDRRULLDRULURRDD

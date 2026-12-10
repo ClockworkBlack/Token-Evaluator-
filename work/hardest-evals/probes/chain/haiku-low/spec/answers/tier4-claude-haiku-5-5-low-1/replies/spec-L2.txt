@@ -1,0 +1,181 @@
+```python
+import re
+
+def transform(rec):
+    qty = rec["qty"]
+    price = rec["price"]
+    score = rec["score"]
+    name = rec["name"]
+    code = rec["code"]
+    tags = list(rec["tags"])
+    vip = rec["vip"]
+    region = rec["region"]
+
+    # `skip` is the highest rule number currently skipped; rule n runs only if n > skip.
+    skip = 0
+
+    def out():
+        return {
+            "qty": qty,
+            "price": price,
+            "score": score,
+            "name": name,
+            "code": code,
+            "tags": tags,
+            "vip": vip,
+            "region": region,
+        }
+
+    # Rule 1
+    if 1 > skip and price % 3 == 0:
+        price = price // 5
+    # Rule 2
+    if 2 > skip and qty % 2 == 0:
+        qty += price
+    # Rule 3
+    if 3 > skip and qty >= 754:
+        tags.sort()
+    # Rule 4
+    if 4 > skip and region == "north":
+        tags.reverse()
+    # Rule 5
+    if 5 > skip:
+        name = "R0R" + name
+    # Rule 6
+    if 6 > skip and "flash" not in tags:
+        tags.append("flash")
+    # Rule 7
+    if 7 > skip and len(tags) <= 1:
+        code = code + "y"
+    # Rule 8
+    if 8 > skip and len(code) >= 8:
+        return out()
+    # Rule 9
+    if 9 > skip and 129 <= qty <= 289:
+        code = "0" + code
+    # Rule 10
+    if 10 > skip:
+        name = re.sub(r" {2,}", " ", name)
+    # Rule 11
+    if 11 > skip and not (len(tags) < 3):
+        qty += score
+    # Rule 12
+    if 12 > skip and "old" in tags:
+        name = name + "K"
+    # Rule 13
+    if 13 > skip:
+        tags = [t for t in tags if t != "red"]
+    # Rule 14
+    if 14 > skip and qty % 6 == 0:
+        name = name + "z"
+    # Rule 15
+    if 15 > skip and "en" in name:
+        return out()
+    # Rule 16
+    if 16 > skip:
+        qty, score = score, qty
+    # Rule 17
+    if 17 > skip and not (vip is False):
+        vip = False
+    # Rule 18
+    if 18 > skip and price <= 1048:
+        qty *= 3
+    # Rule 19
+    if 19 > skip and len(tags) <= 2:
+        price += len(tags)
+    # Rule 20
+    if 20 > skip and (region == "central" or len(tags) > 3):
+        qty = qty % 13
+    # Rule 21
+    if 21 > skip and code.startswith("9"):
+        skip = 22
+    # Rule 22
+    if 22 > skip and "blue" not in tags:
+        tags.append("blue")
+    # Rule 23
+    if 23 > skip and not (len(code) == 5):
+        code = code.lower()
+    # Rule 24
+    if 24 > skip:
+        name = "c" + name
+    # Rule 25
+    if 25 > skip:
+        price = min(max(price, 160), 1054)
+    # Rule 26
+    if 26 > skip and region in ("east", "central"):
+        code = re.sub(r" {2,}", " ", code)
+    # Rule 27
+    if 27 > skip and "green" in tags:
+        skip = 30
+    # Rule 28
+    if 28 > skip and "blue" not in tags:
+        tags.append("blue")
+    # Rule 29
+    if 29 > skip and qty % 2 == 0:
+        qty *= 3
+    # Rule 30
+    if 30 > skip and (code.startswith("bd") or len(name) > 10):
+        skip = 33
+    # Rule 31
+    if 31 > skip and score == 202:
+        tags.reverse()
+    # Rule 32
+    if 32 > skip:
+        score = min(max(score, -47), -17)
+    # Rule 33
+    if 33 > skip:
+        score = min(max(score, -17), -15)
+    # Rule 34
+    if 34 > skip and (len(name) < 19 or "bulk" in tags):
+        return out()
+    # Rule 35
+    if 35 > skip:
+        tags = tags[:3]
+    # Rule 36
+    if 36 > skip:
+        price -= 9
+    # Rule 37
+    if 37 > skip and (price % 4 == 0 or len(name) <= 20):
+        name = name.replace(" ", "")
+    # Rule 38
+    if 38 > skip and region == "south":
+        score += len(tags)
+    # Rule 39
+    if 39 > skip:
+        qty += score
+    # Rule 40
+    if 40 > skip and (score % 3 == 0 or "flash" in tags):
+        code = code[:1]
+    # Rule 41
+    if 41 > skip and "green" in tags:
+        score, price = price, score
+    # Rule 42
+    if 42 > skip:
+        qty = qty % 4
+    # Rule 43
+    if 43 > skip and qty >= 2:
+        score += 1
+    # Rule 44
+    if 44 > skip:
+        qty += 11
+    # Rule 45
+    if 45 > skip and len(name) > 16:
+        qty = qty // 2
+    # Rule 46
+    if 46 > skip:
+        tags = [t for t in tags if t != "gift"]
+    # Rule 47
+    if 47 > skip and region not in ("north", "south", "central"):
+        qty = -1
+    # Rule 48
+    if 48 > skip:
+        code = code + "QR"
+    # Rule 49
+    if 49 > skip and score % 5 == 0:
+        price = price % 5
+    # Rule 50
+    if 50 > skip:
+        tags.reverse()
+
+    return out()
+```
