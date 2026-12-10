@@ -1,8 +1,9 @@
 """SPEC: specification to code, with no way to run it. The model writes `transform(rec)` for K numbered rules.
 
-Levels: K rules = 4, 7, 12, 20, 32, 50, 80, 128, then x1.6 per level. Hidden tests = 200, 200, 220, 250, 280, 320, 360,
-400 records (400 beyond). Compound conditions ("(A) and (B)", "(A) or (B)", "not (A)") from level 3; control rules
-("skip the next j rules", "stop", always behind a condition) from level 5.
+Levels: K rules = 4, 7, 12, 20, 32, 50, 80, 128, then x1.6 per level (205, 328, 524, 839, ...). Hidden tests = 200, 200,
+220, 250, 280, 320, 360, 400 records, 400 at level 9; from level 10 max(400, K // 2) records, more if the coverage
+witnesses need it (at most max(400, K)): 400, 400, 419, 671, ... Compound conditions ("(A) and (B)", "(A) or (B)",
+"not (A)") from level 3; control rules ("skip the next j rules", "stop", always behind a condition) from level 5.
 A record has eight fields: qty, price, score (int), name, code (str), tags (list of str), vip (bool), region (str).
 Each rule is an optional condition (14 forms) plus one action (about 30 forms); a fixed preamble defines every phrase once.
 In the head: read K rules in English and turn each into exact Python without running anything; every phrase has an
@@ -14,6 +15,12 @@ numeric threshold of a condition by one in either direction changes some test's 
 swapping "at least" with "more than" and "at most" with "less than"). A rule that cannot be covered is regenerated
 from the values the tests actually hold at that point; the hidden tests are witnesses chosen from a seeded pool of
 random records, filled up with further pool records.
+Generation: levels 1-9 iterate a repair loop (re-simulate the whole pool, regenerate every uncovered rule, repeat),
+which stops converging above about 200 rules. From level 10 rules are made in one left-to-right pass: the prefix state
+of every pool record is kept, each coverage claim carries up to 3 witness records whose mutated state runs alongside,
+and a candidate rule is redrawn unless it is coverable where it stands and leaves every earlier claim a live witness
+(a stop rule may end at most 1/16 of the records reaching it, so enough records reach the end). The hidden tests are a
+greedy small set of witnesses. Levels 1-9 are unchanged by this; level 12 builds in about 12 s.
 check(): the model's code runs in a child process (`python3 -I`, 20 s limit), never in the grader's own process; every
 returned value is compared exactly, types included (True is not 1, a tuple is not a list).
 Reference: Python source emitted from the rule objects. Wrong: one rule dropped; one threshold off by one; two
@@ -48,6 +55,10 @@ _CODE_CH = "ABCDEFGHJKabcdefgh0123456789-"
 _ADD_CH = "abcxyzKQR019-"
 _TIMEOUT = 20
 _MARK = "@@T4SPEC-RESULT@@"
+_FAST_FROM = 10    # first level built by the one-pass generator (levels below keep the repair loop)
+_FAST_WIT = 3      # witnesses tracked per coverage claim
+_FAST_TRIES = 80   # redraws per position before the attempt is abandoned
+_FAST_STOP = 16    # a stop rule may end at most 1/16 of the records that reach it
 
 
 def knobs(level):
@@ -55,8 +66,12 @@ def knobs(level):
     k = _SIZES.get(level)
     if k is None:
         k = int(round(_SIZES[8] * 1.6 ** (level - 8)))
-    return {"rules": k, "tests": _TESTS.get(level, 400), "compound": level >= 3, "control": level >= 5,
-            "pool": min(2600, 600 + 14 * k)}
+    kn = {"rules": k, "tests": _TESTS.get(level, 400), "compound": level >= 3, "control": level >= 5,
+          "pool": min(2600, 600 + 14 * k)}
+    if level >= _FAST_FROM:
+        kn["tests"] = max(400, k // 2)
+        kn["tests_max"] = max(400, k)
+    return kn
 
 
 # ---------------------------------------------------------------- records
@@ -803,6 +818,8 @@ def _coverage(rules, pool, finals):
 
 
 def _build(level, seed):
+    if level >= _FAST_FROM:
+        return _build_fast(level, seed)
     kn = knobs(level)
     k = kn["rules"]
     root = R("tier4", EPOCH, NAME, level, seed)
@@ -834,6 +851,228 @@ def _build(level, seed):
         if len(wrongs) < 2:
             continue
         return rules, tests, expect, wrongs, rnd + 1, attempt
+    raise RuntimeError("spec: no fully covered rule list for level %s seed %s" % (level, seed))
+
+
+# ---------------------------------------------------------------- one-pass generation (levels >= _FAST_FROM)
+# The repair loop above re-simulates every pool record through every rule in every round and regenerates rules in
+# bulk, which stops converging somewhere above 200 rules. From level _FAST_FROM on, rules are generated once, left to
+# right: the prefix state of every pool record is kept, and every coverage claim of an accepted rule ("deleting rule i
+# changes an output", "threshold +-1 changes an output") carries a few witness records whose mutated state runs
+# alongside the real one. A candidate rule is accepted only if it is coverable where it stands AND it does not erase
+# the last live witness of any earlier claim; otherwise it is redrawn from the same values. Levels below _FAST_FROM
+# keep the original generator byte for byte.
+
+
+def _vnext(rule, vs, vk, vst):
+    """One rule applied to a (record, skip, stopped) triple; returns the new triple (a changed record is a copy)."""
+    if vst:
+        return vs, 0, True
+    if vk:
+        return vs, vk - 1, False
+    cond, act = rule
+    if cond is not None and not _cond(cond, vs):
+        return vs, 0, False
+    s2 = _copy(vs)
+    code = _act(act, s2)
+    if code < 0:
+        return s2, 0, True
+    return s2, code, False
+
+
+def _fast_try(rule, ctx, last):
+    """Evaluate a candidate rule at the current position; None if it is rejected, else what to commit."""
+    states, skip, stopped, reached, claims, flag = ctx
+    cond, act = rule
+    cvals = None
+    if cond is not None:
+        cvals = {}
+        nt = 0
+        for t in reached:
+            v = _cond(cond, states[t])
+            cvals[t] = v
+            if v:
+                nt += 1
+        if nt == 0 or nt == len(reached):
+            return None
+        if act[0] == "stop" and nt > max(1, len(reached) // _FAST_STOP):
+            return None
+    nxt = {}
+    for t in reached:
+        if cvals is None or cvals[t]:
+            s2 = _copy(states[t])
+            code = _act(act, s2)
+            nxt[t] = (s2, 0, True) if code < 0 else (s2, code, False)
+
+    def main(t):
+        if t in nxt:
+            return nxt[t]
+        if stopped[t]:
+            return states[t], 0, True
+        if skip[t]:
+            return states[t], skip[t] - 1, False
+        return states[t], 0, False
+
+    def pick(cands):
+        out = [c for c in cands if flag[c[0]]][:_FAST_WIT]
+        if len(out) < _FAST_WIT:
+            out += [c for c in cands if not flag[c[0]]][:_FAST_WIT - len(out)]
+        return [[t, _copy(vs), vk, vst] for t, vs, vk, vst in out]
+
+    new = []
+    # deleting the rule
+    cands = []
+    for t in reached:
+        if t in nxt:
+            m = nxt[t]
+            if m[1] or m[2] or m[0] != states[t]:
+                cands.append((t, states[t], 0, False))
+    if last:
+        cands = [c for c in cands if c[1] != nxt[c[0]][0]]
+    if not cands:
+        return None
+    new.append(pick(cands))
+    # every threshold one up and one down
+    for path, idx in _thresholds(cond):
+        for delta in (-1, 1):
+            c2 = _mut_cond(cond, path, idx, delta)
+            cands = []
+            for t in reached:
+                v2 = _cond(c2, states[t])
+                if v2 == cvals[t]:
+                    continue
+                var = _vnext([None, act], states[t], 0, False) if v2 else (states[t], 0, False)
+                m = main(t)
+                if var[0] != m[0] or (not last and (var[1] != m[1] or var[2] != m[2])):
+                    cands.append((t,) + var)
+            if not cands:
+                return None
+            new.append(pick(cands))
+    # earlier claims must keep a live witness
+    upd = []
+    for wits in claims:
+        keep, done = [], None
+        for t, vs, vk, vst in wits:
+            v = _vnext(rule, vs, vk, vst)
+            m = main(t)
+            if v[0] == m[0] and (last or (v[1] == m[1] and v[2] == m[2])):
+                continue
+            if v[2] and m[2]:
+                done = t
+                break
+            keep.append([t, v[0], v[1], v[2]])
+        if done is None and not keep:
+            return None
+        upd.append((done, keep))
+    tw = []
+    if cvals is not None:
+        for want in (True, False):
+            hit = [t for t in reached if cvals[t] == want]
+            tw.append([t for t in hit if flag[t]][:_FAST_WIT] + [t for t in hit if not flag[t]][:_FAST_WIT])
+    return nxt, new, upd, tw
+
+
+def _fast_grow(kn, ra):
+    """(rules, list of witness-candidate lists, one per coverage requirement) or None."""
+    k = kn["rules"]
+    rp = ra.child("pool")
+    pool = [_record(rp) for _ in range(kn["pool"])]
+    rr = ra.child("rules")
+    P = len(pool)
+    states = [_copy(x) for x in pool]
+    skip = [0] * P
+    stopped = [False] * P
+    flag = [False] * P
+    alive = list(range(P))
+    claims, settled, needs, rules = [], [], [], []
+    for i in range(k):
+        reached = [t for t in alive if skip[t] == 0]
+        sts = [states[t] for t in reached]
+        res = None
+        for _try in range(_FAST_TRIES):
+            rule = _make_rule(rr, sts, kn, i, k)
+            res = _fast_try(rule, (states, skip, stopped, reached, claims, flag), i == k - 1)
+            if res is not None:
+                break
+        if res is None:
+            return None
+        nxt, new, upd, tw = res
+        rules.append(rule)
+        needs.extend(tw)
+        claims2 = []
+        for (done, keep) in upd:
+            if done is not None:
+                settled.append([done])
+            else:
+                claims2.append(keep)
+        for wits in new:
+            claims2.append(wits)
+        claims = claims2
+        for wits in claims:
+            for w in wits:
+                flag[w[0]] = True
+        for ts in tw:
+            for t in ts[:1]:
+                flag[t] = True
+        for t in alive:
+            if t in nxt:
+                states[t], skip[t], stopped[t] = nxt[t]
+            elif skip[t]:
+                skip[t] -= 1
+        alive = [t for t in alive if not stopped[t]]
+    for wits in claims:
+        good = [w[0] for w in wits if w[1] != states[w[0]]]
+        if not good:
+            return None
+        settled.append(good)
+    return rules, pool, needs + settled
+
+
+def _fast_select(pool, needs, want):
+    """Hidden tests: one witness for every requirement (greedy, reusing chosen ones), filled up from the pool."""
+    where = {}
+    for j, ts in enumerate(needs):
+        for t in ts:
+            where.setdefault(t, []).append(j)
+    left = dict((t, len(js)) for t, js in where.items())
+    covered = [False] * len(needs)
+    chosen = set()
+    while left:
+        best = max(sorted(left), key=lambda t: left[t])
+        if left[best] == 0:
+            break
+        chosen.add(best)
+        del left[best]
+        for j in where[best]:
+            if not covered[j]:
+                covered[j] = True
+                for t in needs[j]:
+                    if t in left:
+                        left[t] -= 1
+    for t in range(len(pool)):
+        if len(chosen) >= want:
+            break
+        chosen.add(t)
+    return [pool[t] for t in sorted(chosen)]
+
+
+def _build_fast(level, seed):
+    kn = knobs(level)
+    root = R("tier4", EPOCH, NAME, level, seed)
+    for attempt in range(12):
+        ra = root.child("fast", attempt)
+        got = _fast_grow(kn, ra)
+        if got is None:
+            continue
+        rules, pool, needs = got
+        tests = _fast_select(pool, needs, kn["tests"])
+        if len(tests) > kn["tests_max"]:
+            continue
+        expect = [run_rules(rules, x) for x in tests]
+        wrongs = _wrongs(rules, tests, expect, ra.child("wrong"))
+        if len(wrongs) < 2:
+            continue
+        return rules, tests, expect, wrongs, 1, attempt
     raise RuntimeError("spec: no fully covered rule list for level %s seed %s" % (level, seed))
 
 
@@ -1222,8 +1461,8 @@ def selfcheck(levels=(1, 2, 3, 4), seeds=(1, 2)):
             kn = knobs(level)
             if len(rules) != kn["rules"]:
                 fails.append(tag + ": wrong number of rules")
-            if not 200 <= len(tests) <= 400:
-                fails.append(tag + ": %d hidden tests (outside 200..400)" % len(tests))
+            if not 200 <= len(tests) <= kn.get("tests_max", 400):
+                fails.append(tag + ": %d hidden tests (outside 200..%d)" % (len(tests), kn.get("tests_max", 400)))
             # two-way: interpreter against exec() of the emitted source
             fn = _compiled(reference(key))
             extra = R("tier4", EPOCH, NAME, level, seed).child("selfcheck-random")
