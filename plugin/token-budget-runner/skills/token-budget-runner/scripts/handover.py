@@ -482,7 +482,7 @@ def handover_read_tokens(root):
             pass
     size = sum(os.path.getsize(p) for p in paths if os.path.isfile(p))
     if size:
-        per = 2.25
+        per = 2.2
         try:
             sys.path.insert(0, HERE)
             import token_counter as tc

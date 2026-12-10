@@ -199,7 +199,9 @@ FALLBACK_RATES = (("claude-haiku-5-5", 0.1, 0.10), ("claude-sonnet-5-5", 0.05, 2
                   ("claude-fable-5-2", 0.025, 8.0), ("claude-mythos-5-2", 0.025, 8.0))
 FALLBACK_EXTRAS = {"claude-haiku-5-5": {"long_prompt": (100000, 5.0)}, "claude-opus-5-5": {"fast": 2.0},
                    "claude-fable-5-2": {"fast": 2.0}, "claude-mythos-5-2": {"fast": 2.0}}
-PRICING = {"us": 1.1, "batch": 0.5, "fast_default": 2.0, "search_usd": 0.01, "source": "built in"}
+PRICING = {"us": 1.1, "batch": 0.5, "fast_default": 2.0, "search_usd": 0.01, "source": "built in",
+           # A refusal before any output is billed only in these categories (refusals-and-fallback docs, 2026-12-10).
+           "refusal_billed": ("bio", "frontier_llm", "reasoning_extraction")}
 DEFAULT_READ_WEIGHT = 0.1
 
 
@@ -243,6 +245,8 @@ def load_price_table(path=None):
     for key, name in (("us", "us_inference_multiplier"), ("batch", "batch_multiplier"), ("fast_default", "fast_multiplier_default")):
         if pg.get(name):
             PRICING[key] = float(pg[name])
+    if isinstance(pg.get("refusal_billed_categories"), list):
+        PRICING["refusal_billed"] = tuple(str(x) for x in pg["refusal_billed_categories"])
     if pg.get("web_search_usd_per_1000") is not None:
         PRICING["search_usd"] = float(pg["web_search_usd_per_1000"]) / 1000.0
     PRICING["source"] = "models.json, checked %s" % (pg.get("checked") or d.get("updated") or "?")
@@ -390,6 +394,8 @@ def rec_cost(r):
     fast mode, US-only inference, a long prompt, batch; web searches are in the dollars."""
     model = r["model"]
     read, price = rate(model)
+    if r.get("unbilled"):   # declined before any output, in a category that is not billed: tokens, but no charge
+        return 0.0, (None if price is None else 0.0), ("refusal_free",)
     if r.get("tool", "claude") != "claude":
         v = r["v"]
         return v[0] + 1.25 * (v[1] - v[5]) + 2.0 * v[5] + read * v[2] + 5.0 * v[3], None, ()
@@ -403,6 +409,8 @@ def rec_cost(r):
             one *= f
             why = why + tuple(x for x in w if x not in why)
         eff += one
+    if r.get("declined") and r.get("refusal_category") == "unknown":
+        why = why + ("refusal_unknown",)   # no category logged: priced as billed, the higher of the two
     usd = None if price is None else eff * price / 1e6 + num(r.get("searches")) * PRICING["search_usd"]
     return eff, usd, why
 
@@ -479,6 +487,7 @@ def read_claude(projects_dir, stats):
     logged before it, the difference is added as an "unlogged" record."""
     out = {}
     groups = {}
+    ref_cat = {}   # record key -> refusal category, from stop_details or a fallback block
     if not os.path.isdir(projects_dir):
         return out
     files = glob.glob(os.path.join(glob.escape(projects_dir), "**", "*.jsonl"), recursive=True)
@@ -544,6 +553,22 @@ def read_claude(projects_dir, stats):
                 # A response can run the model more than once (server tools), or run a second model (an advisor,
                 # a fallback after a decline). usage.iterations lists every call; each is priced on its own.
                 calls = iteration_calls(u, model, d.get("requestedModel")) if "iterations" in u else {}
+                # Declined attempts: plain `message` entries of another model in a response that fell back, and
+                # a response that is itself a refusal. Whether one is billed depends on its refusal category.
+                its = u.get("iterations") if isinstance(u.get("iterations"), list) else []
+                declined_models = set()
+                if any(isinstance(e, dict) and e.get("type") == "fallback_message" for e in its):
+                    declined_models = set(e.get("model") or d.get("requestedModel") for e in its
+                                          if isinstance(e, dict) and e.get("type") == "message")
+                    declined_models.discard(None)
+                is_refusal = msg.get("stop_reason") == "refusal"
+                mkey = ("claude", msg["id"]) if msg.get("id") else ("claude", path, n)
+                if is_refusal and isinstance(msg.get("stop_details"), dict) and "category" in msg["stop_details"]:
+                    ref_cat[mkey] = msg["stop_details"]["category"]
+                for b in msg.get("content") or []:
+                    if isinstance(b, dict) and b.get("type") == "fallback" and isinstance(b.get("trigger"), dict) \
+                            and "category" in b["trigger"] and isinstance(b.get("from"), dict) and b["from"].get("model"):
+                        ref_cat[mkey + ("call", b["from"]["model"])] = b["trigger"]["category"]
                 own = calls.get(model) or []
                 others = [(m, vs) for m, vs in sorted(calls.items()) if m != model] if len(calls) > 1 or not own else []
                 parts = None
@@ -566,6 +591,7 @@ def read_claude(projects_dir, stats):
                 for m, vs in others:
                     rows.append((key + ("call", m), m, [sum(x[i] for x in vs) for i in range(6)], vs if len(vs) > 1 else None, True))
                 for key, model, v, parts, side in rows:
+                    declined = (model in declined_models) if side else is_refusal
                     if is_sub:
                         g["sub"].append(key)
                     else:
@@ -581,7 +607,7 @@ def read_claude(projects_dir, stats):
                                     "speed": speed, "geo": geo, "tier": tier,
                                     # the response's own figures stay with the model that answered
                                     "searches": 0 if side else searches, "fetches": 0 if side else fetches,
-                                    "thinking": 0 if side else thinking}
+                                    "thinking": 0 if side else thinking, "declined": declined}
                         continue
                     if old["copied"] and not copied:  # the original row wins over a fork's copy
                         old["session"], old["copied"] = session, False
@@ -602,8 +628,14 @@ def read_claude(projects_dir, stats):
                         old["model"] = model
                     if old["effort"] == "unknown":
                         old["effort"] = effort
-    for r in out.values():
+                    old["declined"] = old.get("declined") or declined
+    for k, r in out.items():
         r["thinking"] = min(r["thinking"], r["v"][3])
+        if r.get("declined"):
+            # A refusal before any output is billed only in some categories; one mid-stream always is.
+            cat = ref_cat.get(k, "unknown")
+            r["refusal_category"] = cat
+            r["unbilled"] = cat != "unknown" and r["v"][3] == 0 and cat not in PRICING["refusal_billed"]
         if r["parts"] and [sum(x[i] for x in r["parts"]) for i in range(6)] != r["v"]:
             r["parts"] = None   # the calls listed do not add up to the merged row: price it as one request
     reconcile(out, groups, stats)
@@ -632,16 +664,24 @@ def reconcile(out, groups, stats):
         if g["t_cut"] is not None:
             keys.update(k for k in g["sub"] if out[k]["ts"] <= g["t_cut"] + timedelta(seconds=2))
         logged, first = defaultdict(lambda: [0] * 6), None
+        logged_extra = defaultdict(lambda: [0, 0])  # web searches, thinking tokens
         for k in keys:
             r = out[k]
             first = first or r
             for i in range(6):
                 logged[r["model"]][i] += r["v"][i]
+            logged_extra[r["model"]][0] += r.get("searches") or 0
+            logged_extra[r["model"]][1] += r.get("thinking") or 0
         cum = dict((m, [num(u.get(c)) for c in CUM_KEYS]) for m, u in g["cum"].items() if isinstance(u, dict))
+        # Claude Code runs WebSearch as a request of its own that is in no log row; only its totals count it.
+        extra = dict((m, [max(0, num(u.get("webSearchRequests")) - logged_extra[m][0]),
+                          max(0, num(u.get("thinkingTokens")) - logged_extra[m][1])])
+                     for m, u in g["cum"].items() if isinstance(u, dict))
         gaps = dict((m, [max(0, a - b) for a, b in zip(v, logged.get(m, [0] * 6))]) for m, v in cum.items())
         total = [max(0, sum(v[i] for v in cum.values()) - sum(v[i] for v in logged.values())) for i in range(6)]
         if [sum(v[i] for v in gaps.values()) for i in range(4)] != total[:4]:
             gaps = {"unknown": total}  # model names in cost-state differ from the rows: keep the total only
+            extra = {"unknown": [sum(v[0] for v in extra.values()), sum(v[1] for v in extra.values())]}
         when_all = g["compacts"] or [(g["t_cut"] or (first["ts"] if first else None), 1)]
         # Which model ran the conversation at each compaction: the model of the last main-thread row before it.
         main_rows = sorted((out[k]["ts"], out[k]["model"], out[k]["effort"]) for k in keys if is_main(out[k]))
@@ -657,7 +697,8 @@ def reconcile(out, groups, stats):
             # A model's unlogged usage belongs to the compactions it ran; spread it over all only when none match.
             when = [x for x in when_all if model_at(x[0]) == model] or when_all
             weight = float(sum(max(1, w) for _t, w in when))
-            if not any(gap[:4]) or when[0][0] is None:
+            searches, thinking = extra.get(model, [0, 0])
+            if not (any(gap[:4]) or searches) or when[0][0] is None:
                 continue
             gap[5] = min(gap[5], gap[1])
             gap[4] = min(gap[4], gap[1] - gap[5])
@@ -675,7 +716,9 @@ def reconcile(out, groups, stats):
                     # (preTokens). Side requests are small ones added together, so they stay on the base price.
                     "prompt": w if g["compacts"] and w > 1 else 0,
                     "v": part, "parts": None, "speed": None, "geo": None, "tier": None,
-                    "searches": 0, "fetches": 0, "thinking": 0}
+                    # The unlogged searches and thinking go on the last part (one search is not split).
+                    "searches": searches if j == len(when) - 1 else 0, "fetches": 0,
+                    "thinking": min(part[3], thinking) if j == len(when) - 1 else 0}
                 stats["adjusted"] += 1
                 stats["adjusted_tokens"] += sum(part[:4])
 
@@ -823,7 +866,9 @@ def load(a, stats, limits):
 
 
 BY_KEYS = ("project", "model", "effort", "session", "tool")
-PRICING_NAMES = (("fast", "fast mode"), ("us", "US-only inference"), ("long_prompt", "a long prompt"), ("batch", "batch"))
+PRICING_NAMES = (("fast", "fast mode"), ("us", "US-only inference"), ("long_prompt", "a long prompt"), ("batch", "batch"),
+                 ("refusal_free", "a refusal before any output, not billed in its category (tokens kept, $0)"),
+                 ("refusal_unknown", "a refusal with no category logged, priced as billed"))
 
 
 def label(r, by):
@@ -1264,14 +1309,95 @@ def session_stats(recs):
 #   input:  characters of new material (tool results, files read, messages) per input token it added to the
 #           prompt. Measured as: the next request's prompt, minus this request's prompt, minus the reply now in
 #           it (its output tokens less thinking, which is not sent back). Built-in figures measured on Claude Code
-#           2.1.341 logs (10 December 2026): code, JSON and command output. A tokenizer counts the same text
-#           differently per model, so each model has its own figure; `token_counter.py count --exact` gives the exact one.
+#           2.1.341 logs (10 December 2026): code, JSON and command output, as Claude Code's tools return them
+#           (line numbers included). Per-model figures from logs mostly reflect what each model happened to read:
+#           every current model shares one tokenizer (see TEXT_RATES).
 BUILTIN_CHARS_PER_TOKEN = {"value": 2.78, "by_model": {"claude-haiku-5-5": 2.815, "claude-sonnet-5-5": 2.695,
                                                        "claude-opus-5-5": 2.58, "claude-fable-5-2": 3.111},
                            "source": "built in: 133 text-only replies measured on 2026-12-06",
-                           "input": {"value": 2.25, "by_model": {"claude-opus-5-5": 2.29, "claude-fable-5-2": 2.2},
-                                     "source": "built in: 16 steps of reading code, JSON and command "
-                                               "output measured on 2026-12-10"}}
+                           "input": {"value": 2.2, "by_model": {},
+                                     "source": "built in: measured 2026-12-10, 2.22 on 47 samples of raw text and "
+                                               "2.17 on files read with Claude Code's Read tool"}}
+
+# Characters per token of text a model reads, by kind of text and tokenizer. MEASURED on 10 December 2026: each
+# sample sent as one prompt, minus a run without it. Haiku 5.5, Sonnet 5.5, Opus 5.5, Fable 5.2 and Opus 4.8 counted
+# every sample identically ("new"); so did Haiku 4.5 and Sonnet 4.6 ("old"). 47 samples of 800 to 20,000 characters
+# (15 code, 8 JSON, 10 prose, 14 command output). TEXT_RATES is each kind's pooled figure (all its characters over all
+# its tokens); TEXT_RATE_RANGE the 10th and 90th percentile of single samples. Leave-one-out, the pooled figure was off
+# by 3 to 4 percent on JSON, 8 to 11 on prose, 12 to 15 on code and about 20 on command output on average: paths, ls
+# listings and lookup tables split into short tokens. `count --exact` gives the model's own count.
+TEXT_RATES = {"new": {"code": 2.378, "json": 2.018, "prose": 2.678, "output": 1.953},
+              "old": {"code": 3.082, "json": 2.295, "prose": 3.483, "output": 2.466}}
+TEXT_RATE_RANGE = {"new": {"code": (1.616, 2.842), "json": (1.945, 2.047), "prose": (2.226, 2.852), "output": (1.563, 2.727)},
+                   "old": {"code": (2.289, 3.692), "json": (2.222, 2.367), "prose": (2.873, 3.832), "output": (1.951, 3.317)}}
+TEXT_RATES_SOURCE = "measured 2026-12-10 on 47 samples"
+# Models on the older tokenizer (introduced before Opus 4.7). Measured: Haiku 4.5, Sonnet 4.6; the rest by the docs.
+OLD_TOKENIZER = ("claude-haiku-4-5", "claude-sonnet-4-6", "claude-sonnet-4-5", "claude-sonnet-4", "claude-opus-4-6",
+                 "claude-opus-4-5", "claude-opus-4-1", "claude-opus-4", "claude-haiku-4", "claude-3")
+# Claude Code's Read tool numbers every line: MEASURED on 10 December 2026 (Haiku 5.5, four files of 160 to 818
+# lines) as 1.883 tokens per line plus 128 per read, within 2.5% of the overhead in every case.
+READ_TOKENS_PER_LINE, READ_TOKENS_PER_CALL = 1.883, 128
+KIND_BY_EXT = dict([(e, "code") for e in (
+    "py", "js", "mjs", "cjs", "ts", "tsx", "jsx", "go", "rs", "java", "kt", "kts", "scala", "c", "h", "cc", "cpp", "hpp",
+    "cs", "rb", "php", "swift", "m", "sh", "bash", "zsh", "ps1", "sql", "css", "scss", "html", "htm", "xml", "vue",
+    "svelte", "lua", "r", "pl", "dart", "ex", "exs", "yaml", "yml", "toml", "ini", "cfg", "gradle", "tf")]
+    + [(e, "json") for e in ("json", "jsonl", "ndjson", "ipynb", "geojson")]
+    + [(e, "prose") for e in ("md", "markdown", "txt", "rst", "adoc", "tex", "org")]
+    + [(e, "output") for e in ("log", "out", "csv", "tsv", "diff", "patch")])
+
+
+def tokenizer(model):
+    """"old" for models on the tokenizer used before Opus 4.7, else "new"."""
+    key = model_key(model or "")
+    return "old" if any(id_matches(p, key) for p in OLD_TOKENIZER) else "new"
+
+
+def text_kind(name, text):
+    """code, json, prose or output, judged from the content (thresholds set on the measured samples), else from the
+    file's extension, else mixed. Content wins: text dense in digits or paths tokenizes like command output whatever
+    the file is called (on the 47 measured samples: 10.8% mean error judged by content, 11.8% by file type)."""
+    t = text.strip()
+    ext = os.path.splitext(name)[1].lower().lstrip(".") if name else ""
+    if len(t) < 40:
+        return KIND_BY_EXT.get(ext, "mixed")
+    n = float(len(t))
+    punct = sum(c in "{}[]();=:,\"'_<>/\\|*#.-" for c in t) / n
+    if t[:1] in "{[":
+        try:
+            json.loads(t)
+            return "json"
+        except ValueError:
+            if punct >= 0.18:
+                return "json"
+    lines = t.splitlines()
+    indented = sum(1 for x in lines if x.startswith((" ", "\t"))) / float(len(lines))
+    if sum(c.isalpha() for c in t) / n >= 0.68 and indented < 0.3:
+        return "prose"
+    digits = sum(c.isdigit() for c in t) / n
+    if punct >= 0.14 or (punct >= 0.12 and digits < 0.04):
+        return "code"
+    if digits >= 0.04:
+        return "output"
+    return KIND_BY_EXT.get(ext, "mixed")
+
+
+def text_rate(kind, model):
+    """Characters per token for this kind of text and the model's tokenizer; mixed is the mean of the four kinds."""
+    rates = TEXT_RATES[tokenizer(model)]
+    return rates[kind] if kind in rates else sum(rates.values()) / len(rates)
+
+
+def text_rate_range(kind, model):
+    """(fewest, most) characters per token seen for this kind of text (10th and 90th percentile of samples)."""
+    r = TEXT_RATE_RANGE[tokenizer(model)]
+    if kind in r:
+        return r[kind]
+    return min(x[0] for x in r.values()), max(x[1] for x in r.values())
+
+
+def read_overhead(text):
+    """Tokens Claude Code's Read tool adds to a file: its line numbers and the call around it."""
+    return int(round(READ_TOKENS_PER_CALL + READ_TOKENS_PER_LINE * (text.count("\n") + (0 if text.endswith("\n") else 1))))
 TEXTRATE_MAX_FILES = 400     # newest logs first; enough for a stable figure without reading years of history
 
 
@@ -1411,12 +1537,16 @@ def stored_chars_per_token(claude_dir=None):
 
 def input_rate(cpt, model=None):
     """(characters per input token, source) for a model from a chars_per_token() result: the model's own figure
-    where one was measured, else the overall one."""
+    where one was measured, else the overall one. The overall figure comes from models on the current tokenizer;
+    for a model on the older one it is scaled by how much fewer tokens that tokenizer needs (measured)."""
     side = (cpt or {}).get("input") or BUILTIN_CHARS_PER_TOKEN["input"]
     key = model_key(model) if model else None
     for name, v in sorted((side.get("by_model") or {}).items(), key=lambda kv: -len(kv[0])):
         if key and id_matches(model_key(name), key):
             return float(v), "%s, %s" % (name, side["source"])
+    if model and tokenizer(model) == "old":
+        f = text_rate("mixed", model) / text_rate("mixed", "claude-opus-5-5")
+        return float(side["value"]) * f, "%s, x%.2f for the older tokenizer of %s" % (side["source"], f, model)
     return float(side["value"]), side["source"]
 
 
@@ -1435,8 +1565,9 @@ def cmd_textrate(argv):
     for k, v in sorted(c["input"]["by_model"].items()):
         print("  %-24s %.2f" % (k, v))
     print("Output: reply text against the output tokens it took, thinking left out. Input: new material against the "
-          "prompt tokens it added. Models count the same text differently; `token_counter.py count FILE --model ID --exact` "
-          "gives the exact figure for a text (it sends the text to Anthropic).")
+          "prompt tokens it added. Every current model shares one tokenizer, so differences between models here come "
+          "from what each one read; the kind of text matters most (`token_counter.py count FILE` estimates by kind, "
+          "and `--exact` gives the model's own figure, sending the text to Anthropic).")
     return 0
 
 
@@ -1505,28 +1636,56 @@ def cmd_count(argv):
             die("Cannot read %s: %s" % (path, e), 1)
     if not items:
         die("Give files to count, or --text.", 2)
-    rate_in, src = input_rate(chars_per_token(a.claude_dir), a.model)
     rows, why_not = [], None
+    tok = tokenizer(a.model)
+    framing = None
+    if a.exact and not a.estimate:
+        # The endpoint counts the text as a user message, framing included: a one-character message is that framing
+        # plus one token, so subtracting it leaves the text's own tokens.
+        f1, _ = count_exact("x", a.model)
+        framing = f1 - 1 if f1 is not None and f1 >= 1 else None
     for name, text in items:
         n, how = count_exact(text, a.model) if a.exact and not a.estimate else (None, "not asked")
+        if n is not None and framing is not None:
+            n = max(0, n - framing)
+        kind = text_kind(name if name not in ("stdin",) and not name.startswith("text ") else "", text)
+        per = text_rate(kind, a.model)
         if n is None:
             why_not = how
-        rows.append({"name": name, "characters": len(text), "tokens": n if n is not None else int(round(len(text) / rate_in)),
-                     "exact": n is not None, "how": how if n is not None else "%.2f characters per token (%s)" % (rate_in, src)})
+        raw = n if n is not None else int(round(len(text) / per))
+        lo_rate, hi_rate = text_rate_range(kind, a.model)
+        low, high = (raw, raw) if n is not None else (int(round(len(text) / hi_rate)), int(round(len(text) / lo_rate)))
+        rows.append({"name": name, "characters": len(text), "kind": kind, "tokens": raw, "tokens_low": low,
+                     "tokens_high": high,
+                     "tokens_via_read": raw + read_overhead(text), "exact": n is not None,
+                     "how": how if n is not None else "%.2f characters per token (%s text, %s tokenizer, %s)" % (
+                         per, kind, tok, TEXT_RATES_SOURCE)})
     exact = all(r["exact"] for r in rows)
     total = sum(r["tokens"] for r in rows)
+    total_read = sum(r["tokens_via_read"] for r in rows)
+    total_low, total_high = sum(r["tokens_low"] for r in rows), sum(r["tokens_high"] for r in rows)
     price = rate(a.model)[1]
     if a.json:
-        print(json.dumps({"model": a.model, "exact": exact, "tokens": total, "files": rows,
+        print(json.dumps({"model": a.model, "tokenizer": tok, "exact": exact, "tokens": total,
+                          "tokens_low": total_low, "tokens_high": total_high,
+                          "tokens_via_read": total_read, "files": rows,
                           "list_usd_as_fresh_input": None if price is None else round(total * price / 1e6, 6)}, indent=1))
         return 0
+    rng = lambda r: "" if r["exact"] else "%s-%s" % (format(r["tokens_low"], ","), format(r["tokens_high"], ","))
+    print("%-9s %10s %17s %14s %11s  %-6s  %s" % ("", "tokens", "likely range", "via Read tool", "characters", "kind", "name"))
     for r in rows:
-        print("%-9s %10s tokens  %10s characters  %s" % ("MEASURED" if r["exact"] else "ESTIMATED", format(r["tokens"], ","),
-                                                        format(r["characters"], ","), r["name"]))
-    print("%s for %s: %s tokens%s" % ("MEASURED" if exact else "ESTIMATED", a.model, format(total, ","),
-                                      "" if price is None else "; $%.4f read once as fresh input" % (total * price / 1e6)))
+        print("%-9s %10s %17s %14s %11s  %-6s  %s" % ("MEASURED" if r["exact"] else "ESTIMATED", format(r["tokens"], ","),
+                                                     rng(r), format(r["tokens_via_read"], ","),
+                                                     format(r["characters"], ","), r["kind"], r["name"]))
+    print("%s for %s: %s tokens as text%s; %s when Claude Code reads it with its Read tool (line numbers, %s per "
+          "line plus %d per read, measured)%s" % (
+              "MEASURED" if exact else "ESTIMATED", a.model, format(total, ","),
+              "" if exact else " (likely %s to %s)" % (format(total_low, ","), format(total_high, ",")), format(total_read, ","),
+              READ_TOKENS_PER_LINE, READ_TOKENS_PER_CALL,
+              "" if price is None else "; $%.4f read once as fresh input" % (total_read * price / 1e6)))
     if exact:
-        print("From %s: the model's own count of this text as one user message (a few tokens of framing included)." % rows[0]["how"])
+        print("From %s: the model's own count of this text%s." % (
+            rows[0]["how"], "" if framing is None else " (the %d tokens of message framing taken off)" % framing))
     else:
         asked = a.exact and not a.estimate
         print("Estimated at %s%s" % (rows[-1]["how"],

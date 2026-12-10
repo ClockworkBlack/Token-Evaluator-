@@ -1682,6 +1682,24 @@ def test_pricing(tmp):
     it = lambda kind, vec, model=None: dict({"type": kind, "input_tokens": vec[0], "cache_creation_input_tokens": vec[1],
                                              "cache_read_input_tokens": vec[2], "output_tokens": vec[3]},
                                             **({"model": model} if model else {}))
+    def refusal_row(mid, sid, cat, fell_back, out_tokens=0):
+        if fell_back:
+            d = json.loads(row(mid, sid, "claude-opus-4-8", [412, 0, 0, 264], {"iterations": [
+                {"type": "message", "model": "claude-fable-5", "input_tokens": 535, "output_tokens": 0,
+                 "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0},
+                {"type": "fallback_message", "model": "claude-opus-4-8", "input_tokens": 412, "output_tokens": 264,
+                 "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0}]}))
+            d["message"]["content"] = [{"type": "fallback", "from": {"model": "claude-fable-5"},
+                                        "to": {"model": "claude-opus-4-8"}, "trigger": {"type": "refusal", "category": cat}},
+                                       {"type": "text", "text": "Hi! How can I help you today?"}]
+            d["message"]["stop_reason"], d["message"]["stop_details"] = "end_turn", None
+        else:
+            d = json.loads(row(mid, sid, F, [412, 0, 0, out_tokens]))
+            d["message"]["stop_reason"], d["message"]["content"] = "refusal", []
+            if cat != "absent":
+                d["message"]["stop_details"] = {"type": "refusal", "category": cat, "explanation": "declined"}
+        return json.dumps(d)
+
     write(os.path.join(P, "p.jsonl"), [
         row("std", "p-std", O, v, {"speed": "standard", "inference_geo": "global", "service_tier": "standard"}),
         row("fast", "p-fast", O, v, {"speed": "fast", "inference_geo": "global"}),
@@ -1702,7 +1720,14 @@ def test_pricing(tmp):
             {"requestedModel": F}),
         row("think", "p-think", F, [10, 0, 0, 200], {"output_tokens_details": {"thinking_tokens": 150}},
             {"effort": "high", "perTurnEffort": "low"}),
-    ])
+    ] + [refusal_row(*x) for x in (
+        # the refusals-and-fallback docs' own example (verbatim usage): Fable 5 declined (cyber) before any output,
+        # Opus 4.8 answered; a cyber refusal before output is not billed, its tokens are still reported
+        ("doc-fb", "p-doc-fb", "cyber", True), ("doc-fb-bio", "p-doc-fb-bio", "bio", True),
+        # plain refusals on Fable 5.2, 412 input tokens: before output in cyber or a null category (free), in bio
+        # (billed), mid-stream (billed: 30 output tokens), and with no category logged (priced as billed)
+        ("r-cyber", "p-r-cyber", "cyber", False), ("r-null", "p-r-null", None, False), ("r-bio", "p-r-bio", "bio", False),
+        ("r-mid", "p-r-mid", "cyber", False, 30), ("r-none", "p-r-none", "absent", False))])
     env = {"CLAUDE_CONFIG_DIR": cdir, "TBR_DATA_DIR": os.path.join(tmp, "data-pricing"), "CODEX_HOME": os.path.join(tmp, "none")}
     code, out, err = run("token_counter.py", ["--tool", "claude", "--since", "all", "--span", "1d", "--utc", "--by",
                                               "session,model,effort", "--cost", "--effective", "--thinking", "--csv"], env)
@@ -1711,6 +1736,19 @@ def test_pricing(tmp):
     usd = lambda sid, model: (r.get((sid, model)) or {}).get("usd")
     ok("--by takes several keys at once (session,model,effort), each its own CSV column",
        code == 0 and rows and all(k in rows[0] for k in ("session", "model", "effort", "thinking")), (out[:300], err))
+    refusals = dict((k + ("/" + m if k.startswith("p-doc") else ""), usd(k, m)) for k, m in (("p-doc-fb", "claude-fable-5"), ("p-doc-fb", "claude-opus-4-8"),
+                    ("p-doc-fb-bio", "claude-fable-5"), ("p-r-cyber", F), ("p-r-null", F), ("p-r-bio", F),
+                    ("p-r-mid", F), ("p-r-none", F)))
+    ok("refusals, as the docs bill them: in the docs' fallback example the declined Fable 5 attempt (cyber, before "
+       "any output) costs $0 and Opus 4.8 its own $0.0087; in bio the declined attempt is billed ($0.0053)",
+       refusals["p-doc-fb/claude-fable-5"] in ("0", "0.0", "0.0000")
+       and refusals["p-doc-fb/claude-opus-4-8"] == "0.0087" and refusals["p-doc-fb-bio/claude-fable-5"] == "0.0053",
+       refusals)
+    ok("refusals: a plain refusal before any output is free in cyber or a null category, billed in bio ($0.0033), "
+       "billed mid-stream ($0.0045), and priced as billed when no category was logged; tokens are kept either way",
+       refusals["p-r-cyber"] in ("0", "0.0", "0.0000") and refusals["p-r-null"] in ("0", "0.0", "0.0000")
+       and refusals["p-r-bio"] == "0.0033" and refusals["p-r-mid"] == "0.0045" and refusals["p-r-none"] == "0.0033"
+       and (r.get(("p-r-cyber", F)) or {}).get("input") == "412", (refusals, r.get(("p-r-cyber", F))))
     ok("fast mode: a request whose usage says speed fast costs twice the table price ($0.0588, not $0.0294); the "
        "standard request beside it is unchanged", usd("p-std", O) == "0.0294" and usd("p-fast", O) == "0.0588"
        and r[("p-fast", O)]["effective"] == "14700", (usd("p-std", O), usd("p-fast", O)))
@@ -1762,7 +1800,8 @@ def test_pricing(tmp):
        "doubled price for every Opus request", good, out)
 
     # -- the split by model and effort
-    recs = list(counter.read_claude(os.path.join(cdir, "projects"), counter.new_stats()).values())
+    recs = [x for x in counter.read_claude(os.path.join(cdir, "projects"), counter.new_stats()).values()
+            if not x["session"].startswith(("p-r-", "p-doc-"))]     # the refusal rows have their own checks
     split = dict(((x["model"], x["effort"]), x) for x in counter.breakdown(recs))
     one = split.get((F, "low")) or {}
     ok("breakdown: one row per model and effort with requests, tokens by kind, thinking, weighted and dollars "
@@ -1841,25 +1880,46 @@ def test_pricing(tmp):
     code, out, err = run("token_counter.py", ["count", doc, "--model", S, "--json", "--exact"], env_c)
     try:
         d = json.loads(out)
-        good = d["exact"] is False and d["tokens"] == 2000 and "3.00 characters per token" in d["files"][0]["how"]
+        f0 = d["files"][0]
+        good = (d["exact"] is False and d["tokens"] == 2240 and f0["kind"] == "prose"
+                and "2.68 characters per token (prose text, new tokenizer" in f0["how"]
+                and f0["tokens_low"] < 2240 < f0["tokens_high"] and f0["tokens_via_read"] == 2240 + 128 + 2)
     except Exception as e:
         good, out = False, "%s %s %s" % (e, out, err)
     ok("count: with no way to reach the token counting endpoint, the figure is ESTIMATED at the measured characters "
-       "per input token of that model (6,000 characters -> 2,000 tokens)", good, out)
+       "per token for that kind of text and the model's tokenizer (6,000 characters of prose -> 2,240 tokens, likely "
+       "range around it), plus the Read tool's line numbers (one line: 2,370)", good, out)
+    ok("tokenizers: Haiku 4.5, Sonnet 4.6 and dated or prefixed ids of them are on the older tokenizer; Opus 4.7, 4.8 "
+       "and every 5.x model on the current one (claude-opus-4 does not swallow claude-opus-4-7)",
+       [counter.tokenizer(m) for m in ("claude-haiku-4-5-20251001", "us.anthropic.claude-sonnet-4-6", "claude-opus-4-1",
+                                       "claude-opus-4-7", "claude-opus-4-8", "claude-fable-5-2", "claude-haiku-5-5")]
+       == ["old", "old", "old", "new", "new", "new", "new"])
+    kinds = [counter.text_kind(n, t) for n, t in (("a.py", ""), ("b.json", ""), ("c.md", ""), ("d.log", ""),
+             ("x.txt", json.dumps([{"a": [1, 2, {"b": "c"}], "name": "n%d" % i} for i in range(5)])), ("x.txt", "The quick brown fox jumps over the lazy dog. " * 20),
+             ("x.txt", "drwxr-xr-x  2 root root 4096 Dec 10 10:00 bin\n" * 20),
+             ("x.txt", "def f(a, b):\n    return {'k': a[0] + b[1]}  # (x)\n" * 20))]
+    ok("kind of text: from the content (JSON, prose, command output, code), else from the extension",
+       kinds == ["code", "json", "prose", "output", "json", "prose", "output", "code"], kinds)
+    ok("older tokenizer: the same prose is fewer tokens on Haiku 4.5 than on Haiku 5.5 (3.48 against 2.68 characters "
+       "per token, measured)", counter.text_rate("prose", "claude-haiku-4-5") == 3.483
+       and counter.text_rate("prose", "claude-haiku-5-5") == 2.678)
     fake = os.path.join(tmp, "fake-sdk", "anthropic")
     os.makedirs(fake)
     with open(os.path.join(fake, "__init__.py"), "w") as f:
-        f.write("class _R:\n    input_tokens = 4321\n"
+        f.write("class _R:\n    input_tokens = 4325\n"
+                "class _F:\n    input_tokens = 5\n"
                 "class _M:\n    def count_tokens(self, model, messages):\n"
-                "        assert model == 'claude-sonnet-5-5' and len(messages[0]['content']) == 6000\n        return _R()\n"
+                "        assert model == 'claude-sonnet-5-5'\n"
+                "        if messages[0]['content'] == 'x':\n            return _F()\n"
+                "        assert len(messages[0]['content']) == 6000\n        return _R()\n"
                 "class Anthropic:\n    messages = _M()\n")
     env_c["PYTHONPATH"] = os.path.dirname(fake)
     code, out, err = run("token_counter.py", ["count", doc, "--model", S, "--exact"], env_c)
     code2, out2, _ = run("token_counter.py", ["count", doc, "--model", S], env_c)
     ok("count: with --exact, where the endpoint answers, its figure is used and labelled MEASURED (the model's own "
-       "count); without --exact the endpoint is never called and the text stays on this computer",
+       "count, less the message framing found by counting one character: 4,325 - 4 = 4,321); without --exact the endpoint is never called and the text stays on this computer",
        code == 0 and "MEASURED for claude-sonnet-5-5: 4,321 tokens" in out
-       and "ESTIMATED for claude-sonnet-5-5: 2,000 tokens" in out2 and "Nothing left this computer" in out2, (out, out2, err))
+       and "ESTIMATED for claude-sonnet-5-5: 2,240 tokens" in out2 and "Nothing left this computer" in out2, (out, out2, err))
 
 
 def main():

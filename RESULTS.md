@@ -297,7 +297,7 @@ What it means for the figures:
 
 **Automatic updates.** `calibration_model.json` is rebuilt after every measurement and read by `tbr.py gate --unit points` and `tbr.py estimate`. The self-test checks the gate conversion ($2.50 a point: a 4-point budget is $10; $7 spent plus a $1.50 step is GO, $8.50 plus $1 is STOP) and the learned correction (measured twice the estimate on 3 steps: the next estimate is 40,000 instead of 20,000, and 20,000 with `--no-learned`). Uncorrected estimates are stored, so the correction does not feed on itself.
 
-**Characters per token** (`token_counter.py textrate`), from 133 replies with text and no tool calls: 2.78 overall; Haiku 2.81, Sonnet 2.69, Opus 2.58, Fable 3.11. Thinking counts as output but is not in the reply text, so these give a high (safe) token estimate from text length. 2.78 is built in for where there are no logs. For text a model will read, the counter also measures characters per input token: the prompt tokens a step added against the characters of new material in it (thinking is not sent back, so it is left out). On 16 steps of reading code, JSON and command output in one session on 10 Dec 2026: 2.25 overall; Opus 5.5 2.29, Fable 5.2 2.20. That is one session's sample, so treat it as a starting figure; `textrate` replaces it with this computer's own once 10 such steps exist.
+**Characters per token** (`token_counter.py textrate`), from 133 replies with text and no tool calls: 2.78 overall; Haiku 2.81, Sonnet 2.69, Opus 2.58, Fable 3.11. Thinking counts as output but is not in the reply text, so these give a high (safe) token estimate from text length. 2.78 is built in for where there are no logs. For text a model reads, see section 14: the kind of text matters far more than the model.
 
 **The mode question.** `tbr.py mode` prints the full explanation of both modes the first time and a one-line question afterwards; a saved default (`tbr.py mode go`, user-wide or `--project`) is used without asking. The self-test checks all three states and `--clear`.
 
@@ -394,6 +394,35 @@ What we learned:
 
 Next: tune against measured Haiku failures (a cheap probe per candidate task, not builder estimates), and either remove the self-check loop from the tool suite or keep it as an easy tier. The full model x effort run on these suites has not been run.
 
+## 14. Pricing and token counts checked against real sessions (10 Dec 2026)
+
+Real `claude -p` sessions (Claude Code 2.1.345); the counter's price for each one set against the cost Claude Code itself recorded for it (`costUSD`, list prices). Scripts and raw output were kept outside the repo; about $2.90 of usage in all (138 runs).
+
+| Case | What ran | Counter | Claude Code |
+|---|---|---|---|
+| Fast mode, Opus 5.5 | 1 request, `speed: "fast"` logged | $0.0336996 | $0.0336996 |
+| Fast mode, Fable 5.2 | 1 request | $0.1311360 | $0.1311360 |
+| Web search, Haiku 5.5 | 1 search | $0.0128257 | $0.0128257 |
+| Haiku 5.5, prompts over 100,000 tokens | 2 requests of about 139,000 | $0.1439814 | $0.1439815 |
+| The same session after `/compact` | the compaction request is in no log row | $0.2353183 | $0.2353183 |
+| Advisor: Sonnet 5.5 with an Opus 5.5 advisor | 1 response, 2 models | $0.0125156 + $0.0293960 | $0.0125156 + $0.0293960 |
+
+- **Web search found a gap, now fixed.** Claude Code runs WebSearch as a request of its own that is in no log row; before the fix the counter was exactly $0.01 short per search. It now takes the search count (and thinking tokens) from Claude Code's own totals.
+- **Advisor.** The advisor's tokens are only in `usage.iterations` (an `advisor_message` entry naming its model), not in the response's top-level usage, so without the split they would be missed.
+- **Refusal fallback.** Per the docs every iteration entry names its model, the top-level usage covers only the model that answered, and a refusal before any output is billed only in the bio, frontier_llm and reasoning_extraction categories. The counter now charges $0 (tokens kept) for one in any other category, and prices one with no category logged as billed, saying so.
+- **`count --exact`.** The real `anthropic` package (2.20.0) posts to `/v1/messages/count_tokens` with the model and the text as one user message; the counter now takes off the few tokens of message framing by also counting one character.
+
+**Tokens of text a model reads.** Each sample was sent as one prompt, minus a run without it. Haiku 5.5, Sonnet 5.5, Opus 5.5, Fable 5.2 and Opus 4.8 counted every sample identically; Haiku 4.5 and Sonnet 4.6 counted identically to each other and needed 11 to 28% fewer tokens. On 47 samples (15 code, 8 JSON, 10 prose, 14 command output), characters per token on the current tokenizer:
+
+| Kind | Pooled | 10th-90th percentile | Leave-one-out mean error |
+|---|---|---|---|
+| JSON | 2.02 | 1.95-2.05 | 3.4% |
+| Prose | 2.68 | 2.23-2.85 | 8.4% |
+| Code | 2.38 | 1.62-2.84 | 14.9% |
+| Command output | 1.95 | 1.56-2.73 | 19.2% |
+
+Paths, `ls` listings and lookup tables split into short tokens, which is most of the spread. Judging the kind from the content gave 10.8% mean error against 11.8% from the file type and about 17% for one rate for everything (roughly the old 2.25 built-in). A fit on character classes did worse (18% leave-one-out) and was dropped. On three files of this repo `count` was 7.0%, 3.4% and 3.8% high. Claude Code's Read tool adds 1.88 tokens per line plus 128 per read (within 2.5% on four files).
+
 ## What is still untested
 
 - A real plan-limit error in the middle of a step, and a 5-hour window.
@@ -404,4 +433,6 @@ Next: tune against measured Haiku failures (a cheap probe per candidate task, no
 - Whether `.claude/settings.json` in a project grants the skill's permission rules: this cloud workspace does not read project settings, so the rules were confirmed through `--settings` and `--allowedTools` instead (section 8).
 - Claude Code versions other than 2.1.337, Windows and macOS (the scheduler commands for those were printed, not run), and the Claude apps themselves (the package was run in a simulation of them, section 9, but not uploaded; plan readings from them are entered by hand).
 - A per-point figure with other usage on the account fully accounted for: the other session's total did not update during the measurements (section 9).
-- Haiku 5.5's higher price for prompts over 100,000 tokens, fast mode, US-only inference and web searches are now priced per request from the published price list (checked 10 Dec 2026), but no real session here used any of them, so that pricing is checked against the price list and by tests, not against Claude Code's own cost figure. The same holds for responses that also ran an advisor or a fallback model: the split is built from the documented log format and has not been seen in real logs.
+- US-only inference: Claude Code here has no setting for it, so its 1.1x price is checked against the price list and by tests only (section 14).
+- A refusal fallback: not triggered on purpose (it takes a request a safety classifier declines). The log format and billing rule come from the refusals-and-fallback documentation and are tested on its own example (section 14).
+- `count --exact` against the live endpoint: no API key here. The real `anthropic` package was run against a local server that recorded its request (section 14).
