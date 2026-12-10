@@ -4,3 +4,12 @@
 /home/user/Token-Evaluator-/tests/tier4-ladder/grade4.py
 /home/user/Token-Evaluator-/tests/tier4-ladder/probe4.py
 design/BUILD-SPEC.md
+/home/user/Token-Evaluator-/tests/tier4-ladder/fam_count.py
+/home/user/Token-Evaluator-/tests/tier4-ladder/fam_slide.py
+/home/user/Token-Evaluator-/tests/tier4-ladder/fam_order.py
+/home/user/Token-Evaluator-/tests/tier4-ladder/fam_logic.py
+/home/user/Token-Evaluator-/tests/tier4-ladder/fam_induce.py
+/home/user/Token-Evaluator-/tests/tier4-ladder/fam_join.py
+/home/user/Token-Evaluator-/tests/tier4-ladder/fam_spec.py
+/home/user/Token-Evaluator-/skill/token-budget-runner/scripts/evaluate.py
+/home/user/Token-Evaluator-/skill/token-budget-runner/scripts/selftest_eval.py
