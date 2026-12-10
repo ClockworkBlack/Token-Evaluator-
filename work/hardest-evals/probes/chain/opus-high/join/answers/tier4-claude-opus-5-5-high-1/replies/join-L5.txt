@@ -1,0 +1,31 @@
+Thirteen SKUs are below their reorder level at the cutoff. I worked these by hand, since I had no tools to run code. Several totals sit within a few units of their reorder level, so one misread event could change those.
+
+**How I counted**
+- I converted every timestamp to UTC and kept only events strictly before 2026-10-15T11:15 UTC.
+- A VOID cancels its target only if the VOID itself is before the cutoff. One case matters: E2314 (12:21 UTC) is too late, so its target E2299 (K-792 RIVER, ship 38, 06:16 UTC) still counts.
+- For SKUs with no COUNT, the total is receipts minus shipments; moves cancel out. For SKUs with a COUNT, I tracked each warehouse in time order so the count overwrites the earlier balance.
+- E1214 (move) and E1215 (count) for K-580 happen at the same instant, so file order applies: the move first, then the count.
+
+**SKUs below reorder level**
+
+| SKU | Total on hand | Reorder level |
+|---|---|---|
+| K-133 | 307 | 375 |
+| K-273 | 463 | 467 |
+| K-309 | 381 | 504 |
+| K-310 | 193 | 211 |
+| K-401 | 193 | 194 |
+| K-436 | 417 | 421 |
+| K-557 | 324 | 358 |
+| K-558 | 547 | 713 |
+| K-580 | 358 | 360 |
+| K-603 | 407 | 436 |
+| K-606 | 368 | 373 |
+| K-715 | 280 | 344 |
+| K-909 | 339 | 387 |
+
+**Close calls that are not below**
+- K-277 is 340 against 340, K-847 is 155 against 155, and K-965 is 802 against 802. Equal is not strictly below.
+- K-101 is 281 against 279, K-415 is 265 against 264, K-548 is 119 against 117, and K-850 is 555 against 554.
+
+ANSWER: K-133, K-273, K-309, K-310, K-401, K-436, K-557, K-558, K-580, K-603, K-606, K-715, K-909

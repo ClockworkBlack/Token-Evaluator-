@@ -5,3 +5,4 @@ At most 8 model call(s) = 1 family (logic) x 4 level(s) x 2 run(s); the stop rul
     claude-sonnet-5-5      medium  rep 2  logic-L5   PASS
     claude-sonnet-5-5      medium  rep 1  logic-L5   PASS
     claude-sonnet-5-5      medium  rep 1  logic-L6   PASS
+    claude-sonnet-5-5      medium  rep 2  logic-L6   PASS
