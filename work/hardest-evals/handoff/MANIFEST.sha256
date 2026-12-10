@@ -1,5 +1,6 @@
 d2e2cf2bcf2e1ae6ffca27041afa389c7cc4beb84f2307e8e6b7cf6330cfcd79  /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/evaluate.py
 b5e3458e1d425b46fd9d5a760d9cdfd35d8adc42c4c91c1fcfdf56ca8ca3aa7e  /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/selftest_eval.py
+e52a8344579ad0efedc9b12f90dba1fabc05b38331ec7f51519133efc617b16b  /home/user/Token-Evaluator-/tests/tier4-ladder/check4.py
 3c04f2f182fe4364bf393fbbe8066c240e54a4325e6221134598032410e81df0  /home/user/Token-Evaluator-/tests/tier4-ladder/fam_count.py
 229abbdf680911eee4e64df3144c6de58b1d6947ecace018e3958cfe0da788c5  /home/user/Token-Evaluator-/tests/tier4-ladder/fam_induce.py
 7e0930444a52d7a052834d204a6d862d903941960c9d42aa83a5d3ec4cbf7f2f  /home/user/Token-Evaluator-/tests/tier4-ladder/fam_join.py
@@ -10,6 +11,7 @@ d121db9ce71526baa30e17c41aa19bf4a5a2b7fa6f1d91e8017d3980797644e7  /home/user/Tok
 0ba62f38b7edab2225388958d8d8b96feed8a66b8f658900cb66198744a0e52a  /home/user/Token-Evaluator-/tests/tier4-ladder/fam_trace.py
 7ca68d8ca0b5f4b41a93d1bc3ec716f2c0c2cda125c305760b5af4cb6e7bed38  /home/user/Token-Evaluator-/tests/tier4-ladder/grade4.py
 530c95090d8bd2225fae2ed89efb551c4d9be51a3fc4401d7cce9707ec3dd8db  /home/user/Token-Evaluator-/tests/tier4-ladder/ladder.py
+57844a1c56c8207f26e13fe75d4081cf413e328c7827820acaddf301c07c1122  /home/user/Token-Evaluator-/tests/tier4-ladder/manifest.json
 9b7818ae25153ce9d411dee3b8d653097248f566e57c1ee553526b72c38e0689  /home/user/Token-Evaluator-/tests/tier4-ladder/probe4.py
 47e0bc2eddf29a88b00e57e2f152c7df01217a38c1c532f5e11bfedefd1585a4  /home/user/Token-Evaluator-/tests/tier4-ladder/rng.py
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /home/user/Token-Evaluator-/tests/tier4-ladder/verify/__init__.py
@@ -22,10 +24,10 @@ e4a0ea89ee63ad68d44f19928fee356e14da529dbb09cab2f21dee8a4ba1cb7f  /home/user/Tok
 ff52af4563ff1d9e3955e791adb2537047c46da055217fb05dcd45e0390feefe  /home/user/Token-Evaluator-/tests/tier4-ladder/verify/verify_spec.py
 a75d8aa051f2563b3949ee58262ae469efff6729336ba923c915cc0aeabe3f3d  /home/user/Token-Evaluator-/tests/tier4-ladder/verify/verify_trace.py
 8ea713ce7f2f977824c51cbabb73a2ed77ee8f25dfe32d59a881add883b62bdd  design/BUILD-SPEC.md
-ea2ce7aa7c7e16ed4e225f0d70a045690e72b3584376f7f7ac16219f923bcaf2  handoff/ARTIFACTS.txt
+a88eeb2436066328deb0b47e2acbc63164eaf960e5d66f11d121edcb3f9f389f  handoff/ARTIFACTS.txt
 6c360cd5562dc1cd5142e5fcd386f3952157cac7a5d3e7e2c92a4cab41f35414  handoff/BUDGET.json
 b49e6ecc2dea28f79598708f0d709da3ae710d028db6a4fd90d12a39b4270e95  handoff/HANDOFF.md
-fb339cb807819b84cb1aa1af91aa7c6fcdc67f690a90ad3716cb38cde7e162d2  handoff/LEDGER.md
+5f734fd7c04cc3ae03ebc7bab2dcc479288deb09e96ac66cd71ceba8c96a2ac4  handoff/LEDGER.md
 c2fc355f2b52e01ea670dc8b27f1c8f3a268d68b4b399a0cf91544cb975792df  handoff/MODE
 7547639f47d04e27b589fd4edb096a05df5f66c949884713a8d8269fdbb23b78  handoff/PLAN.md
 6075a0a7ece1feea7591d7a1638d8a4f337baec3309cad34b04f4a57cfc1f3b3  handoff/ROOT
@@ -33,6 +35,7 @@ f67431cee4e51ceee19ebc12baf24196adb617333a65a44b25b3e2bdcbf2aaf9  handoff/SEALED
 c36c95fa7a936093be2617ce5a2fb24dfa9fd326cc239867e784c528b27aa9dd  handoff/checks/step-1.txt
 c6d1f76d2ebcfcdb53717cc8b6cacfdbab0539fb541fe28b1e072aaaa34dd063  handoff/checks/step-2.txt
 91062874ba495dd0fb11d66155261fcb868e05e6cec23b2b46bd45bebdc05ff7  handoff/checks/step-3.txt
+602ead4d809970280cc82cda8edd8dbcaf0e78bf2e2e2afb1b630351bdc22dca  handoff/checks/step-4.txt
 27ae3761e9f3bd008e86b7b8ea19b9a89f78d6927d102a34410fec755863e920  handoff/context/decisions.md
 3dce15fd559b823d451d5a5c51ca554179a81443895e7d6ecc4b8d775517ed5e  handoff/context/request.md
-038bfff6dcf487d18a905cbc967b5c70fbd4c12350588c3194cdf18f79241039  handoff/metrics.jsonl
+8ffa0e091dbd9a079132eb330e07791b11ccbadb7f723da9c0fd24b17b41616d  handoff/metrics.jsonl

@@ -22,3 +22,5 @@ design/BUILD-SPEC.md
 /home/user/Token-Evaluator-/tests/tier4-ladder/verify/verify_slide.py
 /home/user/Token-Evaluator-/tests/tier4-ladder/verify/verify_spec.py
 /home/user/Token-Evaluator-/tests/tier4-ladder/verify/verify_trace.py
+/home/user/Token-Evaluator-/tests/tier4-ladder/check4.py
+/home/user/Token-Evaluator-/tests/tier4-ladder/manifest.json
