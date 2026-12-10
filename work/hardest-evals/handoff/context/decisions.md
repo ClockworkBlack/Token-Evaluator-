@@ -20,3 +20,20 @@ Step 6 re-base (Make It Go, recommended option taken), by size only, via OFFSET 
 trace +2 (Haiku low breaks at family L6 = ladder L4), count +4 (family L8 = ladder L4), slide +3 (family L8 = ladder L5; the puzzle tops out at d=31), order +4 (family L9 = ladder L5), join +2 (family L7 = ladder L5; ladder L8 = 5,780 log lines, about 110k tokens ESTIMATED), logic +7 (family L12 = ladder L5; ladder L8 = family L15, 10x9 grid; L16 does not generate in 120 s).
 induce +3 and spec +4: Haiku 5.5 low passes every level that can be generated (INDUCE to family L11, d=7; SPEC to family L12, 839 rules; MEASURED 2/2 each). These two do not separate Haiku low at feasible sizes. They stay in the suite as the top of the generable range, and the finding is reported, not tuned around.
 Step 7 then probes only where it can separate: Sonnet 5.5 medium reps 1-2 with the stop rule on all eight families (the stop rule ends a family after 2 failed levels, so passing families cost 8 calls per rep), Opus 5.5 high rep 1 from the level below Sonnet's horizon. No Fable, no Max.
+
+--- 2026-12-10T19:44:04+00:00 ---
+--- USER, 2026-12-10 (verbatim, typed in this session after switching its model to claude-fable-5-2) ---
+"Standing user decisions: no Max effort on any model; no
+Fable 5.2 in any probe (never at high) until the user asks. 
+
+We want to include Fable 5.2 and Max models in our testing and evaluations now. Be sure these are included"
+--- effect ---
+The two standing holds are LIFTED by the user as of this message: Fable 5.2 is to be included in the probes and evaluations of both new suites (tier4, tier4tools), and Max effort is to be included too. Everything else stands (a builder never runs `claude`; probes go through evaluate.py or probe4.py, cheapest first; never tune a level by wording).
+
+--- 2026-12-10T20:01:11+00:00 ---
+Make It Go choices after the user lifted the Fable and Max holds (orchestrator, 2026-12-10, session on claude-fable-5-2 at max; recommended option taken, no card):
+- Plan rows 7 and 9 revised. Step 7 is now a staged chain (tests/tier4-ladder/chain4.py): haiku-low x2, haiku-max, sonnet-medium x2, opus-high, sonnet-max, fable-high, opus-max, fable-max; each base setting starts where the weaker one broke, each Max setting at the first level the same model failed; 1200 s per call for every setting. Step 9 adds Opus high, Fable high and Max on all four models to the tools suite. Protocol: BUILD-SPEC section 10.
+- Estimates (ESTIMATED from MEASURED Haiku token counts per call, up to 207k output tokens on a hard level, and list prices): step 7 high $302 (expected about $170), step 9 high $60 (expected about $18). Plan high total $438.
+- Budget: the user's saved answer is "normal" = the plan's high total plus the 10% reserve, so `tbr.py budget normal` was run on the revised plan: $486.67 (was $126.67). Expected spend for the whole task about $270. The costly stages run last, each behind a stage cap and the chain budget, so MEASURED costs of the cheap stages come first. The user can cap it at any time with `tbr.py budget <amount>`.
+- Spend that the gate's `--spent auto` cannot see: earlier sessions of this task after a handover, and evaluate.py's own `claude -p` calls. Until that is fixed in tbr.py, the gate gets a number: carried spend + this session + `chain4.py spent` + the tools-suite records.
+- check4 took over an hour once LOGIC reached a 10 x 9 grid (its selfcheck alone 23 minutes at ladder level 7): a builder is making the LOGIC selfcheck and check4 fast without dropping a check.

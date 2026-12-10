@@ -9,7 +9,7 @@ This file is the brief for every builder, verifier and for the orchestrator. Whe
 - What separated them: exact work at scale without tools (the corpus join C3). What did not: rules stated in a README, and anything the model can verify by running its own code.
 - Builder guesses of difficulty were wrong by a wide margin. So: no guessed difficulty. Every family here is a LADDER whose size grows without limit, and the level where a model breaks is MEASURED with cheap probes.
 
-Standing user decisions (still binding): no Max effort on any model; no Fable 5.2 in any probe (never at high) until the user asks. A builder never runs `claude`.
+Standing user decisions: a builder never runs `claude`. The two holds that stood until 2026-12-10 (no Max effort on any model; no Fable 5.2 in any probe) were LIFTED by the user on that day: Fable 5.2 and Max effort are now part of the probes of both suites. Section 10 is the binding protocol for them.
 
 ## 1. The two suites
 
@@ -151,7 +151,7 @@ C0 manifest: every default prompt and key hash equals `manifest.json`. C1 refere
 
 1. Haiku 5.5 low, levels 1-8, reps 1-2, `--ladder-stop 0` (the whole curve). 
 2. Re-base each family's table so that Haiku low passes levels 1-2 and fails by about level 4, keeping the top levels as headroom; if Haiku low still passes level 8 of a family, extend that family upward with its own formula. Never tune a level by wording, only by size. Rebuild the manifest, rerun check4.
-3. Sonnet 5.5 medium reps 1-2 with the stop rule; Opus 5.5 high rep 1 from the level below Sonnet's horizon upward. No Fable, no Max.
+3. Sonnet 5.5 medium reps 1-2 with the stop rule; Opus 5.5 high rep 1 from the level below Sonnet's horizon upward. (Written with "No Fable, no Max"; superseded on 2026-12-10 by section 10, which adds Fable 5.2 and Max effort.)
 4. Report per family: passes per level and horizon for each setting, with Wilson ranges and the cost per run. Read failures of the strongest setting on its lowest failed level: if they cluster on one sentence of a prompt, that is an ambiguity to fix, not difficulty.
 
 ## 8. tier4tools: certificate ladders (with tools)
@@ -173,3 +173,18 @@ Checks: planted solution accepted (built in memory by `build4t.py selfcheck`, ne
 ## 9. Results and wrap-up
 
 RESULTS.md gets section 14 (what was built, the MEASURED tables, what the ladders can and cannot show, sample sizes). `defaults/routing.json` gets one finding line only; routing changes need `stats.py compare` p < 0.05 with n >= 5 per side. README: one row under "What it does" is not needed; add the two suites to the evaluation section of SKILL.md (`--suite tier4|tier4tools`). Rebuild `dist/` with `tools/build_dist.py`. Commit and push.
+
+## 10. Amendment 2026-12-10: the re-based ladder, Fable 5.2 and Max effort (binding for steps 7 and 9)
+
+**Re-base (step 6, MEASURED).** Ladder level L is family level L + OFFSET (`ladder.py`): trace +2, count +4, slide +3, order +4, logic +7, induce +3, join +2, spec +4. The family modules and their level tables are unchanged, so every ladder level reuses a family instance that was already verified. Haiku 5.5 low breaks near ladder level 4 to 5 on six families. It passes INDUCE and SPEC at every size that can be generated (INDUCE to depth 7, SPEC to 839 rules): those two do not separate Haiku low, which is reported as a finding and not tuned around. Probe records made before the re-base (`work/hardest-evals/probes/p1*`) carry FAMILY levels in their task ids.
+
+**User decision of 2026-12-10: Fable 5.2 and Max effort are in.** The protocol is `tests/tier4-ladder/chain4.py` (its docstring is part of this spec):
+- Stages, cheapest first: haiku-low (2 reps), haiku-max, sonnet-medium (2 reps), opus-high, sonnet-max, fable-high, opus-max, fable-max (1 rep each where not stated; every setting gets the same instances of that rep).
+- A base setting starts each family below the weaker base setting's horizon (2 levels of overlap for sonnet-medium and opus-high, 1 for fable-high) and climbs until it fails; a Max setting starts at the first level the same model failed at its base effort. Stop rule: 2 failed levels in a row for haiku-low, 1 for every other stage (a failed call of a large model is the dearest call there is).
+- The same limit for every setting: 1200 s per call. A timeout is a failed task and is reported apart from a wrong answer.
+- Levels above 8 only up to `MAXLEVEL` and only after the instance passed the family selfcheck and its independent solver. A family whose top level a weaker setting passed is not run again: the stronger settings are ASSUMED to pass it, and the report says "assumed".
+- Money: a per-call ceiling (ESTIMATED: tokens per second x time limit x output price), a cap per stage, one budget for the chain. A timed-out call reports no cost, so it is charged at the ceiling and labelled ESTIMATED. The caps are checked between family runs, not inside one.
+
+**What the chain can and cannot show.** Levels at and above a setting's start level are MEASURED on 1 rep (2 for haiku-low and sonnet-medium); levels below it are assumed. One rep per level is one instance: read the horizon of a single family as an indication, and compare settings over all families together. A "Max flip" is one instance per family, so the number to quote is the pooled count (Max raised the horizon in k of n families), never a single family. Under a fixed time limit a slower model has fewer tokens to think with; the timeout count per setting is part of the result.
+
+**tier4tools additions (step 9).** One run each: Opus 5.5 high (`--max-usd-per-run 8`), Fable 5.2 high (12), and Max effort on Haiku 5.5 (1.5), Sonnet 5.5 (6), Opus 5.5 (12) and Fable 5.2 (20); `--timeout 2400`, at most two runs at once (the tasks are CPU-bound). Known limit, MEASURED: the CLI kills a model's background job when the run ends, so work left in the background at that moment is lost and the score is then a lower bound.

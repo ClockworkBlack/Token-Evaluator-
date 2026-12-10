@@ -1,5 +1,5 @@
 BUDGET normal (plan high total plus 10% reserve), list-price usd | RESERVE 10% | SPEND SOURCE token_counter.py / tbr.py gate --spent auto --unit usd (MEASURED)
-SESSION opus/high (resumed orchestrator; step 1 ran at fable/max) | NEEDS C (review, tuning and analysis in session); builds run in subagents at the tier each row names
+SESSION opus/high (orchestrator after the next handover; step 1 ran at fable/max, the plan for steps 7 and 9 was revised at fable/max on 2026-12-10) | NEEDS B (probes run by script; analysis and the results page in session)
 # | step | tier | model/effort | est high | time | done when
 0 | setup | - | - | 2 requests | - | request.md saved
 1 | Design both suites; write BUILD-SPEC, rng.py, exemplar family TRACE, ladder.py, grade4.py | D | fable/max (in session) | $9.00 | 20 min | ladder.py selfcheck passes for TRACE; reference grades all its levels; wrong answers fail
@@ -8,8 +8,8 @@ SESSION opus/high (resumed orchestrator; step 1 ran at fable/max) | NEEDS C (rev
 4 | check4.py (reference passes, wrong fails, robustness, determinism on 3 Python versions, two-way keys, nothing hidden in prompts), freeze instances | B | opus/high (in session) | $6.00 | 15 min | check4.py: 0 failed
 5 | Probe 1: Haiku 5.5 low, all levels, 2 reps, no stop rule | A | haiku/low (claude -p) | $3.00 | 15 min | pass rate per family and level MEASURED
 6 | Re-base level tables on the probe, rebuild, recheck | B | opus/high (in session) | $3.00 | 10 min | check4.py 0 failed on the tuned build
-7 | Probe 2: Sonnet 5.5 medium 2 reps; Opus 5.5 high 1 rep on the upper levels (no Fable, no Max: standing user decisions) | A | sonnet/medium, opus/high (claude -p) | $27.00 | 45 min | horizons per family MEASURED for 3 models
+7 | Probe chain on the re-based ladder (tests/tier4-ladder/chain4.py), cheapest first, each setting starting where the weaker one broke: Haiku 5.5 low x2, Haiku max, Sonnet 5.5 medium x2, Opus 5.5 high, Sonnet max, Fable 5.2 high, Opus max, Fable 5.2 max (the user lifted the Fable and Max holds on 2026-12-10) | A | haiku/low+max, sonnet/medium+max, opus/high+max, fable/high+max (claude -p via evaluate.py) | $302.00 | 300 min | chain4.py report: horizons per family MEASURED for four models, and what Max effort changes
 8 | tier4tools: certificate ladders with tools (SUBSET, PACK, FACTOR, LATIN), builders in subagents, grader, checks | C | sonnet/medium and opus/high (subagents) | $16.00 | 30 min | every certificate verifier accepts the planted solution and rejects 3 wrong ones; given/ holds no solution
-9 | Probe 3: tier4tools on Haiku 5.5 low x2 and Sonnet 5.5 medium x1 with a per-run cap | A | haiku/low, sonnet/medium (claude -p) | $11.00 | 40 min | levels solved per family MEASURED
+9 | Probe 3: tier4tools: Haiku 5.5 low x2 and Sonnet 5.5 medium x1 (done), then Opus 5.5 high, Fable 5.2 high, and Max effort on Haiku, Sonnet, Opus and Fable, one run each with a per-run cap | A | haiku/low+max, sonnet/medium+max, opus/high+max, fable/high+max (claude -p) | $60.00 | 180 min | levels solved per family MEASURED for every setting
 10 | Results page, routing notes, README, all selftests, dist rebuild, commit and push | B | opus/high (in session) | $6.00 | 15 min | selftest.py 0 failed; pushed to claude/tender-brahmagupta-vrjbk7
-TOTAL $114.00 high (expected about $70) | FITS yes: budget is the total plus the 10% reserve
+TOTAL $438.00 high (expected about $270) | FITS yes: budget is the total plus the 10% reserve
