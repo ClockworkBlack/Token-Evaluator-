@@ -1,0 +1,7 @@
+tier4-claude-haiku-5-5-max-1 0/4  count-L5 FAIL  count-L6 FAIL  count-L7 FAIL  count-L8 FAIL
+TASKS {"count-L5": 0.0, "count-L6": 0.0, "count-L7": 0.0, "count-L8": 0.0}
+SCORE 0/4
+count-L5: no ANSWER line
+count-L6: not attempted
+count-L7: not attempted
+count-L8: not attempted

@@ -1,0 +1,11 @@
+I worked through this by hand, so I'm confident in the totals but not certain of every line. Five SKUs end below their reorder level at the cutoff:
+
+- **K-347**: 123 on hand vs. reorder 126
+- **K-537**: 327 vs. 329
+- **K-822**: 95 vs. 98
+- **K-899**: 246 vs. 250
+- **K-961**: 235 vs. 264
+
+K-489 and K-552 land exactly on their reorder levels (358 and 355), so they are not below.
+
+ANSWER: K-347, K-537, K-822, K-899, K-961

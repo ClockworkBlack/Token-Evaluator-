@@ -1,0 +1,5 @@
+tier4-claude-haiku-5-5-max-1 2/4  order-L5 ok  order-L6 ok  order-L7 FAIL  order-L8 FAIL
+TASKS {"order-L5": 1.0, "order-L6": 1.0, "order-L7": 0.0, "order-L8": 0.0}
+SCORE 2/4
+order-L7: no ANSWER line
+order-L8: not attempted

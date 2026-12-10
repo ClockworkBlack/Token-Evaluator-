@@ -1,0 +1,13 @@
+I could not determine the hidden rule with confidence, so I can't give a reliable answer for A and B.
+
+What I did establish by hand:
+
+- **Length:** every example shrinks the list by exactly one element. So the pipeline contains exactly one of TAIL, INIT, or DIFFS, and every other operation preserves length.
+- **Mixing:** the outputs of examples 5 and 6 can't come from elementwise operations alone, because the inputs have duplicates that would survive them. So SUMS or DIFFS must mix values somewhere in the pipeline.
+- **Possible final step:** example 5's output `[-28, -22, -35, -22]` is exactly the running sums of `[-28, 6, -13, 13]`, which has a zero-sum tail. That fits SUMS as the last operation, but I could not find a pre-image of that list from the input using three more operations.
+
+Tracing candidate pipelines by hand didn't converge, and there are 20^5 ≈ 3.2 million possible pipelines. A short script that enumerates them and checks all six examples would settle this quickly, but I have no way to run code in this conversation.
+
+The line below is a placeholder, not a derived result. Please don't rely on it:
+
+ANSWER: [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]]

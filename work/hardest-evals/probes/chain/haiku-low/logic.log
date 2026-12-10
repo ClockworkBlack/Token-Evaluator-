@@ -13,3 +13,7 @@ At most 16 model call(s) = 1 family (logic) x 8 level(s) x 2 run(s); the stop ru
     claude-haiku-5-5       low     rep 1  logic-L5   FAIL no ANSWER line
     claude-haiku-5-5       low     rep 1  logic-L6   PASS
     claude-haiku-5-5       low     rep 2  logic-L5   PASS
+    claude-haiku-5-5       low     rep 1  logic-L7   FAIL no ANSWER line
+    claude-haiku-5-5       low     rep 1  logic-L8   PASS
+  claude-haiku-5-5       low     rep 1: 6/8 passed, 8 call(s), 0 skipped by the stop rule, 51.9 min wall, $0.400
+    claude-haiku-5-5       low     rep 2  logic-L6   FAIL timeout

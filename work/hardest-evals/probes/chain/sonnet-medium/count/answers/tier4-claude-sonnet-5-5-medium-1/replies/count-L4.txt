@@ -1,0 +1,16 @@
+The count is 5645956512797646175255106. I found it by hand, since I had no tools to run code, so it was not checked by a program.
+
+**Approach.** I built the automaton over the 13 non-empty states that matter (the longest suffix that is a prefix of a forbidden block). I ran the transfer-matrix DP from each of the four possible first letters, and counted strings of length n+1 whose last letter differs from the first.
+
+**Recurrence.** Eliminating states from the eigen-equations gave a characteristic polynomial of z⁶·(z⁷ − 3z⁶ − 2z⁵ − 2z⁴ + 4z² + 4z + 1). Its trace and tr(M²) match direct counts of closed walks (3 and 13). So the counts V_n satisfy
+
+V_n = 3V_{n−1} + 2V_{n−2} + 2V_{n−3} − 4V_{n−5} − 4V_{n−6} − V_{n−7}.
+
+**Initial values.** Here V_n is the number of allowed strings of length n+1 whose first and last letters differ. By DP, V_0..V_8 = 0, 12, 41, 153, 560, 2057, 7541, 27645, 101343.
+- V_1 = 12 and V_2 = 41 agree with direct counts (15 − 3 and 56 − 15).
+- V_7 and V_8 are reproduced by the recurrence from earlier terms.
+- The per-start-letter totals also satisfy the recurrence.
+
+**Extension.** I iterated the recurrence up to V_43, the case of length 44. Every step passed checks modulo 9 and modulo 11.
+
+ANSWER: 5645956512797646175255106

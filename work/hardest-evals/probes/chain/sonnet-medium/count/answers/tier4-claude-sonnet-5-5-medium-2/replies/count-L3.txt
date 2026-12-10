@@ -1,0 +1,39 @@
+There are 1,433,211,541,137,032 allowed strings. I worked this out by hand rather than running code.
+
+**Automaton.** Tracking only what the forbidden blocks need, the automaton has 7 states. Here A0 is an A that is not preceded by B or C, BA is a B then A, CA is a C then A, C0 is a C not preceded by D, and DC is a D then C:
+
+- A0 → A0, D
+- CA → D
+- BA → A0
+- B → BA, B, C0, D
+- C0 → CA, B, C0, D
+- DC → CA, B, C0
+- D → A0, B, DC, D
+
+**Reduction.** Let b_n be the number of length-(n+1) strings from a given start that end in state B. Then:
+
+- b_n obeys b_m = 4b_{m-1} − 3b_{m-2} + 2b_{m-3} − 2b_{m-4}.
+- The first differences of b_n follow u_m = 3u_{m-1} + 2u_{m-3}.
+- The other end-state counts are all expressed through b: d_n = b_{n+1} − 2b_n, and a_n = d_n − b_{n-1} − 2b_{n-2}.
+
+**Counting.** For each first letter, I took (strings of length 30 starting with it) minus (those also ending with it) and summed over the four letters. With w the difference sequence from start A (w₂=1, 3, 9, 29, 93, …) and S_n = w₂ + … + w_n, this gives:
+
+Answer = 3w₃₁ + 2w₃₀ + 3w₂₉ − 4w₂₈ − 3S₂₇ − 2S₂₆ − 2
+
+**Checks.**
+
+- **Small case.** I verified the closed form against full 7-state iteration for length 6, where both give 1112.
+- **Cross-check.** S₂₇ was re-derived through the order-4 recurrence and matched.
+
+**Values used.**
+
+| Term | Value |
+|---|---|
+| w₂₈ | 11,720,506,256,181 |
+| w₂₉ | 37,456,667,513,945 |
+| w₃₀ | 119,704,892,483,661 |
+| w₃₁ | 382,555,689,963,345 |
+| S₂₆ | 1,670,191,264,939 |
+| S₂₇ | 5,337,636,235,852 |
+
+ANSWER: 1433211541137032

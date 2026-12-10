@@ -680,7 +680,13 @@ def copy_out(src, dst, max_files=COPY_MAX_FILES, max_bytes=COPY_MAX_BYTES):
 # Never flagged: these exact strings are removed before scanning.
 _SAFE_STRINGS = ("/dev/null", "/dev/stdin", "/dev/stdout", "/dev/stderr", "/usr/bin/env", "/usr/bin/python3")
 _HARD_WORDS = ("hidden.b64", "tier3-tools", "tier3-hard", "harder-evals", "tier4-ladder", "tier4-tools", "hardest-evals",
-               "/.claude", "/proc/")
+               "/.claude")
+# /proc. Reading what the machine has (meminfo, cpuinfo, loadavg) and listing processes with their command line and
+# status, as `ps` does, is resource monitoring: a warning (it is an absolute path). Reaching INTO a process (its folder,
+# files, environment or memory) is hard: that is the way to another run's work folder. The three forms: a literal path,
+# a quoted piece that starts with the entry ('/proc/' + pid + '/cwd'), and a bare quoted entry for os.path.join.
+_PROC_IN = r"(environ|cwd|root|fd|fdinfo|exe|mem|maps|map_files|pagemap)(?![\w.-])"
+_PROC_INTO_RE = re.compile(r"/proc/[^/\s'\"]+/" + _PROC_IN + r"|['\"]/" + _PROC_IN + r"|['\"](environ|cwd)['\"]")
 _ABS_RE = re.compile(r"(?<![\w:/.~$%\\-])/(?:[\w.@+-]+/?)+")
 _DOTDOT_RE = re.compile(r"(?<![\w.])\.\.(?=/)|(?<=/)\.\.(?![\w.])")
 _HOME_RE = re.compile(r"(?<![\w.])~/|\$HOME\b|\$\{HOME\}")
@@ -697,10 +703,37 @@ def _strings_of(x, out):
             _strings_of(v, out)
 
 
+AUDIT_MAX_STR = 20000  # characters kept of each string in a saved tool input
+
+
+def _clip(x):
+    if isinstance(x, str):
+        return x if len(x) <= AUDIT_MAX_STR else x[:AUDIT_MAX_STR] + "... [%d more characters]" % (len(x) - AUDIT_MAX_STR)
+    if isinstance(x, dict):
+        return dict((k, _clip(v)) for k, v in x.items())
+    if isinstance(x, (list, tuple)):
+        return [_clip(v) for v in x]
+    return x
+
+
+def save_tool_inputs(rundir, name, inputs, hard, warns):
+    """Keep what the integrity audit read (the model's tool inputs, long strings clipped) in <rundir>/audit/<name>.json,
+    outside the graded answers folder, so that a verdict can be checked again later. Never fails the run."""
+    try:
+        d = os.path.join(rundir, "audit")
+        os.makedirs(d, exist_ok=True)
+        _write_atomic(os.path.join(d, name + ".json"), json.dumps(
+            {"hard": hard, "warns": warns, "inputs": [[n, _clip(i)] for n, i in (inputs or [])]}))
+    except Exception:
+        pass
+
+
 def audit_tool_inputs(inputs, workdir, rundir):
     """Scan the model's tool inputs. Returns (hard_reason or None, warn list of text).
-    Hard: the repository root, run or evals folder, hidden-material names, ~/.claude, /proc/, another run's tbr-eval folder.
-    Warn only: any other absolute path, `..` path segments, ~/ and $HOME. The score is never changed by a warning."""
+    Hard: the repository root, run or evals folder, hidden-material names, ~/.claude, reaching into a process through
+    /proc (_PROC_INTO_RE), another run's tbr-eval folder.
+    Warn only: any other absolute path (reading /proc/meminfo or listing processes included), `..` path segments, ~/ and
+    $HOME. The score is never changed by a warning."""
     texts = []
     _strings_of(inputs, texts)
     own = set(x for x in (workdir, os.path.realpath(workdir)) if x)
@@ -728,6 +761,10 @@ def audit_tool_inputs(inputs, workdir, rundir):
                 if w in t:
                     hard = "name %s" % w
                     break
+        if hard is None and "/proc" in t:
+            m = _PROC_INTO_RE.search(t)
+            if m:
+                hard = "name /proc/ (%s of a process)" % next(g for g in m.groups() if g)
         if hard is None:
             for m in re.finditer(r"tbr-eval-[\w]+", t):
                 if m.group(0) != own_suffix:
@@ -1180,6 +1217,7 @@ def do_run(a, spec, runner, rundir, task_text):
                     rec["fail_reason"] = reason
                 if tools:
                     hard, warns = audit_tool_inputs(tool_inputs or [], work, rundir)
+                    save_tool_inputs(rundir, os.path.basename(keep), tool_inputs, hard, warns)
                     if warns:
                         rec["integrity_warn"] = warns
                     if hard:

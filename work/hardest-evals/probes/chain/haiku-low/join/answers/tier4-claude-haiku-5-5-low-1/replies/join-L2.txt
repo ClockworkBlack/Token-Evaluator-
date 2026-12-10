@@ -1,0 +1,7 @@
+Four SKUs are below their reorder level at the cutoff: K-213 (196 vs 198), K-320 (214 vs 217), K-377 (280 vs 284), and K-785 (301 vs 306). I worked this by hand because I have no tools, so I haven't run it through a script.
+
+Method: I converted every timestamp to UTC, dropped events at or after 2026-11-12T14:15 UTC, and removed the 8 voided events (E0912, E0917, E0952, E0969, E0972, E0973, E1071, E1091). VOIDs E0941, E0958, E0981, E0998, E1013, E1015, E1111, E1127 applied to earlier events and were included. E1161 voids E1129 but falls after the cutoff, so E1129 still counts. MOVEs net to zero across warehouses. Order only matters where a COUNT resets a warehouse (K-213, K-377, K-626, K-785, K-866, K-517, K-982), and I applied those in UTC order.
+
+Near misses that stay above their reorder level: K-168 (404 vs 402), K-626 (256 vs 255), K-996 (83 vs 82), K-323 (197 vs 194), and K-981 (239 vs 238).
+
+ANSWER: K-213, K-320, K-377, K-785

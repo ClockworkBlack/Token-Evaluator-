@@ -1,0 +1,15 @@
+I worked this out by hand, so the arithmetic is unchecked by any tool. Five SKUs end below their reorder level at the cutoff:
+
+| SKU | Total on hand | Reorder level |
+|---|---|---|
+| K-163 | 112 | 113 |
+| K-451 | 199 | 204 |
+| K-487 | 125 | 138 |
+| K-709 | 202 | 260 |
+| K-930 | 99 | 100 |
+
+Two details affected the totals:
+- E0564 is cancelled by E0577, and E0537 by E0560. E0624 is cancelled by E0638.
+- E0601 and E0603 share an instant, so they apply in file order. The COUNT on K-677 HARBOR resets that warehouse to 132, which leaves K-677 at 175, just above its 173 level.
+
+ANSWER: K-163, K-451, K-487, K-709, K-930

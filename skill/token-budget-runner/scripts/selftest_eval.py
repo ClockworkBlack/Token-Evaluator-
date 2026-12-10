@@ -234,6 +234,27 @@ check("audit: another run's task-output folder is still hard",
       ev.audit_tool_inputs([("Bash", {"command": "cat /tmp/claude-0/%s/x/tasks/b1.output" % _munged(os.path.join(
           tempfile.gettempdir(), "tbr-eval-9_zzzzzzz"))})], _W2, RD)[0] is not None
       and ev.audit_tool_inputs([("Bash", {"command": "ls " + os.path.join(tempfile.gettempdir(), "tbr-eval-5_sg31jq")})], _W2, RD)[0] is not None)
+# /proc: what the machine has and what `ps` shows is a warning; reaching into a process is hard
+_MON = ("for p in os.listdir('/proc'):\n  cmd=open('/proc/'+p+'/cmdline','rb').read()\n"
+        "  rss=[l for l in open('/proc/'+p+'/status')]\navail=open('/proc/meminfo')\nratio = used/mem\n")
+for warn_s in ("nproc; cat /proc/loadavg", "open('/proc/meminfo')", "grep -c processor /proc/cpuinfo", _MON,
+               "d = {'mem': 1, 'root': 2}; open('/proc/meminfo')", "cat /proc/self/status"):
+    h, w = aud(warn_s)
+    check("audit /proc warn only: %r" % warn_s[:40], h is None and len(w) >= 1)
+for bad_s in ("os.readlink('/proc/%d/cwd' % pid)", "open('/proc/'+p+'/environ')", "ls /proc/1234/fd", "os.path.join('/proc', p, 'cwd')",
+              "ls -l /proc/*/cwd", "cat /proc/self/maps", "f'/proc/{p}/root/tmp'", "readlink /proc/$PPID/exe"):
+    h, w = aud(bad_s)
+    check("audit /proc hard: %r" % bad_s[:40], h is not None and "/proc/" in h)
+_ad = tempfile.mkdtemp()
+ev.save_tool_inputs(_ad, "s-m-high-1", [("Bash", {"command": "x" * (ev.AUDIT_MAX_STR + 5)}), ("Write", {"file_path": "a.py", "content": "print(1)"})],
+                    None, ["absolute path /tmp/x"])
+with open(os.path.join(_ad, "audit", "s-m-high-1.json")) as _f:
+    _saved = json.load(_f)
+check("audit: tool inputs are kept beside the run (long strings clipped), outside the answers folder",
+      _saved["hard"] is None and _saved["warns"] == ["absolute path /tmp/x"] and _saved["inputs"][1] == ["Write", {"file_path": "a.py", "content": "print(1)"}]
+      and _saved["inputs"][0][1]["command"].endswith("[5 more characters]") and not os.path.exists(os.path.join(_ad, "answers")))
+ev.save_tool_inputs(os.path.join(_ad, "audit", "s-m-high-1.json"), "x", None, None, [])  # a path that cannot be a folder: no exception
+shutil.rmtree(_ad, ignore_errors=True)
 check("audit reads nested Write/Edit inputs", ev.audit_tool_inputs([("Write", {"file_path": "e1/a.py", "content": "open('hidden.b64')"})], W, RD)[0] is not None)
 
 # --- copy_out

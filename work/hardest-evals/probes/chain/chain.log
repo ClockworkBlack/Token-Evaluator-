@@ -23,3 +23,20 @@
   fable-high    order   not run: top of the range (L10) already passed by opus-high
   opus-max      order   not run: top of the range (L10) already passed by opus-high
   fable-max     order   not run: top of the range (L10) already passed by fable-high
+  haiku-max     count   done: horizon L4 (start L5)
+  sonnet-medium count   start L3..L12
+  sonnet-medium slide   start L3..L8
+  opus-high     trace   done: horizon L8 (start L3)
+  haiku-max     order   done: horizon L6 (start L5)
+  sonnet-max    trace   start L5..L11
+  haiku-max     slide   done: horizon L4 (start L5)
+  fable-high    trace   start L9..L11
+  haiku-low     induce  done: horizon L8 (start L1)
+  haiku-low     join    start L1..L8
+  haiku-max     induce  not run: top of the range (L8) already passed by haiku-low
+  sonnet-medium induce  not run: top of the range (L8) already passed by haiku-low
+  opus-high     induce  not run: top of the range (L8) already passed by sonnet-medium
+  sonnet-max    induce  not run: top of the range (L8) already passed by sonnet-medium
+  fable-high    induce  not run: top of the range (L8) already passed by opus-high
+  opus-max      induce  not run: top of the range (L8) already passed by opus-high
+  fable-max     induce  not run: top of the range (L8) already passed by fable-high

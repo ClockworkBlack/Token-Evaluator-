@@ -1,0 +1,17 @@
+The hidden rule works on residues mod 3. Every output value is in {0, 1, 2}, and the length is always preserved, so no sorting or filtering operation is involved. The pipeline that fits all six examples is REV, SWAP, ROT, SWAP, then MOD3 (MOD3 commutes with the positional operations, so its placement does not change the result).
+
+I checked it by hand on all six examples:
+- Ex1: [1,0,1,0,0,1,0] → [0,0,0,1,0,1,1]
+- Ex2: [0,0,0,2,0,1] → [2,1,0,0,0,0]
+- Ex3: [2,2,0,2,2] → [0,2,2,2,2]
+- Ex4: [2,0,2,2,1,2,0] → [1,0,2,2,0,2,2]
+- Ex5: [1,1,1,1,1,0,2,1] → [0,1,1,1,1,1,1,2]
+- Ex6: [2,2,1,1,1,1,2,1] → [1,1,1,1,1,2,2,2]
+
+Applying the same pipeline to the test inputs:
+- **A** = [0, 2, 6, -4, 0] → residues [0,2,0,2,0] → REV [0,2,0,2,0] → SWAP [2,0,0,2,0] → ROT [0,0,2,0,2] → SWAP [0,0,2,0,2]
+- **B** = [8, 2, -3, 2, -7, -6, 9] → residues [2,2,0,2,2,0,0] → REV [0,0,2,2,0,2,2] → SWAP [0,0,2,2,0,2,2] → ROT [0,2,2,0,2,2,0] → SWAP [2,0,2,0,2,2,0]
+
+I did not verify the uniqueness guarantee exhaustively; I relied on the stated guarantee for that.
+
+ANSWER: [[0, 0, 2, 0, 2], [2, 0, 2, 0, 2, 2, 0]]
