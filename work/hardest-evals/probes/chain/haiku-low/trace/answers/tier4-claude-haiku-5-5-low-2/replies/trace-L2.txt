@@ -1,0 +1,3 @@
+Tracing by hand: `m[0]` stays 9 (odd) from i=14 onward, so after that the second branch fires whenever the first doesn't, and `z`, `y`, and `m` stop changing. The last first-branch step is at i=39, which sets `x` to 403.
+
+ANSWER: 403 131 120 91 235

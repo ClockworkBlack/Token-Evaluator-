@@ -1,0 +1,9 @@
+I worked this out by hand with a state-machine count, since I have no tools to run code. I tracked states that encode the last letter plus the context needed to detect BBAA and BCAC, then counted by starting letter so I could enforce first ≠ last.
+
+- Start with A: 109322 valid strings ending in B or C
+- Start with B: 211117 valid strings ending in A or C
+- Start with C: 156715 valid strings ending in A or B
+
+Total: 109322 + 211117 + 156715 = 477154. I checked the small cases (lengths 2 and 3) by direct enumeration, but the length-18 arithmetic was not independently verified.
+
+ANSWER: 477154

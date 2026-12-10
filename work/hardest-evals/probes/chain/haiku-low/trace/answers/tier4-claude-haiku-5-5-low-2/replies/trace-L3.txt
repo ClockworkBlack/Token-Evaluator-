@@ -1,0 +1,3 @@
+I traced all 70 iterations by hand and cross-checked each branch condition. The final state is x=112, y=43, z=960, w=298, and `sum(m) % 1000` is 21.
+
+ANSWER: 112 43 960 298 21

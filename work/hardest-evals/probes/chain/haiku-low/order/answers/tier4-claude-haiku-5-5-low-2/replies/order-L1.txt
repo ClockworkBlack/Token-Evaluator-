@@ -1,0 +1,17 @@
+The statement to remove is S13 (Detem finished before Madex). I found this by locating cycles in the precedence constraints. Any cycle is a contradiction, so the removed statement must lie on every cycle.
+
+Two cycles that avoid each candidate exclude all others:
+- **Pekos cycle:** Lebak < Pekos < Panuk < Tegem < Detem < Madex < Gupi < Rase < Tuful < Riso < Bezer < Kufus < Lebak (S24, S10, S30, S53, S13, S6, S44, S17, S27, S3, S15, S45). This excludes S2, S21, and S37.
+- **Menex cycle:** Madex < Menex < Rase < Sunem < Riso < Rodes < Vulom < Sepur < Panuk < Tegem < Detem < Madex (S22, S51, S1, S66, S14, S31, S9, S35, S30, S53, S13). It avoids S6 and S44, so neither can be the answer.
+
+The other exclusions come from alternative cycles that avoid the candidate:
+- S17 and S27: the cycle Rase < Sunem < Riso < Bezer < Kufus < Lebak < Pekos < Panuk < Tegem < Detem < Madex < Gupi < Rase (S1, S66, S3, S15, S45, S24, S10, S30, S53, S13, S6, S44).
+- S3: the same kind of cycle with S65 (Sunem < Bezer) in place of S3.
+- S15: Riso < Rodes < Dozun < Kufus < Lebak < Pekos < Panuk < Tegem < Detem < Madex < Gupi < Rase < Sunem < Riso (S14, S36, S60, S45, S24, S10, S30, S53, S13, S6, S44, S1, S66).
+- S45: the same cycle with S54 (Dozun < Lebak) in place of S45.
+- S24: the Sepur cycle above.
+- S53: the Sepur cycle with S49 and S4 (Panuk < Benu < Detem) in place of S30 and S53.
+
+S13 is the only remaining candidate. I did not verify by constructing a full consistent ordering, so this rests on the elimination above.
+
+ANSWER: S13

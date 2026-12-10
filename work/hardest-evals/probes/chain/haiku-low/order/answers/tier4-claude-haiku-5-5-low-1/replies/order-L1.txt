@@ -1,0 +1,3 @@
+The contradiction runs through Tepe. Tepe's only route onward to the rest of the graph is S38 (Tepe before Kofes). Every cycle I found, such as Rizor → Fegel → Farum → Puti → Fasol → Lepom → Tepe → Kofes → Tudul → Rilol → Samo → Ledex → Rizor, has to pass through that edge. Removing S38 breaks every cycle, and no other single statement does. This is a hand analysis of cycles, not a full check of an ordering, so it confirms S38 as the removal rather than fully verifying the consistent order.
+
+ANSWER: S38

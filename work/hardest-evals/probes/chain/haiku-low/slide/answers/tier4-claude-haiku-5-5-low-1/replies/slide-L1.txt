@@ -1,0 +1,3 @@
+The 13-move solution is URULDDRULLDRR. I found it by hand, starting with the top row (U R U L D puts 1 2 3 in place) and then solving the bottom two rows in 8 moves. I traced all 13 moves on the board and the final position matches the goal.
+
+ANSWER: URULDDRULLDRR
