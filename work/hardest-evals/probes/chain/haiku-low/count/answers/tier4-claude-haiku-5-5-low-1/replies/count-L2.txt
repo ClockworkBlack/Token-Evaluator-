@@ -1,0 +1,5 @@
+I worked this out by hand with a transfer-matrix count over 7 states (tracking the last letter plus whatever context the forbidden blocks need), run separately for each starting letter. The total over all allowed strings is 181,191,303,454. Subtracting the strings whose first and last letters match (45,665,656,160) gives 135,525,647,294.
+
+Checks: the length-3 total (55) matches a direct count, and a structural identity between the A-start and C-start runs held at n = 3, 4, 5 and at n = 20.
+
+ANSWER: 135525647294

@@ -1,0 +1,7 @@
+The statement to remove is S93 (Kerex finished before Rutul). I found this by hand, so it's a reasoned answer rather than a fully verified one.
+
+The contradiction is a cycle of "finished before" links that runs Linur → Dipex → Rasum → Potin → Sebor → Gefum → Sibex → Favem → Vekam → Varuk → Nimes → Luvek → Kerex → Rutul → Gabel → Tazuk → Bugan → Rolun → Nifun → Lufax → Megom → Zufux → Damis → Vurim → Mubok → Nifuk → Ruga → Doror → Tomi → Vulol → Tako → Linur. Every link is a stated constraint.
+
+The cluster of people who finish after Rutul (Gozam, Tidil, Solok, Lemus, Popan and their neighbours) has no route back into the Linur side, so every cycle has to pass through Rutul, and the only way into Rutul from the Linur side is Kerex → Rutul (S93). That makes S93 the one statement every contradictory cycle depends on. I did not enumerate all cycles, so this rests on that argument rather than a complete check.
+
+ANSWER: S93

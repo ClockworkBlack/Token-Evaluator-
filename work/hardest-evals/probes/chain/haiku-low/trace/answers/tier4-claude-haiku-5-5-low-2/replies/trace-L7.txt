@@ -1,0 +1,3 @@
+I traced the program by hand over all 578 values without running it, so an arithmetic slip is possible.
+
+ANSWER: 849 18 701 536 945

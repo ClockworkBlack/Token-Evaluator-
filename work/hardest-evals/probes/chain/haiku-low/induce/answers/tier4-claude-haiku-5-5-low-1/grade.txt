@@ -1,0 +1,3 @@
+tier4-claude-haiku-5-5-low-1 8/8  induce-L1 ok  induce-L2 ok  induce-L3 ok  induce-L4 ok  induce-L5 ok  induce-L6 ok  induce-L7 ok  induce-L8 ok
+TASKS {"induce-L1": 1.0, "induce-L2": 1.0, "induce-L3": 1.0, "induce-L4": 1.0, "induce-L5": 1.0, "induce-L6": 1.0, "induce-L7": 1.0, "induce-L8": 1.0}
+SCORE 8/8

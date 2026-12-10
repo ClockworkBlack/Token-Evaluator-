@@ -1,0 +1,26 @@
+I could not get a verified count for length 66. The count needs a 66-step computation over a 64-state automaton, and I have no tools to run it. Any number I gave would be a guess.
+
+The approach is a dynamic program over the last three letters, which covers every forbidden block (the longest is 4 letters) and the first-letter condition. Run this and it prints the exact count:
+
+```python
+F = ["DCD", "AD", "AABD", "CAA", "BA", "BCBB", "CDC"]
+N = 66
+total = 0
+for f in "ABCD":
+    dp = {f: 1}                      # state = last up to 3 letters
+    for _ in range(N - 1):
+        nd = {}
+        for s, c in dp.items():
+            for x in "ABCD":
+                t = s + x
+                if any(t.endswith(p) for p in F):
+                    continue
+                k = t[-3:]
+                nd[k] = nd.get(k, 0) + c
+        dp = nd
+    # keep only strings whose last letter differs from the first
+    total += sum(c for s, c in dp.items() if s[-1] != f)
+print(total)
+```
+
+I did not run this script, so the number it prints is unverified until someone executes it.

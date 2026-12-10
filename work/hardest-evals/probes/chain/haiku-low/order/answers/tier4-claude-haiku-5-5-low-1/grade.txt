@@ -1,0 +1,7 @@
+tier4-claude-haiku-5-5-low-1 4/8  order-L1 ok  order-L2 ok  order-L3 ok  order-L4 ok  order-L5 FAIL  order-L6 FAIL  order-L7 FAIL  order-L8 FAIL
+TASKS {"order-L1": 1.0, "order-L2": 1.0, "order-L3": 1.0, "order-L4": 1.0, "order-L5": 0.0, "order-L6": 0.0, "order-L7": 0.0, "order-L8": 0.0}
+SCORE 4/8
+order-L5: that statement is not the one to remove
+order-L6: that statement is not the one to remove
+order-L7: not attempted
+order-L8: not attempted

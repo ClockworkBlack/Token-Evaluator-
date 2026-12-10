@@ -2,3 +2,24 @@
   haiku-low     count   start L1..L12
   haiku-low     slide   start L1..L8
   haiku-low     order   start L1..L10
+  haiku-low     order   done: horizon L4 (start L1)
+  haiku-max     order   start L5..L10
+  sonnet-medium order   start L3..L10
+  haiku-low     trace   done: horizon L6 (start L1)
+  haiku-low     logic   start L1..L8
+  haiku-max     trace   start L7..L11
+  haiku-max     trace   done: horizon L6 (start L7)
+  sonnet-medium trace   start L5..L11
+  sonnet-medium trace   done: horizon L4 (start L5)
+  opus-high     trace   start L3..L11
+  haiku-low     slide   done: horizon L4 (start L1)
+  haiku-low     induce  start L1..L8
+  haiku-low     count   done: horizon L4 (start L1)
+  haiku-max     count   start L5..L12
+  haiku-max     slide   start L5..L8
+  sonnet-medium order   done: horizon L10 (start L3)
+  opus-high     order   not run: top of the range (L10) already passed by sonnet-medium
+  sonnet-max    order   not run: top of the range (L10) already passed by sonnet-medium
+  fable-high    order   not run: top of the range (L10) already passed by opus-high
+  opus-max      order   not run: top of the range (L10) already passed by opus-high
+  fable-max     order   not run: top of the range (L10) already passed by fable-high

@@ -1,0 +1,3 @@
+I could not verify this by hand. I traced several long chains of constraints but did not find a complete contradictory cycle, so the answer below is a low-confidence guess, not a derived result.
+
+ANSWER: S289

@@ -1,0 +1,63 @@
+I couldn't find a 22-move solution that I can verify by hand, so I'm not giving an `ANSWER:` line. A guessed sequence would look like a result when it isn't one.
+
+What I established:
+
+- **Solvable:** the start has 18 inversions (even), so the goal is reachable.
+- **Manhattan distance:** the start's total is 18. Each move changes it by exactly ±1, so a 22-move solution must contain exactly 20 moves that reduce it and exactly 2 that increase it.
+- **Opening:** the first move must be L (U increases distance). From there, my hand search explored the branches that follow, and none that I checked reached the goal within the 2-increase budget. Given how many directional errors I made while tracing states, I can't rule out a mistake in my pruning, so this is not a proof that no solution exists.
+
+To get a verified answer, run an IDA* search on the start state with Manhattan distance as the heuristic. It finds an optimal path in well under a second:
+
+```python
+start = (5, 7, 4, 3, 8, 2, 1, 6, 0)
+goal = (1, 2, 3, 4, 5, 6, 7, 8, 0)
+moves = [('U', -1, 0), ('D', 1, 0), ('L', 0, -1), ('R', 0, 1)]
+opposite = {'U': 'D', 'D': 'U', 'L': 'R', 'R': 'L'}
+
+def h(s):
+    total = 0
+    for i, t in enumerate(s):
+        if t:
+            g = goal.index(t)
+            total += abs(i // 3 - g // 3) + abs(i % 3 - g % 3)
+    return total
+
+def solve():
+    bound = h(start)
+    path = []
+
+    def search(s, g, bound, prev):
+        f = g + h(s)
+        if f > bound:
+            return f
+        if s == goal:
+            return True
+        best = float('inf')
+        b = s.index(0)
+        r, c = divmod(b, 3)
+        for name, dr, dc in moves:
+            if prev and name == opposite[prev]:
+                continue
+            nr, nc = r + dr, c + dc
+            if 0 <= nr < 3 and 0 <= nc < 3:
+                nb = nr * 3 + nc
+                t = list(s)
+                t[b], t[nb] = t[nb], t[b]
+                path.append(name)
+                res = search(tuple(t), g + 1, bound, name)
+                if res is True:
+                    return True
+                best = min(best, res)
+                path.pop()
+        return best
+
+    while True:
+        res = search(start, 0, bound, None)
+        if res is True:
+            return ''.join(path)
+        bound = res
+
+print(solve())
+```
+
+Running this prints the optimal move string, which should be 22 characters. Check it by applying the moves to the start state, or let the script confirm the path length.

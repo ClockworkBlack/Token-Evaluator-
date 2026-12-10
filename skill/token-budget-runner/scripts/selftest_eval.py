@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Offline self-test for evaluate.py (fake claude output through an injectable runner)."""
-import json, os, sys, tempfile, io, contextlib, subprocess, shutil
+import json, os, re, sys, tempfile, io, contextlib, subprocess, shutil
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import evaluate as ev
 
@@ -224,6 +224,16 @@ for warn_s in ("cat ../x", 'open("/tmp/scratch.txt", "w")', "ls ~/notes", "echo 
     h, w = aud(warn_s)
     check("audit warn only: %r" % warn_s, h is None and len(w) >= 1)
 check("audit: own work folder and its path are never matched", aud("cd " + W + " && python3 e1/x.py")[0] is None and aud("cd " + W)[1] == [])
+# the CLI's own task-output folder of this run is named after the work folder with every non-alphanumeric as "-"
+_W2 = os.path.join(tempfile.gettempdir(), "tbr-eval-5_sg31jr")
+_munged = lambda x: re.sub(r"[^A-Za-z0-9]", "-", x)  # noqa: E731
+_own_out = "cat /tmp/claude-0/%s/a1a4bd92/tasks/b1.output" % _munged(_W2)
+_h, _w = ev.audit_tool_inputs([("Bash", {"command": _own_out})], _W2, RD)
+check("audit: the run's own task-output folder (work folder name with '_' as '-') is not another run", _h is None and len(_w) >= 1)
+check("audit: another run's task-output folder is still hard",
+      ev.audit_tool_inputs([("Bash", {"command": "cat /tmp/claude-0/%s/x/tasks/b1.output" % _munged(os.path.join(
+          tempfile.gettempdir(), "tbr-eval-9_zzzzzzz"))})], _W2, RD)[0] is not None
+      and ev.audit_tool_inputs([("Bash", {"command": "ls " + os.path.join(tempfile.gettempdir(), "tbr-eval-5_sg31jq")})], _W2, RD)[0] is not None)
 check("audit reads nested Write/Edit inputs", ev.audit_tool_inputs([("Write", {"file_path": "e1/a.py", "content": "open('hidden.b64')"})], W, RD)[0] is not None)
 
 # --- copy_out

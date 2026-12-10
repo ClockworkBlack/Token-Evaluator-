@@ -1,0 +1,3 @@
+I traced all 200 iterations by hand, without running the code, so an arithmetic slip is possible.
+
+ANSWER: 387 553 801 540 534

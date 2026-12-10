@@ -1,0 +1,7 @@
+tier4-claude-sonnet-5-5-medium-2 0/4  trace-L5 FAIL  trace-L6 FAIL  trace-L7 FAIL  trace-L8 FAIL
+TASKS {"trace-L5": 0.0, "trace-L6": 0.0, "trace-L7": 0.0, "trace-L8": 0.0}
+SCORE 0/4
+trace-L5: numbers differ
+trace-L6: not attempted
+trace-L7: not attempted
+trace-L8: not attempted

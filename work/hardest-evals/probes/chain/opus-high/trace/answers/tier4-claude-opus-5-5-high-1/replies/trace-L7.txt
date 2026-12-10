@@ -1,0 +1,27 @@
+This is a hand trace of the program, step by step; it was not executed.
+
+**Setup**
+- `w` is fixed at 92, so `w % 5 = 2` and `m[w % 5]` always means `m[2]`.
+- The data list has 578 values, so `i` runs from 0 to 577.
+
+**How each step picks a branch**
+1. If `v % 5 == 1`, the first branch runs: `y += m[z%5] + i`, then `m[x%5] += v`.
+2. Otherwise, if `i % 4 == 0`: `x += z + v`.
+3. Otherwise, if `x % 4 == 3`: `y = 6x + i`.
+4. Otherwise, if `v % 5 == 0`: `m[i%5] = y + x`, then `z += m[2] + i`. This uses the new `m[2]` when `i % 5 == 2`.
+5. Otherwise: `z += 6y`, then `x += m[2] + i`.
+
+All results are taken mod 1000.
+
+**A few checkpoints from the trace**
+- After i=3: x=156, y=66, z=379, m=[5,210,4,7,9]
+- After i=49: x=530, y=97, z=759, m=[108,423,76,104,627]
+- After i=202: x=986, y=745, z=679, m=[260,889,731,440,814]
+- After i=400: x=506, y=996, z=824, m=[30,876,962,889,25]
+- After i=577: x=382, y=433, z=625, m=[945,711,43,334,153]
+
+**Final values**
+- `sum(m) = 945 + 711 + 43 + 334 + 153 = 2186`, and `2186 % 1000 = 186`.
+- The program prints: `382 433 625 92 186`
+
+ANSWER: 382 433 625 92 186

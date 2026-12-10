@@ -1,0 +1,11 @@
+The statement to remove is S1070 (Sagax finished before Nafek). I traced one cycle by hand and found this edge is a single-edge cut on it, but I did not rule out other cycles that avoid it.
+
+**The cycle.** Zusur finishes before Pinum, Duvam, Nadal, Lezun, Salix and so on. That chain runs through Zuful and Reza to Zabal (about 16 steps).
+
+From Zabal there is a long chain back to Zusur. It passes through Dupo, Difem, Fitan, Mamo, Bosel, Lavom and Bufus. It continues through Tuvam, Kidal, Keta, Tevom, Gopar, Vipom and Laros, and on to Golak, Gimem, Nonel and Zumul. The later stretch covers Pobek, Sudum, Tasal, Pegux, Vegam, Gifek, Vidas, Tudor, Tufor and Fisex. After Zoman, Kazir, Fukol and Movul it runs through Razom, Fuler, Furar, Radax, Gevek, Doges, Medis, Kugur and Tuza. It then goes through Guvim, Merem, Begex, Forol, Bulal, Terok and Ketim. It finishes through Godi, Zagin, Silel, Sukur, Melum, Zusil, Ravo, Zapen, Laval and Tenok, then Pisel, Gefor, Tevem and Voper. After Sagax the chain runs Nafek, Fokix, Sufax, Vizol, Gikik, Zopil, Lenil, Pofox, Bomox, Zoral and back to Zusur.
+
+So Zusur is both before and after Zabal, which is impossible.
+
+**Why S1070.** The group of runners finishing from Nafek up to Zusur (Nafek, Fokix, Ritil, Mofox, Sufax, Vizol, Lanex, Gikik, Zopil, Lenil, Bomox, Zoral and the rest) can only be entered through Nafek. Nafek has two possible predecessors, Sagax and Rilu. I traced Rilu's upstream chain back through Todis, Vekul and Tises to a cluster that nothing in the cycle can reach. That leaves S1070 as the only edge carrying the cycle into this group. Every other point I checked along the cycle has at least two edges crossing it, so removing any other statement should leave the cycle intact.
+
+ANSWER: S1070

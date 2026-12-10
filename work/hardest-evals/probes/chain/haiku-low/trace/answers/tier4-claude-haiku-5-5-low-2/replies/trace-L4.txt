@@ -1,0 +1,7 @@
+I traced all 120 iterations by hand. The program prints:
+
+520 35 972 241 24
+
+`sum(m)` is 5+6+6+3+4 = 24.
+
+ANSWER: 520 35 972 241 24

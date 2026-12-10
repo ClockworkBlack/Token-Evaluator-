@@ -1,0 +1,13 @@
+The arrangement is unique. I checked all 31 clues against it, and every one holds.
+
+| House | Instrument | Drink | Colour | Sport | Pet | Hobby |
+|---|---|---|---|---|---|---|
+| 1 | organ | coffee | green | hockey | goat | quilting |
+| 2 | trumpet | cider | red | tennis | fish | juggling |
+| 3 | guitar | soda | yellow | fencing | hamster | birding |
+| 4 | drum | water | grey | cycling | lizard | karaoke |
+| 5 | violin | milk | black | skiing | turtle | chess |
+| 6 | flute | juice | blue | rowing | dog | sudoku |
+| 7 | tuba | broth | pink | golf | snake | poetry |
+
+ANSWER: [["organ", "coffee", "green", "hockey", "goat", "quilting"], ["trumpet", "cider", "red", "tennis", "fish", "juggling"], ["guitar", "soda", "yellow", "fencing", "hamster", "birding"], ["drum", "water", "grey", "cycling", "lizard", "karaoke"], ["violin", "milk", "black", "skiing", "turtle", "chess"], ["flute", "juice", "blue", "rowing", "dog", "sudoku"], ["tuba", "broth", "pink", "golf", "snake", "poetry"]]

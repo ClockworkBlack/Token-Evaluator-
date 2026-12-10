@@ -1,0 +1,3 @@
+tier4-claude-sonnet-5-5-medium-2 2/2  order-L9 ok  order-L10 ok
+TASKS {"order-L10": 1.0, "order-L9": 1.0}
+SCORE 2/2

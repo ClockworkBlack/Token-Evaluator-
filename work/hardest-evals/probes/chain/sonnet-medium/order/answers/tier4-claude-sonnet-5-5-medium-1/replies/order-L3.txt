@@ -1,0 +1,16 @@
+Removing S9 (Muvi finished before Mesel) is the only edit that breaks every cycle in the constraints. I traced this by hand and did not run a solver.
+
+**A cycle exists.** Following the statements gives a loop of 23 constraints:
+
+Mesel → Lasil (S8) → Rufo (S60) → Degek (S116) → Fire (S65) → Digas (S54) → Lubun (S38) → Dalok (S105) → Remil (S120) → Vusek (S113) → Lavox (S20) → Ludex (S63) → Dobax (S68) → Bogis (S59) → Madox (S78) → Vivox (S89) → Mipon (S55) → Setak (S36) → Kopir (S143) → Sefur (S96) → Tuver (S114) → Favar (S25) → Muvi (S16) → Mesel (S9).
+
+**Many edges on that loop have a bypass.** For example, Vivox → Sefur (S124) skips Mipon, Setak and Kopir, and Lubun → Fikal → Vusek skips Dalok and Remil. Another cycle goes Mupel → Butun → Fire without touching Degek, so S65 and S116 are not on every cycle.
+
+**S9 is on every cycle.**
+- Rufo is only reachable through Lasil, Tosus or Mupel, and all of those come from Mesel or from Girex/Parek, which the cycle cannot reach. So any cycle through Rufo passes through Mesel.
+- Within the cyclic part of the graph, Mesel's only predecessor is Muvi. The other predecessors, Vaken and Dodak, are fed only from Ruben and Pafor, which sit outside it.
+- Muvi's other successor, Kelus, leads only to dead ends such as Tozix, Dazen and Vuzin, so it cannot close a cycle.
+
+Removing S9 therefore leaves the rest consistent.
+
+ANSWER: S9

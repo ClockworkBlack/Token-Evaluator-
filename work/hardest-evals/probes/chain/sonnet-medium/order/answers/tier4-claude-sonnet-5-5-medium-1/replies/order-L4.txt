@@ -1,0 +1,7 @@
+Removing S160 (Ravem finished before Levim) is the answer. I traced the statements by hand as a precedence graph, without running code.
+
+The statements form a cycle that runs through the whole field. It starts at Tudil and goes through Gopax or Kezuk, then Luvax or Mezek, then Sofam and Dinas or Dabu, and on to Ravem. From there it continues through Levim, Kedux or Madil, Begax, Toge, Tusir or Digon, then Fogur or Kukil, Gukas, Kiger or Volul, Futes, Nogux or Napel, Kidax, Gumol or Munal, Sedok, Sotim or Taser, Sozuk or Fozon, and on through Nutin, Tetum and Redon. It then reaches Kirun or Mefum, then Vunik or Tokan, and returns to Tudil.
+
+Most stretches of that cycle have alternative routes, so removing one edge there would not break every cycle. The one exception is the single edge from Ravem to Levim. Ravem's other successors (Fopor, Musus, Momem) only lead to chains that never get back to Levim, Kedux, Madil or Begax. Levim's other possible predecessors (Fikas, Sutux) are unreachable from the rest, since they trace back only to Tadax and Dizum. So every cycle must use S160, and removing it is the only single removal that works.
+
+ANSWER: S160

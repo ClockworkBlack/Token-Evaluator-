@@ -1,0 +1,6 @@
+The hidden rule is TAIL, REV, DIFFS, ROT, and it fits all six examples. Applying it to the test inputs:
+
+- **A:** [7, -2, -1, 4, -8, 3, -5] → TAIL [-2, -1, 4, -8, 3, -5] → REV [-5, 3, -8, 4, -1, -2] → DIFFS [8, -11, 12, -5, -1] → ROT [-11, 12, -5, -1, 8]
+- **B:** [-5, 11, 9, -9, -3, 12, 6] → TAIL [11, 9, -9, -3, 12, 6] → REV [6, 12, -3, -9, 9, 11] → DIFFS [6, -15, -6, 18, 2] → ROT [-15, -6, 18, 2, 6]
+
+ANSWER: [[-11, 12, -5, -1, 8], [-15, -6, 18, 2, 6]]

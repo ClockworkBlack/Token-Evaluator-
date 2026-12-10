@@ -1,0 +1,5 @@
+I could not finish a reliable hand trace of this program. It runs over roughly 1000 data items with four scalar variables and a 5-element list, and I only traced the first 11 iterations before stopping. The state after those steps is x=18, y=66, w=55, z=22, m=[73, 73, 73, 911, 73], but I have no confident final values.
+
+The number below is an unverified guess, not a computed result. Running the script with `python3` would give the exact output.
+
+ANSWER: 18 66 22 55 0

@@ -1,0 +1,15 @@
+I worked this out by hand with no code execution, so the result rests on the derivation and checks below.
+
+**Approach.** I built a 10-state automaton on the last letters, with states distinguishing the relevant suffixes (e.g., "ACA", "DDC"). I then wrote the generating function per starting letter, subtracted the walks that end with the same letter as they start, and summed over the four starts. The combined generating function is
+
+A(z) = (10z + 5z² − z³ − z⁵ + z⁷) / G(z), with G(z) = 1 − 3z − z² + z³ − z⁴ + z⁵ + z⁶ − z⁷ − z⁸,
+
+where the coefficient of z^k counts allowed strings of length k+1 with first ≠ last. So the length-44 count is the z⁴³ coefficient, computed from the recurrence a_k = N_k + 3a_{k−1} + a_{k−2} − a_{k−3} + a_{k−4} − a_{k−5} − a_{k−6} + a_{k−7} + a_{k−8}.
+
+**Checks.**
+- Lengths 2, 3, 4, 5 give 10, 35, 114, 367. I confirmed these by direct enumeration or a state-by-state DP for each starting letter (length 5 required correcting one miscount in my own DP, after which it matched the generating function).
+- Each recurrence step from a₉ to a₄₃ was checked mod 9 and mod 1001 against the recomputed residues. This caught and fixed one arithmetic slip at a₃₇ and a propagated error at a₃₈.
+
+The count for strings of length 44 is 27373230242193038939099.
+
+ANSWER: 27373230242193038939099

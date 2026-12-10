@@ -1,0 +1,7 @@
+The statement to remove is S12.
+
+Tracing the constraints shows a long cycle: Patal → Dufol → Pazus → Bagen → Nogen → Fofem → Zupen → Gedik → Venar → Vofel → Vumo → Punus → Dozul → Kasas → Mukor → Sivok → Patal. Every edge in that cycle is one of the given statements.
+
+Zupen can only be entered through Fofem (S12) or Sofon (S68). Sofon sits in a cluster (Lema, Pekir, Simen) that no cycle can reach, so every cycle through Zupen uses S12. The region containing Venar, Vofel, Vumo, Punus and Dozul can only be entered through Venar, and Venar can only be reached via Zupen. So every contradictory loop passes through S12, and removing it breaks them all. I did not check every cycle exhaustively by hand, so this rests on that structural argument.
+
+ANSWER: S12

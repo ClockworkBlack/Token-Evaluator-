@@ -1,0 +1,13 @@
+The arrangement satisfies all 39 clues. I checked each one against the final grid.
+
+| House | colour | name | drink | vehicle | sport | job | fruit |
+|---|---|---|---|---|---|---|---|
+| 1 | white | Boris | juice | glider | fencing | nurse | mango |
+| 2 | orange | Kira | cocoa | kayak | rowing | baker | pear |
+| 3 | blue | Ada | tea | yacht | skiing | pilot | banana |
+| 4 | yellow | Clara | lemonade | tram | golf | miner | apple |
+| 5 | red | Greta | soda | truck | archery | potter | plum |
+| 6 | purple | Hugo | milk | canoe | hockey | sailor | peach |
+| 7 | grey | Felix | smoothie | moped | rugby | dentist | grape |
+
+ANSWER: [["white", "Boris", "juice", "glider", "fencing", "nurse", "mango"], ["orange", "Kira", "cocoa", "kayak", "rowing", "baker", "pear"], ["blue", "Ada", "tea", "yacht", "skiing", "pilot", "banana"], ["yellow", "Clara", "lemonade", "tram", "golf", "miner", "apple"], ["red", "Greta", "soda", "truck", "archery", "potter", "plum"], ["purple", "Hugo", "milk", "canoe", "hockey", "sailor", "peach"], ["grey", "Felix", "smoothie", "moped", "rugby", "dentist", "grape"]]

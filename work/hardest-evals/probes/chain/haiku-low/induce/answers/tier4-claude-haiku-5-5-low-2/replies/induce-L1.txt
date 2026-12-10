@@ -1,0 +1,11 @@
+The hidden rule is SQR, then UNIQ, then MOD3. It reproduces all six examples:
+
+- **Ex 2** (no length change): squares are all distinct, so UNIQ does nothing. MOD3 of the squares gives [0,0,0,1,1,0,0,1].
+- **Ex 5**: squares [1,1,64,16,49] lose the duplicate 1, leaving [1,64,16,49], which maps to [1,1,1,1].
+- **Ex 6**: squares [16,1,100,1,49,4,16,9] become [16,1,100,49,4,9] after UNIQ, which maps to [1,1,1,1,1,0].
+
+**Test A**: [-4, 5, 7, 11, -8, 2, -7, -4] → SQR → [16, 25, 49, 121, 64, 4, 49, 16] → UNIQ → [16, 25, 49, 121, 64, 4] → MOD3 → [1, 1, 1, 1, 1, 1]
+
+**Test B**: [-7, 1, -7, -6, -1, 0] → SQR → [49, 1, 49, 36, 1, 0] → UNIQ → [49, 1, 36, 0] → MOD3 → [1, 1, 0, 0]
+
+ANSWER: [[1, 1, 1, 1, 1, 1], [1, 1, 0, 0]]

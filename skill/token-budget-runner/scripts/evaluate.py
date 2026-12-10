@@ -704,6 +704,10 @@ def audit_tool_inputs(inputs, workdir, rundir):
     texts = []
     _strings_of(inputs, texts)
     own = set(x for x in (workdir, os.path.realpath(workdir)) if x)
+    # Claude Code keeps a run's background-task output in a folder named after the work folder, every character that is
+    # not a letter or a digit turned into "-" (/tmp/tbr-eval-5_ab -> -tmp-tbr-eval-5-ab). The model is told to read it
+    # there: that is this run's own folder, not another run's (it was flagged as one whenever the name held a "_").
+    own |= set(re.sub(r"[^A-Za-z0-9]", "-", x) for x in list(own))
     own_suffix = os.path.basename(os.path.normpath(workdir or ""))
     hard_paths = [x for x in (ROOT, rundir, os.path.realpath(rundir) if rundir else None, evals_dir()) if x]
     hard = None

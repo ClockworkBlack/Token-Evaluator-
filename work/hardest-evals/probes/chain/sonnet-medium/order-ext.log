@@ -1,0 +1,11 @@
+
+$ /usr/local/bin/python3 /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/evaluate.py run --suite tier4 --models claude-sonnet-5-5 --efforts medium --reps 2 --families order --levels 9-10 --ladder-stop 1 --parallel 2 --inner-parallel 1 --timeout 1200 --max-usd-per-run 2.88 --out /home/user/Token-Evaluator-/work/hardest-evals/probes/chain/sonnet-medium/order-ext
+Plan: 2 run(s) = 1 model(s) x their supported effort(s) x 2 rep(s), suite tier4
+At most 4 model call(s) = 1 family (order) x 2 level(s) x 2 run(s); the stop rule (1 failed levels in a row ends a family) usually makes it fewer.
+    claude-sonnet-5-5      medium  rep 2  order-L9   PASS
+    claude-sonnet-5-5      medium  rep 1  order-L9   PASS
+    claude-sonnet-5-5      medium  rep 2  order-L10  PASS
+  claude-sonnet-5-5      medium  rep 2: 2/2 passed, 2 call(s), 0 skipped by the stop rule, 13.7 min wall, $1.766
+    claude-sonnet-5-5      medium  rep 1  order-L10  FAIL timeout
+  claude-sonnet-5-5      medium  rep 1: 1/2 passed, 2 call(s), 0 skipped by the stop rule, 29.0 min wall, $1.082
+Records: /home/user/Token-Evaluator-/work/hardest-evals/probes/chain/sonnet-medium/order-ext/runs.jsonl

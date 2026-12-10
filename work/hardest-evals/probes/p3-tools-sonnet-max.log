@@ -1,1 +1,3 @@
 Plan: 1 run(s) = 1 model(s) x their supported effort(s) x 1 rep(s), suite tier4tools
+  claude-sonnet-5-5      max     rep 1: 22/24 passed, 716s
+Records: work/hardest-evals/probes/p3-tools-sonnet-max/runs.jsonl

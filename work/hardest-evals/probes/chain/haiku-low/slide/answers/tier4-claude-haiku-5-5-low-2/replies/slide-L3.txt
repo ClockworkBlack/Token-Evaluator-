@@ -1,0 +1,3 @@
+I found a 19-move sequence by hand and checked it by replaying every move from the start to the goal.
+
+ANSWER: LDRDRUULDLURDDLURRD

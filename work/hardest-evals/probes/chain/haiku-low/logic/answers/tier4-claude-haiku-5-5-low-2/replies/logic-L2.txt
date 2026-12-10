@@ -1,0 +1,3 @@
+I solved this by hand, without running code. The arrangement satisfies all 34 clues when checked against the list.
+
+ANSWER: [["broth", "polo", "birding", "pasta", "tractor", "farmer", "lizard"], ["tea", "judo", "sudoku", "cake", "truck", "tailor", "hamster"], ["kefir", "hockey", "sketching", "taco", "kayak", "judge", "snake"], ["coffee", "fencing", "karaoke", "soup", "sled", "nurse", "cat"], ["juice", "cycling", "knitting", "salad", "scooter", "baker", "fish"], ["water", "cricket", "origami", "rice", "bicycle", "plumber", "turtle"], ["milk", "archery", "gardening", "cheese", "moped", "dentist", "parrot"]]

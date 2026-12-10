@@ -1,0 +1,10 @@
+I traced all 340 iterations by hand. `w` never changes (63), so the first branch fires exactly when `y % 5 == 2`.
+
+**Final state**
+- `x = 652`, set at i=337 (315 + 337).
+- `y = 218`, set at i=339 by the first branch (82 + 63 + 73).
+- `z = 649`, from the swap at i=336.
+- `w = 63`, unchanged throughout.
+- `m = [369, 96, 635, 457, 949]`. Their sum is 2506, and 2506 % 1000 = 506.
+
+ANSWER: 652 218 649 63 506

@@ -1,0 +1,11 @@
+The statement to remove is most likely S868 (Dekun finished before Rinil). This is a best inference from the cycle structure, not a full verification.
+
+I found one contradiction cycle. It runs from Rinil through Dabax, Tomom and Dopu, then through a long chain of "finished before" statements, and comes back to Dekun and Rinil. Every other link in that chain is a forward statement.
+
+Several links in the chain have equally short alternatives that bypass them. For example, Rinil→Romon→Dopu can be replaced by Rinil→Dabax→Tomom→Dopu. A link with such a bypass cannot be the one to remove, because the cycle survives without it.
+
+S868 is the only statement with Rinil as the later finisher. Rinil appears in four statements: S868, S87, S1691 and S1962. Of these, only S868 puts Rinil after someone, so without it Rinil has nothing before it. Dekun, meanwhile, has more than 100 steps of predecessors behind it. A statement that puts a very late finisher ahead of an otherwise first finisher is the likely odd one out.
+
+I did not check every other cycle in the graph, so other candidates are not fully ruled out.
+
+ANSWER: S868

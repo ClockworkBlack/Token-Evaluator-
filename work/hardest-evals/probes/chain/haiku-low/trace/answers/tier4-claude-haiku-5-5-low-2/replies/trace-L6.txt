@@ -1,0 +1,3 @@
+I traced the program by hand over all 340 elements, so this is a manual result with no execution. An arithmetic slip anywhere would change the output.
+
+ANSWER: 668 606 865 782 183

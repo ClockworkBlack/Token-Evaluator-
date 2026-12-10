@@ -1,0 +1,5 @@
+I traced all 200 iterations by hand, and the final state is x=137, y=77, z=936, w=296 with m = [80, 426, 56, 687, 214]. I did not run the code, so the result rests on that hand trace.
+
+The sum of m is 80 + 426 + 56 + 687 + 214 = 1463, so `sum(m) % 1000` is 463.
+
+ANSWER: 137 77 936 296 463

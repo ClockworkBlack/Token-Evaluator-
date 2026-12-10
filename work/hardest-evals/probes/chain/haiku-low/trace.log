@@ -8,3 +8,16 @@ At most 16 model call(s) = 1 family (trace) x 8 level(s) x 2 run(s); the stop ru
     claude-haiku-5-5       low     rep 2  trace-L2   PASS
     claude-haiku-5-5       low     rep 1  trace-L3   PASS
     claude-haiku-5-5       low     rep 2  trace-L3   PASS
+    claude-haiku-5-5       low     rep 1  trace-L4   PASS
+    claude-haiku-5-5       low     rep 2  trace-L4   PASS
+    claude-haiku-5-5       low     rep 2  trace-L5   PASS
+    claude-haiku-5-5       low     rep 1  trace-L5   PASS
+    claude-haiku-5-5       low     rep 1  trace-L6   PASS
+    claude-haiku-5-5       low     rep 2  trace-L6   PASS
+    claude-haiku-5-5       low     rep 2  trace-L7   FAIL numbers differ
+    claude-haiku-5-5       low     rep 1  trace-L7   FAIL numbers differ
+    claude-haiku-5-5       low     rep 1  trace-L8   FAIL numbers differ
+  claude-haiku-5-5       low     rep 1: 5/8 passed, 8 call(s), 0 skipped by the stop rule, 7.6 min wall, $0.075
+    claude-haiku-5-5       low     rep 2  trace-L8   FAIL numbers differ
+  claude-haiku-5-5       low     rep 2: 6/8 passed, 8 call(s), 0 skipped by the stop rule, 10.7 min wall, $0.108
+Records: /home/user/Token-Evaluator-/work/hardest-evals/probes/chain/haiku-low/trace/runs.jsonl

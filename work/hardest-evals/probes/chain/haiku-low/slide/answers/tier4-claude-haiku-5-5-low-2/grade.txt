@@ -1,0 +1,8 @@
+tier4-claude-haiku-5-5-low-2 3/8  slide-L1 ok  slide-L2 ok  slide-L3 ok  slide-L4 FAIL  slide-L5 FAIL  slide-L6 FAIL  slide-L7 FAIL  slide-L8 FAIL
+TASKS {"slide-L1": 1.0, "slide-L2": 1.0, "slide-L3": 1.0, "slide-L4": 0.0, "slide-L5": 0.0, "slide-L6": 0.0, "slide-L7": 0.0, "slide-L8": 0.0}
+SCORE 3/8
+slide-L4: no ANSWER line
+slide-L5: no ANSWER line
+slide-L6: not attempted
+slide-L7: not attempted
+slide-L8: not attempted

@@ -1,0 +1,10 @@
+The removable statement is most likely S665 (Vamim finished before Bipel), though I did not prove it is the only edge that breaks the ordering.
+
+I traced the "finished before" statements as a graph and found a long cycle that runs through S665. It goes Bipel → Tobas → Nudu → … → Negis → Zatan → … → Tagal → Lenos → Nisux → Vamim, and then S665 returns to Bipel. A single removable statement must lie on every cycle, so it has to be one of the edges on this cycle.
+
+I couldn't narrow it further by intersecting cycles, since the route from Bipel to Vamim is long and has parallel branches. The choice rests on a judgement about Bipel's position:
+
+- Bipel has exactly one predecessor, which is Vamim via S665, and five successors (Parus, Nedul, Tobas, Kobok, Murix). That looks like one of the earliest finishers.
+- Vamim has a chain of about 74 ancestors, so it must finish late. Bipel is then too early for Vamim to genuinely precede it, which makes S665 the backward edge.
+
+ANSWER: S665

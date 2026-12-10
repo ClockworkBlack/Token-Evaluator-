@@ -1,0 +1,11 @@
+The statement to remove is S1383 (Lazim finished before Dami).
+
+I found a cycle of 195 statements, about 200 people long, that runs from Liven back to Liven. It goes through Tabel, Pimuk, Natol and so on, and ends Nuper → Sokel → Musik → Geguk → Repik → Liven. Every statement in it is a "finished before" link, so it is a contradiction. The removed statement has to lie on every such cycle, so I looked for alternative routes that skip each section of this cycle.
+
+For every link except one, I found a different chain of statements that bypasses it. A bypass gives a second contradictory cycle that does not use that link, so the link cannot be the one to remove.
+
+The link Lazim → Dami (S1383) has no bypass. I traced the people who could feed into Dami by another route, including Kotel, Nivuk, Niter and Tamem. None of them are reachable from the part of the cycle before Lazim. S1383 is therefore the one statement common to all the contradictions.
+
+I did not run code, and I did not check by hand that the remaining statements are fully consistent once S1383 is removed.
+
+ANSWER: S1383

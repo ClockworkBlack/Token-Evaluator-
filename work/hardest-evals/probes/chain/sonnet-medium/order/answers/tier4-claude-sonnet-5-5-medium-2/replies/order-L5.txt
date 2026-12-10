@@ -1,0 +1,13 @@
+The removed statement is S359 (Kafax finished before Zelum). I traced one contradictory cycle and then checked for bypasses, but only by hand and not exhaustively.
+
+The cycle is: Zisul → Fidas → Lidux → Mokix → Dosa → Goman → Segi → Risom → Gopor → Zerer → Ronim → Domu → Zive → Totem → Ruton → Pigax → Kuvil → Roben → Pabis → Povox → Kafax → Zelum → Pefor → Pela → Pufas → Kebak → Puzom → Zinul → Figex → Kodox → Fusuk → Katon → Paga → Nibom → Feka → Zilix → Desor → Zisul.
+
+Since exactly one removal fixes everything, the removed statement must lie on every such cycle, so I looked for an edge no cycle can avoid:
+
+- **Into Zelum:** its only predecessors are Peduk, Fibun, Vorul and Kafax. The Peduk/Fibun/Vorul routes need Libok, Mibak or Pemel. From the Zisul side I found no way to reach those without going through Ruton and Pabis and then Kafax.
+- **Through Pabis:** every route from Ruton back toward Zelum goes through Pabis, and from Pabis the only way on is through Kafax.
+- **Out of Kafax:** its other successors (Nimam, Zozu, Loban, Tinak, Samem, Pepom, Lirix) lead only to dead ends. Its one useful successor is Zelum, via S359.
+
+This makes S359 the single bottleneck edge I found.
+
+ANSWER: S359

@@ -1,0 +1,7 @@
+Removing S117 should break the cycles I found, but I traced this by hand rather than checking the whole graph, so it is not fully verified.
+
+I found two cycles. The first is Sedil → Zuvan → Fivo → Nufok → Biga → Kunon → Vager → Zalir → Futi → Demos → Kugix → Merol → Domal → Zete → Sodam → Zebus → Gafi → Ginex → Neber → Gulem → Sedil. The second goes Neber → Losi → Gokom → Gimun → Mabi → Biman → Biga and then follows the same path back to Neber.
+
+Both cycles share the stretch from Biga to Neber, so the statement to remove has to lie on it. Within that stretch, the step from Merol to Domal (S117) is the only way through. Domal's only predecessor is Merol, and every route from this region to Zete passes through Domal. The other links in the stretch have parallel routes. For example, Zebus → Veses → Rumox → Neber bypasses Ginex → Neber (S124).
+
+ANSWER: S117

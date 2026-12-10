@@ -1,0 +1,11 @@
+The rule is UNIQ, NEG, INC, ROT, ROT, MOD3, and it reproduces all six examples. I found it by reading residues mod 3 and matching the reorderings, without running code.
+
+- **Example 1** shows that UNIQ has to be in the pipeline, since the length drops from 5 to 4. Applied first, the rule gives [-9, 9, 10, 4] → [9, -9, -10, -4] → [10, -8, -9, -3] → [-8, -9, -3, 10] → [-9, -3, 10, -8] → [0, 0, 1, 1].
+- **Example 6** needs a residue change that is not a pure shift, so NEG (or DBL) followed by INC gives the 1−x residue map, and the two ROTs produce the required order.
+
+For the test inputs:
+
+- **A** [10, 7, -7, 10, -7]: UNIQ → [10, 7, -7]; NEG → [-10, -7, 7]; INC → [-9, -6, 8]; ROT → [-6, 8, -9]; ROT → [8, -9, -6]; MOD3 → [2, 0, 0].
+- **B** [12, -7, -6, 7, -1, 0, 5]: UNIQ → unchanged; NEG → [-12, 7, 6, -7, 1, 0, -5]; INC → [-11, 8, 7, -6, 2, 1, -4]; ROT → [8, 7, -6, 2, 1, -4, -11]; ROT → [7, -6, 2, 1, -4, -11, 8]; MOD3 → [1, 0, 2, 1, 2, 1, 2].
+
+ANSWER: [[2, 0, 0], [1, 0, 2, 1, 2, 1, 2]]

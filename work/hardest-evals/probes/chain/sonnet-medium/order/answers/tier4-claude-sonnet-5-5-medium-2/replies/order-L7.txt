@@ -1,0 +1,7 @@
+The statement to remove is S83, "Bamol finished before Veten." I traced the contradiction by hand and checked that this edge lies on every cycle I found, though I did not check every statement in the list.
+
+The statements contain one large contradiction. Starting from Memax, the chain runs through Beza, Sinir, Vevis, Dakul, Biguk, Zibin, Vipam, Revem and Zisek to Mofir, Kanel, Novar and Bamol. It continues through Veten, Fozan, Rudak, Neter, Sutuk, Sefe, Teros and Zosi, then through Nire, Levo, Ruvak, Zabem and Pitum to Suvum, Nupix, Sonex, Mivix and Dosul. It then goes on through Voguk, Midul, Fimil, Degel, Fizal, Bilak and Romax. From Romax it reaches Zofo and Zimin, then Nalux and Tabuk, then Mifol, Kaner and Bigin. The last steps run through Lukak, Beter and Lapon, and the chain ends with Lapon before Memax (S238), so the order loops back on itself.
+
+Every path into the chain's later stretch (Rudak, Neter, Sutuk, Sefe, Teros and Zosi onward) must pass through Bamol. Bamol's only outgoing statement that leads onward is Bamol before Veten (S83). The other statement from Bamol, to Disis, leads nowhere. Veten's only other predecessor, Fotak, has no predecessors of its own and cannot be reached from the cycle. So S83 is on every cycle, and removing it breaks the contradiction.
+
+ANSWER: S83
