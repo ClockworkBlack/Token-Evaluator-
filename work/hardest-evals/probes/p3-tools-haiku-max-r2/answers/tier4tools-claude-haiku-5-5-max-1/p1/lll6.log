@@ -1,0 +1,9 @@
+level 6: config W=96 delta=(9999, 10000) seed=1 -> not found (3.9s)
+level 6: config W=96 delta=(9999, 10000) seed=2 -> not found (8.5s)
+level 6: config W=96 delta=(9999, 10000) seed=3 -> not found (12.4s)
+level 6: config W=96 delta=(9999, 10000) seed=4 -> not found (16.5s)
+level 6: config W=96 delta=(99999, 100000) seed=5 -> not found (20.9s)
+level 6: config W=96 delta=(9999, 10000) seed=6 -> not found (24.6s)
+level 6: config W=96 delta=(9999, 10000) seed=7 -> not found (29.2s)
+level 6: config W=96 delta=(9999, 10000) seed=8 -> not found (33.4s)
+level 6: no subset found by LLL

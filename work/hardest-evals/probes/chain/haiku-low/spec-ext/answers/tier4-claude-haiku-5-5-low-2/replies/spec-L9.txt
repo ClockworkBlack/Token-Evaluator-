@@ -1,0 +1,1406 @@
+I can't run code here, so this is checked by reading only. The function encodes all 1342 rules as data and interprets them in order. Skips advance the rule index, and `STOP` returns early. Working values are copied first so the input record is not mutated.
+
+```python
+import re
+
+# Each entry: (condition expression, action)
+#   action is a Python statement string, an int j (skip the next j rules),
+#   or None (stop).  Working variables: Q=qty, P=price, S=score, N=name,
+#   C=code, T=tags, V=vip, R=region.
+_RULES = [
+    ("'d' in C", "N = N[:17]"),                                   # 1
+    ("True", "V = False"),                                        # 2
+    ("Q % 2 == 0 or S <= 30", "del T[3:]"),                       # 3
+    ("len(T) <= 2 and 'red' in T", "Q //= 4"),                    # 4
+    ("P < 681", "C += 'zc'"),                                     # 5
+    ("'c' in C and P == 227", "S += len(C)"),                     # 6
+    ("S == 42", "T[:] = [t for t in T if t != 'gift']"),          # 7
+    ("Q < 11", "P += len(T)"),                                    # 8
+    ("True", "S *= 3"),                                           # 9
+    ("Q % 2 == 1 and P % 2 == 0", "if 'promo' not in T: T.append('promo')"),  # 10
+    ("Q > 7 or len(C) == 4", "Q += 20"),                          # 11
+    ("'a' in C or 786 <= P <= 1016", "N = N[::-1]"),              # 12
+    ("len(T) > 3", "T.sort()"),                                   # 13
+    ("S % 2 == 0 or len(T) <= 2", "S *= 3"),                      # 14
+    ("len(C) <= 4", "C = C[::-1]"),                               # 15
+    ("True", "if 'old' not in T: T.append('old')"),               # 16
+    ("R in ['north', 'central']", "V = not V"),                   # 17
+    ("P == 467", "if 'sale' not in T: T.append('sale')"),         # 18
+    ("len(N) > 13 or 'cz' in C", "V = not V"),                    # 19
+    ("R in ['north', 'east', 'central']", "S = -266"),            # 20
+    ("'bulk' in T", "P += len(N)"),                               # 21
+    ("not (Q >= 60)", "S += len(C)"),                             # 22
+    ("len(T) < 3", "V = not V"),                                  # 23
+    ("S % 3 == 0", "C = 'c' + C"),                                # 24
+    ("True", "C += '9K1'"),                                       # 25
+    ("True", "Q += 11"),                                          # 26
+    ("True", "T[:] = [t for t in T if t != 'new']"),              # 27
+    ("Q < 43", "C, N = N, C"),                                    # 28
+    ("C.startswith('cg')", "if 'gift' not in T: T.append('gift')"),  # 29
+    ("True", "N = N[::-1]"),                                      # 30
+    ("P <= 462", "C = C.rjust(18, '-')"),                         # 31
+    ("S >= 169", "S -= 11"),                                      # 32
+    ("True", "S += 24"),                                          # 33
+    ("len(T) == 4", "C += '1x'"),                                 # 34
+    ("S % 4 == 0", 1),                                            # 35
+    ("True", "N = N.rjust(12, '-')"),                             # 36
+    ("True", "S //= 2"),                                          # 37
+    ("True", "P += 14"),                                          # 38
+    ("S % 2 == 0", "Q = 66"),                                     # 39
+    ("len(T) < 2", "C = 'cRz' + C"),                              # 40
+    ("True", "S += 18"),                                          # 41
+    ("True", "Q += 8"),                                           # 42
+    ("69 <= Q <= 91", "N = '9zQ' + N"),                           # 43
+    ("len(T) < 4", "T[:] = [t for t in T if t != 'gift']"),       # 44
+    ("True", "N, C = C, N"),                                      # 45
+    ("'--' in C", "C += 'b'"),                                    # 46
+    ("True", "C = C.strip(' ')"),                                 # 47
+    ("True", "C, N = N, C"),                                      # 48
+    ("len(T) > 1 and len(N) <= 12", "C = C.lower()"),             # 49
+    ("P % 2 == 0", "C += 'Q91'"),                                 # 50
+    ("S < 51", "C = C[::-1]"),                                    # 51
+    ("Q > 52", "N, C = C, N"),                                    # 52
+    ("S % 2 == 0", "C = 'zR' + C"),                               # 53
+    ("S <= 77 and len(N) <= 9", "P //= 5"),                       # 54
+    ("'promo' in T", "N = N[::-1]"),                              # 55
+    ("S <= 95", "T[:] = [t for t in T if t != 'green']"),         # 56
+    ("not (S >= 79)", "P += len(C)"),                             # 57
+    ("not (len(C) > 18)", "N = N.replace('9', '-')"),             # 58
+    ("R in ['north']", "S //= 3"),                                # 59
+    ("'J' in N", "T.reverse()"),                                  # 60
+    ("True", "Q -= 1"),                                           # 61
+    ("len(T) >= 4", "P, Q = Q, P"),                               # 62
+    ("len(N) > 9", "N = re.sub(' {2,}', ' ', N)"),                # 63
+    ("(not V) or R in ['north', 'central']", "S = S % 13"),       # 64
+    ("81 <= P <= 600", "Q, S = S, Q"),                            # 65
+    ("True", "if 'bulk' not in T: T.append('bulk')"),             # 66
+    ("True", "Q, P = P, Q"),                                      # 67
+    ("R in ['north', 'east', 'west']", "T[:] = [t for t in T if t != 'green']"),  # 68
+    ("Q % 2 == 0", "N = 'Q' + N"),                                # 69
+    ("S == 77", "S *= 3"),                                        # 70
+    ("len(C) >= 13", "C += 'y'"),                                 # 71
+    ("len(T) >= 5 and len(N) < 8", "del T[3:]"),                  # 72
+    ("P % 6 == 0 or Q % 2 == 1", "S += 2"),                       # 73
+    ("S == 46 and not V", "C, N = N, C"),                         # 74
+    ("'L' in C", "N += '09-'"),                                   # 75
+    ("len(T) < 5", "C += 'a'"),                                   # 76
+    ("True", "N, C = C, N"),                                      # 77
+    ("C.startswith('1') and N.startswith('--')", None),           # 78
+    ("not V", 1),                                                 # 79
+    ("len(T) <= 2", "Q -= 16"),                                   # 80
+    ("not (S <= 94)", "N = N.rjust(24, '-')"),                    # 81
+    ("P % 2 == 1 and '-K' in C", "S -= 13"),                      # 82
+    ("P < 71", "Q += S"),                                         # 83
+    ("True", "R = 'east'"),                                       # 84
+    ("len(C) >= 16", "P += 5"),                                   # 85
+    ("S % 2 == 1 or Q <= 336", 2),                                # 86
+    ("not (len(T) < 4)", "C = 'yR' + C"),                         # 87
+    ("True", "Q -= 4"),                                           # 88
+    ("len(T) < 4", "P *= 3"),                                     # 89
+    ("True", "N = N.strip(' ')"),                                 # 90
+    ("not (P == 697)", "if 'promo' not in T: T.append('promo')"), # 91
+    ("len(C) >= 18", 3),                                          # 92
+    ("len(N) <= 19 or R in ['central']", "if 'flash' not in T: T.append('flash')"),  # 93
+    ("S <= 94", "C = C.upper()"),                                 # 94
+    ("'flash' in T or V", "S //= 3"),                             # 95
+    ("len(T) <= 3", "Q += 21"),                                   # 96
+    ("C.startswith('5B')", "T.reverse()"),                        # 97
+    ("S % 2 == 0 and 'R' in N", "N, C = C, N"),                   # 98
+    ("N.startswith('9z')", "V = True"),                           # 99
+    ("True", "S -= 14"),                                          # 100
+    ("P > 47", "S *= 2"),                                         # 101
+    ("True", "if 'old' not in T: T.append('old')"),               # 102
+    ("N.startswith('Q1')", "if 'gift' not in T: T.append('gift')"),  # 103
+    ("len(C) == 13", "if 'blue' not in T: T.append('blue')"),     # 104
+    ("True", "S += 4"),                                           # 105
+    ("len(T) <= 5", "T[:] = [t for t in T if t != 'green']"),     # 106
+    ("not V", "P += len(N)"),                                     # 107
+    ("True", "V = False"),                                        # 108
+    ("S < 84", "N, C = C, N"),                                    # 109
+    ("P % 4 == 0", "T.sort()"),                                   # 110
+    ("'dA' in N", None),                                          # 111
+    ("P % 2 == 0", "Q = min(max(Q, 33), 1425)"),                  # 112
+    ("P >= 126", "Q %= 11"),                                      # 113
+    ("len(N) <= 20", "N = N.replace('4', '-9')"),                 # 114
+    ("S % 3 == 0", "N = re.sub(' {2,}', ' ', N)"),                # 115
+    ("True", "S *= 2"),                                           # 116
+    ("True", "T[:] = list(dict.fromkeys(T))"),                    # 117
+    ("P == 256", "C = C.replace(' ', '')"),                       # 118
+    ("len(T) == 6", "R = 'north'"),                               # 119
+    ("True", "P += 11"),                                          # 120
+    ("Q % 2 == 1", "T[:] = [t for t in T if t != 'red']"),        # 121
+    ("not (S % 6 == 0)", 1),                                      # 122
+    ("True", "P -= 15"),                                          # 123
+    ("True", "P //= 2"),                                          # 124
+    ("len(T) <= 4", "R = 'south'"),                               # 125
+    ("len(C) <= 12", "P %= 8"),                                   # 126
+    ("'O' in C", "P -= 4"),                                       # 127
+    ("not (Q < 205)", "P += len(T)"),                             # 128
+    ("len(N) < 20", "N, C = C, N"),                               # 129
+    ("not (R in ['north'])", "Q += 21"),                          # 130
+    ("'1K' in N", "N = N.lower()"),                               # 131
+    ("len(N) > 16", "T.reverse()"),                               # 132
+    ("Q <= 670", "Q -= 24"),                                      # 133
+    ("True", "P -= 6"),                                           # 134
+    ("Q == 452", "S += 4"),                                       # 135
+    ("True", "Q *= 3"),                                           # 136
+    ("P == 109", "N = N.upper()"),                                # 137
+    ("len(T) == 5 and P <= 8", 2),                                # 138
+    ("True", "if 'promo' not in T: T.append('promo')"),           # 139
+    ("'bulk' in T", "Q //= 3"),                                   # 140
+    ("True", "C = C.strip(' ')"),                                 # 141
+    ("len(N) > 20", "T[:] = [t for t in T if t != 'sale']"),      # 142
+    ("True", "P -= 13"),                                          # 143
+    ("len(T) <= 3", "P -= 5"),                                    # 144
+    ("421 <= Q <= 577", "Q = 736"),                               # 145
+    ("len(T) > 3", "N += 'R'"),                                   # 146
+    ("Q >= 862", "Q -= 16"),                                      # 147
+    ("len(C) == 15", "N = N[::-1]"),                              # 148
+    ("len(N) >= 17", "C += '999'"),                               # 149
+    ("Q >= 396", "T.reverse()"),                                  # 150
+    ("S == 118", "Q -= 24"),                                      # 151
+    ("True", "N = N.replace('d-', '')"),                          # 152
+    ("len(N) == 17", "Q, S = S, Q"),                              # 153
+    ("True", "Q += 23"),                                          # 154
+    ("'promo' in T and P < 23", "N = N.replace('19', 'yb')"),     # 155
+    ("not ('AKI' in C)", "N = N.replace('9', '')"),               # 156
+    ("S < -17 or len(N) == 16", "S += P"),                        # 157
+    ("True", "S -= 3"),                                           # 158
+    ("R in ['south', 'east', 'central']", "T.reverse()"),         # 159
+    ("Q == 390", "Q *= 2"),                                       # 160
+    ("S == 99", 1),                                               # 161
+    ("True", "Q += P"),                                           # 162
+    ("True", "V = not V"),                                        # 163
+    ("'bulk' in T", "N = 'Qz' + N"),                              # 164
+    ("len(T) >= 4", "P += len(C)"),                               # 165
+    ("P < 129", "P += len(T)"),                                   # 166
+    ("P <= 98", "N = N.replace('Qz', 'cR')"),                     # 167
+    ("S >= 144 and V", "C = C.lower()"),                          # 168
+    ("True", "N = N.replace('cz', 'xa')"),                        # 169
+    ("S % 3 == 0 and P >= 108", "P, Q = Q, P"),                   # 170
+    ("len(T) == 4 or '99' in C", "Q += 18"),                      # 171
+    ("S % 2 == 0", "S //= 2"),                                    # 172
+    ("P > 30", 1),                                                # 173
+    ("True", "Q -= 24"),                                          # 174
+    ("C.startswith('1')", "T.reverse()"),                         # 175
+    ("P > 29 or C.startswith('q1')", "Q -= 20"),                  # 176
+    ("S % 5 == 0", "C = C[:13]"),                                 # 177
+    ("True", "C = '0' + C"),                                      # 178
+    ("True", "Q *= 3"),                                           # 179
+    ("'-' in C and P > 49", "P += 3"),                            # 180
+    ("len(C) <= 19", "S += 21"),                                  # 181
+    ("True", "N = '9K' + N"),                                     # 182
+    ("True", "N = N[::-1]"),                                      # 183
+    ("Q == 699", "P += 10"),                                      # 184
+    ("55 <= P <= 72", "C = C.lower()"),                           # 185
+    ("N.startswith('Ray')", "P += S"),                            # 186
+    ("True", "P %= 9"),                                           # 187
+    ("R in ['north'] and V", "N, C = C, N"),                      # 188
+    ("P == 0", "T.sort()"),                                       # 189
+    ("len(N) > 27 and P % 2 == 0", "S = 9"),                      # 190
+    ("len(T) == 3", "C = C.replace(' ', '')"),                    # 191
+    ("S % 4 == 0", "S += 14"),                                    # 192
+    ("len(C) == 15", "T.reverse()"),                              # 193
+    ("True", "N = N.strip(' ')"),                                 # 194
+    ("len(N) <= 20", 2),                                          # 195
+    ("P < 8", "R = 'west'"),                                      # 196
+    ("len(N) < 26", "del T[2:]"),                                 # 197
+    ("not (R in ['north'])", "C = 'x' + C"),                      # 198
+    ("len(N) >= 24 or S < 110", "P += len(T)"),                   # 199
+    ("True", "N = '1' + N"),                                      # 200
+    ("P % 2 == 0", "N, C = C, N"),                                # 201
+    ("True", "if 'red' not in T: T.append('red')"),               # 202
+    ("len(T) > 5", "if 'new' not in T: T.append('new')"),         # 203
+    ("len(T) < 4", "P += len(T)"),                                # 204
+    ("len(N) == 20", "N = N.lower()"),                            # 205
+    ("R in ['north', 'west']", "S -= 4"),                         # 206
+    ("len(T) == 4", "P += 8"),                                    # 207
+    ("P >= 10", "if 'old' not in T: T.append('old')"),            # 208
+    ("True", "N, C = C, N"),                                      # 209
+    ("'-' in N", "P += 12"),                                      # 210
+    ("not (len(T) >= 3)", "if 'promo' not in T: T.append('promo')"),  # 211
+    ("not (len(T) <= 7)", "P += 2"),                              # 212
+    ("len(N) <= 24", 1),                                          # 213
+    ("len(C) >= 17", "Q -= 2"),                                   # 214
+    ("True", "N += 'byx'"),                                       # 215
+    ("len(N) >= 30", 3),                                          # 216
+    ("True", "C = C[::-1]"),                                      # 217
+    ("P >= 24", "P += 6"),                                        # 218
+    ("R in ['south']", "C = 'z' + C"),                            # 219
+    ("len(T) == 5", "if 'sale' not in T: T.append('sale')"),      # 220
+    ("len(T) > 6", "P -= 23"),                                    # 221
+    ("Q % 2 == 1", "N = N.rjust(31, '0')"),                       # 222
+    ("True", "C = C.replace('--', 'az')"),                        # 223
+    ("len(N) <= 22 and len(C) > 15", "P //= 3"),                  # 224
+    ("True", "C = 'cR0' + C"),                                    # 225
+    ("P >= 12", "P -= 8"),                                        # 226
+    ("S > 34", "N = N.lower()"),                                  # 227
+    ("S % 3 == 0", "C += 'x'"),                                   # 228
+    ("True", "N += 'a'"),                                         # 229
+    ("S % 2 == 1 and Q % 4 == 0", "N, C = C, N"),                 # 230
+    ("True", "C = C.replace('u', 'xc')"),                         # 231
+    ("len(N) == 24", "C = C.replace('x', 'c0')"),                 # 232
+    ("N.startswith('1ra')", "Q += len(N)"),                       # 233
+    ("S >= -13", "Q += len(T)"),                                  # 234
+    ("'old' in T", "C = C.replace('z', '1x')"),                   # 235
+    ("P < -1", "P -= 22"),                                        # 236
+    ("True", "S %= 14"),                                          # 237
+    ("S > 1", "R = 'north'"),                                     # 238
+    ("not (len(T) <= 4)", "C += 'x'"),                            # 239
+    ("not (S < 1)", "if 'new' not in T: T.append('new')"),        # 240
+    ("S % 2 == 0", 3),                                            # 241
+    ("len(C) >= 30", "N, C = C, N"),                              # 242
+    ("len(C) >= 25", "Q += len(C)"),                              # 243
+    ("True", "N, C = C, N"),                                      # 244
+    ("True", "P //= 2"),                                          # 245
+    ("True", "if 'old' not in T: T.append('old')"),               # 246
+    ("True", "N = N.replace(' ', '')"),                           # 247
+    ("True", "V = not V"),                                        # 248
+    ("Q % 2 == 1 and Q == 1825", "S += P"),                       # 249
+    ("len(T) > 5", "N = 'Q-' + N"),                               # 250
+    ("True", "C = re.sub(' {2,}', ' ', C)"),                      # 251
+    ("P % 5 == 0", "C += '9c'"),                                  # 252
+    ("N.startswith('c')", "if 'sale' not in T: T.append('sale')"),  # 253
+    ("len(N) <= 21", "V = True"),                                 # 254
+    ("len(T) >= 6", "N = N[::-1]"),                               # 255
+    ("True", "Q -= 22"),                                          # 256
+    ("not (len(N) < 32)", "Q += 11"),                             # 257
+    ("0 <= P <= 5", "P += 20"),                                   # 258
+    ("True", "N = N.replace('r', 'Ka')"),                         # 259
+    ("V", "S //= 3"),                                             # 260
+    ("True", "P -= 7"),                                           # 261
+    ("len(T) < 7", "Q += 16"),                                    # 262
+    ("P >= 14", "C = C.replace('lo', 'aa')"),                     # 263
+    ("len(T) > 7", "P *= 2"),                                     # 264
+    ("P < -21", "P += S"),                                        # 265
+    ("True", "N = N.rjust(29, '-')"),                             # 266
+    ("P % 2 == 0 or len(T) > 5", "Q += 24"),                      # 267
+    ("299 <= Q <= 2293", "S -= 11"),                              # 268
+    ("S == 8 and R in ['north']", "if 'green' not in T: T.append('green')"),  # 269
+    ("True", "N = N.replace('ya', 'Rb')"),                        # 270
+    ("P % 2 == 0 or len(N) == 33", "C = 'Rz' + C"),               # 271
+    ("S >= 5 or '1' in C", "C = '-9z' + C"),                      # 272
+    ("len(C) <= 33", "V = not V"),                                # 273
+    ("not (Q <= 50)", "S += 5"),                                  # 274
+    ("C.startswith('-9z')", 2),                                   # 275
+    ("len(T) < 5", "if 'sale' not in T: T.append('sale')"),       # 276
+    ("Q <= 2285", "N = N.rjust(32, 'x')"),                        # 277
+    ("True", "C = C[:35]"),                                       # 278
+    ("True", "Q += 3"),                                           # 279
+    ("True", "C = C.replace('a', '')"),                           # 280
+    ("len(N) >= 34", "P *= 2"),                                   # 281
+    ("S % 2 == 0", "S, Q = Q, S"),                                # 282
+    ("S == 1962", "S += 24"),                                     # 283
+    ("True", "Q -= 8"),                                           # 284
+    ("Q == 2246", "Q += 15"),                                     # 285
+    ("True", "S -= 8"),                                           # 286
+    ("True", "S += 11"),                                          # 287
+    ("'old' in T and len(T) > 6", "S += 9"),                      # 288
+    ("Q % 2 == 1", "C += 'QQz'"),                                 # 289
+    ("S == 929", None),                                           # 290
+    ("len(N) > 30", "T.reverse()"),                               # 291
+    ("'promo' in T", 3),                                          # 292
+    ("366 <= S <= 398", "C = '-' + C"),                           # 293
+    ("'--' in C or Q % 6 == 0", "if 'flash' not in T: T.append('flash')"),  # 294
+    ("len(C) >= 28", "P %= 6"),                                   # 295
+    ("'Rz' in C", "C = C.replace('Kc', 'ac')"),                   # 296
+    ("C.startswith('-9')", "P += 20"),                            # 297
+    ("C.startswith('-9')", "S *= 2"),                             # 298
+    ("S >= 387", 2),                                              # 299
+    ("not V", "Q -= 3"),                                          # 300
+    ("R in ['north', 'west']", "S //= 3"),                        # 301
+    ("127 <= S <= 388", 3),                                       # 302
+    ("Q == 350", "C, N = N, C"),                                  # 303
+    ("'bulk' in T", "C = C.strip(' ')"),                          # 304
+    ("True", "Q -= 22"),                                          # 305
+    ("22 <= S <= 639", "N += '0ay'"),                             # 306
+    ("True", "C = C.replace('zc', 'RK')"),                        # 307
+    ("R in ['north', 'east']", "P -= 1"),                         # 308
+    ("len(N) == 30 or P <= 1", "P -= 12"),                        # 309
+    ("'i' in N", "Q += 8"),                                       # 310
+    ("len(N) >= 34", "if 'gift' not in T: T.append('gift')"),     # 311
+    ("R in ['north', 'south']", "Q *= 3"),                        # 312
+    ("not (P % 2 == 1)", "P += 20"),                              # 313
+    ("len(T) < 7", "S += len(C)"),                                # 314
+    ("C.startswith('-')", "Q += 17"),                             # 315
+    ("True", "P //= 4"),                                          # 316
+    ("'fbj' in N or len(C) >= 23", "Q += 2"),                     # 317
+    ("not (len(N) <= 32)", "T[:] = [t for t in T if t != 'red']"),  # 318
+    ("True", "Q %= 15"),                                          # 319
+    ("R in ['north', 'west']", "N = N.rjust(33, '-')"),           # 320
+    ("P % 2 == 0", "C += 'xa'"),                                  # 321
+    ("N.startswith('---')", "T.reverse()"),                       # 322
+    ("'ax' in N", "Q *= 3"),                                      # 323
+    ("P >= 7", "S *= 3"),                                         # 324
+    ("V", "N = N.replace('0', '-a')"),                            # 325
+    ("len(N) > 36", 2),                                           # 326
+    ("'yR' in C", "C, N = N, C"),                                 # 327
+    ("True", "C = C.replace('K', '11')"),                         # 328
+    ("'red' in T", "C = '--b' + C"),                              # 329
+    ("S >= 36", "P -= 6"),                                        # 330
+    ("Q > 6", "N = N.replace('1q', 'bR')"),                       # 331
+    ("Q <= 4", "T.reverse()"),                                    # 332
+    ("P > 4 and len(T) > 4", "C = C[::-1]"),                      # 333
+    ("C.startswith('-9z')", "N = N.rjust(34, 'x')"),              # 334
+    ("True", "S, Q = Q, S"),                                      # 335
+    ("C.startswith('--b')", "P -= 20"),                           # 336
+    ("R in ['south', 'east', 'central']", "T[:] = [t for t in T if t != 'sale']"),  # 337
+    ("P % 6 == 0", "if 'new' not in T: T.append('new')"),         # 338
+    ("V", "V = not V"),                                           # 339
+    ("len(T) >= 6", "if 'green' not in T: T.append('green')"),    # 340
+    ("P < -17", "C = C.lower()"),                                 # 341
+    ("True", "Q *= 3"),                                           # 342
+    ("Q % 6 == 0", "N = 'c9b' + N"),                              # 343
+    ("4 <= S <= 5", "R = 'north'"),                               # 344
+    ("S >= 9", "Q *= 3"),                                         # 345
+    ("'red' in T", "C, N = N, C"),                                # 346
+    ("P % 2 == 0", "N = re.sub(' {2,}', ' ', N)"),                # 347
+    ("len(T) > 8", "Q *= 3"),                                     # 348
+    ("len(N) == 30", "R = 'south'"),                              # 349
+    ("N.startswith('c9')", "Q += len(T)"),                        # 350
+    ("S >= 1", "Q += 24"),                                        # 351
+    ("S <= 13", "S *= 2"),                                        # 352
+    ("True", "P -= 5"),                                           # 353
+    ("P > -18", "Q += P"),                                        # 354
+    ("'3b' in C", 1),                                             # 355
+    ("len(T) > 4", "Q -= 24"),                                    # 356
+    ("not (Q < 407)", "C += '9Q'"),                               # 357
+    ("True", "C = C.replace(' ', '')"),                           # 358
+    ("'q' in C or 'green' in T", "if 'green' not in T: T.append('green')"),  # 359
+    ("not (len(T) > 8)", "Q -= 17"),                              # 360
+    ("'obb' in C", "C = C.replace('-', '90')"),                   # 361
+    ("Q >= 251", "N, C = C, N"),                                  # 362
+    ("S == 20 and len(C) == 33", "N = N[::-1]"),                  # 363
+    ("True", "N = 'bcK' + N"),                                    # 364
+    ("'a' in N", "T[:] = [t for t in T if t != 'bulk']"),         # 365
+    ("not (Q >= 104)", "P -= 19"),                                # 366
+    ("'sale' in T", "N = N[::-1]"),                               # 367
+    ("not (S == 20)", "N += 'K99'"),                              # 368
+    ("S % 2 == 0 or len(T) < 7", "S += len(C)"),                  # 369
+    ("len(T) > 7", 2),                                            # 370
+    ("P % 4 == 0", 1),                                            # 371
+    ("len(T) > 5", "S += Q"),                                     # 372
+    ("Q % 3 == 0 and P == 1", None),                              # 373
+    ("R in ['north', 'south', 'east']", "P += len(C)"),           # 374
+    ("S >= 73", "P += 19"),                                       # 375
+    ("P == 45", 2),                                               # 376
+    ("True", "Q += len(N)"),                                      # 377
+    ("Q > 116", "Q *= 2"),                                        # 378
+    ("len(T) > 5", "T[:] = [t for t in T if t != 'new']"),        # 379
+    ("N.startswith('--b')", None),                                # 380
+    ("True", "P -= 6"),                                           # 381
+    ("len(N) <= 36", "Q += len(N)"),                              # 382
+    ("True", "N = N[:36]"),                                       # 383
+    ("len(T) > 4 and 18 <= P <= 23", "T.reverse()"),              # 384
+    ("Q == 12222", "P = min(max(P, 24), 29)"),                    # 385
+    ("len(C) > 33", "if 'gift' not in T: T.append('gift')"),      # 386
+    ("'-x' in C", "if 'bulk' not in T: T.append('bulk')"),        # 387
+    ("'1' in C and P > 40", "T[:] = [t for t in T if t != 'gift']"),  # 388
+    ("R in ['north', 'south', 'west'] or R in ['south']", "S *= 3"),  # 389
+    ("S % 3 == 0", "C, N = N, C"),                                # 390
+    ("S >= 165", "Q *= 2"),                                       # 391
+    ("S < 165", 1),                                               # 392
+    ("True", "P += 2"),                                           # 393
+    ("R in ['east', 'central'] or len(T) < 5", "S -= 24"),        # 394
+    ("P <= 6", "N += '9z9'"),                                     # 395
+    ("len(N) > 40", "N, C = C, N"),                               # 396
+    ("True", "N = re.sub(' {2,}', ' ', N)"),                      # 397
+    ("len(C) <= 37", "S //= 5"),                                  # 398
+    ("S > 208", "C = C.rjust(37, '-')"),                          # 399
+    ("Q % 3 == 0", "Q %= 11"),                                    # 400
+    ("S == 1290", "S //= 4"),                                     # 401
+    ("len(T) == 4", "N += 'RK0'"),                                # 402
+    ("len(C) == 38", "Q = 67"),                                   # 403
+    ("R in ['south', 'east', 'west']", "T.reverse()"),            # 404
+    ("True", "N = 'Rzy' + N"),                                    # 405
+    ("not (len(T) > 6)", "Q += P"),                               # 406
+    ("True", "C = C.replace('k', '1K')"),                         # 407
+    ("not (P >= 43)", "S += len(C)"),                             # 408
+    ("len(N) < 41", "P *= 3"),                                    # 409
+    ("R in ['north', 'south']", 1),                               # 410
+    ("not (S == 75)", "S += P"),                                  # 411
+    ("len(C) > 39", "R = 'central'"),                             # 412
+    ("P <= -7", "if 'new' not in T: T.append('new')"),            # 413
+    ("73 <= S <= 231", "P //= 2"),                                # 414
+    ("len(N) <= 34", "V = not V"),                                # 415
+    ("True", "C = C[:35]"),                                       # 416
+    ("not ('Rc' in N)", "Q -= 22"),                               # 417
+    ("True", "N += '91x'"),                                       # 418
+    ("53 <= P <= 81", "Q, P = P, Q"),                             # 419
+    ("len(T) >= 5", "Q -= 6"),                                    # 420
+    ("R in ['south', 'east']", "if 'blue' not in T: T.append('blue')"),  # 421
+    ("'flash' in T", "C = C.replace('9b', 'ca')"),                # 422
+    ("R in ['west']", "if 'red' not in T: T.append('red')"),      # 423
+    ("True", "V = not V"),                                        # 424
+    ("True", "Q -= 7"),                                           # 425
+    ("not (S == 614)", "N += '1a'"),                              # 426
+    ("len(C) == 35", "Q //= 3"),                                  # 427
+    ("True", "P += len(N)"),                                      # 428
+    ("'a' in C", "N = 'c' + N"),                                  # 429
+    ("Q >= 499", "V = not V"),                                    # 430
+    ("S % 4 == 0 and 'red' in T", "P, Q = Q, P"),                 # 431
+    ("Q % 2 == 0", 3),                                            # 432
+    ("'blue' in T or R in ['south', 'east', 'central']", "S += 4"),  # 433
+    ("len(N) > 47", "C = C.lower()"),                             # 434
+    ("P < 41 or S == 83", "T.sort()"),                            # 435
+    ("'iK' in C", "C += '9'"),                                    # 436
+    ("P <= 126", "N = '-bx' + N"),                                # 437
+    ("not (Q < 415)", "P *= 3"),                                  # 438
+    ("'bcK' in C", "if 'red' not in T: T.append('red')"),         # 439
+    ("not (len(T) <= 5)", "N += 'KQR'"),                          # 440
+    ("True", "Q += 5"),                                           # 441
+    ("len(T) < 4", "Q += len(N)"),                                # 442
+    ("True", "T.reverse()"),                                      # 443
+    ("True", "T[:] = [t for t in T if t != 'blue']"),             # 444
+    ("S % 2 == 0", "S += 11"),                                    # 445
+    ("True", "Q *= 2"),                                           # 446
+    ("P == 249", "Q -= 21"),                                      # 447
+    ("True", "S //= 5"),                                          # 448
+    ("True", "P %= 9"),                                           # 449
+    ("len(N) <= 43", "C = C.upper()"),                            # 450
+    ("P % 4 == 0", "Q += 11"),                                    # 451
+    ("V", "P = min(max(P, 4), 7)"),                               # 452
+    ("True", "V = not V"),                                        # 453
+    ("len(C) <= 35", "N = N.replace('01', '')"),                  # 454
+    ("not (34 <= Q <= 517)", "Q += len(T)"),                      # 455
+    ("len(T) < 4", "Q += 7"),                                     # 456
+    ("True", "Q -= 9"),                                           # 457
+    ("P % 6 == 0", "C = C.replace(' ', '')"),                     # 458
+    ("len(T) == 4", "T[:] = [t for t in T if t != 'sale']"),     # 459
+    ("S <= 26", "P, Q = Q, P"),                                   # 460
+    ("'q' in C or Q == 144", "C = 'yQ' + C"),                     # 461
+    ("not (R in ['north', 'south', 'east'])", "Q += 1"),          # 462
+    ("C.startswith('-b') or len(C) < 36", "C = C.upper()"),       # 463
+    ("True", "P *= 2"),                                           # 464
+    ("len(T) < 4", 1),                                            # 465
+    ("N.startswith('-')", "S += len(C)"),                         # 466
+    ("R in ['north', 'east']", "S -= 18"),                        # 467
+    ("Q >= 27 and len(C) >= 37", "if 'red' not in T: T.append('red')"),  # 468
+    ("C.startswith('B')", "N = N[:50]"),                          # 469
+    ("len(C) > 35 and V", 3),                                     # 470
+    ("Q <= 42", "Q += len(N)"),                                   # 471
+    ("'green' in T", "P += 2"),                                   # 472
+    ("R in ['north', 'east'] or len(C) < 35", 2),                 # 473
+    ("True", "T[:] = [t for t in T if t != 'green']"),            # 474
+    ("len(N) >= 46", 2),                                          # 475
+    ("P % 6 == 0", "del T[3:]"),                                  # 476
+    ("True", "C = '0' + C"),                                      # 477
+    ("not (len(T) <= 6)", "C = C.replace('y', 'Ky')"),            # 478
+    ("N.startswith('-bx')", "C, N = N, C"),                       # 479
+    ("True", "R = 'east'"),                                       # 480
+    ("S > 31", 1),                                                # 481
+    ("not V", "S -= 23"),                                         # 482
+    ("len(T) >= 7", "N += 'RQQ'"),                                # 483
+    ("len(C) < 37", "S += len(C)"),                               # 484
+    ("True", "T.reverse()"),                                      # 485
+    ("len(T) <= 4", "N = N[::-1]"),                               # 486
+    ("Q % 5 == 0", "P -= 3"),                                     # 487
+    ("S < 25", "P -= 22"),                                        # 488
+    ("True", "P += len(T)"),                                      # 489
+    ("True", "V = not V"),                                        # 490
+    ("S % 4 == 0", "Q *= 2"),                                     # 491
+    ("len(T) < 4", "S += len(N)"),                                # 492
+    ("True", "Q -= 24"),                                          # 493
+    ("Q % 2 == 1", "N = N[:36]"),                                 # 494
+    ("True", "if 'green' not in T: T.append('green')"),           # 495
+    ("'-' in C or N.startswith('Y')", 1),                         # 496
+    ("True", "T.sort()"),                                         # 497
+    ("P % 2 == 1 and len(C) == 41", "V = False"),                 # 498
+    ("True", "N = N.replace(' ', '')"),                           # 499
+    ("len(N) == 45", "S = 111"),                                  # 500
+    ("C.startswith('-b')", "S = min(max(S, 31), 77)"),            # 501
+    ("True", "S += 4"),                                           # 502
+    ("'red' in T", "C = C[:44]"),                                 # 503
+    ("len(C) >= 46", "T[:] = [t for t in T if t != 'old']"),      # 504
+    ("not V", "C = C.rjust(43, '0')"),                            # 505
+    ("P >= 6", "Q *= 3"),                                         # 506
+    ("True", "T[:] = [t for t in T if t != 'gift']"),             # 507
+    ("52 <= Q <= 86 or len(T) > 6", "P //= 3"),                   # 508
+    ("S % 2 == 0", "Q, S = S, Q"),                                # 509
+    ("True", "P //= 4"),                                          # 510
+    ("True", "Q *= 2"),                                           # 511
+    ("S >= 89 and V", "S -= 16"),                                 # 512
+    ("P > 219", 3),                                               # 513
+    ("'aK' in N", "Q += 8"),                                      # 514
+    ("P <= 12", "S += Q"),                                        # 515
+    ("True", "T.reverse()"),                                      # 516
+    ("'8' in N", "T.sort()"),                                     # 517
+    ("N.startswith('KZ')", "S = min(max(S, 35), 187)"),           # 518
+    ("True", "V = not V"),                                        # 519
+    ("True", "N = 'K9' + N"),                                     # 520
+    ("P % 2 == 0", "S += 12"),                                    # 521
+    ("True", "C = 'cR' + C"),                                     # 522
+    ("'te' in C", "S += 8"),                                      # 523
+    ("True", "C = C[::-1]"),                                      # 524
+    ("219 <= P <= 244", "Q += S"),                                # 525
+    ("P > -2", "N = N[::-1]"),                                    # 526
+    ("'1' in C", 3),                                              # 527
+    ("Q % 2 == 1 or not V", "C = C.rjust(48, 'x')"),              # 528
+    ("'red' in T", "S -= 17"),                                    # 529
+    ("Q % 2 == 1", 2),                                            # 530
+    ("Q <= 515", "Q *= 2"),                                       # 531
+    ("not (len(T) <= 5)", "Q += S"),                              # 532
+    ("Q <= 444", "T[:] = [t for t in T if t != 'bulk']"),         # 533
+    ("P % 6 == 0", "P //= 5"),                                    # 534
+    ("C.startswith('axy')", "N += '1Rz'"),                        # 535
+    ("P <= 89", "P += len(T)"),                                   # 536
+    ("len(T) == 5", "P -= 10"),                                   # 537
+    ("163 <= Q <= 379", "N = N.replace('K', 'ay')"),              # 538
+    ("C.startswith('C')", "Q += S"),                              # 539
+    ("Q == 212", "C += '9'"),                                     # 540
+    ("True", "if 'blue' not in T: T.append('blue')"),             # 541
+    ("'y' in N", "S += len(N)"),                                  # 542
+    ("len(T) <= 5", "Q = min(max(Q, 413), 1373)"),                # 543
+    ("Q % 2 == 0 or 'K' in C", "Q %= 11"),                        # 544
+    ("len(N) > 46", "N = N[::-1]"),                               # 545
+    ("Q <= 6", "R = 'south'"),                                    # 546
+    ("R in ['south', 'east', 'central'] and Q % 2 == 1", "N += '9z0'"),  # 547
+    ("P <= 3", "N = N.replace('P', 'c9')"),                       # 548
+    ("N.startswith('0yQ')", "N = N.upper()"),                     # 549
+    ("True", "Q += len(C)"),                                      # 550
+    ("len(C) > 46", "Q *= 3"),                                    # 551
+    ("S <= 191", "Q *= 3"),                                       # 552
+    ("C.startswith('RKQ')", "S = min(max(S, 92), 242)"),          # 553
+    ("True", "Q += len(C)"),                                      # 554
+    ("True", "S -= 13"),                                          # 555
+    ("Q > 162", "P += len(N)"),                                   # 556
+    ("True", "S //= 3"),                                          # 557
+    ("not V", "N = N.replace('9a', 'K')"),                        # 558
+    ("True", "N = 'cK' + N"),                                     # 559
+    ("S <= 30", "Q += len(T)"),                                   # 560
+    ("True", "S *= 3"),                                           # 561
+    ("Q == 503", None),                                           # 562
+    ("S % 4 == 0", "R = 'east'"),                                 # 563
+    ("len(N) < 47", "Q -= 17"),                                   # 564
+    ("True", "C = C.strip(' ')"),                                 # 565
+    ("P < 440", "Q *= 2"),                                        # 566
+    ("Q < 203", "if 'flash' not in T: T.append('flash')"),        # 567
+    ("True", "V = not V"),                                        # 568
+    ("Q % 6 == 0", "P += 9"),                                     # 569
+    ("'red' in T", "C = C.replace('a', '')"),                     # 570
+    ("len(C) < 40", "N = N.replace('1q', '1a')"),                 # 571
+    ("True", "S += 9"),                                           # 572
+    ("not (Q <= 1358)", "T[:] = [t for t in T if t != 'green']"), # 573
+    ("'flash' in T and len(T) <= 4", "Q += 25"),                  # 574
+    ("'ax1' in N", "C = C[::-1]"),                                # 575
+    ("P > 15", "C = C.rjust(48, '0')"),                           # 576
+    ("S == 1671", "S = 85"),                                      # 577
+    ("V", "N = '9y' + N"),                                        # 578
+    ("S % 4 == 0", 3),                                            # 579
+    ("len(C) <= 40", "C = C[::-1]"),                              # 580
+    ("Q % 2 == 1", "C = C.replace(' ', '')"),                     # 581
+    ("Q % 5 == 0", "S += 25"),                                    # 582
+    ("Q % 2 == 0", "if 'red' not in T: T.append('red')"),         # 583
+    ("P < 99", "C = C.replace(' ', '')"),                         # 584
+    ("190 <= Q <= 196", "C = C[::-1]"),                           # 585
+    ("True", "P, S = S, P"),                                      # 586
+    ("True", "P *= 3"),                                           # 587
+    ("True", "N = N[::-1]"),                                      # 588
+    ("S > 78", "Q -= 22"),                                        # 589
+    ("len(T) <= 4", "N = N[:52]"),                                # 590
+    ("S <= 110", "T[:] = [t for t in T if t != 'blue']"),         # 591
+    ("'red' in T and len(T) < 4", "C = C[:49]"),                  # 592
+    ("'red' in T", "S //= 2"),                                    # 593
+    ("True", "N += 'a9'"),                                        # 594
+    ("Q >= 176", "P -= 10"),                                      # 595
+    ("P % 2 == 1", 1),                                            # 596
+    ("'green' in T", "N += 'xxQ'"),                               # 597
+    ("not (S <= 20)", 1),                                         # 598
+    ("'-' in N", "P //= 2"),                                      # 599
+    ("True", "Q += len(T)"),                                      # 600
+    ("'z9' in C", "Q += len(N)"),                                 # 601
+    ("S > 20", "Q *= 2"),                                         # 602
+    ("P == 153", "N = N.upper()"),                                # 603
+    ("not (Q <= 249)", "N = N.replace('a', 'z')"),                # 604
+    ("True", "if 'bulk' not in T: T.append('bulk')"),             # 605
+    ("Q % 6 == 0 or V", "V = True"),                              # 606
+    ("P < 783", 1),                                               # 607
+    ("S < 30", "Q += 24"),                                        # 608
+    ("len(T) >= 6", 3),                                           # 609
+    ("True", "if 'flash' not in T: T.append('flash')"),           # 610
+    ("S == 265", 1),                                              # 611
+    ("len(T) == 6 or S % 2 == 1", "N = N.replace('Q', '')"),      # 612
+    ("True", "S += P"),                                           # 613
+    ("not ('Kc' in N)", "Q += P"),                                # 614
+    ("True", "C = C[::-1]"),                                      # 615
+    ("Q <= 432", 3),                                              # 616
+    ("not V", "T.reverse()"),                                     # 617
+    ("323 <= S <= 388", "V = not V"),                             # 618
+    ("len(N) >= 47 or 'green' in T", "P //= 4"),                  # 619
+    ("True", "P += 13"),                                          # 620
+    ("len(N) == 46", "T.reverse()"),                              # 621
+    ("Q > 217", "if 'sale' not in T: T.append('sale')"),          # 622
+    ("True", "Q -= 24"),                                          # 623
+    ("True", "if 'flash' not in T: T.append('flash')"),           # 624
+    ("True", "N = 'xa9' + N"),                                    # 625
+    ("239 <= P <= 804", "P = 164"),                               # 626
+    ("Q == 359", "P %= 12"),                                      # 627
+    ("True", "Q -= 22"),                                          # 628
+    ("not (len(N) == 51)", "C += '-0y'"),                         # 629
+    ("len(C) <= 51 or len(N) <= 49", "P //= 4"),                  # 630
+    ("not (S <= 244)", "C += 'z'"),                               # 631
+    ("P == 23", "R = 'east'"),                                    # 632
+    ("len(T) <= 8", "Q += S"),                                    # 633
+    ("R in ['south', 'east', 'west'] and S < 432", "Q -= 9"),     # 634
+    ("len(N) < 50", "T[:] = [t for t in T if t != 'new']"),       # 635
+    ("Q <= 541", "S += P"),                                       # 636
+    ("P <= 373", "N = N.lower()"),                                # 637
+    ("True", "Q += len(T)"),                                      # 638
+    ("P > 220", "S //= 2"),                                       # 639
+    ("S >= 243", "S += 15"),                                      # 640
+    ("'z' in C", "T[:] = [t for t in T if t != 'new']"),          # 641
+    ("len(N) < 56", "Q += 4"),                                    # 642
+    ("len(T) >= 5", "N = N[:48]"),                                # 643
+    ("len(N) < 46", "C = C[:49]"),                                # 644
+    ("V and len(T) == 6", "Q -= 1"),                              # 645
+    ("Q % 4 == 0", "P += len(N)"),                                # 646
+    ("not (S < 440)", "P -= 18"),                                 # 647
+    ("R in ['south', 'west']", "N = 'cKb' + N"),                  # 648
+    ("True", "Q += S"),                                           # 649
+    ("len(T) == 7", "C = C.rjust(44, '-')"),                      # 650
+    ("True", "P -= 8"),                                           # 651
+    ("len(C) >= 51", "N = N.replace('bx', '-')"),                 # 652
+    ("len(T) <= 6 or S < 503", "P -= 23"),                        # 653
+    ("P % 5 == 0", "T.reverse()"),                                # 654
+    ("len(T) < 5", "if 'old' not in T: T.append('old')"),         # 655
+    ("S < 344", "Q += 17"),                                       # 656
+    ("S % 6 == 0", "Q += P"),                                     # 657
+    ("not (S > 909)", "P -= 5"),                                  # 658
+    ("True", "P -= 13"),                                          # 659
+    ("R in ['east', 'west']", "N = '0ay' + N"),                   # 660
+    ("S >= 1189", "V = not V"),                                   # 661
+    ("True", "N = N[:46]"),                                       # 662
+    ("len(T) == 6", 2),                                           # 663
+    ("len(N) > 45", "Q %= 5"),                                    # 664
+    ("len(T) <= 7", "S -= 16"),                                   # 665
+    ("len(N) <= 43", "P *= 3"),                                   # 666
+    ("len(C) > 45", "N = N.replace('j', 'y9')"),                  # 667
+    ("S >= 616", "P += len(T)"),                                  # 668
+    ("N.startswith('c')", "T.reverse()"),                         # 669
+    ("True", "S -= 14"),                                          # 670
+    ("S == 610", "S += Q"),                                       # 671
+    ("len(C) > 49", "R = 'central'"),                             # 672
+    ("Q >= 1384", "del T[3:]"),                                   # 673
+    ("Q % 3 == 0", "N = N.replace('-b', '')"),                    # 674
+    ("P % 4 == 0", 3),                                            # 675
+    ("not (Q < 1304)", 1),                                        # 676
+    ("Q > 3", "S += len(N)"),                                     # 677
+    ("S > 468", 3),                                               # 678
+    ("V", "S -= 4"),                                              # 679
+    ("R in ['east']", "S += 22"),                                 # 680
+    ("True", "S += P"),                                           # 681
+    ("R in ['east']", "S %= 8"),                                  # 682
+    ("True", "T.reverse()"),                                      # 683
+    ("True", "P *= 2"),                                           # 684
+    ("True", "if 'new' not in T: T.append('new')"),               # 685
+    ("True", "T.reverse()"),                                      # 686
+    ("True", "if 'sale' not in T: T.append('sale')"),             # 687
+    ("len(N) > 46", 3),                                           # 688
+    ("len(T) < 5", "N = N.replace('-', '')"),                     # 689
+    ("True", "T.reverse()"),                                      # 690
+    ("N.startswith('c')", "Q += 4"),                              # 691
+    ("'red' in T", "N = N.replace('cK', '')"),                    # 692
+    ("'old' in T", "C = C.rjust(54, '0')"),                       # 693
+    ("'K9B' in N and C.startswith('00')", "V = not V"),           # 694
+    ("P == -30", "T[:] = [t for t in T if t != 'new']"),          # 695
+    ("'0' in C and Q % 2 == 0", "V = not V"),                     # 696
+    ("not ('E' in C)", "Q += len(C)"),                            # 697
+    ("True", "N += 'aK'"),                                        # 698
+    ("len(T) == 6", "P -= 23"),                                   # 699
+    ("S % 6 == 0 or S % 4 == 0", "N = N.upper()"),                # 700
+    ("True", "C, N = N, C"),                                      # 701
+    ("-56 <= P <= -33", "Q += 22"),                               # 702
+    ("len(T) < 7", "R = 'central'"),                              # 703
+    ("P > -49", "Q -= 5"),                                        # 704
+    ("'c1' in C", "Q += 25"),                                     # 705
+    ("True", "C, N = N, C"),                                      # 706
+    ("Q % 5 == 0", "C += 'yRQ'"),                                 # 707
+    ("len(C) < 55 or P >= 39", "C = 'yK' + C"),                   # 708
+    ("Q % 6 == 0", "S -= 25"),                                    # 709
+    ("R in ['north', 'south', 'west']", 1),                       # 710
+    ("True", "R = 'north'"),                                      # 711
+    ("R in ['central'] or 60 <= Q <= 976", "P, S = S, P"),        # 712
+    ("not (R in ['north'])", "N = N.replace('-A', 'Q')"),         # 713
+    ("P > 172", "Q += P"),                                        # 714
+    ("True", "N += 'c'"),                                         # 715
+    ("V", "S = S % 15"),                                          # 716
+    ("P % 3 == 0", "P //= 3"),                                    # 717
+    ("len(T) == 8", "N = N.lower()"),                             # 718
+    ("len(T) > 7", "N = N[::-1]"),                                # 719
+    ("not (len(T) >= 5)", "V = not V"),                           # 720
+    ("P % 3 == 0", "S += len(T)"),                                # 721
+    ("len(C) <= 54", "Q //= 3"),                                  # 722
+    ("'z' in C", "P += 13"),                                      # 723
+    ("len(T) < 8", "Q += len(N)"),                                # 724
+    ("True", "P += S"),                                           # 725
+    ("N.startswith('cka') or len(C) <= 54", "Q *= 3"),            # 726
+    ("True", "Q //= 3"),                                          # 727
+    ("P > 551", "if 'blue' not in T: T.append('blue')"),          # 728
+    ("not N.startswith('0ay')", "P += 6"),                        # 729
+    ("len(T) < 6 or Q % 2 == 1", "N = N[:46]"),                   # 730
+    ("len(N) == 45", "Q += len(N)"),                              # 731
+    ("not V", "C, N = N, C"),                                     # 732
+    ("len(T) == 6 or S % 2 == 0", "Q *= 2"),                      # 733
+    ("len(N) <= 48", "N = N.replace('Y', '')"),                   # 734
+    ("len(T) > 5", "C = C.replace('0', '')"),                     # 735
+    ("True", "N = N[:38]"),                                       # 736
+    ("Q > 416", "T.reverse()"),                                   # 737
+    ("P < 302", "Q *= 3"),                                        # 738
+    ("not (P % 6 == 0)", "S += 18"),                              # 739
+    ("True", "S = min(max(S, 25), 93)"),                          # 740
+    ("len(N) <= 34", None),                                       # 741
+    ("'9-' in C", "N, C = C, N"),                                 # 742
+    ("len(N) > 44", "P -= 7"),                                    # 743
+    ("'flash' in T", "Q += len(T)"),                              # 744
+    ("V", "Q += len(T)"),                                         # 745
+    ("'ov' in C", "C += 'yQ'"),                                   # 746
+    ("P < -8", 3),                                                # 747
+    ("S >= 27", "N += '-a'"),                                     # 748
+    ("S <= 36", "Q *= 2"),                                        # 749
+    ("len(T) >= 9 and not V", "Q //= 3"),                         # 750
+    ("P % 5 == 0", "Q += 8"),                                     # 751
+    ("True", "V = not V"),                                        # 752
+    ("P == 600 or 182 <= Q <= 428", "Q -= 15"),                   # 753
+    ("True", "N, C = C, N"),                                      # 754
+    ("S < 28", "if 'old' not in T: T.append('old')"),             # 755
+    ("len(N) > 49 and not V", "T.reverse()"),                     # 756
+    ("V", "C = C.rjust(41, '-')"),                                # 757
+    ("True", "S -= 8"),                                           # 758
+    ("P > 718", "del T[2:]"),                                     # 759
+    ("True", "if 'bulk' not in T: T.append('bulk')"),             # 760
+    ("True", "Q += len(T)"),                                      # 761
+    ("True", "Q += 9"),                                           # 762
+    ("len(N) >= 38", "V = True"),                                 # 763
+    ("Q <= 708", "P *= 3"),                                       # 764
+    ("C.startswith('--') or S >= 85", "Q += len(T)"),             # 765
+    ("S >= 19", "S, P = P, S"),                                   # 766
+    ("True", "S *= 3"),                                           # 767
+    ("R in ['south', 'west', 'central']", "S -= 18"),             # 768
+    ("len(T) == 7", 3),                                           # 769
+    ("P == 454", 3),                                              # 770
+    ("len(N) > 41", "Q -= 8"),                                    # 771
+    ("N.startswith('y')", 3),                                     # 772
+    ("Q > 186", "P *= 3"),                                        # 773
+    ("R in ['east'] or P == 228", "S //= 2"),                     # 774
+    ("P % 6 == 0", "S -= 14"),                                    # 775
+    ("19 <= P <= 26", "Q += S"),                                  # 776
+    ("'red' in T", "P, S = S, P"),                                # 777
+    ("not (P >= 211)", 3),                                        # 778
+    ("C.startswith('-yK')", "V = False"),                         # 779
+    ("True", "S *= 2"),                                           # 780
+    ("C.startswith('0a')", "P -= 14"),                            # 781
+    ("R in ['south', 'west', 'central']", "Q += 1"),              # 782
+    ("len(C) <= 45", "S //= 5"),                                  # 783
+    ("N.startswith('cR')", "Q = min(max(Q, 657), 2810468)"),      # 784
+    ("'qbc' in N", "T.reverse()"),                                # 785
+    ("True", "P += 14"),                                          # 786
+    ("len(T) <= 3", "Q = min(max(Q, 93), 15675)"),                # 787
+    ("Q >= 1898", "S -= 19"),                                     # 788
+    ("Q % 2 == 1", "P += 10"),                                    # 789
+    ("True", "C = C.replace(' ', '')"),                           # 790
+    ("True", "N = N.rjust(48, 'x')"),                             # 791
+    ("not ('0' in C)", 3),                                        # 792
+    ("S > 71", 2),                                                # 793
+    ("len(N) == 48", "P -= 5"),                                   # 794
+    ("Q % 6 == 0", "S += len(N)"),                                # 795
+    ("R in ['south', 'east', 'central']", "N = N.replace('x', '')"),  # 796
+    ("Q < 371", "C += '9zb'"),                                    # 797
+    ("V and S < 47", "P = min(max(P, 60), 3331)"),                # 798
+    ("S <= 315", 1),                                              # 799
+    ("V", "P += 5"),                                              # 800
+    ("V", "S, P = P, S"),                                         # 801
+    ("P > 152", "V = False"),                                     # 802
+    ("len(T) < 7", 3),                                            # 803
+    ("True", "P *= 2"),                                           # 804
+    ("len(T) > 7", "S //= 2"),                                    # 805
+    ("'red' in T", "C = C.replace('k', '')"),                     # 806
+    ("len(T) == 8", "P += 5"),                                    # 807
+    ("True", "C = C[::-1]"),                                      # 808
+    ("True", "C = C.replace('9', 'cK')"),                         # 809
+    ("P < 83", "P += 3"),                                         # 810
+    ("'new' not in T", "S *= 2"),                                 # 811
+    ("True", "Q += 23"),                                          # 812
+    ("150 <= Q <= 163", "S -= 18"),                               # 813
+    ("True", "C += '9'"),                                         # 814
+    ("P > -9", "Q -= 5"),                                         # 815
+    ("Q == 4361", "C = C[::-1]"),                                 # 816
+    ("len(T) > 5", "P //= 5"),                                    # 817
+    ("True", "N = 'Kaz' + N"),                                    # 818
+    ("S >= 269", "T.sort()"),                                     # 819
+    ("R in ['south'] and N.startswith('K')", "P, S = S, P"),      # 820
+    ("'000' in N", "T.reverse()"),                                # 821
+    ("True", "Q //= 2"),                                          # 822
+    ("len(C) >= 42", "P += 13"),                                  # 823
+    ("True", "N = N[::-1]"),                                      # 824
+    ("len(N) == 51", "P += S"),                                   # 825
+    ("'new' in T", "Q //= 4"),                                    # 826
+    ("C.startswith('bzc')", "N = 'yzc' + N"),                     # 827
+    ("V", 2),                                                     # 828
+    ("P % 2 == 0", "T[:] = [t for t in T if t != 'green']"),      # 829
+    ("V or S <= 39", "T[:] = [t for t in T if t != 'red']"),      # 830
+    ("True", "N = N.upper()"),                                    # 831
+    ("R in ['north', 'south', 'east'] and N.startswith('Y')", 1), # 832
+    ("True", "Q //= 3"),                                          # 833
+    ("'0' in N", "P *= 3"),                                       # 834
+    ("S % 3 == 0", "if 'green' not in T: T.append('green')"),     # 835
+    ("True", "P *= 3"),                                           # 836
+    ("True", "Q %= 13"),                                          # 837
+    ("len(T) > 7", "P *= 3"),                                     # 838
+    ("Q < 10", 3),                                                # 839
+    ("P % 2 == 0", "N += '0x'"),                                  # 840
+    ("N.startswith('C')", "Q += 5"),                              # 841
+    ("Q % 2 == 0", 2),                                            # 842
+    ("Q % 4 == 0", "P -= 22"),                                    # 843
+    ("len(N) > 53", "P += 16"),                                   # 844
+    ("len(N) <= 54", "S -= 11"),                                  # 845
+    ("C.startswith('-')", "P -= 18"),                             # 846
+    ("Q < 6", "S, P = P, S"),                                     # 847
+    ("V or len(C) > 44", "if 'flash' not in T: T.append('flash')"),  # 848
+    ("True", "N = 'c' + N"),                                      # 849
+    ("S > 1080", "T[:] = [t for t in T if t != 'new']"),          # 850
+    ("True", "N = N.lower()"),                                    # 851
+    ("len(T) > 8", "S -= 2"),                                     # 852
+    ("S % 2 == 0", "S //= 5"),                                    # 853
+    ("P < 165", 3),                                               # 854
+    ("'16c' in N or len(T) <= 7", "P *= 3"),                      # 855
+    ("'x' in N", "N = N.replace(' ', '')"),                       # 856
+    ("len(C) >= 53", 1),                                          # 857
+    ("R in ['north'] or '--' in N", "C += '9'"),                  # 858
+    ("len(T) < 3", "C += 'bK9'"),                                 # 859
+    ("'old' in T", "P //= 5"),                                    # 860
+    ("True", "C += '1xy'"),                                       # 861
+    ("P > 77", 2),                                                # 862
+    ("not V", 3),                                                 # 863
+    ("R in ['south', 'central']", "P, Q = Q, P"),                 # 864
+    ("S == 82", 3),                                               # 865
+    ("Q < 10", "P, S = S, P"),                                    # 866
+    ("len(C) < 48", "V = True"),                                  # 867
+    ("True", "N = N[:38]"),                                       # 868
+    ("S < 204", "Q += len(T)"),                                   # 869
+    ("len(N) >= 38", "V = not V"),                                # 870
+    ("Q == 12", "T.sort()"),                                      # 871
+    ("True", "P += 21"),                                          # 872
+    ("True", "if 'flash' not in T: T.append('flash')"),           # 873
+    ("N.startswith('cy')", "N = 'Qxb' + N"),                      # 874
+    ("len(T) >= 7", "N = N[:35]"),                                # 875
+    ("not (S <= 3)", "P += 23"),                                  # 876
+    ("N.startswith('Qx')", "S -= 18"),                            # 877
+    ("P % 2 == 0", "C += '101'"),                                 # 878
+    ("len(T) == 4", "S *= 3"),                                    # 879
+    ("Q > 7", "Q *= 3"),                                          # 880
+    ("True", "Q += 1"),                                           # 881
+    ("not V", "S *= 3"),                                          # 882
+    ("len(C) <= 52 and S % 5 == 0", "P %= 9"),                    # 883
+    ("len(N) == 35", "S *= 3"),                                   # 884
+    ("R in ['north']", 1),                                        # 885
+    ("True", "C += 'yxK'"),                                       # 886
+    ("len(T) >= 8", 2),                                           # 887
+    ("not V", "P -= 20"),                                         # 888
+    ("True", "S -= 1"),                                           # 889
+    ("S % 3 == 0 and 'bulk' in T", "V = not V"),                  # 890
+    ("P % 6 == 0", 3),                                            # 891
+    ("True", "C, N = N, C"),                                      # 892
+    ("S == 71 or Q <= 4", "Q = 1"),                               # 893
+    ("True", "S, P = P, S"),                                      # 894
+    ("R in ['north']", 3),                                        # 895
+    ("len(N) <= 54", "Q += len(C)"),                              # 896
+    ("P == 2", "C = C[::-1]"),                                    # 897
+    ("P >= 18", 1),                                               # 898
+    ("True", "C = C[::-1]"),                                      # 899
+    ("P >= 126", "S //= 4"),                                      # 900
+    ("Q <= 7 or N.startswith('bzc')", "S *= 2"),                  # 901
+    ("'new' in T or not V", "S += len(T)"),                       # 902
+    ("N.startswith('1x')", "R = 'east'"),                         # 903
+    ("True", "S += len(C)"),                                      # 904
+    ("len(N) < 46", "T.reverse()"),                               # 905
+    ("True", "C = 'cac' + C"),                                    # 906
+    ("Q <= 41", "P += Q"),                                        # 907
+    ("P <= 1169", 3),                                             # 908
+    ("True", "Q = min(max(Q, 1), 31)"),                           # 909
+    ("V", "P *= 2"),                                              # 910
+    ("Q > 3", "del T[2:]"),                                       # 911
+    ("True", "C = C.replace(' ', '')"),                           # 912
+    ("True", "N = 'c0' + N"),                                     # 913
+    ("S > 588", "C = 'xz' + C"),                                  # 914
+    ("'z' in C", "C = C.replace('yz', '')"),                      # 915
+    ("True", "N = N.rjust(54, '-')"),                             # 916
+    ("True", "C = C.replace('00', '0')"),                         # 917
+    ("len(N) == 61", 2),                                          # 918
+    ("len(T) > 3", "P *= 2"),                                     # 919
+    ("not C.startswith('xz')", 3),                                # 920
+    ("N.startswith('c0a')", "Q -= 2"),                            # 921
+    ("R in ['north', 'south']", "C = C.lower()"),                 # 922
+    ("R in ['south', 'west', 'central']", "N, C = C, N"),         # 923
+    ("S % 2 == 0", "C = C[::-1]"),                                # 924
+    ("48 <= P <= 1346", "S += 14"),                               # 925
+    ("P < 4820", "V = not V"),                                    # 926
+    ("True", "Q *= 2"),                                           # 927
+    ("True", "if 'bulk' not in T: T.append('bulk')"),             # 928
+    ("len(T) > 4", "Q -= 7"),                                     # 929
+    ("True", "P += S"),                                           # 930
+    ("not (334 <= P <= 1934)", "N = '-' + N"),                    # 931
+    ("N.startswith('-')", "C = C[:43]"),                          # 932
+    ("P % 2 == 0", 1),                                            # 933
+    ("True", "P -= 1"),                                           # 934
+    ("True", "S = min(max(S, 40), 6310)"),                        # 935
+    ("True", "Q *= 2"),                                           # 936
+    ("R in ['south', 'east', 'central'] or C.startswith('c-')", "C, N = N, C"),  # 937
+    ("True", "C = C.replace('c', '')"),                           # 938
+    ("len(T) > 8", 2),                                            # 939
+    ("S > 757", 2),                                               # 940
+    ("len(T) >= 4", 3),                                           # 941
+    ("len(T) >= 3 and Q == 32", "N = N[::-1]"),                   # 942
+    ("S < 115", "S += P"),                                        # 943
+    ("not (len(T) == 7)", 3),                                     # 944
+    ("N.startswith('---')", "T.reverse()"),                       # 945
+    ("S >= 112 and 'green' in T", 2),                             # 946
+    ("S % 4 == 0", "S %= 3"),                                     # 947
+    ("True", "Q *= 3"),                                           # 948
+    ("R in ['south', 'east', 'central']", "S -= 16"),             # 949
+    ("C.startswith('a')", "T[:] = [t for t in T if t != 'green']"),  # 950
+    ("True", "N = N.replace('1r', '')"),                          # 951
+    ("C.startswith('abx') and '--' in N", "P -= 12"),             # 952
+    ("V and 'blue' in T", "S += 24"),                             # 953
+    ("'flash' in T", "Q -= 14"),                                  # 954
+    ("'new' in T", "P += 12"),                                    # 955
+    ("S >= 236", "S += 10"),                                      # 956
+    ("True", "R = 'north'"),                                      # 957
+    ("not (S % 5 == 0)", "S *= 3"),                               # 958
+    ("S % 4 == 0", "P += 7"),                                     # 959
+    ("232 <= P <= 298", 1),                                       # 960
+    ("True", "Q, P = P, Q"),                                      # 961
+    ("len(T) < 6", "N = N.replace('00', '0')"),                   # 962
+    ("True", "Q += 16"),                                          # 963
+    ("True", "Q += 18"),                                          # 964
+    ("len(C) <= 32", "T.reverse()"),                              # 965
+    ("P % 2 == 0", "C, N = N, C"),                                # 966
+    ("not V", "Q *= 2"),                                          # 967
+    ("S == 1045", "N = N[:31]"),                                  # 968
+    ("'green' in T", "S -= 4"),                                   # 969
+    ("True", "N = '0ba' + N"),                                    # 970
+    ("True", "S -= 15"),                                          # 971
+    ("P % 2 == 1", "S += Q"),                                     # 972
+    ("S == 2481", "S += 9"),                                      # 973
+    ("S % 5 == 0", "C = '-9' + C"),                               # 974
+    ("'1' in N", "C += 'y0'"),                                    # 975
+    ("V or 'old' in T", "if 'new' not in T: T.append('new')"),    # 976
+    ("'fe-' in N", "P += len(T)"),                                # 977
+    ("True", "C = 'z01' + C"),                                    # 978
+    ("'x1' in N", "N += '0y'"),                                   # 979
+    ("True", "S *= 3"),                                           # 980
+    ("V", "N = N.lower()"),                                       # 981
+    ("Q % 4 == 0", "N = 'c9Q' + N"),                              # 982
+    ("P % 6 == 0", "C = C.lower()"),                              # 983
+    ("len(T) >= 3 and P % 5 == 0", "N = N.replace('a', 'zc')"),   # 984
+    ("Q % 6 == 0", "N += '-a'"),                                  # 985
+    ("V and Q % 2 == 0", "C = C.upper()"),                        # 986
+    ("P > 276 or R in ['south']", "P -= 22"),                     # 987
+    ("Q % 2 == 1", 2),                                            # 988
+    ("True", "C = C.rjust(47, '0')"),                             # 989
+    ("S % 2 == 0", "C = C.replace(' ', '')"),                     # 990
+    ("Q > 1468", "S *= 3"),                                       # 991
+    ("Q % 2 == 0", "S -= 13"),                                    # 992
+    ("Q < 1614 or P == 196", "P -= 18"),                          # 993
+    ("Q < 2271 and len(T) > 4", "P *= 2"),                        # 994
+    ("True", "S += len(N)"),                                      # 995
+    ("not (S <= 56744)", "Q += P"),                               # 996
+    ("True", "T[:] = [t for t in T if t != 'blue']"),             # 997
+    ("'red' in T and P == 484", 1),                               # 998
+    ("S % 2 == 1", "Q *= 2"),                                     # 999
+    ("len(N) > 41", "C = C[:63]"),                                # 1000
+    ("True", "S += P"),                                           # 1001
+    ("not (S <= 170453)", 1),                                     # 1002
+    ("True", "P += len(T)"),                                      # 1003
+    ("len(C) > 63", 1),                                           # 1004
+    ("P % 2 == 0", "C, N = N, C"),                                # 1005
+    ("not V", "S += 3"),                                          # 1006
+    ("V", "N = N[::-1]"),                                         # 1007
+    ("Q % 2 == 1", "C = 'y0' + C"),                               # 1008
+    ("True", "S += P"),                                           # 1009
+    ("True", "C = C[::-1]"),                                      # 1010
+    ("not (len(T) <= 3)", "T.reverse()"),                         # 1011
+    ("'--' in C", "Q += 9"),                                      # 1012
+    ("True", "P += S"),                                           # 1013
+    ("True", "V = False"),                                        # 1014
+    ("Q < 1437", "C = 'yxQ' + C"),                                # 1015
+    ("Q == 185693", "P, S = S, P"),                               # 1016
+    ("P >= 171297", "P += 15"),                                   # 1017
+    ("True", "Q -= 24"),                                          # 1018
+    ("Q % 2 == 1", 1),                                            # 1019
+    ("True", "P += 15"),                                          # 1020
+    ("len(T) <= 4", "P += 13"),                                   # 1021
+    ("len(T) < 8", "N = N.replace('c', '')"),                     # 1022
+    ("S % 4 == 0", "P //= 3"),                                    # 1023
+    ("True", "N = N.rjust(62, '0')"),                             # 1024
+    ("len(C) >= 51", "Q -= 10"),                                  # 1025
+    ("P % 3 == 0 or len(T) >= 7", "S -= 20"),                     # 1026
+    ("len(T) <= 7", "P += 2"),                                    # 1027
+    ("1478 <= Q <= 2523", 2),                                     # 1028
+    ("P == 2382", "S -= 13"),                                     # 1029
+    ("S > 1967", "S -= 6"),                                       # 1030
+    ("True", "S //= 4"),                                          # 1031
+    ("True", "V = not V"),                                        # 1032
+    ("not (len(T) < 3)", 3),                                      # 1033
+    ("not V or Q <= 19998", "P += 2"),                            # 1034
+    ("Q == 291071", "C, N = N, C"),                               # 1035
+    ("True", "N += '0xa'"),                                       # 1036
+    ("C.startswith('a-') or P <= 5953", "S -= 10"),               # 1037
+    ("S % 2 == 0", "N = N[::-1]"),                                # 1038
+    ("'000' in N", "P += 23"),                                    # 1039
+    ("len(T) == 6", "C = C.replace('--', 'c')"),                  # 1040
+    ("len(N) == 65", "R = 'central'"),                            # 1041
+    ("True", "Q -= 21"),                                          # 1042
+    ("True", "if 'gift' not in T: T.append('gift')"),             # 1043
+    ("S == 3100", "P += S"),                                      # 1044
+    ("P > 2099 or len(C) == 54", "Q += 14"),                      # 1045
+    ("Q <= 1599", "N = N.rjust(65, '-')"),                        # 1046
+    ("not (len(T) == 7)", 3),                                     # 1047
+    ("Q > 441", "P -= 1"),                                        # 1048
+    ("S > 806", "Q = min(max(Q, 499), 736)"),                     # 1049
+    ("Q % 4 == 0", "T.reverse()"),                                # 1050
+    ("len(C) == 50", "N, C = C, N"),                              # 1051
+    ("True", "Q += len(T)"),                                      # 1052
+    ("len(N) == 64 or Q % 2 == 1", "Q += len(T)"),                # 1053
+    ("len(N) >= 63", "if 'green' not in T: T.append('green')"),   # 1054
+    ("S % 3 == 0", "S += P"),                                     # 1055
+    ("True", "C += 'QR'"),                                        # 1056
+    ("not (Q == 584)", 3),                                        # 1057
+    ("True", "S *= 2"),                                           # 1058
+    ("True", "Q += 19"),                                          # 1059
+    ("True", "N = 'R09' + N"),                                    # 1060
+    ("P % 2 == 1 or P == 2062", "Q += 11"),                       # 1061
+    ("True", "S += 9"),                                           # 1062
+    ("C.startswith('0')", "C += 'Qa'"),                           # 1063
+    ("S % 2 == 0", 1),                                            # 1064
+    ("'00' in N", "V = not V"),                                   # 1065
+    ("len(C) < 58", 3),                                           # 1066
+    ("S >= 572", "P += 13"),                                      # 1067
+    ("S == 512", "Q -= 2"),                                       # 1068
+    ("C.startswith('yx') or P < 1198", "N += 'Q'"),               # 1069
+    ("S == 12412", "N = N[::-1]"),                                # 1070
+    ("S % 6 == 0", "T.sort()"),                                   # 1071
+    ("P % 6 == 0", "T.reverse()"),                                # 1072
+    ("S % 3 == 0 and len(T) > 8", 1),                             # 1073
+    ("True", "Q //= 5"),                                          # 1074
+    ("True", "S += 25"),                                          # 1075
+    ("len(T) <= 4", "C = C[::-1]"),                               # 1076
+    ("True", "N = N.replace('q1', 'c')"),                         # 1077
+    ("Q % 2 == 0", "Q %= 13"),                                    # 1078
+    ("'--' in C", "C = '-' + C"),                                 # 1079
+    ("Q <= 5", "P += 20"),                                        # 1080
+    ("P <= 1890", "Q += 17"),                                     # 1081
+    ("True", "Q, S = S, Q"),                                      # 1082
+    ("True", "V = not V"),                                        # 1083
+    ("not ('8g' in N)", "Q -= 5"),                                # 1084
+    ("R in ['north', 'south']", "S += 4"),                        # 1085
+    ("True", "C = C.rjust(68, '-')"),                             # 1086
+    ("not V or Q % 4 == 0", "N += 'b'"),                          # 1087
+    ("P >= 1285", "S //= 4"),                                     # 1088
+    ("N.startswith('0yx')", "C = C[::-1]"),                      # 1089
+    ("len(N) < 64", "Q //= 5"),                                   # 1090
+    ("len(T) > 7", "P *= 2"),                                     # 1091
+    ("Q >= 871", "V = not V"),                                    # 1092
+    ("True", "P += 18"),                                          # 1093
+    ("not (len(N) >= 62)", "S, P = P, S"),                        # 1094
+    ("True", "N = N.replace('x1', 'R')"),                         # 1095
+    ("P <= 171242", "P, S = S, P"),                               # 1096
+    ("len(T) < 6", "C = C[::-1]"),                                # 1097
+    ("R in ['east', 'west', 'central'] and len(N) == 65", 2),     # 1098
+    ("not (R in ['central'])", "Q //= 3"),                        # 1099
+    ("1289 <= Q <= 2581", "Q += 25"),                             # 1100
+    ("'flash' in T", "C = C[::-1]"),                              # 1101
+    ("V", "Q += len(C)"),                                         # 1102
+    ("len(C) == 68", 3),                                          # 1103
+    ("P < 34", "S += len(T)"),                                    # 1104
+    ("Q == 4567", "S, Q = Q, S"),                                 # 1105
+    ("R in ['north']", "P += 4"),                                 # 1106
+    ("True", "Q += len(T)"),                                      # 1107
+    ("S == 837", None),                                           # 1108
+    ("R in ['west', 'central']", "P //= 3"),                      # 1109
+    ("len(N) >= 62", "P *= 2"),                                   # 1110
+    ("not ('new' in T)", "Q -= 20"),                              # 1111
+    ("N.startswith('00')", "S *= 3"),                             # 1112
+    ("len(T) <= 6", "C += '09b'"),                                # 1113
+    ("len(T) > 8 or '09b' in C", 1),                              # 1114
+    ("P < 87", "S //= 3"),                                        # 1115
+    ("len(T) > 6 and P >= 8", 1),                                 # 1116
+    ("True", "Q //= 5"),                                          # 1117
+    ("Q <= 261", "T.reverse()"),                                  # 1118
+    ("not V", "C, N = N, C"),                                     # 1119
+    ("S < 1393", "N = N.replace('01', '0K')"),                    # 1120
+    ("True", "S += len(T)"),                                      # 1121
+    ("94 <= P <= 253", 3),                                        # 1122
+    ("P % 2 == 1", "T.sort()"),                                   # 1123
+    ("P > 3 or len(N) > 65", "P -= 24"),                          # 1124
+    ("'green' in T", "P += 20"),                                  # 1125
+    ("R in ['south', 'central']", "Q -= 16"),                     # 1126
+    ("Q == 4303", "N = N.lower()"),                               # 1127
+    ("True", "S -= 12"),                                          # 1128
+    ("R in ['east', 'west', 'central']", "S = 56827"),            # 1129
+    ("True", "P %= 11"),                                          # 1130
+    ("Q % 6 == 0", "C, N = N, C"),                                # 1131
+    ("P >= 4", "N, C = C, N"),                                    # 1132
+    ("len(N) < 63", "C += 'Qb'"),                                 # 1133
+    ("True", "N = 'by' + N"),                                     # 1134
+    ("not (R in ['north', 'south', 'west'])", 2),                 # 1135
+    ("True", "P += 4"),                                           # 1136
+    ("'green' in T", "N = '1' + N"),                              # 1137
+    ("len(T) <= 6", "N += '0bQ'"),                                # 1138
+    ("True", "R = 'central'"),                                    # 1139
+    ("True", "if 'new' not in T: T.append('new')"),               # 1140
+    ("Q > 90", "Q += 13"),                                        # 1141
+    ("C.startswith('RQ') and not V", "Q *= 3"),                   # 1142
+    ("True", "C = 'yR' + C"),                                     # 1143
+    ("C.startswith('yRR')", "S *= 2"),                            # 1144
+    ("len(T) <= 4", "P *= 3"),                                    # 1145
+    ("not (311 <= Q <= 456)", 1),                                 # 1146
+    ("True", "V = not V"),                                        # 1147
+    ("8 <= P <= 9", "C = 'x' + C"),                               # 1148
+    ("True", "Q += len(C)"),                                      # 1149
+    ("Q >= 674", "S *= 2"),                                       # 1150
+    ("len(C) <= 69", "P *= 2"),                                   # 1151
+    ("True", "P -= 20"),                                          # 1152
+    ("P % 6 == 0", "if 'promo' not in T: T.append('promo')"),     # 1153
+    ("S < 1987", "C = 'a' + C"),                                  # 1154
+    ("True", "Q += 2"),                                           # 1155
+    ("True", "Q -= 23"),                                          # 1156
+    ("not (S % 6 == 0)", "C += 'Ry'"),                            # 1157
+    ("'KKz' in C", "P, S = S, P"),                                # 1158
+    ("not (len(N) < 68)", "S *= 3"),                              # 1159
+    ("True", "Q *= 3"),                                           # 1160
+    ("P >= -14 and len(T) <= 5", "R = 'south'"),                  # 1161
+    ("Q == 3144", "P += 11"),                                     # 1162
+    ("len(N) >= 68", "Q += S"),                                   # 1163
+    ("True", "N = 'zRx' + N"),                                    # 1164
+    ("True", "N = N.replace('0', 'Qz')"),                         # 1165
+    ("2095 <= S <= 6731", "if 'blue' not in T: T.append('blue')"),  # 1166
+    ("True", "Q *= 3"),                                           # 1167
+    ("len(C) >= 70", "C = 'y9b' + C"),                            # 1168
+    ("True", "S, Q = Q, S"),                                      # 1169
+    ("P == 8", "if 'old' not in T: T.append('old')"),             # 1170
+    ("True", "C = C.replace('CZ', '0z')"),                        # 1171
+    ("len(N) == 81", "P //= 4"),                                  # 1172
+    ("'--' in N", "N = N.replace('z', '')"),                      # 1173
+    ("len(T) >= 5", "S += 21"),                                   # 1174
+    ("len(T) == 9", "N = N.replace('x', '')"),                    # 1175
+    ("'k' in N and P < -1", "Q += len(N)"),                       # 1176
+    ("True", "P -= 2"),                                           # 1177
+    ("Q % 2 == 1", "S //= 4"),                                    # 1178
+    ("N.startswith('zRx')", "S += 1"),                            # 1179
+    ("S <= 1035858", "S += P"),                                   # 1180
+    ("'bQ' in N", "N = N.replace('K', 'zb')"),                    # 1181
+    ("Q % 6 == 0", "P += S"),                                     # 1182
+    ("True", "P *= 3"),                                           # 1183
+    ("P == 6543", "if 'sale' in T: T.remove('sale')"),            # 1184
+    ("1154 <= S <= 6585", "P, S = S, P"),                         # 1185
+    ("808 <= S <= 818 or P > 1676", "C, N = N, C"),               # 1186
+    ("S < 852", "N, C = C, N"),                                   # 1187
+    ("S >= 9321", "S *= 2"),                                      # 1188
+    ("P % 4 == 0", "S += 22"),                                    # 1189
+    ("S <= 1174", "S = min(max(S, 6654), 157350)"),               # 1190
+    ("'by' in C", "C += 'c9'"),                                   # 1191
+    ("True", "P += 11"),                                          # 1192
+    ("True", "C, N = N, C"),                                      # 1193
+    ("True", "N = N.rjust(67, '-')"),                             # 1194
+    ("S < 8634", 3),                                              # 1195
+    ("True", "if 'sale' not in T: T.append('sale')"),             # 1196
+    ("len(C) > 68", "N = 'b' + N"),                               # 1197
+    ("S < 8976", "C = C.upper()"),                                # 1198
+    ("True", "S += 15"),                                          # 1199
+    ("P % 2 == 0 or Q % 3 == 0", "if 'promo' not in T: T.append('promo')"),  # 1200
+    ("'Q1' in C", 1),                                             # 1201
+    ("V", "P += len(N)"),                                         # 1202
+    ("len(T) == 7", "P *= 2"),                                    # 1203
+    ("S % 2 == 1", "P, Q = Q, P"),                                # 1204
+    ("P > 833", "P += Q"),                                        # 1205
+    ("P >= 340940", "Q = 2151797"),                               # 1206
+    ("S > 8648", "N = 'xc' + N"),                                 # 1207
+    ("R in ['south']", "C = 'bzx' + C"),                          # 1208
+    ("P >= 341017", "V = True"),                                  # 1209
+    ("P == 58022", "Q += S"),                                     # 1210
+    ("True", "P *= 2"),                                           # 1211
+    ("V", "P *= 2"),                                              # 1212
+    ("not C.startswith('bzx')", "if 'blue' not in T: T.append('blue')"),  # 1213
+    ("not V", "Q += 8"),                                          # 1214
+    ("True", "Q *= 2"),                                           # 1215
+    ("N.startswith('y')", "T.reverse()"),                         # 1216
+    ("len(C) < 81", "S += 23"),                                   # 1217
+    ("len(T) >= 7", "C += 'c0-'"),                                # 1218
+    ("len(T) == 7", "T.sort()"),                                  # 1219
+    ("True", "T.reverse()"),                                      # 1220
+    ("True", "P += 4"),                                           # 1221
+    ("S == 517932", "if 'blue' not in T: T.append('blue')"),      # 1222
+    ("S % 4 == 0", "P *= 2"),                                     # 1223
+    ("R in ['north', 'south', 'west']", 3),                       # 1224
+    ("True", "C = C.replace('a', 'Q9')"),                         # 1225
+    ("not (len(C) >= 86)", "S -= 18"),                            # 1226
+    ("len(T) < 8", "C = C.rjust(88, '-')"),                       # 1227
+    ("'rrp' in N", "P, Q = Q, P"),                                # 1228
+    ("V or C.startswith('Rxb')", 1),                              # 1229
+    ("S >= 6669", "N = N[::-1]"),                                 # 1230
+    ("len(N) < 71", 3),                                           # 1231
+    ("S % 5 == 0", "V = not V"),                                  # 1232
+    ("C.startswith('--')", "N += 'x'"),                           # 1233
+    ("True", "Q *= 3"),                                           # 1234
+    ("len(N) == 78 or len(N) == 85", "N += 'QxQ'"),               # 1235
+    ("V", "N = 'xx' + N"),                                        # 1236
+    ("len(N) >= 89", "R = 'south'"),                              # 1237
+    ("S == 1252254", "Q += S"),                                   # 1238
+    ("C.startswith('y')", "P -= 21"),                             # 1239
+    ("True", "P += Q"),                                           # 1240
+    ("not (R in ['south', 'east', 'west'])", "T[:] = [t for t in T if t != 'gift']"),  # 1241
+    ("Q == 606420", "Q *= 3"),                                    # 1242
+    ("103 <= P <= 9620", 2),                                      # 1243
+    ("'flash' in T", "T.reverse()"),                              # 1244
+    ("not V", "P += 10"),                                         # 1245
+    ("R in ['north', 'south']", "T[:] = [t for t in T if t != 'old']"),  # 1246
+    ("P <= 644542", "Q -= 22"),                                   # 1247
+    ("R in ['north', 'south', 'west'] or R in ['north', 'south', 'east']", 1),  # 1248
+    ("True", "Q += 12"),                                          # 1249
+    ("C.startswith('R')", "C += 'QR-'"),                          # 1250
+    ("'QQQ' in C", "P -= 24"),                                    # 1251
+    ("True", "Q += 14"),                                          # 1252
+    ("'xc' in N and len(C) == 69", "T.reverse()"),                # 1253
+    ("not (len(C) < 83)", "P //= 5"),                             # 1254
+    ("True", "S += 17"),                                          # 1255
+    ("S >= 524578", "P += 7"),                                    # 1256
+    ("V", "V = not V"),                                           # 1257
+    ("P % 2 == 0", "N, C = C, N"),                                # 1258
+    ("True", "Q = min(max(Q, -56), 674978)"),                     # 1259
+    ("P % 6 == 0", "S += Q"),                                     # 1260
+    ("len(C) == 80", "Q += 2"),                                   # 1261
+    ("True", "S *= 2"),                                           # 1262
+    ("P <= 42427", "if 'sale' in T: T.remove('sale')"),           # 1263
+    ("Q % 5 == 0", "P = min(max(P, 425), 26786725)"),             # 1264
+    ("P > 2855037", "N, C = C, N"),                               # 1265
+    ("True", "V = not V"),                                        # 1266
+    ("P < 11918", "Q += 18"),                                     # 1267
+    ("N.startswith('bzx')", "N = N.rjust(74, 'x')"),              # 1268
+    ("len(T) > 8", "P += S"),                                     # 1269
+    ("not (S % 3 == 0)", "P += len(T)"),                          # 1270
+    ("'bx' in N", "if 'gift' not in T: T.append('gift')"),        # 1271
+    ("True", "S += len(N)"),                                      # 1272
+    ("R in ['west'] or len(N) < 74", "N += 'c9a'"),               # 1273
+    ("len(T) >= 7", "S += len(N)"),                               # 1274
+    ("True", "Q += S"),                                           # 1275
+    ("'gift' in T", "N += 'x'"),                                  # 1276
+    ("10017 <= P <= 11885", 3),                                   # 1277
+    ("S > 13526", "Q += len(T)"),                                 # 1278
+    ("True", "if 'gift' not in T: T.append('gift')"),             # 1279
+    ("Q < 16106", "T[:] = [t for t in T if t != 'bulk']"),        # 1280
+    ("S % 2 == 0", "P += 16"),                                    # 1281
+    ("True", "P += 8"),                                           # 1282
+    ("True", "Q += len(C)"),                                      # 1283
+    ("16952 <= Q <= 18619", "S, Q = Q, S"),                       # 1284
+    ("Q == 116541", "S -= 22"),                                   # 1285
+    ("Q == 89421", "V = False"),                                  # 1286
+    ("Q > 16101", "R = 'north'"),                                 # 1287
+    ("True", "S += 9"),                                           # 1288
+    ("len(T) < 6", "P, S = S, P"),                                # 1289
+    ("P > 13479 or 'cc' in C", "S -= 20"),                        # 1290
+    ("N.startswith('y9')", 3),                                    # 1291
+    ("True", "if 'flash' not in T: T.append('flash')"),           # 1292
+    ("True", "P += len(N)"),                                      # 1293
+    ("not V", "N += 'Qc'"),                                       # 1294
+    ("S % 2 == 1", "if 'red' not in T: T.append('red')"),         # 1295
+    ("'Q9' in C or R in ['north', 'south', 'east']", "T.reverse()"),  # 1296
+    ("'red' in T", 1),                                            # 1297
+    ("True", "C = C.upper()"),                                    # 1298
+    ("len(N) < 77", 2),                                           # 1299
+    ("not V", "Q += 13"),                                         # 1300
+    ("True", "Q += P"),                                           # 1301
+    ("Q % 4 == 0", "N += 'a'"),                                   # 1302
+    ("R in ['central']", "P *= 2"),                               # 1303
+    ("P >= 997228", "P -= 18"),                                   # 1304
+    ("'Q' in C", "N = N.replace('9', '')"),                       # 1305
+    ("Q >= 15026835", "Q = 219993"),                              # 1306
+    ("'x' in N", "C = '1' + C"),                                  # 1307
+    ("not (Q % 2 == 1)", "C = C.rjust(80, '-')"),                 # 1308
+    ("True", "R = 'north'"),                                      # 1309
+    ("P % 2 == 1", "N = N.replace('KR', '')"),                    # 1310
+    ("True", "S += P"),                                           # 1311
+    ("15494 <= S <= 19971", 2),                                   # 1312
+    ("'sale' in T or len(C) > 76", "C = C.replace('QQ', 'R')"),   # 1313
+    ("True", "C = 'Ky' + C"),                                     # 1314
+    ("len(T) <= 8", 2),                                           # 1315
+    ("True", "Q += P"),                                           # 1316
+    ("True", "C += 'x9'"),                                        # 1317
+    ("Q < 27060", 3),                                             # 1318
+    ("len(C) == 86", "N = N[::-1]"),                              # 1319
+    ("True", "N = N.replace('YZ', 'c9')"),                        # 1320
+    ("True", "Q *= 3"),                                           # 1321
+    ("True", "S += len(T)"),                                      # 1322
+    ("True", "N = N[::-1]"),                                      # 1323
+    ("S % 6 == 0 and len(T) >= 9", "N += 'K'"),                   # 1324
+    ("not (997211 <= P <= 2855189)", "C = C[::-1]"),              # 1325
+    ("True", "C += 'xz'"),                                        # 1326
+    ("len(T) < 10", "S //= 2"),                                   # 1327
+    ("True", "P *= 3"),                                           # 1328
+    ("Q > 13729", "C += '9ac'"),                                  # 1329
+    ("'bulk' in T", "P += len(T)"),                               # 1330
+    ("len(N) <= 85", "S += 24"),                                  # 1331
+    ("not ('red' in T)", 1),                                      # 1332
+    ("len(T) < 9", "Q += len(N)"),                                # 1333
+    ("P >= 42824876", "P += len(T)"),                             # 1334
+    ("C.startswith('-0C')", "P *= 3"),                            # 1335
+    ("P % 5 == 0", "S -= 2"),                                     # 1336
+    ("len(C) < 96", "if 'blue' in T: T.remove('blue')"),          # 1337
+    ("S == 3591462", "N = N.upper()"),                            # 1338
+    ("Q < 660062 or len(C) < 86", "Q *= 3"),                      # 1339
+    ("R in ['south', 'east', 'west'] or N.startswith('ac-')", "N = 'QQK' + N"),  # 1340
+    ("len(C) > 92", "C = C.rjust(114, '0')"),                     # 1341
+    ("Q % 2 == 0", "N = N.replace('-R', '')"),                    # 1342
+]
+
+
+def _compile_rules():
+    out = []
+    for cond, act in _RULES:
+        cc = compile(cond, "<cond>", "eval")
+        if act is None or isinstance(act, int):
+            ac = act
+        else:
+            ac = compile(act, "<act>", "exec")
+        out.append((cc, ac))
+    return out
+
+
+_CODE = _compile_rules()
+
+
+def transform(rec):
+    g = {
+        "Q": rec["qty"],
+        "P": rec["price"],
+        "S": rec["score"],
+        "N": rec["name"],
+        "C": rec["code"],
+        "T": list(rec["tags"]),
+        "V": rec["vip"],
+        "R": rec["region"],
+        "re": re,
+    }
+    i = 0
+    n = len(_CODE)
+    while i < n:
+        cc, ac = _CODE[i]
+        i += 1
+        if not eval(cc, g):
+            continue
+        if ac is None:
+            break
+        if isinstance(ac, int):
+            i += ac
+            continue
+        exec(ac, g)
+    return {
+        "qty": g["Q"],
+        "price": g["P"],
+        "score": g["S"],
+        "name": g["N"],
+        "code": g["C"],
+        "tags": list(g["T"]),
+        "vip": g["V"],
+        "region": g["R"],
+    }
+```

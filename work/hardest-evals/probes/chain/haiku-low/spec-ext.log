@@ -1,0 +1,9 @@
+
+$ /usr/local/bin/python3 /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/evaluate.py run --suite tier4 --models claude-haiku-5-5 --efforts low --reps 2 --families spec --levels 9-9 --ladder-stop 2 --parallel 2 --inner-parallel 1 --timeout 1200 --max-usd-per-run 0.23 --out /home/user/Token-Evaluator-/work/hardest-evals/probes/chain/haiku-low/spec-ext
+Plan: 2 run(s) = 1 model(s) x their supported effort(s) x 2 rep(s), suite tier4
+At most 2 model call(s) = 1 family (spec) x 1 level(s) x 2 run(s); the stop rule (2 failed levels in a row ends a family) usually makes it fewer.
+    claude-haiku-5-5       low     rep 2  spec-L9    FAIL 12 of 671 hidden tests give a wrong result (first: test 138)
+  claude-haiku-5-5       low     rep 2: 0/1 passed, 1 call(s), 0 skipped by the stop rule, 4.1 min wall, $0.046
+    claude-haiku-5-5       low     rep 1  spec-L9    PASS
+  claude-haiku-5-5       low     rep 1: 1/1 passed, 1 call(s), 0 skipped by the stop rule, 4.7 min wall, $0.056
+Records: /home/user/Token-Evaluator-/work/hardest-evals/probes/chain/haiku-low/spec-ext/runs.jsonl

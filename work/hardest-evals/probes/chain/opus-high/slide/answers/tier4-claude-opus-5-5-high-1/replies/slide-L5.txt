@@ -1,0 +1,33 @@
+Found by hand and checked move by move. It reaches the goal in exactly 25 moves.
+
+**Phase 1 (9 moves): `URDLUURDD`** fixes the right column (3, 6) and tile 8:
+```
+5 4 3
+1 7 6
+2 8 _
+```
+
+**`L`** moves the empty cell into the left 3×2 block:
+```
+5 4 3
+1 7 6
+2 _ 8
+```
+
+**Phase 2 (14 moves): `ULURDLDRULURDD`** solves the left 3×2 block without touching column 3. The block goes from `5 4 / 1 7 / 2 _` to `1 2 / 4 5 / 7 _`:
+```
+1 2 3
+4 5 6
+7 _ 8
+```
+
+**`R`** slides 8 left and gives the goal:
+```
+1 2 3
+4 5 6
+7 8 _
+```
+
+The total is 9 + 1 + 14 + 1 = 25 moves.
+
+ANSWER: URDLUURDDLULURDLDRULURDDR

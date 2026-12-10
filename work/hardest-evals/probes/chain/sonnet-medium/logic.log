@@ -4,3 +4,4 @@ Plan: 2 run(s) = 1 model(s) x their supported effort(s) x 2 rep(s), suite tier4
 At most 8 model call(s) = 1 family (logic) x 4 level(s) x 2 run(s); the stop rule (1 failed levels in a row ends a family) usually makes it fewer.
     claude-sonnet-5-5      medium  rep 2  logic-L5   PASS
     claude-sonnet-5-5      medium  rep 1  logic-L5   PASS
+    claude-sonnet-5-5      medium  rep 1  logic-L6   PASS

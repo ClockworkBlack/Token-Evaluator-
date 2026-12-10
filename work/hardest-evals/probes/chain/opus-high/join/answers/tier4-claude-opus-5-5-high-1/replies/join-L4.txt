@@ -1,0 +1,51 @@
+**SKUs below reorder level at the cutoff (2026-11-02T13:45:00Z): K-143, K-155, K-318, K-332, K-347, K-424, K-476, K-482, K-694, K-736, K-978.**
+
+**Which lines count**
+- Every line up to E1687 is before the cutoff, plus E1697 (15:36:48+05:30 is 10:06:48Z).
+- E1688 (13:45:26Z), E1689, E1693–E1696 and everything from E1698 onward are at or after the cutoff, so they are ignored.
+- Voids that apply (each VOID is itself before the cutoff): E1642 (E1687 is 13:41Z), E1656, E1562, E1547, E1544, E1503, E1513 and E1502.
+- E1721 is after the cutoff, so it does not cancel E1675. E1675 (SHIP K-208 HARBOR 2c, 11:47Z) therefore counts.
+
+**Totals summed over all warehouses**
+
+| SKU | Total | Reorder | Below? |
+|---|---|---|---|
+| K-143 | 159 | 179 | Yes |
+| K-150 | 238 | 237 | No |
+| K-155 | 166 | 171 | Yes |
+| K-186 | 158 | 116 | No |
+| K-200 | 356 | 233 | No |
+| K-208 | 396 | 394 | No |
+| K-242 | 331 | 326 | No |
+| K-286 | 229 | 224 | No |
+| K-318 | 153 | 189 | Yes |
+| K-325 | 463 | 392 | No |
+| K-332 | 161 | 162 | Yes |
+| K-347 | 238 | 324 | Yes |
+| K-424 | 514 | 519 | Yes |
+| K-476 | 293 | 358 | Yes |
+| K-482 | 364 | 369 | Yes |
+| K-500 | 218 | 218 | No (equal) |
+| K-513 | 361 | 361 | No (equal) |
+| K-525 | 385 | 307 | No |
+| K-532 | 128 | 110 | No |
+| K-540 | 228 | 216 | No |
+| K-587 | 131 | 95 | No |
+| K-674 | 499 | 496 | No |
+| K-694 | 267 | 333 | Yes |
+| K-736 | 253 | 313 | Yes |
+| K-782 | 261 | 256 | No |
+| K-800 | 169 | 115 | No |
+| K-802 | 494 | 492 | No |
+| K-881 | 177 | 177 | No (equal) |
+| K-901 | 251 | 209 | No |
+| K-904 | 278 | 259 | No |
+| K-978 | 208 | 212 | Yes |
+| K-995 | 267 | 263 | No |
+
+**Notes on the close cases**
+- K-208: E1224 (COUNT HARBOR 79) and E1228 (MOVE CENTRAL→HARBOR 13) are both at 04:07:00Z. File order puts the count first, so HARBOR becomes 92, not 79. That gives a total of 396 rather than 383, so K-208 is not below.
+- K-150: E1441 (19:10Z) comes before the VALLEY count E1411 (19:17Z), so VALLEY ends at 24.
+- K-500, K-513 and K-881 land exactly on their reorder level. They are not strictly below, so they are excluded.
+
+ANSWER: K-143, K-155, K-318, K-332, K-347, K-424, K-476, K-482, K-694, K-736, K-978

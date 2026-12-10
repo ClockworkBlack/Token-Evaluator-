@@ -54,3 +54,16 @@
   sonnet-max    trace   done: horizon L6 (start L5)
   haiku-max     logic   done: horizon L6 (start L7)
   opus-high     slide   start L4..L8
+  haiku-max     join    done: horizon L2 (start L3)
+  sonnet-max    count   start L6..L12
+  sonnet-medium join    done: horizon L5 (start L1)
+  opus-high     join    start L4..L8
+  haiku-low     spec    done: horizon L9 (start L1)
+  haiku-max     spec    not run: top of the range (L9) already passed by haiku-low
+  sonnet-medium spec    not run: top of the range (L9) already passed by haiku-low
+  opus-high     spec    not run: top of the range (L9) already passed by sonnet-medium
+  sonnet-max    slide   start L6..L8
+  sonnet-max    spec    not run: top of the range (L9) already passed by sonnet-medium
+  fable-high    spec    not run: top of the range (L9) already passed by opus-high
+  opus-max      spec    not run: top of the range (L9) already passed by opus-high
+  fable-max     spec    not run: top of the range (L9) already passed by fable-high

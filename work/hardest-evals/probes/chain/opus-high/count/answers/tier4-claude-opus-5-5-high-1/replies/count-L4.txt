@@ -1,0 +1,49 @@
+There are **5334724365239608766229188** allowed strings of length 44. I got this by building an automaton for the forbidden blocks, deriving a recurrence for the answer, and running it to length 44. Every term from length 10 to 44 was checked modulo 9 and modulo 11.
+
+**1. Automaton.** A state is the longest suffix of the string so far that is also a prefix of a forbidden block. There are 13 such states:
+
+A, AA, AAA, BA, CA, DCA, B, BDB, C, CAC, DC, D, BD.
+
+The transitions are as follows (− means the move is forbidden):
+
+| state | +A | +B | +C | +D |
+|---|---|---|---|---|
+| A | AA | B | C | D |
+| AA | AAA | B | C | D |
+| AAA | AAA | − | C | D |
+| BA | AA | B | C | − |
+| CA | AA | B | CAC | D |
+| DCA | AA | − | CAC | D |
+| B | BA | B | C | BD |
+| BDB | BA | B | C | − |
+| C | CA | B | C | D |
+| CAC | CA | − | C | D |
+| DC | DCA | B | C | D |
+| D | A | B | DC | − |
+| BD | A | BDB | DC | − |
+
+**2. Recurrence.** I eliminated variables in the generating-function equations, leaving a 3×3 system in B, C and D. This gives
+
+det(I − xM) = 1 − 3x − 2x² − 2x³ + x⁴ + 2x⁵ + 2x⁶ + x⁷.
+
+So the counts satisfy
+
+a_L = 3a_{L−1} + 2a_{L−2} + 2a_{L−3} − a_{L−4} − 2a_{L−5} − 2a_{L−6} − a_{L−7}.
+
+**3. Small lengths and the first≠last condition.**
+- I ran the state counts directly from each starting letter up to length 9, and checked several small cases by hand (for example 15 strings of length 3 starting with A, and 52 of length 4 starting with B).
+- No forbidden block ends in A or C. So the number of strings starting with A and ending in A equals the total count starting with A at the previous length, and the same holds for C.
+- Strings starting with C have exactly the same counts as strings starting with A at every length.
+- For each starting letter I checked how far the recurrence fails at the start of the run. The leftover part dies out within three steps and never affects the totals or end-letter counts used. So the recurrence holds for the answer sequence from length 9 onward.
+
+**4. Answer sequence.** Let a_L be the number of allowed strings of length L whose first and last letters differ:
+
+| L | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+|---|---|---|---|---|---|---|---|---|
+| a_L | 12 | 41 | 153 | 560 | 2051 | 7508 | 27487 | 100619 |
+
+The value for length 9 from direct counting matches the recurrence. As a further check, length 3 gives 56 allowed strings, 15 of which start and end with the same letter, leaving 41.
+
+**5. Extension to length 44.** I ran the recurrence from length 10 to 44. Every term was checked against the same recurrence computed separately modulo 9 and modulo 11, and all matched.
+
+ANSWER: 5334724365239608766229188
