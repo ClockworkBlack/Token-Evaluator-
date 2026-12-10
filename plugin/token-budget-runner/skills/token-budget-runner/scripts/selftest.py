@@ -1030,6 +1030,10 @@ for w in ("five_hour", "seven_day"):
     if step:
         windows[w] = {"utilization": (10.0 + n * step) / 100.0, "resetsAt": 1999999999, "status": "allowed"}
 print(json.dumps({"type": "system", "subtype": "init", "session_id": sid, "model": "claude-haiku-5-5"}), flush=True)
+if n < int(os.environ.get("STUB_FAIL_FIRST", "0")):
+    print(json.dumps({"type": "result", "subtype": "error_during_execution", "is_error": True, "session_id": sid,
+                      "result": "API Error: 529 overloaded"}), flush=True)
+    sys.exit(1)
 print(json.dumps({"type": "rate_limit_event", "rate_limit_info": {"status": "allowed", "unifiedWindows": windows,
                   "overageStatus": "rejected", "isUsingOverage": False}}), flush=True)
 time.sleep(float(os.environ.get("STUB_SLEEP", "0.15")))
@@ -1135,7 +1139,7 @@ def test_graders(tmp):
     import evaluator as ev
     tasks = ev.bench_tasks()
     ok("bench: task hashes are stable, so runs months apart are compared only on identical tasks",
-       [t["hash"] for t in tasks.values()] == [t["hash"] for t in ev.bench_tasks().values()] and len(tasks) == 4, "")
+       [t["hash"] for t in tasks.values()] == [t["hash"] for t in ev.bench_tasks().values()] and len(tasks) == 10, "")
     root = os.path.join(tmp, "grade", "task")
     os.makedirs(root)
     ev.write_files(root, tasks["csv-merge"]["files"])
@@ -1215,6 +1219,36 @@ def test_evaluator(tmp):
     except Exception as e:
         good, rows = False, "%s %s %s" % (e, out, err)
     ok("bench: each run is graded and its requests and tokens are read from the session log", good, rows)
+    env2b = ev_env(tmp, "ev-bench-run", STUB_TEXT=" ".join(["word"] * 400))
+    bench_file = os.path.join(env2b["TBR_DATA_DIR"], "history", "bench.jsonl")
+    args = ["bench", "--tasks", "explain,sum", "--models", "haiku", "--efforts", "low,high", "--repeat", "2", "--workers", "2", "--run", "r1"]
+    code, out, err = run("evaluator.py", args, env2b)
+    rows = [json.loads(x) for x in open(bench_file)]
+    mine = [r for r in rows if r.get("run") == "r1"]
+    ok("bench --run: every run is saved with its level, suite, exact token split and Claude Code's own totals",
+       code == 0 and len(mine) == 8 and all(r["level"] in (1, 3) and r["source"] == "session log"
+                                            and (r["input"], r["cache_write"], r["cache_read"], r["output"]) == (10, 1000, 20000, 200)
+                                            and r["claude_code_tokens"]["tokens"] == 21210 for r in mine)
+       and sum(1 for r in mine if r["task"] == "sum" and not r["passed"]) == 4, (out[-600:], err[-300:]))
+    code, out, err = run("evaluator.py", args, env2b)
+    ok("bench --run: the same name again runs nothing that is already saved",
+       code == 0 and "8 already saved and skipped" in out and len([1 for x in open(bench_file)]) == len(rows), out[-600:])
+    env3 = ev_env(tmp, "ev-bench-stop", STUB_TEXT="7182", STUB_STEP_seven_day="5")
+    code, out, err = run("evaluator.py", ["bench", "--tasks", "sum", "--models", "haiku", "--repeat", "8", "--workers", "1",
+                                          "--run", "r2", "--stop-at", "20"], env3)
+    rows3 = [json.loads(x) for x in open(os.path.join(env3["TBR_DATA_DIR"], "history", "bench.jsonl"))]
+    # readings 10, 15, 20: the third run's reading is the stop; the run already started by then still finishes
+    ok("bench --stop-at: no new run starts once a plan window reads the stop percent, and what ran is kept",
+       code == 3 and "STOPPED EARLY" in out and len(rows3) in (3, 4) and all(r["passed"] for r in rows3), (out[-600:], err[-300:]))
+    env4 = ev_env(tmp, "ev-bench-err", STUB_TEXT="7182", STUB_FAIL_FIRST="2")
+    args4 = ["bench", "--tasks", "sum", "--models", "haiku", "--repeat", "3", "--workers", "1", "--run", "r3"]
+    code, out, err = run("evaluator.py", args4, env4)
+    hist4 = os.path.join(env4["TBR_DATA_DIR"], "history")
+    n_ok, n_err = len(open(os.path.join(hist4, "bench.jsonl")).readlines()), len(open(os.path.join(hist4, "bench_errors.jsonl")).readlines())
+    code2, out2, err2 = run("evaluator.py", args4, env4)
+    ok("bench: a run that ends in an error is filed apart, not counted as a result, and tried again by the same --run",
+       code == 4 and n_ok == 1 and n_err == 2 and code2 == 0 and "1 already saved and skipped" in out2
+       and len(open(os.path.join(hist4, "bench.jsonl")).readlines()) == 3, (out[-400:], out2[-400:], err2[-300:]))
     # compare: four runs a month; a 30% rise is flagged, a steady task is not.
     hist = os.path.join(tmp, "ev-cmp")
     os.makedirs(hist)

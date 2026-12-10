@@ -87,20 +87,44 @@ It is rebuilt after every `percent --save`, `calibrate`, `calibration add` or `i
 ## 3. Month-to-month baseline
 
 ```
-python3 scripts/evaluator.py bench --models haiku,sonnet --efforts low,medium --repeat 3
+python3 scripts/evaluator.py bench --models haiku,sonnet --efforts low,medium --repeat 3 --run 2026-12
 python3 scripts/evaluator.py compare --period month
 ```
 
-`bench` runs four fixed tasks:
+`bench` runs ten fixed tasks, from very simple to extremely hard (`evaluator.py bench --list` prints them):
 
-| Task | What it is | How it is graded |
-|---|---|---|
-| csv-merge | three seeded CSV files merged and totalled | totals to the cent |
-| definition | revenue from a file with a data dictionary | the answer must follow the dictionary |
-| bugfix | two bugs in a small module | hidden tests must pass |
-| explain | a ~400-word explanation | length between 250 and 650 words |
+| Level | Task | What it is | Tools | How it is graded |
+|---|---|---|---|---|
+| 1 | sum | one addition | no | the number |
+| 2 | sort-words | ten words in alphabetical order | no | the exact order |
+| 3 | explain | a ~400-word explanation | no | length between 250 and 650 words |
+| 4 | definition | revenue from a file with a data dictionary | yes | the answer must follow the dictionary |
+| 5 | bugfix | two bugs in a small module | yes | hidden tests must pass |
+| 6 | csv-merge | three seeded CSV files merged and totalled | yes | totals to the cent |
+| 7 | sessionize | a shuffled event log with time zones, duplicates and traps, turned into per-user sessions | yes | every figure exact |
+| 8 | exprcalc | an exact-arithmetic expression evaluator written from a spec | yes | about 450 hidden cases, all right, with depth and time limits |
+| 9 | ledger (extreme) | final balances from 286 ledger rows under seven rules, three of them order-dependent, worked out with no tools | no | every balance to the cent, and both counts |
+| 10 | longest-regex (extreme) | a regular-expression engine for a rule book of its own (leftmost, longest, a fixed way to divide the match), which no library implements | yes | about 700 hidden cases, all right, and 14 patterns with exponentially many ways to match inside a time limit |
 
-Each run records whether it passed, plus its requests, tokens, weighted tokens and list price, all read from Claude Code's own session log. It also records the model, the effort Claude Code actually logged, the context and output capacities, the plan label and the Claude Code version.
+Levels 3 to 6 are the original four tasks (suite v1); their text and hashes are unchanged, so earlier baselines
+still compare. The other six are suite v2 (`scripts/bench_suite2.py`). Before any model ran, `selftest_bench.py`
+checked each new grader: a reference answer passes, and wrong answers of the kinds the task is built to catch fail.
+The levels were set from measured runs, not from a guess: a first version of levels 9 and 10 was passed by Haiku at
+low effort and was replaced (RESULTS.md section 14).
+
+A run of many settings is long, so `bench` is built to be stopped and continued:
+
+- every run is saved to `history/bench.jsonl` the moment it finishes;
+- `--run NAME` names the run; the same command with the same name skips what is saved and retries what ended in an
+  error (errors that are not the task's own, such as an overloaded API, go to `history/bench_errors.jsonl` and are
+  never counted as results);
+- one repeat of every setting is done before the next repeat starts, cheapest first;
+- `--stop-at PCT` (default: the `stop_at_plan_pct` standard, 90) starts no new run once any plan window reads that
+  percent or the account goes onto extra usage;
+- `--timeout S` stops a run after S seconds and `--max-usd-per-run X` passes Claude Code's own budget cap; either
+  counts as a failed run, with the tokens it spent.
+
+Each run records whether it passed, plus its requests, its tokens (fresh input, cache writes, cache reads and output, each counted separately, and their total), weighted tokens and list price, all read from Claude Code's own session log. Claude Code's own totals for the run are stored beside them (`claude_code_tokens`), so the two can be compared. It also records the model, the effort Claude Code actually logged, the context and output capacities, the plan label and the Claude Code version.
 
 Each task has a hash of its prompt, files and permissions. `compare` compares only runs with the same hash, so a changed task never looks like a changed price.
 
