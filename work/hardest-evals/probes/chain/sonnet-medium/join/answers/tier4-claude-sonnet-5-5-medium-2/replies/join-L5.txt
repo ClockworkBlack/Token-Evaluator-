@@ -1,0 +1,33 @@
+Below reorder level at the cutoff: K-144, K-151, K-158, K-202, K-233, K-255, K-294, K-309, K-315, K-320, K-415, K-481, K-710, K-712, K-765, K-766, K-813, K-899, K-949. I worked this out by hand, with no tools, so a missed log line is possible, especially on the close margins.
+
+I computed on-hand per warehouse for every SKU. I applied the voids, converted every timestamp to UTC, and dropped any event or VOID at or after 2026-11-19T04:00Z.
+
+Totals closest to their reorder levels:
+
+| SKU | Total | Reorder level | Result |
+|---|---|---|---|
+| K-309 | 266 | 267 | below |
+| K-294 | 153 | 155 | below |
+| K-766 | 433 | 435 | below |
+| K-415 | 385 | 389 | below |
+| K-813 | 499 | 503 | below |
+| K-765 | 498 | 503 | below |
+| K-949 | 530 | 535 | below |
+| K-231 | 259 | 259 | not below |
+| K-387 | 144 | 144 | not below |
+| K-704 | 237 | 237 | not below |
+| K-791 | 210 | 210 | not below |
+| K-213 | 315 | 312 | not below |
+| K-303 | 315 | 312 | not below |
+| K-293 | 350 | 347 | not below |
+| K-567 | 469 | 467 | not below |
+| K-683 | 445 | 443 | not below |
+| K-798 | 277 | 274 | not below |
+
+Four of these hinge on events just past the cutoff:
+- K-303: the SHIP at E1650 is at 06:27Z on Nov 19, so it is excluded.
+- K-765: the RECV at E1651 is at 04:25Z, so it is excluded.
+- K-576: the VOID at E1682 is at 10:25Z, so it does not cancel E1622.
+- K-213: the VOID at E1653 is at 07:09Z, so it does not cancel E1583.
+
+ANSWER: K-144, K-151, K-158, K-202, K-233, K-255, K-294, K-309, K-315, K-320, K-415, K-481, K-710, K-712, K-765, K-766, K-813, K-899, K-949

@@ -11,3 +11,4 @@ At most 16 model call(s) = 1 family (join) x 8 level(s) x 2 run(s); the stop rul
     claude-sonnet-5-5      medium  rep 1  join-L4    FAIL wrong set of SKUs (10 named)
   claude-sonnet-5-5      medium  rep 1: 3/8 passed, 4 call(s), 4 skipped by the stop rule, 4.5 min wall, $0.711
     claude-sonnet-5-5      medium  rep 2  join-L4    PASS
+    claude-sonnet-5-5      medium  rep 2  join-L5    PASS
