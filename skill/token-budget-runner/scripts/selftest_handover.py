@@ -111,7 +111,7 @@ def main():
         rc, out = sh(env, task, TBR, "verify")
         check("a handover in handoff/handovers does not break the task's verify", rc == 0, out)
         rc, out = sh(env, task, H, "link", "--session-id", "session_xyz")
-        log = json.load(open(os.path.join(task, "handoff", "handovers.json")))
+        log = json.load(open(os.path.join(task, "handoff", "handovers", "handovers.json")))
         check("link records the opened session id", log[-1]["session_id"] == "session_xyz", out)
 
         # Make It Go: no cards, built-in answers
@@ -302,7 +302,7 @@ def main():
         check("cleanup --brief prints one CLEANUP line for the load check", out.startswith("CLEANUP: 1 old chat"), out)
         rc, out = sh(env, proj, TBR, "begin", "--root", task2)
         check("tbr.py begin mentions the waiting cleanup", "3b. CLEANUP: 1 old chat" in out, out)
-        hand = [e for e in json.load(open(os.path.join(task2, "handoff", "handovers.json")))][-1]["path"]
+        hand = [e for e in json.load(open(os.path.join(task2, "handoff", "handovers", "handovers.json")))][-1]["path"]
         rc, out = sh(env, proj, H, "cleanup", "--root", task2, "--mark-session", "session_OLD", "--delete-file")
         check("mark-session records the archive and deletes the handover file on request", "Marked 1" in out and not os.path.exists(hand), out)
         rc, out = sh(env, proj, H, "cleanup", "--root", task2)
@@ -547,6 +547,79 @@ def main():
                  {"id": "p", "status": "blocked", "last_activity_at": "2026-12-07T08:00:00Z"}]
         ok3, _s3 = hv.related_idle(rows3, "me", None, 10, now=N)
         check("a blocked parent idle 4 hours (last_activity_at) is archivable as superseded", [x["id"] for x in ok3] == ["p"], (ok3, _s3))
+
+        # the REAL get_session / list_sessions shapes: nested under "ccr", prefixed values
+        def real(status, bucket, **meta):
+            return {"ccr": {"id": "session_X", "session_status": status, "updated_at": "2026-12-10T16:07:54.746384Z", "status_bucket": bucket,
+                            "foreground_active": False, "connection_status": "connected",
+                            "external_metadata": dict({"turn": {"ended_at": 1796918874744}}, **meta)}, "lineage": {"depth": 1, "limit": 8}}
+        R_RUN = real("SESSION_STATUS_RUNNING", "SESSION_STATUS_BUCKET_WORKING")
+        R_IDLE = real("SESSION_STATUS_IDLE", "SESSION_STATUS_BUCKET_COMPLETED")
+        R_PEND = real("SESSION_STATUS_PENDING", "SESSION_STATUS_BUCKET_WORKING")
+        R_FAIL = real("SESSION_STATUS_IDLE", "SESSION_STATUS_BUCKET_FAILED")
+        for nm, obj, want in (("RUNNING", R_RUN, "OPEN"), ("IDLE/COMPLETED", R_IDLE, "OPEN"), ("PENDING", R_PEND, "NOT_OPEN"), ("FAILED bucket", R_FAIL, "NOT_OPEN")):
+            v, w = hv.judge_open(obj)
+            check("real shape %s: judge_open says %s" % (nm, want), v == want, (v, w))
+        rc, out = sh(env, proj, H, "verify-open", "--session-id", "session_X", "--from-json", "-", stdin=json.dumps(R_RUN))
+        check("verify-open on a real running session: OPEN, no retry advice", rc == 0 and "OPEN" in out and "RETRY" not in out, out)
+        rc, out = sh(env, proj, H, "verify-open", "--session-id", "session_X", "--from-json", "-", stdin=json.dumps(R_PEND))
+        check("verify-open on a real pending session: NOT_OPEN", rc == 6 and "NOT_OPEN" in out, out)
+        check("depth --from-json reads lineage under the real shape", hv.depth_from_json(R_IDLE) == 1 and hv.limit_from_json(R_IDLE) == 8,
+              (hv.depth_from_json(R_IDLE), hv.limit_from_json(R_IDLE)))
+        N2 = datetime.datetime(2026, 12, 10, 18, tzinfo=datetime.timezone.utc)
+        okr, whyr = hv.archive_safe({"session": R_IDLE, "children": [], "events": [], "this_session": "me"}, 10, now=N2)
+        check("safe-check on a real idle completed session is SAFE", okr, whyr)
+        okr, whyr = hv.archive_safe({"session": R_RUN, "children": [], "events": [], "this_session": "me"}, 10, now=N2)
+        check("safe-check on a real running session is SKIP (working)", not okr and "working" in whyr, whyr)
+        R_UNP = real("SESSION_STATUS_IDLE", "SESSION_STATUS_BUCKET_COMPLETED", unpushed_work=True)
+        okr, whyr = hv.archive_safe({"session": R_UNP, "children": [], "events": [], "this_session": "me"}, 10, now=N2)
+        check("unpushed_work: SKIP and the reason names it", not okr and "unpushed" in whyr, whyr)
+        okr, whyr = hv.archive_safe({"session": R_UNP, "children": [], "events": [], "this_session": "me", "superseded": True}, 10, now=N2)
+        check("unpushed_work and superseded but not acknowledged: still SKIP", not okr, whyr)
+        okr, whyr = hv.archive_safe({"session": R_UNP, "children": [], "events": [], "this_session": "me", "superseded": True}, 10, now=N2, accept_unpushed=True)
+        check("unpushed_work, superseded and acknowledged: SAFE and says so", okr and "unpushed" in whyr, whyr)
+        okr, whyr = hv.archive_safe({"session": R_UNP, "children": [], "events": [], "this_session": "me"}, 10, now=N2, accept_unpushed=True)
+        check("unpushed_work acknowledged but not superseded: SKIP", not okr, whyr)
+        rc, out = sh(env, proj, H, "cleanup", "--safe-check", "-", stdin=json.dumps({"session": R_UNP, "this_session": "me", "superseded": True}))
+        check("cleanup --safe-check CLI skips unpushed work by default", rc == 5 and "unpushed" in out, out)
+        rc, out = sh(env, proj, H, "cleanup", "--safe-check", "-", "--accept-unpushed", stdin=json.dumps({"session": R_UNP, "this_session": "me", "superseded": True}))
+        check("cleanup --safe-check --accept-unpushed archives a superseded chat", rc == 0 and out.startswith("SAFE"), out)
+        wrapped = {"ccr": {"data": [{"id": "me", "session_status": "SESSION_STATUS_RUNNING", "status_bucket": "SESSION_STATUS_BUCKET_WORKING", "parent_session_id": "p"},
+                                    {"id": "p", "session_status": "SESSION_STATUS_IDLE", "status_bucket": "SESSION_STATUS_BUCKET_COMPLETED",
+                                     "updated_at": "2026-12-10T10:00:00Z"}]}}
+        check("wrapped list_sessions rows are read", [r["id"] for r in hv.session_rows(wrapped)] == ["me", "p"], hv.session_rows(wrapped))
+        okw, _sk = hv.related_idle(wrapped, "me", None, 10, now=N2)
+        check("related_idle works on wrapped rows with prefixed values", [x["id"] for x in okw] == ["p"], (okw, _sk))
+        check("depth_from_json follows the parent chain in wrapped rows", hv.depth_from_json(dict(wrapped), "me") == 1, hv.depth_from_json(wrapped, "me"))
+        # planted bug: without the unwrap, the real shapes are misread (UNKNOWN / "no updated_at"); the checks above must notice
+        saved_unwrap = hv.unwrap_ccr
+        hv.unwrap_ccr = lambda o: o
+        try:
+            pv = hv.judge_open(R_RUN)[0]
+            pk, pw = hv.archive_safe({"session": R_IDLE, "children": [], "events": [], "this_session": "me"}, 10, now=N2)
+        finally:
+            hv.unwrap_ccr = saved_unwrap
+        check("planted bug (no unwrap of ccr) is caught: running is not OPEN and idle is not SAFE", pv != "OPEN" and not pk, (pv, pk, pw))
+
+        # handover documents are never committed: handovers/ guards itself and keeps its log inside
+        gi = os.path.join(task, "handoff", "handovers", ".gitignore")
+        check("write creates handovers/.gitignore with *", os.path.isfile(gi) and open(gi).read().strip() == "*", gi)
+        check("the log lives inside handovers/, not beside it", os.path.isfile(os.path.join(task, "handoff", "handovers", "handovers.json"))
+              and not os.path.exists(os.path.join(task, "handoff", "handovers.json")))
+        subprocess.run(["git", "init", "-q"], cwd=task)
+        rc, out = sh(env, task, "-c", "import subprocess;print(subprocess.run(['git','status','--porcelain','-uall','handoff/handovers'],capture_output=True,text=True).stdout)")
+        check("git sees no untracked file under handoff/handovers", ".md" not in out and "handovers.json" not in out, out)
+        old_task = os.path.join(tmp, "oldtask")
+        os.makedirs(os.path.join(old_task, "handoff"))
+        subprocess.run([PY, TBR, "init", "old task", "--mode", "interactive"], input="Old.", text=True, cwd=old_task, env=env, capture_output=True)
+        with open(os.path.join(old_task, "handoff", "handovers.json"), "w") as f:
+            json.dump([{"n": 1, "name": "older", "session_id": "session_old"}], f)
+        rc, out = sh(env, old_task, H, "track", "--json")
+        check("an old handoff/handovers.json is still read", "session_old" in out, out)
+        sh(env, old_task, H, "write", "--format", "document", "--where", "task", "--notes", "-", "--json", stdin="x")
+        moved = json.load(open(os.path.join(old_task, "handoff", "handovers", "handovers.json")))
+        check("write moves the old log into handovers/ and appends", len(moved) == 2 and moved[0]["name"] == "older"
+              and not os.path.exists(os.path.join(old_task, "handoff", "handovers.json")), moved)
 
         # turning suggestions off
         sh(env, proj, os.path.join(HERE, "prefs.py"), "set", "handover.suggest", "off", "--scope", "alltime")
