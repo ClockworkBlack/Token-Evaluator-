@@ -1,0 +1,6 @@
+The rule is SQR, then UNIQ, then MOD3. I checked it by hand against all six examples and both test inputs; it fits every example.
+
+- **A:** SQR gives [16, 25, 49, 121, 64, 4, 49, 16]. UNIQ removes the repeats, leaving [16, 25, 49, 121, 64, 4]. MOD3 gives [1, 1, 1, 1, 1, 1].
+- **B:** SQR gives [49, 1, 49, 36, 1, 0]. UNIQ leaves [49, 1, 36, 0]. MOD3 gives [1, 1, 0, 0].
+
+ANSWER: [[1, 1, 1, 1, 1, 1], [1, 1, 0, 0]]

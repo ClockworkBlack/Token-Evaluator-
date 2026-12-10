@@ -1,0 +1,21 @@
+The count is **17012503068863690**. I worked this out by hand with no code run, so it rests on a transfer-matrix recurrence I checked by hand, not on a program.
+
+**Method**
+
+- Only BB and BD are two-letter bans, so after B the next letter must be A or C.
+- The three four-letter bans (AAAC, BCAC, CAAD) need extra memory. I used 10 states that track the longest suffix that is a prefix of a banned word: E (last letter D or start), B, BC, BCA, C, CA, CAA, A, AA, AAA.
+- I ran the recurrence separately for each first letter f, up to length 30. For each start, I counted the length-30 strings whose last letter differs from f, and summed over f.
+- Checks: the length-2 total (11) and the length-3 and length-4 counts per start match direct enumeration. An identity relating E_n, C_n and the delayed terms holds at every step of all four runs.
+
+**Per-first-letter counts**
+
+| First letter | Strings with last letter ≠ first |
+|---|---|
+| A | 4550018102583824 |
+| B | 2723117770509606 |
+| C | 4623775033044435 |
+| D | 5115592162725825 |
+
+Total: 17012503068863690
+
+ANSWER: 17012503068863690

@@ -1,0 +1,12 @@
+$ python3 /home/user/Token-Evaluator-/tests/tier4-ladder/ladder.py horizon probes/p1-haiku-low
+
+claude-haiku-5-5 low: 98/112 tasks passed, mean horizon 7.43
+  count   L1..L8  1/2 2/2 2/2 2/2 1/2 1/2 2/2 0/2   horizon L7
+  induce  L1..L8  2/2 2/2 2/2 2/2 2/2 2/2 2/2 2/2   horizon L8
+  join    L1..L8  2/2 2/2 2/2 2/2 2/2 1/2 0/2 0/2   horizon L6
+  logic   L1..L8  2/2 2/2 2/2 2/2 2/2 2/2 2/2 2/2   horizon L8
+  order   L1..L8  2/2 2/2 2/2 2/2 2/2 2/2 2/2 1/2   horizon L8
+  slide   L1..L8  2/2 2/2 2/2 2/2 2/2 2/2 1/2 0/2   horizon L7
+  spec    L1..L8  2/2 2/2 2/2 2/2 2/2 2/2 2/2 2/2   horizon L8
+[exit 0] 2026-12-10T17:01:30+00:00
+

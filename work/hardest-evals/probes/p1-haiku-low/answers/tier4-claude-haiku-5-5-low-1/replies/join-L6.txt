@@ -1,0 +1,19 @@
+I worked this out by hand without running code, so the margins on a few SKUs are narrow. K-332 (161 vs 162) and K-978 (208 vs 212) are the closest calls.
+
+SKUs with total on hand below reorder level at the cutoff:
+
+- K-143: 159 vs 179
+- K-155: 166 vs 171
+- K-318: 171 vs 189
+- K-332: 161 vs 162
+- K-347: 238 vs 324
+- K-424: 514 vs 519
+- K-476: 293 vs 358
+- K-482: 364 vs 369
+- K-694: 267 vs 333
+- K-736: 253 vs 313
+- K-978: 208 vs 212
+
+Several SKUs land exactly on their reorder level (K-500 at 218, K-513 at 361, K-881 at 177), so they are not strictly below and are excluded.
+
+ANSWER: K-143, K-155, K-318, K-332, K-347, K-424, K-476, K-482, K-694, K-736, K-978

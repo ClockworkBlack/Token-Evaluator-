@@ -1,0 +1,3 @@
+Three SKUs are below their reorder level at the cutoff: K-481 (172 vs 173), K-725 (57 vs 59), and K-830 (214 vs 219). I worked this out by hand, since I have no tools to run code. The closest non-flagged SKU is K-382, at exactly 80 against a reorder level of 80, which is not strictly below.
+
+ANSWER: K-481, K-725, K-830

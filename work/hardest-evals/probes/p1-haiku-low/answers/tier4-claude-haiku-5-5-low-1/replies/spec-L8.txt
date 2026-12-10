@@ -1,0 +1,323 @@
+```python
+def transform(rec):
+    s = {
+        "qty": rec["qty"],
+        "price": rec["price"],
+        "score": rec["score"],
+        "name": rec["name"],
+        "code": rec["code"],
+        "tags": list(rec["tags"]),
+        "vip": rec["vip"],
+        "region": rec["region"],
+    }
+    skip = [0]  # rules with number <= skip[0] are skipped
+
+    def on(n):
+        return n > skip[0]
+
+    def skip_next(n, j):
+        skip[0] = n + j
+
+    def finish():
+        return {
+            "qty": s["qty"],
+            "price": s["price"],
+            "score": s["score"],
+            "name": s["name"],
+            "code": s["code"],
+            "tags": list(s["tags"]),
+            "vip": bool(s["vip"]),
+            "region": s["region"],
+        }
+
+    def add_tag(x):
+        if x not in s["tags"]:
+            s["tags"].append(x)
+
+    def rm_tag(x):
+        s["tags"] = [t for t in s["tags"] if t != x]
+
+    def swap(a, b):
+        s[a], s[b] = s[b], s[a]
+
+    def collapse(x):
+        out = []
+        for ch in x:
+            if ch == " " and out and out[-1] == " ":
+                continue
+            out.append(ch)
+        return "".join(out)
+
+    def pad(x, z, n):
+        if len(x) < n:
+            x = z * (n - len(x)) + x
+        return x
+
+    def dedupe(lst):
+        seen = []
+        for t in lst:
+            if t not in seen:
+                seen.append(t)
+        return seen
+
+    T = lambda: s["tags"]
+
+    if on(1) and s["price"] > 1116:
+        return finish()
+    if on(2):
+        s["code"] += "Kyy"
+    if on(3) and s["qty"] % 5 == 0:
+        s["code"] = s["code"][::-1]
+    if on(4) and not (181 <= s["price"] <= 189):
+        skip_next(4, 3)
+    if on(5) and s["score"] > 44:
+        skip_next(5, 1)
+    if on(6):
+        s["score"] = -40
+    if on(7):
+        swap("score", "price")
+    if on(8) and s["qty"] % 2 == 0:
+        s["code"] = s["code"][::-1]
+    if on(9):
+        s["qty"] += len(T())
+    if on(10) and "bE" in s["code"]:
+        s["tags"] = s["tags"][:1]
+    if on(11):
+        s["vip"] = True
+    if on(12):
+        s["score"] -= 25
+    if on(13) and s["qty"] >= 12:
+        s["qty"] = s["qty"] % 10
+    if on(14):
+        s["qty"] = min(max(s["qty"], 0), 5)
+    if on(15) and len(s["code"]) == 7:
+        add_tag("flash")
+    if on(16):
+        s["name"] = s["name"][::-1]
+    if on(17) and s["price"] % 4 == 0:
+        s["name"] = s["name"][:1]
+    if on(18):
+        s["score"] += 23
+    if on(19):
+        s["qty"] += len(T())
+    if on(20) and len(T()) != 4:
+        s["price"] += len(T())
+    if on(21) and len(s["code"]) < 8:
+        s["score"] += s["price"]
+    if on(22):
+        s["code"] = s["code"].replace("c", "yc")
+    if on(23) and s["price"] == 935:
+        swap("name", "code")
+    if on(24) and len(T()) == 2 and s["region"] in ("north", "south"):
+        s["code"] = pad(s["code"], "-", 9)
+    if on(25) and s["price"] == 425:
+        swap("code", "name")
+    if on(26) and s["score"] % 4 == 0:
+        s["code"] = s["code"][:4]
+    if on(27) and len(s["code"]) < 5:
+        s["price"] = 195
+    if on(28) and "blue" in T():
+        add_tag("new")
+    if on(29):
+        s["price"] -= 13
+    if on(30) and len(T()) > 4:
+        s["name"] = "1" + s["name"]
+    if on(31) and s["region"] in ("south", "east", "west"):
+        s["code"] = "c" + s["code"]
+    if on(32) and len(T()) > 4:
+        skip_next(32, 3)
+    if on(33) and s["code"].startswith("c"):
+        s["price"] = 808
+    if on(34) and "old" in T():
+        s["qty"] = s["qty"] // 4
+    if on(35) and len(T()) <= 2:
+        s["price"] += 15
+    if on(36) and s["region"] in ("east", "west"):
+        s["price"] += len(s["code"])
+    if on(37) and "sale" in T():
+        skip_next(37, 2)
+    if on(38) and len(s["code"]) > 5:
+        s["price"] += len(s["name"])
+    if on(39) and s["region"] == "east":
+        s["price"] = s["price"] // 2
+    if on(40) and s["code"].startswith("c1"):
+        s["qty"] += 23
+    if on(41) and len(T()) < 4:
+        s["name"] = s["name"][::-1]
+    if on(42) and s["region"] in ("east", "west"):
+        s["score"] += s["qty"]
+    if on(43):
+        s["code"] += "K0"
+    if on(44):
+        s["name"] = s["name"].lower()
+    if on(45) and len(s["name"]) > 15 and "green" in T():
+        s["name"] = s["name"].strip(" ")
+    if on(46) and "blue" in T():
+        skip_next(46, 3)
+    if on(47) and len(s["code"]) >= 10:
+        s["price"] = s["price"] // 2
+    if on(48) and "red" in T():
+        s["qty"] += len(T())
+    if on(49) and len(T()) == 1:
+        s["region"] = "central"
+    if on(50) and s["qty"] <= 10:
+        skip_next(50, 1)
+    if on(51) and "sale" in T():
+        s["qty"] += len(T())
+    if on(52):
+        s["code"] = "ax9" + s["code"]
+    if on(53):
+        s["code"] = s["code"].replace("H", "K")
+    if on(54) and len(s["code"]) > 14:
+        s["name"] = collapse(s["name"])
+    if on(55) and not (s["qty"] <= 5):
+        s["code"] += "9c"
+    if on(56) and "sale" in T():
+        s["qty"] = s["qty"] % 8
+    if on(57) and "new" in T():
+        s["price"] = s["price"] % 6
+    if on(58) and s["region"] in ("north", "south", "central"):
+        skip_next(58, 3)
+    if on(59):
+        s["name"] = collapse(s["name"])
+    if on(60):
+        add_tag("flash")
+    if on(61):
+        s["code"] = s["code"][::-1]
+    if on(62):
+        add_tag("gift")
+    if on(63) and s["price"] < 210:
+        add_tag("bulk")
+    if on(64) and s["region"] == "north":
+        s["name"] = s["name"][:11]
+    if on(65) and s["price"] < 417:
+        skip_next(65, 2)
+    if on(66):
+        s["region"] = "north"
+    if on(67):
+        s["name"] = s["name"].replace("m", "")
+    if on(68):
+        s["code"] = s["code"].upper()
+    if on(69) and (s["code"].startswith("ax9") or s["price"] % 2 == 0):
+        swap("code", "name")
+    if on(70) and s["score"] >= 16:
+        s["code"] = pad(s["code"], "x", 20)
+    if on(71):
+        swap("name", "code")
+    if on(72):
+        s["price"] = s["price"] // 3
+    if on(73):
+        s["tags"] = dedupe(s["tags"])
+    if on(74):
+        s["qty"] += len(T())
+    if on(75) and s["price"] % 6 == 0:
+        swap("code", "name")
+    if on(76):
+        s["code"] = s["code"].replace(" ", "")
+    if on(77) and "Y" in s["code"]:
+        s["score"] = s["score"] % 3
+    if on(78) and len(s["code"]) > 10:
+        s["qty"] += 11
+    if on(79) and not ("d" in s["name"]):
+        s["price"] = s["price"] // 4
+    if on(80) and s["region"] in ("north", "west"):
+        s["qty"] += s["score"]
+    if on(81) and "y" in s["code"]:
+        s["region"] = "south"
+    if on(82):
+        s["qty"] = s["qty"] % 5
+    if on(83) and "bulk" in T():
+        s["name"] = s["name"].strip(" ")
+    if on(84):
+        s["price"] = s["price"] // 4
+    if on(85) and s["qty"] % 2 == 0:
+        s["name"] = "bK" + s["name"]
+    if on(86) and s["score"] % 6 == 0:
+        s["score"] = s["score"] // 2
+    if on(87) and "b" in s["name"]:
+        skip_next(87, 3)
+    if on(88) and not ("flash" in T()):
+        s["code"] = s["code"].replace("p", "09")
+    if on(89):
+        s["name"] = "0x" + s["name"]
+    if on(90):
+        rm_tag("red")
+    if on(91) and len(s["code"]) == 11:
+        s["score"] = s["score"] // 2
+    if on(92) and s["qty"] == 3:
+        return finish()
+    if on(93) and "old" in T():
+        s["vip"] = not s["vip"]
+    if on(94):
+        s["name"] += "z9"
+    if on(95) and len(s["code"]) < 16:
+        s["price"] += 10
+    if on(96) and "blue" in T():
+        s["tags"] = s["tags"][:2]
+    if on(97) and len(T()) < 4:
+        s["tags"] = s["tags"][::-1]
+    if on(98) and len(T()) < 4:
+        s["score"] *= 3
+    if on(99) and "o" in s["name"]:
+        s["vip"] = not s["vip"]
+    if on(100):
+        s["code"] = s["code"].upper()
+    if on(101):
+        s["score"] = s["score"] % 5
+    if on(102) and s["price"] % 3 == 0:
+        s["name"] = "R" + s["name"]
+    if on(103) and s["score"] >= 2:
+        rm_tag("green")
+    if on(104):
+        s["name"] = s["name"].replace("9", "R0")
+    if on(105) and s["vip"] is True:
+        rm_tag("gift")
+    if on(106) and s["vip"] is False:
+        s["tags"] = s["tags"][::-1]
+    if on(107) and s["region"] in ("north", "west", "central"):
+        s["tags"] = s["tags"][:2]
+    if on(108):
+        s["tags"] = s["tags"][:3]
+    if on(109) and s["price"] < 53:
+        s["code"] = "9za" + s["code"]
+    if on(110):
+        s["name"] += "R0"
+    if on(111) and s["score"] % 2 == 0:
+        s["price"] *= 2
+    if on(112) and s["vip"] is True:
+        s["name"] = s["name"].lower()
+    if on(113) and s["score"] % 2 == 1:
+        s["name"] = s["name"].lower()
+    if on(114) and (s["score"] % 2 == 0 or s["vip"] is True):
+        skip_next(114, 3)
+    if on(115) and s["score"] == 3:
+        s["score"] += 20
+    if on(116) and not ("I" in s["code"]):
+        s["qty"] = s["qty"] // 3
+    if on(117) and s["name"].startswith("rbk"):
+        s["qty"] -= 22
+    if on(118) and "bulk" in T():
+        s["score"] = s["score"] // 4
+    if on(119) and s["score"] >= 2:
+        s["name"] = s["name"].replace("b", "Q")
+    if on(120):
+        s["vip"] = True
+    if on(121):
+        s["qty"] += 17
+    if on(122) and (len(s["code"]) == 12 or len(s["code"]) <= 9):
+        s["price"] *= 3
+    if on(123) and s["region"] in ("east", "central"):
+        add_tag("red")
+    if on(124) and len(s["code"]) > 10:
+        s["score"] -= 13
+    if on(125) and len(T()) <= 2:
+        s["name"] = s["name"][::-1]
+    if on(126):
+        s["price"] *= 3
+    if on(127):
+        s["code"] = s["code"].replace("A", "-R")
+    if on(128) and s["score"] == -11:
+        rm_tag("old")
+
+    return finish()
+```

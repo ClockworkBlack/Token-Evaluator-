@@ -7,3 +7,4 @@ step | status | spend | files | time
 4 | done | MEASURED within the session total | /home/user/Token-Evaluator-/tests/tier4-ladder/check4.py, /home/user/Token-Evaluator-/tests/tier4-ladder/manifest.json | 2026-12-10T16:30:15+00:00
 5 | started | - | - | 2026-12-10T16:30:29+00:00
 8 | started | - | - | 2026-12-10T16:30:59+00:00
+5 | done | MEASURED 1.34 usd list price, 112 calls (runs.jsonl) | probes/p1-haiku-low/runs.jsonl | 2026-12-10T17:01:30+00:00

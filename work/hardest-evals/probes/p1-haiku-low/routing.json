@@ -1,0 +1,22 @@
+{
+  "tier4": {
+    "recommended": {
+      "model": "claude-haiku-5-5",
+      "effort": "low",
+      "passed": 98,
+      "of": 112,
+      "median_cost_usd": 0.6691768499999999,
+      "median_effective_tokens": 6691768.5
+    },
+    "best": {
+      "model": "claude-haiku-5-5",
+      "effort": "low",
+      "passed": 98,
+      "of": 112,
+      "median_cost_usd": 0.6691768499999999,
+      "median_effective_tokens": 6691768.5
+    },
+    "p_vs_best": null,
+    "note": "The best config is also the cheapest of the equals."
+  }
+}

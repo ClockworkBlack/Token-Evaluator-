@@ -1,0 +1,7 @@
+The statement to remove is S19 (Lokex finished before Vamux). Every contradictory cycle in the constraints passes through S19, so removing it breaks all of them.
+
+**Why S19 is in every cycle:** Lokex's only outgoing edges are to Gefun, Bekir (both dead ends) and Vamux (via S19). Vamux's only incoming edges are from Kodis, Zaben and Lokex, and Kodis and Zaben cannot close a loop back to Vamux. The remaining people (Vafu, Vulex, Nenam, Noke, Ralok, Lapul, Nivek, Leker, Dofos, Likor, Sefok, Nune, Bekir) form a chain with no cycle among themselves, so any cycle must use S19.
+
+**Why the other candidates fail:** S39 (Vulex before Nenam) lies on two cycles, but the cycle Vamux < Vafu < Sefok < Nenam < Noke < Ralok < Leker < Dofos < Lokex < Vamux uses S40, S8, S31, S14, S27, S7, S38, S26 and S19, not S39, so removing S39 leaves a contradiction.
+
+ANSWER: S19

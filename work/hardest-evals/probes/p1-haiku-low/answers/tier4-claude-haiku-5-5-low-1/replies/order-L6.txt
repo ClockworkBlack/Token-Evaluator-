@@ -1,0 +1,12 @@
+The removed statement is S12 (Fofem finished before Zupen). I found this by tracing contradictory cycles in the "finished before" graph. Any statement that is removed must lie on every such cycle, and only S12 does.
+
+Four cycles, each contradictory on its own:
+
+1. Punus → Dozul → Kasas → Mukor → Sivok → Patal → Dufol → Pazus → Gilil → Fofem → **Zupen** → Kifun → Venar → Vofel → Vumo → Punus (uses S12)
+2. Dozul → Kedak → Mukor → Sivok → Patal → Dufol → Pazus → Gilil → Dari → Fofem → **Zupen** → Gedik → Venar → Vaten → Vumo → Damer → Dusan → Dozul (uses S12)
+3. Dozul → Kasas → Sivok → Ketix → Dufol → Pazus → Mufos → Gilil → Dari → Fofem → **Zupen** → Gedik → Venar → Vofel → Damer → Dozul (uses S12)
+4. Dozul → Kasas → Sivok → Zekin → Zemon → Pazus → Mufos → Gilil → Dari → Fofem → **Zupen** → Gedik → Venar → Vofel → Damer → Dozul (uses S12, but not S31)
+
+S12 appears in all four cycles. S31 (Dufol before Pazus) is ruled out because cycle 4 avoids it. I did not check by hand that the remaining statements are fully consistent once S12 is removed. The answer rests on S12 being the only statement common to every contradictory cycle, which is what the puzzle's uniqueness condition requires.
+
+ANSWER: S12

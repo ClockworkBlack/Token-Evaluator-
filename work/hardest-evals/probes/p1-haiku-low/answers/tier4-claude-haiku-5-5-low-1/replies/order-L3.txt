@@ -1,0 +1,5 @@
+The statement to remove is S20 (Gabul finished before Labom).
+
+Several contradictory cycles share it. For example, Gabul → Labom → Bezex → Kasum → Minon → Gabul uses S20, S7, S13, S2 and S1. The cycle Dazik → Pames → Gabul → Labom → Rekix → Zenon → Dazik uses S21, S19, S20, S16 and S15. Removing S1 leaves the second cycle intact, and removing S16 leaves the first cycle intact. Removing S20 breaks every cycle I checked, and without it Labom's only remaining predecessor is Kugu, which has no predecessors. I did not construct a full finishing order, so this rests on the cycle analysis rather than an explicit ordering.
+
+ANSWER: S20

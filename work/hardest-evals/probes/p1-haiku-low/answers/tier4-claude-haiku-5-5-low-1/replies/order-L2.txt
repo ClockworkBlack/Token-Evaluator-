@@ -1,0 +1,11 @@
+The statements form cycles, so I'll look for the one that breaks all of them.
+
+Two cycles overlap:
+- Sikis → Puguk (S15) → Vivak (S14) → Remas (S7) → Sikis (S4)
+- Manuk → Remas (S13) → Sikis (S4) → Puguk (S15) → Manuk (S5)
+
+Both cycles contain S4 and S15, so removing either one could resolve them. Removing S4 leaves the cycle Sikis → Puguk → Vivak → Felos → Sikis (via S15, S14, S12, S1), so S4 can't be the answer.
+
+Removing S15 breaks every cycle. Without it, Sikis's only outgoing edge is S3 (Sikis before Lodir), and Lodir has no outgoing edges. The remaining precedence graph is acyclic, so a consistent order exists. One such order, earliest first, is Mofak, Vivak, Puguk, Redos, Manuk, Remas, Felos, Sikis, Lodir. That gives Puguk before Redos, Redos before Manuk, Manuk before Remas, and so on, and satisfies all remaining statements.
+
+ANSWER: S15

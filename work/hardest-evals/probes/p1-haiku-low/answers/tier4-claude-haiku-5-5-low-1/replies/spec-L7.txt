@@ -1,0 +1,283 @@
+```python
+import re
+
+STOP = "stop"
+
+
+def _collapse(x):
+    return re.sub(" {2,}", " ", x)
+
+
+def _dedupe(tags):
+    seen = set()
+    out = []
+    for t in tags:
+        if t not in seen:
+            seen.add(t)
+            out.append(t)
+    return out
+
+
+def _add_tag(s, x):
+    if x not in s["tags"]:
+        s["tags"].append(x)
+
+
+def _clamp(v, a, b):
+    if v < a:
+        return a
+    if v > b:
+        return b
+    return v
+
+
+def _apply(n, s):
+    if n == 1:
+        if s["vip"] and len(s["code"]) > 5:
+            return STOP
+    elif n == 2:
+        if s["price"] == 543:
+            s["price"] += 23
+    elif n == 3:
+        s["score"] = s["score"] % 15
+    elif n == 4:
+        if s["price"] <= 767:
+            s["price"] += 8
+    elif n == 5:
+        s["tags"] = [t for t in s["tags"] if t != "red"]
+    elif n == 6:
+        if s["score"] % 2 == 0:
+            s["vip"] = True
+    elif n == 7:
+        if s["code"].startswith("9"):
+            s["code"] += "K-x"
+    elif n == 8:
+        s["name"] = _collapse(s["name"])
+    elif n == 9:
+        if len(s["name"]) <= 3 or "bulk" in s["tags"]:
+            s["tags"] = _dedupe(s["tags"])
+    elif n == 10:
+        s["qty"] = s["qty"] // 4
+    elif n == 11:
+        if s["price"] == 1306:
+            s["price"], s["qty"] = s["qty"], s["price"]
+    elif n == 12:
+        if len(s["tags"]) > 3:
+            s["price"], s["qty"] = s["qty"], s["price"]
+    elif n == 13:
+        s["qty"] = s["qty"] // 5
+    elif n == 14:
+        _add_tag(s, "new")
+    elif n == 15:
+        if "ora" in s["name"]:
+            return 2
+    elif n == 16:
+        if 242 <= s["price"] <= 671:
+            s["code"] = s["code"][:1]
+    elif n == 17:
+        if s["code"].startswith("ae"):
+            s["score"] += s["qty"]
+    elif n == 18:
+        if s["price"] <= 624:
+            s["code"] += "xz9"
+    elif n == 19:
+        if s["code"].startswith("3xz"):
+            return 3
+    elif n == 20:
+        if s["score"] % 5 == 0:
+            s["code"] = s["code"].replace("E", "")
+    elif n == 21:
+        if "E" in s["name"]:
+            s["vip"] = False
+    elif n == 22:
+        s["region"] = "south"
+    elif n == 23:
+        if s["price"] <= 992:
+            s["tags"] = s["tags"][::-1]
+    elif n == 24:
+        if s["qty"] % 2 == 0:
+            s["price"] -= 24
+    elif n == 25:
+        s["qty"] += 14
+    elif n == 26:
+        s["tags"] = s["tags"][::-1]
+    elif n == 27:
+        if s["qty"] <= 164:
+            s["score"] -= 14
+    elif n == 28:
+        if s["qty"] >= 78:
+            s["name"] += "ab"
+    elif n == 29:
+        s["code"] = "cK" + s["code"]
+    elif n == 30:
+        if s["score"] % 2 == 1:
+            s["tags"] = s["tags"][:3]
+    elif n == 31:
+        if s["price"] >= 237:
+            s["qty"] -= 7
+    elif n == 32:
+        s["qty"] += len(s["tags"])
+    elif n == 33:
+        if len(s["tags"]) <= 3:
+            s["code"] += "zay"
+    elif n == 34:
+        s["code"], s["name"] = s["name"], s["code"]
+    elif n == 35:
+        if s["score"] % 4 == 0:
+            s["name"] = s["name"].replace(" ", "")
+    elif n == 36:
+        s["qty"] += 17
+    elif n == 37:
+        if s["qty"] % 2 == 0:
+            _add_tag(s, "green")
+    elif n == 38:
+        s["score"] = s["score"] // 4
+    elif n == 39:
+        if s["qty"] > 32 or len(s["name"]) <= 12:
+            s["qty"] += len(s["tags"])
+    elif n == 40:
+        if "o" in s["code"]:
+            s["vip"] = True
+    elif n == 41:
+        if len(s["tags"]) >= 2:
+            return STOP
+    elif n == 42:
+        s["code"] = s["code"].replace("pe", "01")
+    elif n == 43:
+        if s["price"] % 2 == 1:
+            s["score"] += len(s["name"])
+    elif n == 44:
+        if len(s["name"]) == 7:
+            s["price"] = _clamp(s["price"], 390, 1280)
+    elif n == 45:
+        s["qty"] *= 3
+    elif n == 46:
+        if len(s["name"]) > 7:
+            s["region"] = "central"
+    elif n == 47:
+        if len(s["name"]) > 8:
+            s["score"] += 17
+    elif n == 48:
+        if s["price"] % 4 != 0:
+            s["name"] = s["name"][::-1]
+    elif n == 49:
+        s["name"] = _collapse(s["name"])
+    elif n == 50:
+        if len(s["code"]) <= 14:
+            s["code"] = s["code"][:1]
+    elif n == 51:
+        s["price"] += s["qty"]
+    elif n == 52:
+        if s["vip"] is True:
+            s["vip"] = False
+    elif n == 53:
+        if s["name"].startswith("yaz"):
+            s["vip"] = True
+    elif n == 54:
+        s["code"] = s["code"].upper()
+    elif n == 55:
+        if len(s["name"]) <= 7 or (-1 <= s["score"] <= 15):
+            s["price"] += s["qty"]
+    elif n == 56:
+        s["name"] = s["name"][:7]
+    elif n == 57:
+        s["name"] += "1a1"
+    elif n == 58:
+        s["score"] += 18
+    elif n == 59:
+        if s["name"].startswith("y"):
+            s["price"] -= 17
+    elif n == 60:
+        if s["price"] > 845:
+            s["price"] -= 24
+    elif n == 61:
+        if s["price"] % 2 == 1:
+            s["name"], s["code"] = s["code"], s["name"]
+    elif n == 62:
+        if len(s["code"]) < 1:
+            s["score"] += 12
+    elif n == 63:
+        if s["name"].startswith("y"):
+            s["code"] += "c9a"
+    elif n == 64:
+        if "ER" in s["name"] or s["name"].startswith("y"):
+            return 1
+    elif n == 65:
+        if s["score"] % 3 == 0:
+            s["score"] += 10
+    elif n == 66:
+        s["price"] += len(s["code"])
+    elif n == 67:
+        if s["score"] >= 32:
+            s["name"] += "c"
+    elif n == 68:
+        if s["vip"]:
+            s["code"] = s["code"].lower()
+    elif n == 69:
+        _add_tag(s, "green")
+    elif n == 70:
+        if s["name"].startswith("yaz"):
+            s["code"] = "x" + s["code"]
+    elif n == 71:
+        if not (len(s["code"]) >= 16):
+            s["price"] += 2
+    elif n == 72:
+        s["price"] -= 12
+    elif n == 73:
+        if s["score"] % 2 == 1:
+            s["code"] = s["code"].strip(" ")
+    elif n == 74:
+        if not (s["score"] % 2 == 0):
+            s["price"] = _clamp(s["price"], 731, 1337)
+    elif n == 75:
+        if s["price"] % 2 == 1:
+            s["code"], s["name"] = s["name"], s["code"]
+    elif n == 76:
+        if s["code"].startswith("yaz"):
+            s["score"] += len(s["name"])
+    elif n == 77:
+        s["tags"] = s["tags"][::-1]
+    elif n == 78:
+        if s["price"] % 3 == 0:
+            s["score"] = 29
+    elif n == 79:
+        if not s["code"].startswith("y"):
+            s["price"] = s["price"] // 5
+    elif n == 80:
+        if s["score"] % 3 == 0:
+            s["price"] += 14
+    return None
+
+
+def transform(rec):
+    s = {
+        "qty": rec["qty"],
+        "price": rec["price"],
+        "score": rec["score"],
+        "name": rec["name"],
+        "code": rec["code"],
+        "tags": list(rec["tags"]),
+        "vip": rec["vip"],
+        "region": rec["region"],
+    }
+    skip = 0
+    for n in range(1, 81):
+        if skip > 0:
+            skip -= 1
+            continue
+        res = _apply(n, s)
+        if res == STOP:
+            break
+        if isinstance(res, int) and res > 0:
+            skip = res
+    return {
+        "qty": int(s["qty"]),
+        "price": int(s["price"]),
+        "score": int(s["score"]),
+        "name": s["name"],
+        "code": s["code"],
+        "tags": list(s["tags"]),
+        "vip": bool(s["vip"]),
+        "region": s["region"],
+    }
+```

@@ -1,0 +1,10 @@
+The arrangement is below. I worked it out by hand and checked all 11 clues against it.
+
+House 1: orchid, kayak, cello, pink
+House 2: lotus, tractor, oboe, blue
+House 3: aster, bicycle, tuba, yellow
+House 4: dahlia, truck, guitar, brown
+
+The key step is that clues 5 and 9 put lotus and oboe next to pink's house. Trying pink in house 1 and working through the remaining clues gives a consistent arrangement.
+
+ANSWER: [["orchid", "kayak", "cello", "pink"], ["lotus", "tractor", "oboe", "blue"], ["aster", "bicycle", "tuba", "yellow"], ["dahlia", "truck", "guitar", "brown"]]

@@ -1,0 +1,7 @@
+The hidden rule is INIT, then DEC, then DBL. It fits all six examples, and I checked Examples 1, 2, 3 and 4 by hand.
+
+**Test A:** [-5, -2, -1, 2, 12, 8] → INIT → [-5, -2, -1, 2, 12] → DEC → [-6, -3, -2, 1, 11] → DBL → [-12, -6, -4, 2, 22]
+
+**Test B:** [5, 4, 10, 3, 7, -4, 4, -5] → INIT → [5, 4, 10, 3, 7, -4, 4] → DEC → [4, 3, 9, 2, 6, -5, 3] → DBL → [8, 6, 18, 4, 12, -10, 6]
+
+ANSWER: [[-12, -6, -4, 2, 22], [8, 6, 18, 4, 12, -10, 6]]

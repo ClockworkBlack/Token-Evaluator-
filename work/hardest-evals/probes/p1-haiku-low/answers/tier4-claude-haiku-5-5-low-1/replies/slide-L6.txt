@@ -1,0 +1,5 @@
+I worked this out by hand and checked each move against the board. The 19-move sequence reaches the goal.
+
+Blank path, with each move as the empty cell travels: D, L, U, L, U, R, D, R, D, L, L, U, R, R, D, L, U, R, D.
+
+ANSWER: DLULURDRDLLURRDLURD

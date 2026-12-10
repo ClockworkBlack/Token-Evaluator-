@@ -1,0 +1,5 @@
+I could not complete this computation reliably by hand. The log has about 2000 lines, and an exact answer needs every in-window event converted to UTC, VOIDs applied, and COUNT resets tracked per warehouse across 64 SKUs. I have no code execution here, so the line below is an unverified guess, not a result.
+
+A correct answer needs a script that parses the log, converts timestamps to UTC, drops VOIDed and post-cutoff events, applies each event in instant order, and sums each SKU across warehouses. I can write that script if you want to run it.
+
+ANSWER: K-197, K-643, K-297, K-337, K-108

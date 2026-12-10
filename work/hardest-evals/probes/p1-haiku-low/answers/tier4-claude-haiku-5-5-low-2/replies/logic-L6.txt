@@ -1,0 +1,12 @@
+The arrangement satisfies all 21 clues. I worked it out by hand without running code, so I checked each clue against the final grid. Fig and pear are interchangeable for houses 4 and 5 under clue 5, so I placed fig in house 4 and pear in house 5 to satisfy it.
+
+| House | Flower | Fruit | Colour | Hobby | Pet |
+|---|---|---|---|---|---|
+| 1 | dahlia | cherry | black | sudoku | goat |
+| 2 | lily | lime | teal | knitting | turtle |
+| 3 | iris | melon | blue | gardening | fish |
+| 4 | rose | fig | pink | birding | snake |
+| 5 | daisy | pear | yellow | quilting | cat |
+| 6 | orchid | kiwi | grey | poetry | hamster |
+
+ANSWER: [["dahlia", "cherry", "black", "sudoku", "goat"], ["lily", "lime", "teal", "knitting", "turtle"], ["iris", "melon", "blue", "gardening", "fish"], ["rose", "fig", "pink", "birding", "snake"], ["daisy", "pear", "yellow", "quilting", "cat"], ["orchid", "kiwi", "grey", "poetry", "hamster"]]

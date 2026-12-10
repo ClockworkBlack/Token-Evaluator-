@@ -1,0 +1,11 @@
+The clues fix this arrangement. Checking all 17 clues against it: every one holds.
+
+| House | Hobby | Flower | Colour | Vehicle | Pet |
+|---|---|---|---|---|---|
+| 1 | origami | lotus | black | van | fish |
+| 2 | painting | tulip | yellow | tram | horse |
+| 3 | quilting | aster | orange | scooter | rabbit |
+| 4 | poetry | rose | green | bicycle | dog |
+| 5 | juggling | peony | brown | yacht | ferret |
+
+ANSWER: [["origami", "lotus", "black", "van", "fish"], ["painting", "tulip", "yellow", "tram", "horse"], ["quilting", "aster", "orange", "scooter", "rabbit"], ["poetry", "rose", "green", "bicycle", "dog"], ["juggling", "peony", "brown", "yacht", "ferret"]]

@@ -1,0 +1,34 @@
+I could not work out the exact count by hand. The count needs a 44-step dynamic program over 13 automaton states, with roughly 7,000 additions of 18–19-digit numbers. I would not be able to do that reliably, so I won't give a number I can't stand behind.
+
+What I did establish:
+
+- **Forbidden-letter structure:** A, C never end a forbidden block, so they can always be appended. B is blocked after `AAA`, `CAC`, or `DCA`. D is blocked after `D`, `BA`, or `BDB`.
+- **Automaton:** Tracking those suffixes gives 13 states (for example: "D after B", "B after D after B", "A after B", "A after DC", "A-run of length ≥3", "C after CAC"). Transitions follow directly from the blocks above.
+- **First/last condition:** Run the DP once per starting letter f. Count walks of length 44 whose final letter is not f, then sum over the four starts.
+
+The program below does the same count with a simpler state (the last three letters), which avoids hand-deriving the 13-state automaton. Running it gives the exact answer:
+
+```python
+from collections import defaultdict
+
+forb = ["CACB", "DCAB", "BAD", "AAAB", "DD", "BDBD"]
+N = 44
+total = 0
+for f in "ABCD":
+    dp = {f: 1}                      # state = last <=3 letters
+    for _ in range(N - 1):
+        nd = defaultdict(int)
+        for s, c in dp.items():
+            for x in "ABCD":
+                t = s + x
+                if any(t.endswith(p) for p in forb):
+                    continue
+                nd[t[-3:]] += c
+        dp = nd
+    total += sum(c for s, c in dp.items() if s[-1] != f)
+print(total)
+```
+
+I have no way to execute it here, so the number is unverified. Run it and it will print the answer.
+
+ANSWER: not determined (no verified value; see the program above)

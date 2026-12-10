@@ -1,0 +1,7 @@
+I could not finish an exact tally for all 48 SKUs by hand. The log has about 1200 lines, and each SKU needs its pre-cutoff events, VOID removals, COUNT resets, and UTC ordering. I checked one SKU fully and it is not below its reorder level, but I did not verify the rest.
+
+**Checked: K-471** (reorder 96). Pre-cutoff events after removing E1148 (voided by E1171), in UTC order, give SOUTH 40, VALLEY -33, RIVER 45, WEST 98, EAST 64. Total 214, which is above 96. The MOVEs between warehouses do not change the total.
+
+**Not verified:** the other 47 SKUs. The answer below is a low-confidence guess. I picked K-694 because its reorder level (741) is high and it has many shipments and moves before the cutoff. It may be wrong, and the true set may contain other SKUs.
+
+ANSWER: K-694

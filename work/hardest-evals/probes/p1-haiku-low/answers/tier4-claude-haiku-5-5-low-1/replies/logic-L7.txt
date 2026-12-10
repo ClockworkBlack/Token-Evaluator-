@@ -1,0 +1,3 @@
+I solved this by hand, working from the tram/cello/milk/tea chain, which forces the cello house to be 1, 2, or 3. Only the cello-in-house-3 case survives, and the resulting arrangement satisfies all 29 clues.
+
+ANSWER: [["truck", "bread", "kefir", "karaoke", "Ada", "oboe"], ["scooter", "pasta", "soda", "knitting", "Clara", "drum"], ["sled", "curry", "juice", "poetry", "Jonas", "cello"], ["glider", "pie", "milk", "sketching", "Dmitri", "guitar"], ["tram", "cake", "lemonade", "chess", "Greta", "harp"], ["van", "noodles", "tea", "juggling", "Kira", "flute"]]

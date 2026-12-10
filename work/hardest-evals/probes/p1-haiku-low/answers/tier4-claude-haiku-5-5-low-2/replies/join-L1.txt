@@ -1,0 +1,5 @@
+Two SKUs are below their reorder level at the cutoff: K-712 (34 units against 36) and K-762 (71 against 73). The other four are at or above theirs: K-396 has 417 against 414, K-412 has 102 against 99, K-599 has 12 against 4, and K-695 has 5 against 3.
+
+Two details matter for this result. E0692 voids E0691 before the cutoff, so E0691 is excluded. E0712 (the void of E0704) falls after the cutoff, so E0704's move still counts.
+
+ANSWER: K-712, K-762

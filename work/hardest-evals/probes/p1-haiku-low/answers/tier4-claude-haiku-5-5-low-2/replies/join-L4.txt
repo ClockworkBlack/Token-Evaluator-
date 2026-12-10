@@ -1,0 +1,13 @@
+Working by hand from the log, I converted each timestamp to UTC, dropped voided lines and anything at or after 14:30 UTC on 2026-11-14, then tracked per-warehouse balances for each SKU in time order. Five SKUs end below their reorder level:
+
+| SKU | Total on hand | Reorder level |
+|---|---|---|
+| K-183 | 236 | 240 |
+| K-506 | 212 | 216 |
+| K-561 | 143 | 164 |
+| K-656 | 358 | 363 |
+| K-905 | 177 | 180 |
+
+The closest misses are K-428 (161 vs 160) and K-903 (137 vs 134), so those are not below.
+
+ANSWER: K-183, K-506, K-561, K-656, K-905

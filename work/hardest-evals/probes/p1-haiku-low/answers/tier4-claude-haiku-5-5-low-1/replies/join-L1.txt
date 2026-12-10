@@ -1,0 +1,12 @@
+I worked through this by hand: converted each timestamp to UTC, dropped the voided lines (E0687 and E0694, both voided before the cutoff) and everything at or after 2026-10-21T02:45:00Z, then replayed the rest in instant order.
+
+Totals at the cutoff versus reorder level:
+
+- **K-120:** 70 (EAST 5, RIVER 65), reorder 65. Not below.
+- **K-123:** 121 (EAST 60, RIVER 61), reorder 92. Not below.
+- **K-171:** 40 (EAST 40, RIVER 0), reorder 43. **Below.**
+- **K-516:** 41 (EAST 82, RIVER -41), reorder 41. Equal, so not strictly below.
+- **K-644:** 138 (EAST 65 after the count, RIVER 73), reorder 141. **Below.**
+- **K-964:** 20 (RIVER 20), reorder 16. Not below.
+
+ANSWER: K-171, K-644

@@ -1,0 +1,19 @@
+The count is 395165. I worked this by hand with a transfer-matrix recurrence, since no tools were available to run code.
+
+**Method.** Track the state needed to decide the next letter. Appending A is blocked after C (CA). Appending B is blocked after B (BB), and also when the last three letters are BAC (BACB). Appending C is blocked when the last two letters are AA (AAC). The states are:
+- AA: ends in AA
+- AB: single A preceded by B (BA)
+- AO: single A at the start or preceded by C
+- B, C: ends in B or C, with no BAC pattern
+- BAC: ends in BAC
+
+Splitting the first letter into three cases and counting length-18 strings whose last letter differs from the first:
+- **First = A (start state AO):** endings in B, C, or BAC give 108042 + 123778 + 25082 = 256902.
+- **First = B:** endings in A-states or C, BAC give 19811 + 18379 + 30098 + 9535 = 77823.
+- **First = C:** endings in AA, AB, or B give 16266 + 15089 + 29085 = 60440.
+
+Total: 256902 + 77823 + 60440 = 395165.
+
+I checked the length-3 count starting with A by enumeration (6 allowed strings), and it matches the recurrence.
+
+ANSWER: 395165

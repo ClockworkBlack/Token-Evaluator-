@@ -1,0 +1,177 @@
+I traced the rules by hand and encoded them in order. Rules 21, 27 and 30 set a skip counter, and rules 8, 15 and 34 `break` out of the loop.
+
+```python
+import re
+
+
+def transform(rec):
+    qty = rec["qty"]
+    price = rec["price"]
+    score = rec["score"]
+    name = rec["name"]
+    code = rec["code"]
+    tags = list(rec["tags"])
+    vip = rec["vip"]
+    region = rec["region"]
+
+    def collapse(s):
+        return re.sub(r" {2,}", " ", s)
+
+    def clamp(v, lo, hi):
+        if v < lo:
+            return lo
+        if v > hi:
+            return hi
+        return v
+
+    skip_until = 0  # rules numbered <= skip_until are not applied
+    for m in range(1, 51):
+        if m <= skip_until:
+            continue
+
+        if m == 1:
+            if price % 3 == 0:
+                price = price // 5
+        elif m == 2:
+            if qty % 2 == 0:
+                qty = qty + price
+        elif m == 3:
+            if qty >= 754:
+                tags.sort()
+        elif m == 4:
+            if region == "north":
+                tags.reverse()
+        elif m == 5:
+            name = "R0R" + name
+        elif m == 6:
+            if "flash" not in tags:
+                tags.append("flash")
+        elif m == 7:
+            if len(tags) <= 1:
+                code = code + "y"
+        elif m == 8:
+            if len(code) >= 8:
+                break
+        elif m == 9:
+            if 129 <= qty <= 289:
+                code = "0" + code
+        elif m == 10:
+            name = collapse(name)
+        elif m == 11:
+            if not (len(tags) < 3):
+                qty = qty + score
+        elif m == 12:
+            if "old" in tags:
+                name = name + "K"
+        elif m == 13:
+            tags = [t for t in tags if t != "red"]
+        elif m == 14:
+            if qty % 6 == 0:
+                name = name + "z"
+        elif m == 15:
+            if "en" in name:
+                break
+        elif m == 16:
+            qty, score = score, qty
+        elif m == 17:
+            if not (vip is False):
+                vip = False
+        elif m == 18:
+            if price <= 1048:
+                qty = qty * 3
+        elif m == 19:
+            if len(tags) <= 2:
+                price = price + len(tags)
+        elif m == 20:
+            if region == "central" or len(tags) > 3:
+                qty = qty % 13
+        elif m == 21:
+            if code.startswith("9"):
+                skip_until = m + 1
+        elif m == 22:
+            if "blue" not in tags:
+                tags.append("blue")
+        elif m == 23:
+            if not (len(code) == 5):
+                code = code.lower()
+        elif m == 24:
+            name = "c" + name
+        elif m == 25:
+            price = clamp(price, 160, 1054)
+        elif m == 26:
+            if region in ("east", "central"):
+                code = collapse(code)
+        elif m == 27:
+            if "green" in tags:
+                skip_until = m + 3
+        elif m == 28:
+            if "blue" not in tags:
+                tags.append("blue")
+        elif m == 29:
+            if qty % 2 == 0:
+                qty = qty * 3
+        elif m == 30:
+            if code.startswith("bd") or len(name) > 10:
+                skip_until = m + 3
+        elif m == 31:
+            if score == 202:
+                tags.reverse()
+        elif m == 32:
+            score = clamp(score, -47, -17)
+        elif m == 33:
+            score = clamp(score, -17, -15)
+        elif m == 34:
+            if len(name) < 19 or "bulk" in tags:
+                break
+        elif m == 35:
+            tags = tags[:3]
+        elif m == 36:
+            price = price - 9
+        elif m == 37:
+            if price % 4 == 0 or len(name) <= 20:
+                name = name.replace(" ", "")
+        elif m == 38:
+            if region == "south":
+                score = score + len(tags)
+        elif m == 39:
+            qty = qty + score
+        elif m == 40:
+            if score % 3 == 0 or "flash" in tags:
+                code = code[:1]
+        elif m == 41:
+            if "green" in tags:
+                score, price = price, score
+        elif m == 42:
+            qty = qty % 4
+        elif m == 43:
+            if qty >= 2:
+                score = score + 1
+        elif m == 44:
+            qty = qty + 11
+        elif m == 45:
+            if len(name) > 16:
+                qty = qty // 2
+        elif m == 46:
+            tags = [t for t in tags if t != "gift"]
+        elif m == 47:
+            if region not in ("north", "south", "central"):
+                qty = -1
+        elif m == 48:
+            code = code + "QR"
+        elif m == 49:
+            if score % 5 == 0:
+                price = price % 5
+        elif m == 50:
+            tags.reverse()
+
+    return {
+        "qty": int(qty),
+        "price": int(price),
+        "score": int(score),
+        "name": name,
+        "code": code,
+        "tags": tags,
+        "vip": bool(vip),
+        "region": region,
+    }
+```

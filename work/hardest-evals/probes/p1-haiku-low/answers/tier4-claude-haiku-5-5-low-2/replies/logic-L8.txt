@@ -1,0 +1,17 @@
+I solved this by hand, working from the house-clusters that the clues force, then checked all 31 clues against the result.
+
+The organ/hockey house is O. Juggling must sit at O+1 (not O−1, since that would put fencing in the hockey house), which places tennis at O+1 and fencing at O+2. Working through the remaining clusters leads to a unique arrangement.
+
+| House | Instrument | Drink | Colour | Sport | Pet | Hobby |
+|---|---|---|---|---|---|---|
+| 1 | organ | coffee | green | hockey | goat | quilting |
+| 2 | trumpet | cider | red | tennis | fish | juggling |
+| 3 | guitar | soda | yellow | fencing | hamster | birding |
+| 4 | drum | water | grey | cycling | lizard | karaoke |
+| 5 | violin | milk | black | skiing | turtle | chess |
+| 6 | flute | juice | blue | rowing | dog | sudoku |
+| 7 | tuba | broth | pink | golf | snake | poetry |
+
+I checked each of the 31 clues against this table and all hold.
+
+ANSWER: [["organ", "coffee", "green", "hockey", "goat", "quilting"], ["trumpet", "cider", "red", "tennis", "fish", "juggling"], ["guitar", "soda", "yellow", "fencing", "hamster", "birding"], ["drum", "water", "grey", "cycling", "lizard", "karaoke"], ["violin", "milk", "black", "skiing", "turtle", "chess"], ["flute", "juice", "blue", "rowing", "dog", "sudoku"], ["tuba", "broth", "pink", "golf", "snake", "poetry"]]

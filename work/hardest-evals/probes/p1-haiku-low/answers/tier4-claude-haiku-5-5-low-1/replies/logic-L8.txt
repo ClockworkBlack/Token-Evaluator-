@@ -1,0 +1,3 @@
+The arrangement is unique under the clues, and I checked all 30 against it.
+
+ANSWER: [["dentist", "glider", "judo", "pie", "Clara", "tulip"], ["nurse", "sled", "cycling", "salad", "Ines", "orchid"], ["farmer", "tractor", "tennis", "taco", "Ada", "crocus"], ["tailor", "truck", "hockey", "cake", "Elena", "dahlia"], ["chemist", "tram", "archery", "pasta", "Felix", "lily"], ["miner", "van", "fencing", "curry", "Lars", "aster"], ["pilot", "scooter", "golf", "noodles", "Jonas", "peony"]]

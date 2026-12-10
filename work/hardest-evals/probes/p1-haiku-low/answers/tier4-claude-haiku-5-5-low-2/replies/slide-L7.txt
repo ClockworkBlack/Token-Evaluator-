@@ -1,0 +1,3 @@
+I traced the sequence by hand from the start, checking each blank move, and it reaches the goal in 22 moves.
+
+ANSWER: LUURDDLULDRRULULDRURDD

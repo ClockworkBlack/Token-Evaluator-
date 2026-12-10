@@ -1,0 +1,17 @@
+The count is 176098. I worked it out by a transfer-matrix count over automaton states, tracking the first letter separately, since I had no tools to run code.
+
+**Method.** A new letter is forbidden only in these cases:
+- Appending **B** is forbidden when the string ends in **CB** (CBB).
+- Appending **A** is forbidden when the string ends in **ABA** or **CBA** (ABAA, CBAA).
+
+That gives seven states: C, CB, Q=CBA, R=AB, U=ABA, T=BB, and W (ends in A, not ABA/CBA). I ran the recurrence for each first letter for 12 letters and summed the final states whose last letter differs from the first.
+
+- **First letter A:** end states C, CB, R, T give 32539 + 11696 + 10658 + 5981 = 60874.
+- **First letter B:** end states C, Q, U, W give 34050 + 4399 + 4009 + 22620 = 65078.
+- **First letter C:** end states CB, Q, R, U, T, W give 10115 + 3636 + 9217 + 3313 + 5172 + 18693 = 50146.
+
+Total: 60874 + 65078 + 50146 = 176098.
+
+I checked the automaton at length 4 for each first letter against direct counts (25, 26, 22), and re-verified the arithmetic of each step.
+
+ANSWER: 176098

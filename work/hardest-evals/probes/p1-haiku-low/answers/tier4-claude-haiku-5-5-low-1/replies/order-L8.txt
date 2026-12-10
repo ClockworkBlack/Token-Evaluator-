@@ -1,0 +1,5 @@
+I could not run the full check, so this answer rests on hand-traced cycles rather than a complete consistency test.
+
+I found a long cycle through the statements, which means the removed statement must lie on it. Tracing the constraints that force any cycle through the Mefum region, every such cycle must pass through the step Ravem → Levim. The only way into Levim is S160 (Ravem before Levim), and every route from the Toge/Nonin side back into the Mefum-ancestor region runs through Levim. So S160 lies on every cycle I could construct.
+
+ANSWER: S160

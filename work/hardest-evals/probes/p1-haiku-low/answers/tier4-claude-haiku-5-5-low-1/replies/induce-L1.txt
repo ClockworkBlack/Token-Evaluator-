@@ -1,0 +1,6 @@
+Every example is the input with 1 added to each element, so the hidden rule is INC. Applying it to the test inputs:
+
+- A: [-2, 4, 8, 11, 8, -8, -7] becomes [-1, 5, 9, 12, 9, -7, -6]
+- B: [6, -3, 4, -4, 11, -8] becomes [7, -2, 5, -3, 12, -7]
+
+ANSWER: [[-1, 5, 9, 12, 9, -7, -6], [7, -2, 5, -3, 12, -7]]

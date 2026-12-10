@@ -1,0 +1,23 @@
+I worked this out by hand with a state-machine count, so there's no script check behind it. The answer is 77474245549.
+
+**Method.** Each allowed string can be tracked by a state that records the last letter plus just enough history to block the forbidden continuations:
+
+- **A0 / A1:** last letter A, with the previous letter not D / D. A1 blocks D (DAD). Both block B.
+- **Bd / Bo:** last letter B, with the previous letter D / otherwise. Bd blocks B (DBB).
+- **Cb / Co:** last letter C, with the previous letter B / otherwise. Cb blocks B (BCB).
+- **D:** last letter D, no restriction.
+
+I ran the recurrence for length 20 from each possible first letter, then counted only strings whose final letter differs from the first.
+
+**Per-start counts (length 20, last letter ≠ first letter):**
+
+- First letter A: 15,368,794,461
+- First letter B: 22,411,168,551
+- First letter C: 21,312,605,204
+- First letter D: 18,381,677,333
+
+**Checks.** The recurrence gives the length-2 count of 11 (15 allowed strings minus the 4 with equal first and last letters), which matches a direct enumeration. The A-ending and C-ending totals also agree at every length, as the recurrence requires, which catches some arithmetic slips.
+
+The sum of the four counts is 77,474,245,549.
+
+ANSWER: 77474245549

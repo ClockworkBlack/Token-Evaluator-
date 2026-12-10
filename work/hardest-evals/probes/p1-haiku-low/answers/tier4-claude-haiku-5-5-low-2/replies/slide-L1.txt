@@ -1,0 +1,8 @@
+The start has the empty cell at top-right, and the goal has it at bottom-right. Moving the empty cell left, down, down, then right puts tiles 3, 2, 5 and 8 into place, with 6 and 4 already in position:
+
+1. L: `1 _ 3 / 4 2 6 / 7 5 8`
+2. D: `1 2 3 / 4 _ 6 / 7 5 8`
+3. D: `1 2 3 / 4 5 6 / 7 _ 8`
+4. R: `1 2 3 / 4 5 6 / 7 8 _`
+
+ANSWER: LDDR

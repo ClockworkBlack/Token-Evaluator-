@@ -1,0 +1,22 @@
+The arrangement is forced by the clues. Each house lists pet, colour, fruit, sport.
+
+- Clues 8 and 11 put banana, red and cricket in one house, and clue 10 puts polo directly right of it.
+- Clues 3, 9 and 5 put fish and orange together with turtle directly left of them, and not in house 4.
+- Clue 12 puts green two houses from fish. Working through the cases for fish's house, only fish in house 2 leads to a consistent arrangement.
+
+Checking all 13 clues against the result:
+1. Peach (4) is left of yellow (5).
+2. Melon (3) is left of skiing (5).
+3. Fish and orange are both in house 2.
+4. Black (3) is directly left of goat (4).
+5. Fish is in house 2, not 4.
+6. Melon (3) is directly left of hockey (4).
+7. Hockey (4) is left of hamster (5).
+8. Cricket and banana are both in house 1.
+9. Turtle (1) is directly left of orange (2).
+10. Red (1) is directly left of polo (2).
+11. Banana and red are both in house 1.
+12. Green (4) and fish (2) differ by exactly 2.
+13. Banana (1) is next to cherry (2).
+
+ANSWER: [["turtle", "red", "banana", "cricket"], ["fish", "orange", "cherry", "polo"], ["snake", "black", "melon", "rugby"], ["goat", "green", "peach", "hockey"], ["hamster", "yellow", "plum", "skiing"]]

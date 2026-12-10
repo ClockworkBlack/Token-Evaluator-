@@ -1,0 +1,5 @@
+The count is 15135. I got it with a transfer-matrix count over the suffix states, checked by hand at lengths 2 and 4.
+
+The states track how the string ends: A (or empty), a single B, BB, a single C after BB, a single C otherwise, and CC. Each state has a fixed set of allowed next letters. The totals by length are 3, 9, 26, 75, 217, 627, 1812, 5237, 15135. At length 4, 81 − 6 = 75 matches the direct count of forbidden strings (5 containing CCC, 1 BBCC).
+
+ANSWER: 15135

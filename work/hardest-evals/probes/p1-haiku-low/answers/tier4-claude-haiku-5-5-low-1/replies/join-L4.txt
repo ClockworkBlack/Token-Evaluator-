@@ -1,0 +1,5 @@
+Four SKUs are below their reorder level at the cutoff: K-213 (196 vs 198), K-320 (214 vs 217), K-377 (280 vs 284), and K-785 (301 vs 306).
+
+I worked this out by hand, converting each timestamp to UTC, dropping events at or after 2026-11-12T14:15:00Z, and removing the eight VOIDs that took effect before the cutoff (E0912, E0917, E0952, E0969, E0972, E0973, E1071, E1091). The VOIDs E1129, E1159, E1161, and E1163 fall after the cutoff, so they cancel nothing. I then replayed each SKU's events in instant order, with file order breaking ties, to get its per-warehouse on-hand and summed the warehouses.
+
+ANSWER: K-213, K-320, K-377, K-785

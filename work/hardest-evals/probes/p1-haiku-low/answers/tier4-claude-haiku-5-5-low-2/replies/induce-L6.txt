@@ -1,0 +1,7 @@
+The hidden rule is SQR, DIFFS, FIRST3, MOD3. I checked it by hand against all six examples, and it reproduces each output.
+
+For test A, the pipeline gives [21, -16, 40], which reduces mod 3 to [0, 2, 1].
+
+For test B, the pipeline gives [-16, 135, -63], which reduces mod 3 to [2, 0, 0].
+
+ANSWER: [[0, 2, 1], [2, 0, 0]]

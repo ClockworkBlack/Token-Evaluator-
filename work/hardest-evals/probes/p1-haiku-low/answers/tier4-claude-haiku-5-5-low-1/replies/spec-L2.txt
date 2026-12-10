@@ -1,0 +1,47 @@
+```python
+def transform(rec):
+    qty = rec["qty"]
+    price = rec["price"]
+    score = rec["score"]
+    name = rec["name"]
+    code = rec["code"]
+    tags = list(rec["tags"])
+    vip = rec["vip"]
+    region = rec["region"]
+
+    # Rule 1: if price is between 169 and 1157 (inclusive) then toggle vip.
+    if 169 <= price <= 1157:
+        vip = not vip
+
+    # Rule 2: always multiply score by 3.
+    score = score * 3
+
+    # Rule 3: if price is less than 653 then multiply qty by 3.
+    if price < 653:
+        qty = qty * 3
+
+    # Rule 4: if qty is exactly 12 then add the number of tags to qty.
+    if qty == 12:
+        qty = qty + len(tags)
+
+    # Rule 5: if price is more than 622 then multiply price by 2.
+    if price > 622:
+        price = price * 2
+
+    # Rule 6: always keep the first 1 tags.
+    tags = tags[:1]
+
+    # Rule 7: always subtract 9 from price.
+    price = price - 9
+
+    return {
+        "qty": int(qty),
+        "price": int(price),
+        "score": int(score),
+        "name": name,
+        "code": code,
+        "tags": [str(t) for t in tags],
+        "vip": bool(vip),
+        "region": region,
+    }
+```

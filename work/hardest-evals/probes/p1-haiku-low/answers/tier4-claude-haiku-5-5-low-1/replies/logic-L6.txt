@@ -1,0 +1,12 @@
+The arrangement satisfies all 23 clues. I found it by case analysis, since clues 2 and 23 force apple and canoe into the same house, and clues 4 and 14 pin kayak and scooter to either side of canoe. The other branches fail on the water/rabbit, tea/coffee, or melon/kefir clues.
+
+| House | fruit | drink | vehicle | colour | pet |
+|---|---|---|---|---|---|
+| 1 | banana | tea | kayak | black | snake |
+| 2 | cherry | smoothie | tram | orange | turtle |
+| 3 | apple | coffee | canoe | yellow | rabbit |
+| 4 | melon | milk | sled | grey | hamster |
+| 5 | peach | water | scooter | red | cat |
+| 6 | lime | kefir | yacht | purple | goat |
+
+ANSWER: [["banana", "tea", "kayak", "black", "snake"], ["cherry", "smoothie", "tram", "orange", "turtle"], ["apple", "coffee", "canoe", "yellow", "rabbit"], ["melon", "milk", "sled", "grey", "hamster"], ["peach", "water", "scooter", "red", "cat"], ["lime", "kefir", "yacht", "purple", "goat"]]

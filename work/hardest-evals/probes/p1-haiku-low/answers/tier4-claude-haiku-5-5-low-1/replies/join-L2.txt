@@ -1,0 +1,22 @@
+Working through the log in UTC, with the cutoff at 2026-10-14T05:30 UTC:
+
+- **Voids before cutoff:** E0523 voids E0513, and E0553 voids E0552. Both are removed.
+- **Excluded by cutoff:** E0585 onward (all at or after 05:30 UTC) are ignored.
+- **Case conversions:** 5c of K-231 is 125 units, but E0513 is voided. Other case quantities use case sizes from the table (e.g., 2c of K-493 = 16, 6c of K-139 = 72, 5c of K-582 = 100, 6c of K-557 = 150).
+
+Totals at the cutoff (sum over warehouses; MOVEs don't change totals):
+
+| SKU | Total | Reorder | Below? |
+|---|---|---|---|
+| K-139 | 146 | 143 | no |
+| K-189 | 195 | 175 | no |
+| K-231 | 81 | 79 | no |
+| K-427 | 96 | 94 | no |
+| K-493 | 97 | 95 | no |
+| K-557 | 132 | 136 | **yes** |
+| K-582 | 157 | 162 | **yes** |
+| K-721 | 60 | 62 | **yes** |
+
+K-557 = CENTRAL 136 + NORTH −54 + RIVER 50 = 132. K-582 = CENTRAL 157. K-721 = RIVER 17 + CENTRAL 43 = 60.
+
+ANSWER: K-557, K-582, K-721

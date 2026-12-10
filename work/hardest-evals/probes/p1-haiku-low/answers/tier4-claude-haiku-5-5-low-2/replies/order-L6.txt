@@ -1,0 +1,5 @@
+The statement to remove is S28 (Dolim finished before Bikis). This is from hand analysis without running code, so it rests on tracing the contradiction cycles rather than a full search.
+
+The statements form a contradiction cycle: Pazil→Fetem→Delak→Ratal→Nosir→Kukan→Fudik→Medix→Malir→Gavis→Kegar→Pitek→Dolim→Bikis→Tirik→Midos→Pazil (using S4, S58, S50, S110, S35, S55, S85, S29, S5, S89, S88, S61, S28, S99, S77, S36). Tracing the other cycles I found, the one edge they all share is S28. Bikis is reached only from Dolim (S28) or Botol, and Botol's ancestors (Tufus, Pomax, Gorul, Pebos, Kare, Mibar, Zedur) cannot lie on a cycle. Every route into the Bikis/Tirik/Bufo/Rosus part therefore goes through S28. Removing S28 breaks every cycle I traced. I did not verify that the remaining 109 statements are satisfiable by an explicit ordering.
+
+ANSWER: S28

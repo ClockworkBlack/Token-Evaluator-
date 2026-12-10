@@ -1,0 +1,13 @@
+The hidden rule is ROT, then SUMS, then POS, then SWAP. I found it by matching the examples and checked it against all six.
+
+- **Ex. 1:** ROT gives [7,8,-9,12,-8,8,4,11], SUMS gives [7,15,6,18,10,18,22,33], POS changes nothing, and SWAP gives [15,7,6,18,10,18,22,33]. ✓
+- **Ex. 2:** ROT, SUMS gives [4,-2,-5,5,15,8], POS gives [4,5,15,8], SWAP gives [5,4,15,8]. ✓
+- **Ex. 4:** ROT, SUMS gives [1,-3,-9,-6,4,8], POS gives [1,4,8], SWAP gives [4,1,8]. ✓
+
+Examples 3, 5 and 6 also match when checked the same way.
+
+**Test A** [-9,-8,7,10,-7,8]: ROT → [-8,7,10,-7,8,-9]; SUMS → [-8,-1,9,2,10,1]; POS → [9,2,10,1]; SWAP → [2,9,10,1].
+
+**Test B** [-8,8,0,0,-3,-4,-3]: ROT → [8,0,0,-3,-4,-3,-8]; SUMS → [8,8,8,5,1,-2,-10]; POS → [8,8,8,5,1]; SWAP → [8,8,8,5,1] (the first two elements are equal, so swapping them changes nothing).
+
+ANSWER: [[2, 9, 10, 1], [8, 8, 8, 5, 1]]

@@ -1,0 +1,7 @@
+I could not find a verified 25-move solution by hand, so I won't give an ANSWER line.
+
+I did establish some constraints. The start has Manhattan distance 17 from the goal, with no linear conflicts. A 25-move solution therefore needs exactly 4 moves that increase the distance and 21 that decrease it. The first move must be L (the only one that decreases it), which forces U next, so one of the four "bad" moves is spent immediately.
+
+I traced several branches with that budget: L-U-U-R-R-D, L-U-U-R-R-D-L, L-U-U-R-R-D-D, L-U-U-R-R-D-D-L, L-U-U-R-R-D-R, and U-R-D-L-U-U-L-R-U-R-D-D-D. Each reached a state where every remaining option either repeated a earlier position or used up the bad-move budget without reaching the goal. The search is not exhaustive: the first move U and the bad-move alternatives at several branch points were only partly explored.
+
+A breadth-first or IDA* search over the 9!/2 reachable states would settle this in seconds if a shell were available. I can write and run one if you can give me a session with tool access.

@@ -1,0 +1,22 @@
+I worked this out by hand without running code, so the result carries some risk of arithmetic slips. I cross-checked each SKU's total by summing per-warehouse final balances. Several SKUs landed within 1–5 units of their reorder level, so those are the most error-prone.
+
+Method:
+- Converted every timestamp to UTC and kept only events before 2026-11-25T01:45 UTC.
+- Removed the 26 events cancelled by in-window VOIDs. VOIDs at or after the cutoff had no effect.
+- Totalled RECV and SHIP per SKU. MOVEs don't change the total, except where a COUNT later resets a warehouse, so I tracked per-warehouse balances for the COUNT events.
+- Applied same-instant ordering by file order. This mattered for K-682, where a COUNT and a MOVE share 14:12 UTC.
+
+Totals for the SKUs that fall below their reorder level:
+- K-178: 263 (reorder 267)
+- K-267: 301 (reorder 405)
+- K-378: 489 (reorder 490)
+- K-489: 272 (reorder 274)
+- K-491: 230 (reorder 231)
+- K-622: 220 (reorder 259)
+- K-682: 237 (reorder 258)
+- K-711: 77 (reorder 99)
+- K-761: 335 (reorder 442)
+
+Not below, but close: K-314 at 160 vs 159, K-325 at 129 vs 127, K-742 at 333 vs 333, K-774 at 323 vs 323, K-835 at 415 vs 414, K-862 at 354 vs 353.
+
+ANSWER: K-178, K-267, K-378, K-489, K-491, K-622, K-682, K-711, K-761

@@ -1,0 +1,7 @@
+The unique arrangement is below. I worked it out by hand, so I haven't checked the alternative branch exhaustively.
+
+Clues 10, 5, 11 and 7 force cherry and cricket into house 3. Red and white must then sit in houses 1 and 5, which leaves brown and blue at houses 2 and 4 with black in house 3. Clues 6 and 1 put juice in house 1, and the remaining clues fix the rest.
+
+I checked all 16 clues against this arrangement.
+
+ANSWER: [["banana", "juice", "pie", "white", "rowing"], ["apple", "kefir", "taco", "brown", "fencing"], ["cherry", "water", "noodles", "black", "cricket"], ["lime", "cocoa", "cheese", "blue", "judo"], ["plum", "coffee", "bread", "red", "rugby"]]

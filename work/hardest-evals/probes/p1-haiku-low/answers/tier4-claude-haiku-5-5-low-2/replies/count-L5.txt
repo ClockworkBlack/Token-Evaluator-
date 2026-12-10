@@ -1,0 +1,27 @@
+The count is 1,024,879. I worked this out by hand with a transfer-matrix recurrence, without running code.
+
+**Approach.** Appending a letter is forbidden only from a small amount of history: AB and CC depend on the last letter, while BBAA and BCAC depend on the last three letters. Tracking those gives seven states:
+
+- A preceded by BB (`BBA`): next letter must be C.
+- A preceded by BC (`BCA`): next letter must be A.
+- Any other A: next letter A or C.
+- B preceded by B: next letter A, B or C.
+- B preceded by C (or first letter): next letter A, B or C.
+- C preceded by B (`BC`): next letter A or B.
+- C preceded by A (or first letter): next letter A or B.
+
+Two states always have equal counts, which reduces the system to four sequences (D, E, F, G). I ran the recurrence separately for each first letter, since the condition compares first and last letters. I checked the small cases by enumeration (length 2 and 3 for each start, and length 4 for start C).
+
+**Results at length 18.** For each start letter X, I counted strings ending in each letter and kept only those whose last letter differs from X:
+
+| First letter | Ending in the other two letters | Count |
+|---|---|---|
+| A | B: 109,322 + C: 125,491 | 234,813 |
+| B | A: 269,542 + C: 183,916 | 453,458 |
+| C | A: 211,117 + B: 125,491 | 336,608 |
+
+Total: 234,813 + 453,458 + 336,608 = 1,024,879.
+
+I did not complete a full independent re-derivation, so the figure rests on the recurrence checks above.
+
+ANSWER: 1024879

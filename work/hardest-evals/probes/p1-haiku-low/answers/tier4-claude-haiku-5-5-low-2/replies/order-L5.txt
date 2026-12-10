@@ -1,0 +1,3 @@
+The graph of "finished before" constraints is acyclic only if no contradictory loop exists. I checked for loops by hand. The lower-placed group (Lorin, Tegem, Benu, Detem, Panuk, Pekos, Sepur, Lebak, Kufus, Bezer, Mason, Dalur, Rodes, Vulom, Zakem, Dozun, Valak, Konum, Kulex, Pisuk, Tesox, Zemul, Zebus) has no internal cycle. The upper group (Rase, Tugun, Gegom, Gupi, Menex, Kigom, Sunem, Tuful, Riso, Rarok) can only be re-entered from the lower group through Detem→Madex, which is S13. Madex's only incoming constraint is S13, so every loop must use S13. Removing S13 breaks all of them.
+
+ANSWER: S13

@@ -1,0 +1,145 @@
+The function applies the 32 rules in order on local copies of the fields, with a set tracking skipped rule numbers. Rule 5 skips rule 6 when `qty` is not divisible by 6, and rule 16 skips rules 17 to 19 when `region` is "east". Rule 21 returns immediately, so later rules are not applied. Python's `%` and `//` match the spec's modulo and floor-divide, and the clamp, dedupe and whitespace-collapse helpers follow the stated definitions. I have not run this code.
+
+```python
+import re
+
+
+def transform(rec):
+    qty = rec["qty"]
+    price = rec["price"]
+    score = rec["score"]
+    name = rec["name"]
+    code = rec["code"]
+    tags = list(rec["tags"])
+    vip = rec["vip"]
+    region = rec["region"]
+    skipped = set()
+
+    def dedupe(lst):
+        seen = set()
+        out = []
+        for t in lst:
+            if t not in seen:
+                seen.add(t)
+                out.append(t)
+        return out
+
+    def clamp(v, a, b):
+        if v < a:
+            return a
+        if v > b:
+            return b
+        return v
+
+    def out():
+        return {
+            "qty": qty,
+            "price": price,
+            "score": score,
+            "name": name,
+            "code": code,
+            "tags": tags,
+            "vip": vip,
+            "region": region,
+        }
+
+    # Rule 1
+    if 1 not in skipped and "Lo" in name:
+        qty += len(code)
+    # Rule 2
+    if 2 not in skipped:
+        vip = False
+    # Rule 3
+    if 3 not in skipped and len(name) < 5:
+        price -= 7
+    # Rule 4
+    if 4 not in skipped and not (len(tags) >= 2):
+        code = code.strip(" ")
+    # Rule 5
+    if 5 not in skipped and not (qty % 6 == 0):
+        skipped.add(6)
+    # Rule 6
+    if 6 not in skipped and code.startswith("H2"):
+        price = price % 6
+    # Rule 7
+    if 7 not in skipped and qty == 54:
+        score += 18
+    # Rule 8
+    if 8 not in skipped and score % 4 == 0:
+        score += 7
+    # Rule 9
+    if 9 not in skipped and len(tags) < 2:
+        code = re.sub(" {2,}", " ", code)
+    # Rule 10
+    if 10 not in skipped and len(name) > 12:
+        price, score = score, price
+    # Rule 11
+    if 11 not in skipped:
+        qty += price
+    # Rule 12
+    if 12 not in skipped and qty % 2 == 0:
+        tags = dedupe(tags)
+    # Rule 13
+    if 13 not in skipped and len(tags) < 4:
+        tags = sorted(tags)
+    # Rule 14
+    if 14 not in skipped:
+        code, name = name, code
+    # Rule 15
+    if 15 not in skipped and price > 47:
+        price, score = score, price
+    # Rule 16
+    if 16 not in skipped and region == "east":
+        skipped.update({17, 18, 19})
+    # Rule 17
+    if 17 not in skipped and region == "south":
+        name = "9R" + name
+    # Rule 18
+    if 18 not in skipped and qty % 5 == 0:
+        name = name.strip(" ")
+    # Rule 19
+    if 19 not in skipped and ("red" in tags or len(name) <= 3):
+        score += 1
+    # Rule 20
+    if 20 not in skipped and "94" in name:
+        score = score % 12
+    # Rule 21
+    if 21 not in skipped and len(name) == 2:
+        return out()
+    # Rule 22
+    if 22 not in skipped and len(tags) < 4:
+        qty *= 2
+    # Rule 23
+    if 23 not in skipped and "old" in tags:
+        tags = dedupe(tags)
+    # Rule 24
+    if 24 not in skipped and "a" in code:
+        qty = clamp(qty, -8, 1432)
+    # Rule 25
+    if 25 not in skipped:
+        price = clamp(price, -54, -52)
+    # Rule 26
+    if 26 not in skipped and name.startswith("Hfg"):
+        if "old" not in tags:
+            tags.append("old")
+    # Rule 27
+    if 27 not in skipped:
+        score *= 3
+    # Rule 28
+    if 28 not in skipped and len(name) <= 3:
+        score = score % 7
+    # Rule 29
+    if 29 not in skipped and code.startswith("ra"):
+        qty = qty // 4
+    # Rule 30
+    if 30 not in skipped:
+        score, price = price, score
+    # Rule 31
+    if 31 not in skipped:
+        name = "1" + name
+    # Rule 32
+    if 32 not in skipped:
+        score += qty
+
+    return out()
+```
