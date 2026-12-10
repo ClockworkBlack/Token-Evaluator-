@@ -1,0 +1,14 @@
+I could not finish a verified solution, so I have no ANSWER line to give.
+
+**What I established:**
+- Kefir, birding, and banjo share a house h. Plum and truck sit at h-1, trumpet at h±1, and peach at h±2.
+- Organ is at house o with soda and noodles. Sailor is at o+1, taco at o-1, and nurse and origami at o±2. So o must be between 3 and 7.
+- Tram is at house t with judge, pie, lily, and drum. Canoe and iris are at t±1, and scooter and dentist at t±2. Tram is not at 9, and oboe lies to its right.
+- I ruled out these (organ, tram) combinations by case analysis:
+  - organ 5, tram 1 (all values of h)
+  - organ 4, tram 8 (h = 3, 5, and 8)
+  - organ 3, tram 1
+
+The remaining (organ, tram) pairs are unchecked, roughly 20 of them, each with several sub-branches for h, the rabbit cluster, and the lemonade/salad cluster. I did not finish them, so I can't say which arrangement is correct.
+
+If you want the answer, the next step is to continue the case split on the untested (organ, tram) pairs, starting with organ 5 and tram 2, 3, 7, or 8, or to run a short solver script if one is available in your environment.

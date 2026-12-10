@@ -1,0 +1,4 @@
+tier4-claude-haiku-5-5-low-2 2/3  logic-L12 ok  logic-L13 FAIL  logic-L14 ok
+TASKS {"logic-L12": 1.0, "logic-L13": 0.0, "logic-L14": 1.0}
+SCORE 2/3
+logic-L13: no ANSWER line
