@@ -1,0 +1,14 @@
+Traced by hand, the program prints `494 483 95 41 581`.
+
+- Steps i=0 to 2 swap `y` and `z` three times, leaving y=8, z=95.
+- i=3, 5, 6, 15, 16 and 19 take the `x` branch, so x ends at 494 (475 + 19).
+- The `y` updates run from y=8 through 108, 118, 129, 141, 154, 263, 278, 294, 311, 403 up to 483. The step at i=17 gives 403 and the step at i=22 gives 483.
+- Four steps hit the final `else` and write to `m`:
+  - i=18 sets m[3]=498.
+  - i=20 sets m[0]=498.
+  - i=21 sets m[1]=498.
+  - i=23 sets m[3]=578.
+- Final `m` is [498, 498, 7, 578, 0], which sums to 1581, and 1581 % 1000 = 581.
+- `z` stays at 95 and `w` stays at 41.
+
+ANSWER: 494 483 95 41 581
