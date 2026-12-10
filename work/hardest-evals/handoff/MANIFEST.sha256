@@ -1,10 +1,11 @@
 28b3dc6be1b84a8bc6f64daacd2d2094f094d74ca6643b8a554d21b37e2f533a  /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/evaluate.py
 026ec7e30077ac9516ee847cca22b695591aa0aab740af1557648224159f4dc9  /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/selftest_eval.py
-958c6dc03216c67f88d59b3965d2c03278ba2d4c651e8686e89256870d3af86a  /home/user/Token-Evaluator-/tests/tier4-ladder/check4.py
+f914e0db5aa96dbed4bafaafd455e5ec4340cd6c1e46e21ef9a04d36f9dbc29b  /home/user/Token-Evaluator-/tests/tier4-ladder/chain4.py
+c45a4745a7f5a750facbebb198a556693d8d6bd8f061b8cf05dd67e6b7b94ae4  /home/user/Token-Evaluator-/tests/tier4-ladder/check4.py
 3c04f2f182fe4364bf393fbbe8066c240e54a4325e6221134598032410e81df0  /home/user/Token-Evaluator-/tests/tier4-ladder/fam_count.py
 229abbdf680911eee4e64df3144c6de58b1d6947ecace018e3958cfe0da788c5  /home/user/Token-Evaluator-/tests/tier4-ladder/fam_induce.py
 7e0930444a52d7a052834d204a6d862d903941960c9d42aa83a5d3ec4cbf7f2f  /home/user/Token-Evaluator-/tests/tier4-ladder/fam_join.py
-526fd6074602c5e62cd9b56e52eb09e8f696ed2c04a63fba5d99c8e3c6487507  /home/user/Token-Evaluator-/tests/tier4-ladder/fam_logic.py
+50ae83960e4d9da7cf7cd8249d6b1d1e208b496a476c244c8a19320ebeb2fed2  /home/user/Token-Evaluator-/tests/tier4-ladder/fam_logic.py
 74ee8c5b50c005d4f3aa5fa29add68ec1a37096def752b3eb113833e37b0520b  /home/user/Token-Evaluator-/tests/tier4-ladder/fam_order.py
 1338c7486a26c194ff4a3d76a222519b22ae569d3fed98d329725f8c4f8c453d  /home/user/Token-Evaluator-/tests/tier4-ladder/fam_slide.py
 b58b9582fcaa7999a2f67f4fceda34061863aa82561c94e741e2d9f0f3d933f5  /home/user/Token-Evaluator-/tests/tier4-ladder/fam_spec.py
@@ -27,10 +28,10 @@ a75d8aa051f2563b3949ee58262ae469efff6729336ba923c915cc0aeabe3f3d  /home/user/Tok
 e1122f08bc1a9fa239c5e76d078e47c645beb6693fef7a6faa37d1b0b6f98426  /home/user/Token-Evaluator-/tests/tier4-tools/build4t.py
 c6a25ecb47400f4e56a3cab326987dabc209f6095049e852d9f6b9a3fa603803  /home/user/Token-Evaluator-/tests/tier4-tools/grade4t.py
 f053149af5d4b665c21f3cb9afbcec7bf755480a7e2f21a714d15bea35b15145  design/BUILD-SPEC.md
-ced2d3c3b00af9ab88eda21f7371227a4f29796d32f52b96f2111a27e34b428c  handoff/ARTIFACTS.txt
+b6528258adcc11e185893a97009fd85cfc51ec980d9bbbf4e6838bfb14082293  handoff/ARTIFACTS.txt
 18e34cfa3256fc70b3050739cf6188d5d0c56918a368e57180ccede71d4facc2  handoff/BUDGET.json
 b49e6ecc2dea28f79598708f0d709da3ae710d028db6a4fd90d12a39b4270e95  handoff/HANDOFF.md
-994531117143958e30e0a8b7897b837abf0b0149c10ad4379e0dfe827c2d2d91  handoff/LEDGER.md
+e8101561a7f8b3ca9982b53493e428a55455420975e562257df8d5f06f1393bc  handoff/LEDGER.md
 c2fc355f2b52e01ea670dc8b27f1c8f3a268d68b4b399a0cf91544cb975792df  handoff/MODE
 0344dc54b52e5f92c56250dcde9808c61873671e179bc56ea3b2b203295c53e0  handoff/PLAN.md
 0f60f6e5a8c419338eb96c48465d20e7f8ce8b31e50658800c357f6d9892294f  handoff/REPORT.md
@@ -41,8 +42,9 @@ c6d1f76d2ebcfcdb53717cc8b6cacfdbab0539fb541fe28b1e072aaaa34dd063  handoff/checks
 91062874ba495dd0fb11d66155261fcb868e05e6cec23b2b46bd45bebdc05ff7  handoff/checks/step-3.txt
 602ead4d809970280cc82cda8edd8dbcaf0e78bf2e2e2afb1b630351bdc22dca  handoff/checks/step-4.txt
 b7ee2d1153df47ebc19a8af2caec8f3f693e351e9251909b6fe7f7ba1d6c2e4b  handoff/checks/step-5.txt
+81d297845dc26c12b0c9f254892ab33d50c0d1d0d22b7702cf9434e34601638b  handoff/checks/step-6.txt
 7caaf818a167054de5d93ee5d5479958b627b97e91f2fe9867137b162428e9a6  handoff/checks/step-8.txt
 c46f8cc21c2008a7a4023f9e56cd96e9691ed3073ac8c23c33929188417ca1e1  handoff/context/decisions.md
 3dce15fd559b823d451d5a5c51ca554179a81443895e7d6ecc4b8d775517ed5e  handoff/context/request.md
-2f8ce949f6cf5880b90518da67b68935fa1b622e72daf24443f56229cc9aa43e  handoff/metrics.jsonl
+01085a7ce6ffb6cee970a169c34bf96f12d4d22d2cbd53dc1b221467b5e70e24  handoff/metrics.jsonl
 90ce0f097d086570cdbb8b8e9816ba9449086591e1e131e927e29842c91d48a3  probes/p1-haiku-low/runs.jsonl
