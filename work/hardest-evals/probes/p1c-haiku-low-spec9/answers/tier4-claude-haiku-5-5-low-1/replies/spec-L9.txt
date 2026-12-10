@@ -1,0 +1,651 @@
+```python
+import re
+
+
+def transform(rec):
+    qty = rec["qty"]
+    price = rec["price"]
+    score = rec["score"]
+    name = rec["name"]
+    code = rec["code"]
+    tags = list(rec["tags"])
+    vip = rec["vip"]
+    region = rec["region"]
+    skip = 0
+
+    def res():
+        return {"qty": qty, "price": price, "score": score,
+                "name": name, "code": code, "tags": list(tags),
+                "vip": vip, "region": region}
+
+    def clamp(v, a, b):
+        return a if v < a else (b if v > b else v)
+
+    def sp(s):
+        return re.sub(" {2,}", " ", s)
+
+    # Rule 1
+    if skip: skip -= 1
+    elif "ra" in name: price += score
+    # Rule 2
+    if skip: skip -= 1
+    elif len(name) <= 17: name = name.strip(" ")
+    # Rule 3
+    if skip: skip -= 1
+    elif code.startswith("C8A") or price >= 147: return res()
+    # Rule 4
+    if skip: skip -= 1
+    elif vip is True or "fK" in code: code = sp(code)
+    # Rule 5
+    if skip: skip -= 1
+    elif price == 40: code = "00c" + code
+    # Rule 6
+    if skip: skip -= 1
+    elif len(code) >= 7: score += 25
+    # Rule 7
+    if skip: skip -= 1
+    elif "K" in code: skip = 1
+    # Rule 8
+    if skip: skip -= 1
+    elif vip is True or "bulk" in tags: qty -= 24
+    # Rule 9
+    if skip: skip -= 1
+    elif score >= -25: qty, price = price, qty
+    # Rule 10
+    if skip: skip -= 1
+    elif True: name = name.strip(" ")
+    # Rule 11
+    if skip: skip -= 1
+    elif len(tags) == 2: region = "west"
+    # Rule 12
+    if skip: skip -= 1
+    elif qty < 34: price *= 2
+    # Rule 13
+    if skip: skip -= 1
+    elif "t" in name: score -= 8
+    # Rule 14
+    if skip: skip -= 1
+    elif "bo" in name: price += 25
+    # Rule 15
+    if skip: skip -= 1
+    elif qty % 3 == 0: score, qty = qty, score
+    # Rule 16
+    if skip: skip -= 1
+    elif True: score -= 20
+    # Rule 17
+    if skip: skip -= 1
+    elif True: score += 6
+    # Rule 18
+    if skip: skip -= 1
+    elif True: score += len(code)
+    # Rule 19
+    if skip: skip -= 1
+    elif True: vip = False
+    # Rule 20
+    if skip: skip -= 1
+    elif len(tags) > 1: qty = qty % 15
+    # Rule 21
+    if skip: skip -= 1
+    elif True: code = "aKR" + code
+    # Rule 22
+    if skip: skip -= 1
+    elif len(code) < 7: qty = 11
+    # Rule 23
+    if skip: skip -= 1
+    elif score % 4 == 0: qty -= 10
+    # Rule 24
+    if skip: skip -= 1
+    elif len(tags) >= 1: qty = qty // 2
+    # Rule 25
+    if skip: skip -= 1
+    elif True: tags = tags[::-1]
+    # Rule 26
+    if skip: skip -= 1
+    elif True: name = name + "yxy"
+    # Rule 27
+    if skip: skip -= 1
+    elif qty <= 25: qty = qty % 4
+    # Rule 28
+    if skip: skip -= 1
+    elif len(tags) > 0: qty = qty % 13
+    # Rule 29
+    if skip: skip -= 1
+    elif qty % 6 == 0 or price % 2 == 1: price -= 3
+    # Rule 30
+    if skip: skip -= 1
+    elif len(code) == 10: price += 10
+    # Rule 31
+    if skip: skip -= 1
+    elif score % 6 == 0:
+        if "old" not in tags: tags.append("old")
+    # Rule 32
+    if skip: skip -= 1
+    elif True: name = name.replace("L", "a9")
+    # Rule 33
+    if skip: skip -= 1
+    elif True: score += qty
+    # Rule 34
+    if skip: skip -= 1
+    elif True: name = name.lower()
+    # Rule 35
+    if skip: skip -= 1
+    elif "new" in tags: name = name[::-1]
+    # Rule 36
+    if skip: skip -= 1
+    elif True: vip = not vip
+    # Rule 37
+    if skip: skip -= 1
+    elif True: code = "acx" + code
+    # Rule 38
+    if skip: skip -= 1
+    elif len(tags) <= 4: score += 16
+    # Rule 39
+    if skip: skip -= 1
+    elif True: code = "c" + code
+    # Rule 40
+    if skip: skip -= 1
+    elif True: code = code + "KK"
+    # Rule 41
+    if skip: skip -= 1
+    elif True: score -= 17
+    # Rule 42
+    if skip: skip -= 1
+    elif "gift" in tags: code = code[:12]
+    # Rule 43
+    if skip: skip -= 1
+    elif price % 6 == 0: score += 16
+    # Rule 44
+    if skip: skip -= 1
+    elif True: qty, price = price, qty
+    # Rule 45
+    if skip: skip -= 1
+    elif qty % 3 == 0 or region in ["north", "west", "central"]: code = code[::-1]
+    # Rule 46
+    if skip: skip -= 1
+    elif price % 6 == 0: return res()
+    # Rule 47
+    if skip: skip -= 1
+    elif score > 17: code = code[:8]
+    # Rule 48
+    if skip: skip -= 1
+    elif len(name) == 17: code = code.upper()
+    # Rule 49
+    if skip: skip -= 1
+    elif score % 2 == 1: score += len(tags)
+    # Rule 50
+    if skip: skip -= 1
+    elif True: tags = [t for t in tags if t != "sale"]
+    # Rule 51
+    if skip: skip -= 1
+    elif True: price -= 12
+    # Rule 52
+    if skip: skip -= 1
+    elif region in ["north", "west"] or qty % 2 == 1: name = name.replace("y", "zx")
+    # Rule 53
+    if skip: skip -= 1
+    elif score % 2 == 1: name = name.upper()
+    # Rule 54
+    if skip: skip -= 1
+    elif True: name = name.replace("x", "z")
+    # Rule 55
+    if skip: skip -= 1
+    elif True: tags = sorted(tags)
+    # Rule 56
+    if skip: skip -= 1
+    elif True: region = "north"
+    # Rule 57
+    if skip: skip -= 1
+    elif True: score = clamp(score, -59, -47)
+    # Rule 58
+    if skip: skip -= 1
+    elif len(name) < 17: skip = 2
+    # Rule 59
+    if skip: skip -= 1
+    elif True: score -= 11
+    # Rule 60
+    if skip: skip -= 1
+    elif True: code = code.rjust(13, "0")
+    # Rule 61
+    if skip: skip -= 1
+    elif price % 4 == 0: qty = qty // 2
+    # Rule 62
+    if skip: skip -= 1
+    elif True: vip = not vip
+    # Rule 63
+    if skip: skip -= 1
+    elif price <= -9: name = name.rjust(17, "x")
+    # Rule 64
+    if skip: skip -= 1
+    elif True: qty = qty // 2
+    # Rule 65
+    if skip: skip -= 1
+    elif True: score *= 2
+    # Rule 66
+    if skip: skip -= 1
+    elif price % 2 == 0 or region in ["south", "east", "west"]: name = name.lower()
+    # Rule 67
+    if skip: skip -= 1
+    elif "zx" in name or name.startswith("VZX"): score = score // 5
+    # Rule 68
+    if skip: skip -= 1
+    elif len(tags) > 4: score += price
+    # Rule 69
+    if skip: skip -= 1
+    elif score % 2 == 0: score = score // 2
+    # Rule 70
+    if skip: skip -= 1
+    elif True: score = score // 4
+    # Rule 71
+    if skip: skip -= 1
+    elif name.startswith("z"): tags = [t for t in tags if t != "blue"]
+    # Rule 72
+    if skip: skip -= 1
+    elif len(tags) == 0: name = name + "-"
+    # Rule 73
+    if skip: skip -= 1
+    elif len(tags) == 1: score = clamp(score, -30, -27)
+    # Rule 74
+    if skip: skip -= 1
+    elif len(tags) <= 1: name = name.upper()
+    # Rule 75
+    if skip: skip -= 1
+    elif True: code = code[::-1]
+    # Rule 76
+    if skip: skip -= 1
+    elif score % 2 == 0: return res()
+    # Rule 77
+    if skip: skip -= 1
+    elif qty % 3 == 0: score += qty
+    # Rule 78
+    if skip: skip -= 1
+    elif True: score *= 3
+    # Rule 79
+    if skip: skip -= 1
+    elif name.startswith("X"): name = name.replace("O", "y")
+    # Rule 80
+    if skip: skip -= 1
+    elif len(tags) >= 3: code = code.replace("R", "Q0")
+    # Rule 81
+    if skip: skip -= 1
+    elif "blue" in tags: name, code = code, name
+    # Rule 82
+    if skip: skip -= 1
+    elif True: score += len(name)
+    # Rule 83
+    if skip: skip -= 1
+    elif True: price = price // 3
+    # Rule 84
+    if skip: skip -= 1
+    elif True: tags = tags[::-1]
+    # Rule 85
+    if skip: skip -= 1
+    elif code.startswith("c"): price -= 4
+    # Rule 86
+    if skip: skip -= 1
+    elif score >= -8: code = "yK-" + code
+    # Rule 87
+    if skip: skip -= 1
+    elif len(tags) > 1: return res()
+    # Rule 88
+    if skip: skip -= 1
+    elif True: price *= 3
+    # Rule 89
+    if skip: skip -= 1
+    elif True: name = sp(name)
+    # Rule 90
+    if skip: skip -= 1
+    elif len(tags) <= 0: skip = 3
+    # Rule 91
+    if skip: skip -= 1
+    elif True: name = name.replace("K", "y")
+    # Rule 92
+    if skip: skip -= 1
+    elif True: qty += 14
+    # Rule 93
+    if skip: skip -= 1
+    elif "green" in tags:
+        if "bulk" not in tags: tags.append("bulk")
+    # Rule 94
+    if skip: skip -= 1
+    elif True: qty = qty // 3
+    # Rule 95
+    if skip: skip -= 1
+    elif True: qty += price
+    # Rule 96
+    if skip: skip -= 1
+    elif qty % 6 == 0: qty -= 16
+    # Rule 97
+    if skip: skip -= 1
+    elif True: qty, score = score, qty
+    # Rule 98
+    if skip: skip -= 1
+    elif True: price, score = score, price
+    # Rule 99
+    if skip: skip -= 1
+    elif score % 2 == 1:
+        if "red" not in tags: tags.append("red")
+    # Rule 100
+    if skip: skip -= 1
+    elif price % 2 == 0: region = "east"
+    # Rule 101
+    if skip: skip -= 1
+    elif score % 5 == 0: skip = 1
+    # Rule 102
+    if skip: skip -= 1
+    elif True: qty += 5
+    # Rule 103
+    if skip: skip -= 1
+    elif score == -21: score += len(tags)
+    # Rule 104
+    if skip: skip -= 1
+    elif True: tags = [t for t in tags if t != "new"]
+    # Rule 105
+    if skip: skip -= 1
+    elif True: qty += 15
+    # Rule 106
+    if skip: skip -= 1
+    elif True: price += 2
+    # Rule 107
+    if skip: skip -= 1
+    elif qty % 2 == 0 and len(tags) <= 1: score, price = price, score
+    # Rule 108
+    if skip: skip -= 1
+    elif "old" not in tags: score -= 5
+    # Rule 109
+    if skip: skip -= 1
+    elif price % 2 == 1: score += len(tags)
+    # Rule 110
+    if skip: skip -= 1
+    elif score % 3 == 0: qty += 8
+    # Rule 111
+    if skip: skip -= 1
+    elif True: qty, price = price, qty
+    # Rule 112
+    if skip: skip -= 1
+    elif True: tags = tags[::-1]
+    # Rule 113
+    if skip: skip -= 1
+    elif price % 4 == 0: skip = 3
+    # Rule 114
+    if skip: skip -= 1
+    elif score == -5: code = code[::-1]
+    # Rule 115
+    if skip: skip -= 1
+    elif score % 5 == 0:
+        if "gift" not in tags: tags.append("gift")
+    # Rule 116
+    if skip: skip -= 1
+    elif True: name = name + "KK"
+    # Rule 117
+    if skip: skip -= 1
+    elif True: qty -= 13
+    # Rule 118
+    if skip: skip -= 1
+    elif True: score *= 2
+    # Rule 119
+    if skip: skip -= 1
+    elif qty % 2 == 1: code = sp(code)
+    # Rule 120
+    if skip: skip -= 1
+    elif len(tags) == 1: name = name.replace("X", "bR")
+    # Rule 121
+    if skip: skip -= 1
+    elif True: score += len(name)
+    # Rule 122
+    if skip: skip -= 1
+    elif score % 2 == 1: score += qty
+    # Rule 123
+    if skip: skip -= 1
+    elif "gift" in tags: name = "R9" + name
+    # Rule 124
+    if skip: skip -= 1
+    elif qty % 2 == 0: score -= 16
+    # Rule 125
+    if skip: skip -= 1
+    elif len(tags) <= 1: tags = [t for t in tags if t != "old"]
+    # Rule 126
+    if skip: skip -= 1
+    elif True: qty = -21
+    # Rule 127
+    if skip: skip -= 1
+    elif score % 2 == 0: region = "west"
+    # Rule 128
+    if skip: skip -= 1
+    elif True: score *= 3
+    # Rule 129
+    if skip: skip -= 1
+    elif True: price += len(tags)
+    # Rule 130
+    if skip: skip -= 1
+    elif True: price = price % 11
+    # Rule 131
+    if skip: skip -= 1
+    elif score % 2 == 0:
+        if "blue" not in tags: tags.append("blue")
+    # Rule 132
+    if skip: skip -= 1
+    elif "0" in code or score % 2 == 0: qty -= 21
+    # Rule 133
+    if skip: skip -= 1
+    elif price % 5 == 0: price *= 2
+    # Rule 134
+    if skip: skip -= 1
+    elif "red" in tags: price += 16
+    # Rule 135
+    if skip: skip -= 1
+    elif True: tags = tags[::-1]
+    # Rule 136
+    if skip: skip -= 1
+    elif True: name = name[:4]
+    # Rule 137
+    if skip: skip -= 1
+    elif True: code = code + "1"
+    # Rule 138
+    if skip: skip -= 1
+    elif len(tags) == 1: name = "bQ" + name
+    # Rule 139
+    if skip: skip -= 1
+    elif True: price += 12
+    # Rule 140
+    if skip: skip -= 1
+    elif score % 6 == 0: tags = tags[::-1]
+    # Rule 141
+    if skip: skip -= 1
+    elif region in ["north", "south", "central"]: code = code + "9yK"
+    # Rule 142
+    if skip: skip -= 1
+    elif True: tags = tags[:1]
+    # Rule 143
+    if skip: skip -= 1
+    elif True: name = "-9" + name
+    # Rule 144
+    if skip: skip -= 1
+    elif price <= 36:
+        if "blue" not in tags: tags.append("blue")
+    # Rule 145
+    if skip: skip -= 1
+    elif True: price += 7
+    # Rule 146
+    if skip: skip -= 1
+    elif True: name = name.rjust(9, "x")
+    # Rule 147
+    if skip: skip -= 1
+    elif score % 6 == 0: qty += 23
+    # Rule 148
+    if skip: skip -= 1
+    elif price % 2 == 1 and "red" in tags: skip = 2
+    # Rule 149
+    if skip: skip -= 1
+    elif True: price += len(name)
+    # Rule 150
+    if skip: skip -= 1
+    elif True: code = code + "R"
+    # Rule 151
+    if skip: skip -= 1
+    elif True: name = name[:7]
+    # Rule 152
+    if skip: skip -= 1
+    elif True: qty, score = score, qty
+    # Rule 153
+    if skip: skip -= 1
+    elif True: code = code + "byx"
+    # Rule 154
+    if skip: skip -= 1
+    elif score % 2 == 1: code = code + "0x"
+    # Rule 155
+    if skip: skip -= 1
+    elif "red" not in tags: code = code + "Kcb"
+    # Rule 156
+    if skip: skip -= 1
+    elif True: price -= 1
+    # Rule 157
+    if skip: skip -= 1
+    elif len(tags) <= 1: region = "north"
+    # Rule 158
+    if skip: skip -= 1
+    elif True: code = code.replace("cK", "")
+    # Rule 159
+    if skip: skip -= 1
+    elif True: code = code.replace("1", "az")
+    # Rule 160
+    if skip: skip -= 1
+    elif price >= 35:
+        if "old" not in tags: tags.append("old")
+    # Rule 161
+    if skip: skip -= 1
+    elif True: code, name = name, code
+    # Rule 162
+    if skip: skip -= 1
+    elif True: code = code + "zy"
+    # Rule 163
+    if skip: skip -= 1
+    elif price % 3 != 0: name = name.upper()
+    # Rule 164
+    if skip: skip -= 1
+    elif True: score = 15
+    # Rule 165
+    if skip: skip -= 1
+    elif True: name = name.rjust(21, "x")
+    # Rule 166
+    if skip: skip -= 1
+    elif True: qty += score
+    # Rule 167
+    if skip: skip -= 1
+    elif score % 5 == 0 and price % 6 == 0: score, qty = qty, score
+    # Rule 168
+    if skip: skip -= 1
+    elif region in ["north", "west"]: code = code.upper()
+    # Rule 169
+    if skip: skip -= 1
+    elif True: name = name + "9c"
+    # Rule 170
+    if skip: skip -= 1
+    elif True: code = code + "R9"
+    # Rule 171
+    if skip: skip -= 1
+    elif True: score += 12
+    # Rule 172
+    if skip: skip -= 1
+    elif "old" in tags: name = name[::-1]
+    # Rule 173
+    if skip: skip -= 1
+    elif price < 29: price -= 3
+    # Rule 174
+    if skip: skip -= 1
+    elif price % 2 == 1: skip = 3
+    # Rule 175
+    if skip: skip -= 1
+    elif True: code, name = name, code
+    # Rule 176
+    if skip: skip -= 1
+    elif price % 4 == 0: score += len(tags)
+    # Rule 177
+    if skip: skip -= 1
+    elif True: qty = 17
+    # Rule 178
+    if skip: skip -= 1
+    elif True: qty -= 12
+    # Rule 179
+    if skip: skip -= 1
+    elif region in ["south", "east"]: qty += len(tags)
+    # Rule 180
+    if skip: skip -= 1
+    elif True: name = name[::-1]
+    # Rule 181
+    if skip: skip -= 1
+    elif score < 29: name = "9" + name
+    # Rule 182
+    if skip: skip -= 1
+    elif True: name = name.rjust(28, "-")
+    # Rule 183
+    if skip: skip -= 1
+    elif True: score, price = price, score
+    # Rule 184
+    if skip: skip -= 1
+    elif True: tags = [t for t in tags if t != "old"]
+    # Rule 185
+    if skip: skip -= 1
+    elif score % 6 == 0: tags = [t for t in tags if t != "red"]
+    # Rule 186
+    if skip: skip -= 1
+    elif True: name = name + "RKz"
+    # Rule 187
+    if skip: skip -= 1
+    elif True: code = code.replace("x", "zb")
+    # Rule 188
+    if skip: skip -= 1
+    elif price > 28: qty += len(tags)
+    # Rule 189
+    if skip: skip -= 1
+    elif True: qty += 18
+    # Rule 190
+    if skip: skip -= 1
+    elif True: name = name.lower()
+    # Rule 191
+    if skip: skip -= 1
+    elif True: name = "z" + name
+    # Rule 192
+    if skip: skip -= 1
+    elif score % 2 == 0: price = clamp(price, 27, 717)
+    # Rule 193
+    if skip: skip -= 1
+    elif len(tags) < 1: skip = 3
+    # Rule 194
+    if skip: skip -= 1
+    elif qty % 5 == 0: tags = sorted(tags)
+    # Rule 195
+    if skip: skip -= 1
+    elif "c" not in name: return res()
+    # Rule 196
+    if skip: skip -= 1
+    elif True: qty *= 3
+    # Rule 197
+    if skip: skip -= 1
+    elif True: score = clamp(score, 3, 15)
+    # Rule 198
+    if skip: skip -= 1
+    elif len(tags) < 1: name = name + "Rx"
+    # Rule 199
+    if skip: skip -= 1
+    elif True: score += 10
+    # Rule 200
+    if skip: skip -= 1
+    elif True: score = score // 4
+    # Rule 201
+    if skip: skip -= 1
+    elif True: score += len(code)
+    # Rule 202
+    if skip: skip -= 1
+    elif True: qty, score = score, qty
+    # Rule 203
+    if skip: skip -= 1
+    elif True: qty += len(name)
+    # Rule 204
+    if skip: skip -= 1
+    elif len(tags) < 2: score -= 15
+    # Rule 205
+    if skip: skip -= 1
+    elif "C" not in code: name = name + "Q"
+
+    return res()
+```
