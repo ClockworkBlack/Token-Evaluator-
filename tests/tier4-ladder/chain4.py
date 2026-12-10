@@ -29,6 +29,7 @@ stage also has its own cap (the plan's high estimate). A timed-out call reports 
 ceiling and labelled ESTIMATED. Three failed runs in a row stop the chain (for example a usage limit).
 """
 import argparse
+import glob
 import json
 import os
 import shutil
@@ -85,6 +86,10 @@ OUT_PRICE = {"claude-haiku-5-5": 0.5, "claude-sonnet-5-5": 10.0, "claude-opus-5-
 def ceiling_usd(model, timeout):
     rate = next((v for k, v in RATE_TOK_S.items() if k in model), 150.0)
     return rate * float(timeout) * OUT_PRICE.get(model, 40.0) / 1e6
+
+
+def _other_text(other):
+    return "; ".join("%s%s" % (m, (" (%s)" % ", ".join("L%d" % x for x in lv)) if lv else "") for m, lv in sorted(other.items()))
 
 
 def read_records(folder):
@@ -156,6 +161,31 @@ class Chain(object):
                 unk = r.get("cost_unknown_calls")
                 unknown += int(unk) if unk is not None else sum(1 for v in fails.values() if v == "timeout")
         return levels, calls, cost, unknown
+
+    def served(self, st, fam):
+        """{model id: [levels]} for the calls of this stage and family that a model other than the one asked for
+        answered (a fallback); {} when every call ran on the stage's own model. Such a result is not the setting's."""
+        other = {}
+        for ext in (False, True):
+            folder = self.folder(st, fam, ext)
+            flagged = [r for rep, r in sorted(read_records(folder).items()) if rep <= st["reps"] and (
+                r.get("model_mismatch") or r.get("actual_model") not in (None, st["model"]))]
+            if not flagged:
+                continue
+            named = False
+            for path in sorted(glob.glob(os.path.join(folder, "answers", "*", "calls", "*.json"))):
+                try:
+                    with open(path, encoding="utf-8") as f:
+                        c = json.load(f)
+                except (OSError, ValueError):
+                    continue
+                if isinstance(c, dict) and (c.get("model_mismatch") or c.get("actual_model") not in (None, st["model"])):
+                    other.setdefault(str(c.get("actual_model")), []).append(int(c.get("level") or 0))
+                    named = True
+            if not named:  # the record says so, no call file names the level
+                for r in flagged:
+                    other.setdefault(str(r.get("actual_model")), [])
+        return dict((m, sorted(set(lv))) for m, lv in other.items())
 
     # ------------------------------------------------------------ decisions
     def decide(self, st, fam):
@@ -286,6 +316,9 @@ class Chain(object):
                        "cost_usd": (calls - unknown) * float((self.fake.get("_cost") or {}).get(st["name"], 0.01))}
                 if unknown:
                     rec["cost_unknown_calls"] = unknown
+                other = (self.fake.get("_served") or {}).get(st["name"] + "/" + fam)
+                if other:
+                    rec["actual_model"], rec["model_mismatch"] = other, True
                 f.write(json.dumps(rec, sort_keys=True) + "\n")
         return True
 
@@ -404,6 +437,9 @@ class Chain(object):
                         ok, why = False, "%s: %s" % (type(e).__name__, e)
                     if ok:
                         fails_in_row = 0
+                        other = self.served(self.stages[key[0]], key[1])
+                        if other:
+                            self.log("  %-13s %-7s WARNING: answered by another model: %s" % (key[0], key[1], _other_text(other)))
                     else:
                         fails_in_row += 1
                         self.status[key] = "failed: " + why
@@ -431,7 +467,7 @@ class Chain(object):
                 d, state = self.decide(st, fam), self.state(st, fam)
                 levels, calls, usd, unk = self.table(st, fam)
                 cell = {"state": state, "calls": calls, "usd": round(usd, 4), "no_cost_calls": unk,
-                        "horizon": self.horizon(st, fam), "levels": {}}
+                        "horizon": self.horizon(st, fam), "levels": {}, "other_models": self.served(st, fam)}
                 if d["action"] == "run":
                     cell["start"], cell["top"] = d["start"], d["top"]
                 elif d["action"] == "skip":
@@ -449,6 +485,8 @@ class Chain(object):
             flips[name] = {"ran": ran, "raised": up}
         m, g, c = self.spent()
         out["total"] = {"calls": c, "usd_measured": round(m, 4), "usd_estimated_timeouts": round(g, 4)}
+        out["other_models"] = sorted("%s/%s" % (name, fam) for fam in self.fams for name in self.order
+                                     if out["families"][fam][name]["other_models"])
         return out
 
     def report(self, as_json=False):
@@ -477,10 +515,11 @@ class Chain(object):
                         continue
                     why = sorted(set(c["why"]))
                     bits.append("L%d %d/%d%s" % (lv, c["k"], c["n"], (" (%s)" % ", ".join(why)) if why and why != ["wrong"] else ""))
-                self.log("  %-13s start L%d  %s | horizon L%s | %d calls $%.2f%s%s" % (
+                self.log("  %-13s start L%d  %s | horizon L%s | %d calls $%.2f%s%s%s" % (
                     name, cell.get("start", 1), "  ".join(bits), cell["horizon"], cell["calls"], cell["usd"],
                     (" + %d without a cost" % cell["no_cost_calls"]) if cell["no_cost_calls"] else "",
-                    "" if cell["state"] == "done" else "  [%s]" % cell["state"]))
+                    "" if cell["state"] == "done" else "  [%s]" % cell["state"],
+                    ("  ANSWERED BY ANOTHER MODEL: " + _other_text(cell["other_models"])) if cell["other_models"] else ""))
         self.log("\nHorizon by family and setting (a = assumed from a weaker setting, - = no result):")
         self.log("  %-8s %s" % ("", " ".join("%-13s" % n for n in self.order)))
         for fam in self.fams:
@@ -494,6 +533,9 @@ class Chain(object):
         for name, fl in sorted(doc["max_flips"].items()):
             self.log("Max effort, %s: raised the horizon in %d of %d families run%s" % (
                 name, len(fl["raised"]), len(fl["ran"]), (" (" + ", ".join(fl["raised"]) + ")") if fl["raised"] else ""))
+        if doc["other_models"]:
+            self.log("WARNING: calls of %s were answered by a model other than the one asked for; those results are "
+                     "not the named setting's." % ", ".join(doc["other_models"]))
         self.log("\nSpend by setting (list price):")
         for s in doc["stages"]:
             self.log("  %-13s %4d calls  MEASURED $%.2f%s" % (s["name"], s["calls"], s["usd_measured"],
@@ -630,6 +672,30 @@ def selftest():
         buf = []
         Chain(os.path.join(tmp, "a"), fake=fake, families=fams, log=buf.append).report()
         check("report prints the matrix", any("Horizon by family and setting" in x for x in buf) and any("L10" in x for x in buf))
+        check("no other model: nothing flagged", doc["other_models"] == [] and F["trace"]["haiku-low"]["other_models"] == {}
+              and not any("ANOTHER MODEL" in x or "WARNING" in x for x in buf))
+        # a call answered by another model (a fallback) is flagged in the run log, the data and the report
+        lines, buf = [], []
+        fake8 = dict(fake, _served={"haiku-low/trace": "claude-other-1"})
+        c8 = Chain(os.path.join(tmp, "g"), fake=fake8, families=["trace", "count"], stages=["haiku-low"], log=lines.append)
+        c8.run(budget=1000.0, parallel=2)
+        d8 = c8.data()
+        check("another model: flagged in the data", d8["other_models"] == ["haiku-low/trace"]
+              and d8["families"]["trace"]["haiku-low"]["other_models"] == {"claude-other-1": []}
+              and d8["families"]["count"]["haiku-low"]["other_models"] == {})
+        check("another model: warned in the run log", any("trace" in x and "WARNING: answered by another model: claude-other-1" in x
+                                                           for x in lines))
+        Chain(os.path.join(tmp, "g"), fake=fake8, families=["trace", "count"], stages=["haiku-low"], log=buf.append).report()
+        check("another model: in the report", any("ANSWERED BY ANOTHER MODEL: claude-other-1" in x for x in buf)
+              and any(x.startswith("WARNING: calls of haiku-low/trace") for x in buf))
+        # the level is named from the call files when they exist
+        cdir = os.path.join(tmp, "g", "haiku-low", "trace", "answers", "run-1", "calls")
+        os.makedirs(cdir)
+        for lv, mdl, mm in ((1, "claude-haiku-5-5", False), (2, "claude-other-1", True)):
+            with open(os.path.join(cdir, "trace-L%d.json" % lv), "w", encoding="utf-8") as f:
+                json.dump({"id": "trace-L%d" % lv, "level": lv, "rep": "1", "actual_model": mdl, "model_mismatch": mm}, f)
+        check("another model: level named from the call files",
+              c8.served(c8.stages["haiku-low"], "trace") == {"claude-other-1": [2]})
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     for name in bad:

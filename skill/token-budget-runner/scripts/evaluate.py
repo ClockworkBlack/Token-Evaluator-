@@ -424,11 +424,26 @@ TOOL_FLAGS = ["--tools", "Read,Write,Edit,Glob,Grep,Bash", "--restricted",
               "--permission-mode", "acceptEdits", "--permission-prompts", "none"]
 
 
+PROMPT_ARG_MAX = 120000  # bytes. Linux refuses a single command-line argument of 128 KiB or more (MAX_ARG_STRLEN: the exec
+#                          fails with "Argument list too long"), so a longer prompt is piped to `claude -p` on stdin instead
+
+
+def prompt_on_stdin(prompt):
+    """True when the prompt is too long for the command line. TBR_PROMPT_ARG_MAX (bytes) overrides the limit (0: always pipe)."""
+    try:
+        limit = int(os.environ.get("TBR_PROMPT_ARG_MAX", PROMPT_ARG_MAX))
+    except ValueError:
+        limit = PROMPT_ARG_MAX
+    return len(prompt.encode("utf-8", "replace")) > limit
+
+
 def cli_runner(prompt, model, effort, cwd, timeout, tools=False, max_usd=None):
     """Default runner: returns (stdout, returncode). Fresh cwd. tools=False: no tools; tools=True: file tools + python3 only
     (checked against `claude --help` of 2.1.337: --restricted, --permission-prompts, --tools, --allowedTools, --disallowedTools,
-    --strict-mcp-config, --no-session-persistence and --max-budget-usd all exist; stream-json needs --verbose)."""
-    cmd = ["claude", "-p", prompt, "--model", model] + ([] if effort == "default" else ["--effort", effort])
+    --strict-mcp-config, --no-session-persistence and --max-budget-usd all exist; stream-json needs --verbose).
+    The prompt is a command-line argument, or stdin when it is too long for one (prompt_on_stdin)."""
+    piped = prompt_on_stdin(prompt)
+    cmd = ["claude", "-p"] + ([] if piped else [prompt]) + ["--model", model] + ([] if effort == "default" else ["--effort", effort])
     if tools:
         cmd += ["--output-format", "stream-json", "--verbose"] + TOOL_FLAGS
     else:
@@ -437,21 +452,22 @@ def cli_runner(prompt, model, effort, cwd, timeout, tools=False, max_usd=None):
     if max_usd:
         cmd += ["--max-budget-usd", str(max_usd)]
     if tools:
-        return _run_tool_cli(cmd, cwd, timeout)
-    p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout,
-                       stdin=subprocess.DEVNULL, env=clean_env())
+        return _run_tool_cli(cmd, cwd, timeout, prompt if piped else None)
+    feed = {"input": prompt} if piped else {"stdin": subprocess.DEVNULL}
+    p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout, env=clean_env(), **feed)
     return p.stdout, p.returncode
 
 
-def _run_tool_cli(cmd, cwd, timeout):
+def _run_tool_cli(cmd, cwd, timeout, stdin_text=None):
     """Run a tool-suite CLI in its own process group. On a timeout the whole group is killed (subprocess.run would kill only
     the CLI, leaving the model's background commands running), and TimeoutExpired carries the stream read so far in .output,
     so do_run can record the requests made before the kill."""
     posix = os.name == "posix"
     p = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                         stdin=subprocess.DEVNULL, env=clean_env(), start_new_session=posix)
+                         stdin=subprocess.DEVNULL if stdin_text is None else subprocess.PIPE, env=clean_env(),
+                         start_new_session=posix)
     try:
-        out, _err = p.communicate(timeout=timeout)
+        out, _err = p.communicate(timeout=timeout) if stdin_text is None else p.communicate(stdin_text, timeout=timeout)
     except subprocess.TimeoutExpired:
         try:
             if posix:

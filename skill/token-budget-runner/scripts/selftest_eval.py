@@ -249,7 +249,8 @@ class _FakePopen:  # tool runs use Popen (own process group); records the call l
     def __init__(self, cmd, **kw):
         _cap["cmd"], _cap["kw"] = cmd, kw
         self.pid, self.returncode = 999999, 0
-    def communicate(self, timeout=None):
+    def communicate(self, input=None, timeout=None):
+        _cap["fed"] = input
         return "{}", ""
 _real_popen = subprocess.Popen
 subprocess.run = _fake_run
@@ -260,11 +261,35 @@ try:
     c0, k0 = list(_cap["cmd"]), _cap["kw"]
     ev.cli_runner("P", "m1", "high", "/w", 5, tools=True, max_usd=8)
     c1, k1 = list(_cap["cmd"]), _cap["kw"]
+    _long = "L" * (ev.PROMPT_ARG_MAX + 1)   # too long for one command-line argument: goes in on stdin
+    ev.cli_runner(_long, "m1", "high", "/w", 5)
+    c2, k2 = list(_cap["cmd"]), _cap["kw"]
+    ev.cli_runner(_long[:-1], "m1", "high", "/w", 5)
+    c3, k3 = list(_cap["cmd"]), _cap["kw"]
+    ev.cli_runner(_long, "m1", "high", "/w", 5, tools=True)
+    c4, k4 = list(_cap["cmd"]), _cap["kw"]
+    os.environ["TBR_PROMPT_ARG_MAX"] = "0"
+    ev.cli_runner("P", "m1", "high", "/w", 5)
+    c5, k5 = list(_cap["cmd"]), _cap["kw"]
+    os.environ["TBR_PROMPT_ARG_MAX"] = "junk"
+    ev.cli_runner("P", "m1", "high", "/w", 5)
+    c6, k6 = list(_cap["cmd"]), _cap["kw"]
 finally:
+    os.environ.pop("TBR_PROMPT_ARG_MAX", None)
     subprocess.run = _real_run
     subprocess.Popen = _real_popen
 check("cli tools: own process group (killed whole on timeout); no-tools unchanged", k1.get("start_new_session") is (os.name == "posix")
       and "start_new_session" not in k0)
+check("cli: a short prompt is an argument and stdin is closed", c0[:3] == ["claude", "-p", "P"] and k0.get("stdin") is subprocess.DEVNULL
+      and "input" not in k0 and k1.get("stdin") is subprocess.DEVNULL)
+check("cli: a prompt over PROMPT_ARG_MAX bytes is piped on stdin, not put on the command line", _long not in c2
+      and c2[:3] == ["claude", "-p", "--model"] and k2.get("input") == _long and "stdin" not in k2
+      and max(len(x) for x in c2) < 1000)
+check("cli: a prompt of exactly PROMPT_ARG_MAX bytes stays on the command line", c3[2] == _long[:-1] and "input" not in k3)
+check("cli tools: a long prompt is piped too", _long not in c4 and k4.get("stdin") is subprocess.PIPE and _cap.get("fed") == _long)
+check("cli: TBR_PROMPT_ARG_MAX=0 pipes every prompt; a bad value is ignored", "P" not in c5 and k5.get("input") == "P"
+      and c6[:3] == ["claude", "-p", "P"])
+check("cli: PROMPT_ARG_MAX is below the Linux limit for one argument (128 KiB)", 0 < ev.PROMPT_ARG_MAX < 131072 - 1024)
 check("cli no-tools: --tools empty, json, strict mcp, no persistence", c0[c0.index("--tools") + 1] == "" and "--strict-mcp-config" in c0
       and "--no-session-persistence" in c0 and c0[c0.index("--output-format") + 1] == "json" and "--restricted" not in c0)
 check("cli tools: stream-json verbose, restricted, no prompts, python3 only, no web", c1[c1.index("--output-format") + 1] == "stream-json" and "--verbose" in c1

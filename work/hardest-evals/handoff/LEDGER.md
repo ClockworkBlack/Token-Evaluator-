@@ -12,3 +12,4 @@ step | status | spend | files | time
 9 | started | - | - | 2026-12-10T17:17:22+00:00
 7 | started | - | - | 2026-12-10T19:34:24+00:00
 6 | done | MEASURED within the session total (67.54 usd list price for this session at 21:26 UTC); check4 0 failed on the re-based build, 1001 s | /home/user/Token-Evaluator-/tests/tier4-ladder/ladder.py, /home/user/Token-Evaluator-/tests/tier4-ladder/manifest.json, /home/user/Token-Evaluator-/tests/tier4-ladder/fam_logic.py, /home/user/Token-Evaluator-/tests/tier4-ladder/fam_order.py, /home/user/Token-Evaluator-/tests/tier4-ladder/fam_spec.py, /home/user/Token-Evaluator-/tests/tier4-ladder/check4.py, /home/user/Token-Evaluator-/tests/tier4-ladder/chain4.py | 2026-12-10T21:44:53+00:00
+7 | started | - | - | 2026-12-10T21:45:06+00:00
