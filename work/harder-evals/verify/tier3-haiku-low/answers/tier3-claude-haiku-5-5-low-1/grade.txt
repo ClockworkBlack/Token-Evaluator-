@@ -1,0 +1,7 @@
+tier3-claude-haiku-5-5-low-1 8/12  A1 ok  A2 ok  A3 ok  B1 ok  B2 ok  B3 FAIL  C1 ok  C2 FAIL  C3 FAIL  D1 ok  D2 ok  D3 FAIL
+TASKS {"A1": 1.0, "A2": 1.0, "A3": 1.0, "B1": 1.0, "B2": 1.0, "B3": 0.0, "C1": 1.0, "C2": 0.0, "C3": 0.0, "D1": 1.0, "D2": 1.0, "D3": 0.9167}
+SCORE 8.92/12
+B3: b3: wrong value
+C2: c2: 0 right, 28 missing, 0 extra
+C3: c3: wrong regions: APAC, EU-North, EU-West, US-East, US-West
+D3: d3: failed items: 5 commas

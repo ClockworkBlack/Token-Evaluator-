@@ -1,0 +1,4 @@
+tier3-claude-haiku-5-5-low-3 11/12  A1 ok  A2 ok  A3 ok  B1 ok  B2 ok  B3 ok  C1 ok  C2 ok  C3 FAIL  D1 ok  D2 ok  D3 ok
+TASKS {"A1": 1.0, "A2": 1.0, "A3": 1.0, "B1": 1.0, "B2": 1.0, "B3": 1.0, "C1": 1.0, "C2": 1.0, "C3": 0.0, "D1": 1.0, "D2": 1.0, "D3": 1.0}
+SCORE 11.00/12
+C3: c3: wrong regions: APAC, EU-North, EU-West, US-East, US-West
