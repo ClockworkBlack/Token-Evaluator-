@@ -13,3 +13,12 @@ design/BUILD-SPEC.md
 /home/user/Token-Evaluator-/tests/tier4-ladder/fam_spec.py
 /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/evaluate.py
 /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/selftest_eval.py
+/home/user/Token-Evaluator-/tests/tier4-ladder/verify/__init__.py
+/home/user/Token-Evaluator-/tests/tier4-ladder/verify/verify_count.py
+/home/user/Token-Evaluator-/tests/tier4-ladder/verify/verify_induce.py
+/home/user/Token-Evaluator-/tests/tier4-ladder/verify/verify_join.py
+/home/user/Token-Evaluator-/tests/tier4-ladder/verify/verify_logic.py
+/home/user/Token-Evaluator-/tests/tier4-ladder/verify/verify_order.py
+/home/user/Token-Evaluator-/tests/tier4-ladder/verify/verify_slide.py
+/home/user/Token-Evaluator-/tests/tier4-ladder/verify/verify_spec.py
+/home/user/Token-Evaluator-/tests/tier4-ladder/verify/verify_trace.py

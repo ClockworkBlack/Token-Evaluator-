@@ -1,0 +1,6 @@
+$ python3 /home/user/Token-Evaluator-/tests/tier4-ladder/check4.py --only C5
+tier4 check4: families trace, count, slide, order, logic, induce, join, spec, levels 1-8, reps 1,2,3
+C5 ok    192 instances solved independently  122 s
+check4: 0 failed
+[exit 0] 2026-12-10T16:22:51+00:00
+
