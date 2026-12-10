@@ -1,0 +1,29 @@
+[
+ {
+  "rows": [
+   {
+    "t": 1700000000,
+    "v": -12.5,
+    "q": "ok"
+   },
+   {
+    "t": 1700000060,
+    "v": 0.25,
+    "q": "late"
+   },
+   {
+    "t": 1700000120,
+    "v": 3.0,
+    "q": null
+   }
+  ],
+  "ids": [
+   9000,
+   8999,
+   9001,
+   12,
+   70000
+  ],
+  "text": "line one\nline two\ttabbed \"quoted\" \\ backline one\nline two\ttabbed \"quoted\" \\ backline one\nline two\ttabbed \"quoted\" \\ back"
+ }
+]

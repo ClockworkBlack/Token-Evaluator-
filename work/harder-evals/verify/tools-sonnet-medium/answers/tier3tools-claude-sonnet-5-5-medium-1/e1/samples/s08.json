@@ -1,0 +1,41 @@
+[
+ {
+  "user": {
+   "name": "ann",
+   "tags": [
+    "a",
+    "b"
+   ],
+   "meta": {}
+  },
+  "level": 2,
+  "role": "user"
+ },
+ {
+  "user": {
+   "name": "bob",
+   "tags": [
+    "a"
+   ],
+   "meta": {
+    "admin": true
+   }
+  },
+  "level": 3,
+  "role": "user"
+ },
+ {
+  "level": 1,
+  "user": {
+   "meta": {
+    "admin": false
+   },
+   "name": "cy",
+   "tags": [
+    "z",
+    "z"
+   ]
+  },
+  "role": "name"
+ }
+]
