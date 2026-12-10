@@ -1118,7 +1118,7 @@ def bench_tasks():
     for t in tasks.values():
         t["suite"] = SUITE
     tasks.update(bench_suite2.tasks())
-    tasks = dict(sorted(tasks.items(), key=lambda kv: kv[1]["level"]))
+    tasks = dict(sorted(tasks.items(), key=lambda kv: (bool(kv[1].get("spare")), kv[1]["level"])))
     for name, t in tasks.items():
         h = hashlib.sha256()
         h.update((t["suite"] + name + t["prompt"] + str(t["allow"])).encode("utf-8"))
@@ -1368,7 +1368,7 @@ def cmd_bench(a):
         for n, t in tasks.items():
             print("%-5d %-13s %-5s %-6s %s" % (t["level"], n, t["suite"], "yes" if t["allow"] else "no", t["kind"]))
         return 0
-    names = list(tasks) if a.tasks == "all" else [t.strip() for t in a.tasks.split(",")]
+    names = [n for n in tasks if not tasks[n].get("spare")] if a.tasks == "all" else [t.strip() for t in a.tasks.split(",")]
     for n in names:
         if n not in tasks:
             die("Unknown task %s. Tasks: %s." % (n, ", ".join(tasks)))

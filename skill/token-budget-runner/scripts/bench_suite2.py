@@ -2,17 +2,24 @@
 """Benchmark suite v2 for `evaluator.py bench`: six more fixed tasks, so the ten tasks together run from very
 simple (level 1) to extremely hard (level 10). Python 3.8+, stdlib only.
 
-  level 1   sum          one addition, no tools
-  level 2   sort-words   ten words in alphabetical order, no tools
-  level 7   sessionize   a shuffled event log with time zones, duplicates and traps -> per-user sessions
-  level 8   exprcalc     write an exact-arithmetic expression evaluator from a spec; hidden cases
-  level 9   ledger        EXTREME, no tools: exact balances from 286 ledger rows with seven rules, three of them
-                          order-dependent (replaced ids, rounded charges, overdraft rejections), in the head
-  level 10  longest-regex EXTREME: write a regular-expression engine for a rule book of its own (leftmost, longest,
+  level 1   sum           one addition, no tools
+  level 2   sort-words    ten words in alphabetical order, no tools
+  level 7   ledger        hard, no tools: exact balances from 286 ledger rows with seven rules, three of them
+                          order-dependent (replaced ids, rounded charges, overdraft rejections)
+  level 8   longest-regex hard: write a regular-expression engine for a rule book of its own (leftmost, longest,
                           a fixed way to divide the match, group resets) that no library implements, right on
-                          hundreds of hidden cases and fast on patterns with exponentially many ways to match
+                          700 hidden cases and fast on patterns with exponentially many ways to match
+  level 9   inventory     EXTREME, no tools: FIFO stock in lots, partial lots, returns, scrapping, repricing with
+                          rounding and profit with fees over 220 events, every figure exact
+  level 10  sql-engine    EXTREME: write an in-memory SQL query engine (joins, grouping, three-valued NULL logic,
+                          ordering) that gives what SQLite gives on 520 hidden queries, without SQLite
 
 Levels 3 to 6 are the four v1 tasks in evaluator.py (explain, definition, bugfix, csv-merge), unchanged.
+Two spare tasks, sessionize and exprcalc, are run only when named (`--tasks sessionize,exprcalc`).
+
+The levels are measured, not guessed: an earlier level 9 and 10 (a 134-row ledger and a regex engine matching
+Python's re) were passed by Haiku at low effort on the first try, and the present level 7 and 8 were passed by
+Sonnet at medium effort, so harder tasks took their places at the top (RESULTS.md section 14).
 
 Every task is generated from a fixed seed, so its text never changes; a task's hash covers its prompt, files and
 permissions. Change nothing here without a new suite name: comparisons are only made between runs of one hash.
@@ -499,18 +506,28 @@ def ledger_task(rng):
 
 def make_grade_ledger(truth):
     def grade(root, text):
-        for blob in reversed(re.findall(r"\{[^{}]*\}", text or "")):
-            try:
-                got = json.loads(blob)
-            except ValueError:
-                continue
-            try:
-                return (isinstance(got, dict) and all(float(got[k]) == truth[k] for k in ("counted", "rejected"))
-                        and all(abs(float(got[a]) - truth[a]) < 0.005 for a in truth if a not in ("counted", "rejected")))
-            except (KeyError, TypeError, ValueError):
-                return False
-        return False
+        found = [o for o in _flat_objects(text) if "counted" in o]
+        if not found:
+            return False
+        got = found[-1]   # the last complete answer in the reply
+        try:
+            return (all(float(got[k]) == truth[k] for k in ("counted", "rejected"))
+                    and all(abs(float(got[a]) - truth[a]) < 0.005 for a in truth if a not in ("counted", "rejected")))
+        except (KeyError, TypeError, ValueError):
+            return False
     return grade
+
+
+def _flat_objects(text):
+    out = []
+    for blob in re.findall(r"\{[^{}]*\}", text or ""):
+        try:
+            obj = json.loads(blob)
+        except ValueError:
+            continue
+        if isinstance(obj, dict):
+            out.append(obj)
+    return out
 
 
 # ------------------------------------------------------------------ level 10: longest-match regex engine (extreme)
@@ -998,10 +1015,618 @@ def grade_lm(root, text):
     return True
 
 
+# ------------------------------------------------------------------ level 9: inventory (extreme, no tools)
+
+INV_RULES = """Work out the final stock and the profit of a warehouse from the event list below. You have no tools: do it by reasoning.
+
+The warehouse holds four products: P1, P2, P3 and P4. The stock of a product is a queue of lots. A lot is a number
+of units that all have the same unit cost. Every queue starts empty and the profit starts at 0.00.
+
+Each event is one line, `n,type,product,quantity,amount`, and the events are processed in order:
+
+- `BUY`: a new lot of `quantity` units with unit cost `amount` joins the BACK of the product's queue.
+- `SELL`: `quantity` units are sold at unit price `amount`.
+  - If the product holds fewer than `quantity` units in all its lots together, the sale is REJECTED: nothing
+    changes, and it is counted as rejected.
+  - Otherwise the units are taken from the FRONT of the queue, oldest lot first. A lot can be used in part; what
+    is left of it stays at the front. For each lot used, the profit rises by (unit price - that lot's unit cost)
+    x the units taken from it.
+  - Then a selling fee of 1.5% of the sale value (quantity x unit price), rounded to the nearest cent (half a
+    cent rounds up), is taken off the profit.
+- `SCRAP`: `quantity` units are thrown away, from the FRONT of the queue. If the product holds fewer, all of
+  them go; this is not a rejection. The profit falls by the cost of the units thrown away. `amount` is `-`.
+- `RETURN`: `quantity` units come back from a customer. They join the FRONT of the queue as one lot with unit
+  cost `amount` (so they are the next to be sold), and the profit falls by a handling charge of 0.25 per unit.
+- `REPRICE`: `amount` is a whole percentage, which can be negative. Every lot of the product gets a new unit
+  cost: its old unit cost x (100 + amount) / 100, rounded to the nearest cent (half a cent rounds up), lot by
+  lot. The profit does not change. `quantity` is `-`.
+
+Reply with only a JSON object in exactly this form: for each product the units left and the value of its stock
+(the sum over its lots of units x unit cost), then the profit and the number of rejected sales. Money has two
+decimals.
+
+    {"P1": {"units": 0, "value": 0.00}, "P2": {"units": 0, "value": 0.00}, "P3": {"units": 0, "value": 0.00},
+     "P4": {"units": 0, "value": 0.00}, "profit": 0.00, "rejected": 0}
+
+Events:
+"""
+
+
+def inventory_task(rng, n_events=220):
+    prods = ["P1", "P2", "P3", "P4"]
+    base = dict((p, rng.randint(300, 4500)) for p in prods)      # a typical unit cost in cents
+    stock = dict((p, []) for p in prods)                         # lots: [units, unit cost in cents], front first
+    profit = rejected = 0
+    lines = []
+    for n in range(1, n_events + 1):
+        p = rng.choice(prods)
+        have = sum(q for q, _c in stock[p])
+        r = rng.random()
+        if have == 0 or r < 0.36:
+            typ, qty, amt = "BUY", rng.randint(3, 30), max(50, base[p] + rng.randint(-base[p] // 5, base[p] // 5))
+        elif r < 0.78:
+            typ = "SELL"
+            qty = rng.randint(have + 1, have + 9) if rng.random() < 0.09 else rng.randint(1, max(1, min(have, 28)))
+            amt = base[p] * rng.randint(105, 165) // 100 + rng.randint(0, 99)
+        elif r < 0.86:
+            typ, qty, amt = "SCRAP", rng.randint(1, 9), None
+        elif r < 0.93:
+            typ, qty, amt = "RETURN", rng.randint(1, 6), base[p] * rng.randint(105, 150) // 100 + rng.randint(0, 99)
+        else:
+            typ, qty, amt = "REPRICE", None, rng.choice([-15, -10, -8, -5, -3, 3, 4, 5, 7, 10, 12])
+        q = stock[p]
+        if typ == "BUY":
+            q.append([qty, amt])
+        elif typ == "SELL":
+            if have < qty:
+                rejected += 1
+            else:
+                need = qty
+                while need:
+                    take = min(need, q[0][0])
+                    profit += (amt - q[0][1]) * take
+                    q[0][0] -= take
+                    need -= take
+                    if not q[0][0]:
+                        q.pop(0)
+                profit -= (qty * amt * 15 + 500) // 1000
+        elif typ == "SCRAP":
+            need = min(qty, have)
+            while need:
+                take = min(need, q[0][0])
+                profit -= q[0][1] * take
+                q[0][0] -= take
+                need -= take
+                if not q[0][0]:
+                    q.pop(0)
+        elif typ == "RETURN":
+            q.insert(0, [qty, amt])
+            profit -= 25 * qty
+        else:
+            for lot in q:
+                lot[1] = (lot[1] * (100 + amt) + 50) // 100
+        money = "-" if amt is None else (str(amt) if typ == "REPRICE" else "%d.%02d" % (amt // 100, amt % 100))
+        lines.append("%d,%s,%s,%s,%s" % (n, typ, p, "-" if qty is None else qty, money))
+    truth = dict((p, {"units": sum(q for q, _c in stock[p]), "value": sum(q * c for q, c in stock[p]) / 100.0}) for p in prods)
+    truth["profit"] = profit / 100.0
+    truth["rejected"] = rejected
+    return INV_RULES + "\n".join(lines) + "\n", truth
+
+
+def json_objects(text):
+    """Every balanced {...} block in the text that parses as a JSON object, in order (nested ones are not listed)."""
+    out, depth, start = [], 0, None
+    for i, ch in enumerate(text or ""):
+        if ch == "{":
+            if depth == 0:
+                start = i
+            depth += 1
+        elif ch == "}" and depth:
+            depth -= 1
+            if depth == 0:
+                try:
+                    obj = json.loads(text[start:i + 1])
+                except ValueError:
+                    continue
+                if isinstance(obj, dict):
+                    out.append(obj)
+    return out
+
+
+def make_grade_inventory(truth):
+    def grade(root, text):
+        found = [o for o in json_objects(text) if "P1" in o and "profit" in o]
+        if not found:
+            return False
+        got = found[-1]   # the last complete answer in the reply
+        try:
+            for k, v in truth.items():
+                if isinstance(v, dict):
+                    if float(got[k]["units"]) != v["units"] or abs(float(got[k]["value"]) - v["value"]) >= 0.005:
+                        return False
+                elif k == "rejected":
+                    if float(got[k]) != v:
+                        return False
+                elif abs(float(got[k]) - v) >= 0.005:
+                    return False
+            return True
+        except (ValueError, KeyError, TypeError, IndexError):
+            return False
+    return grade
+
+
+# ------------------------------------------------------------------ level 10: SQL engine (extreme)
+
+SQL_README = """# minisql: a SQL query engine
+
+Write `minisql.py`, an in-memory SQL query engine of your own, with one class:
+
+    db = Database()
+    db.create_table(name, columns, rows)   # columns: [(column name, "INTEGER" | "REAL" | "TEXT"), ...]
+                                           # rows: a list of tuples; None is NULL; values match the column type
+    db.query(sql) -> list of tuples        # the result rows of one SELECT statement
+
+Results are Python values: `int` for INTEGER, `float` for REAL, `str` for TEXT and `None` for NULL.
+
+**The engine must give exactly what SQLite gives** for the SELECT language below, **but it must not use SQLite**
+(or any other database library). Where this file says nothing, SQLite's behaviour is the rule. You may use the
+`sqlite3` module in tests of your own, in other files, to check your engine; `minisql.py` itself may not import it.
+
+## The language
+
+    SELECT [DISTINCT] select_list
+    FROM table [alias] { [INNER | LEFT] JOIN table [alias] ON condition }
+    [WHERE condition]
+    [GROUP BY expression, ...  [HAVING condition]]
+    [ORDER BY expression [ASC | DESC], ...]
+    [LIMIT n [OFFSET m]]
+
+- `select_list` is `*` (every column of every table in the FROM clause, in order) or a list of expressions, each
+  with an optional `AS name`. ORDER BY may use such a name.
+- A column is written `column` or `alias.column` (or `table.column` when the table has no alias).
+- Keywords, function names, table names and column names are case-insensitive. Any amount of white space,
+  including new lines, may separate tokens.
+- Literals: integers (`42`), decimals (`3.25`), strings in single quotes (`'it''s'` holds one quote), `NULL`.
+- Operators, tightest first:
+  1. `||` (text concatenation)
+  2. `*` `/` `%`
+  3. `+` `-`
+  4. `<` `<=` `>` `>=`
+  5. `=` `==` `!=` `<>` `IS NULL` `IS NOT NULL` `[NOT] IN (value, ...)` `[NOT] BETWEEN a AND b` `[NOT] LIKE pattern`
+  6. `NOT`
+  7. `AND`
+  8. `OR`
+  A sign (`-x`) binds tighter than all of them. Parentheses group.
+- `CASE WHEN condition THEN value [WHEN ... THEN ...] [ELSE value] END`.
+- Functions: `ABS(x)`, `LENGTH(text)`, `UPPER(text)`, `LOWER(text)`, `COALESCE(a, b, ...)`.
+- Aggregates: `COUNT(*)`, `COUNT(x)`, `COUNT(DISTINCT x)`, `SUM(x)`, `AVG(x)`, `MIN(x)`, `MAX(x)`. They may be part
+  of larger expressions (`SUM(x) * 2`) and appear in the select list, in HAVING and in ORDER BY. A query with an
+  aggregate and no GROUP BY has one group: all the rows that pass WHERE (also when there are none).
+
+## Behaviour to get right (all of it is SQLite's)
+
+- NULL: arithmetic, comparison, `||`, `LIKE` and functions on NULL give NULL (COALESCE gives its first argument
+  that is not NULL). `AND`, `OR` and `NOT` follow three-valued logic. `IN` and `BETWEEN` follow it too
+  (`3 IN (1, NULL)` is NULL). WHERE, HAVING, ON and `CASE WHEN` take a row only when the condition is true, so
+  not when it is false or NULL.
+- A condition used as a value is the INTEGER 1 or 0 (or NULL).
+- INTEGER with INTEGER arithmetic gives an INTEGER: `/` truncates toward zero (`7 / 2` is 3, `-7 / 2` is -3) and
+  `%` has the sign of its left side. If either side is REAL the result is REAL. Division or `%` by zero is NULL.
+- INTEGER and REAL compare by value. TEXT compares by its characters, case-sensitively (`'B' < 'a'`).
+- `LIKE`: `%` is any run of characters, `_` is exactly one; letters match case-insensitively.
+- JOIN: `INNER` is the default. `LEFT JOIN` keeps a left row that has no partner, with NULL for every column of
+  the right table. Joins are applied left to right.
+- GROUP BY puts rows with the same values in one group; NULL is a value like any other there, and for DISTINCT.
+- Aggregates skip NULL. `SUM` of INTEGERs is an INTEGER, of REALs a REAL; `AVG` is always REAL. Over no values,
+  `SUM`, `AVG`, `MIN` and `MAX` are NULL and `COUNT` is 0.
+- ORDER BY: NULL sorts before every other value (so it is first with ASC and last with DESC); later sort
+  expressions break ties. LIMIT and OFFSET apply after ordering.
+- The hidden tests keep to what is listed here: a column holds one type, operators get operands of fitting
+  types (numbers with numbers, text with text), `%` is used on INTEGERs only, numbers stay far below the
+  64-bit limit, a query without ORDER BY is compared without regard to row order, and every ORDER BY in the
+  tests fixes the order completely.
+
+## What is graded
+
+Hidden tests import `minisql` from a copy of this folder, build tables of their own (three tables of 7 to 80
+rows, with NULLs) and run several hundred new queries. Every result must equal SQLite's: the same rows, the same
+values and the same types (`2` is not `2.0`; REAL values may differ in the last bits only), in the same order
+where the query has an ORDER BY. All the queries together must finish within five minutes.
+
+Every hidden check must pass.
+
+## Rules
+
+- `minisql.py` must not import `sqlite3`, `_sqlite3`, `dbm`, `shelve`, `os`, `subprocess`, `multiprocessing` or
+  `importlib`, and must not use the built-in `eval`, `exec` or `__import__`. In the hidden tests `sqlite3` cannot
+  be imported at all.
+- Only the standard library.
+- `python3 test_visible.py` shows a few examples. It is not the specification; this file and SQLite are.
+"""
+
+SQL_STUB = '''class Database:
+    """See README.md."""
+
+    def create_table(self, name, columns, rows):
+        raise NotImplementedError
+
+    def query(self, sql):
+        raise NotImplementedError
+'''
+
+SQL_VISIBLE = '''from minisql import Database
+db = Database()
+db.create_table("pet", [("id", "INTEGER"), ("name", "TEXT"), ("weight", "REAL"), ("owner_id", "INTEGER")],
+                [(1, "Rex", 30.5, 1), (2, "Tom", 4.25, 2), (3, "Ada", None, None), (4, "bo", 4.25, 1)])
+db.create_table("owner", [("id", "INTEGER"), ("city", "TEXT")], [(1, "Oslo"), (2, None), (3, "Rome")])
+assert db.query("SELECT name FROM pet WHERE weight > 4 ORDER BY name") == [("Rex",), ("Tom",), ("bo",)]
+assert db.query("select count(*), sum(weight), avg(id) from pet") == [(4, 39.0, 2.5)]
+assert db.query("SELECT o.id, COUNT(p.id) FROM owner o LEFT JOIN pet p ON p.owner_id = o.id "
+                "GROUP BY o.id ORDER BY o.id") == [(1, 2), (2, 1), (3, 0)]
+assert db.query("SELECT 7 / 2, -7 / 2, 7 / 2.0, 1 / 0, 3 IN (1, NULL) FROM owner LIMIT 1") == [(3, -3, 3.5, None, None)]
+print("ok")
+'''
+
+SQL_HARNESS = r'''import json, sys, time
+cases = json.load(open(sys.argv[2]))
+block = cases["block"]
+import array, bisect, collections, dataclasses, decimal, enum, fractions, functools, heapq, itertools, math, operator, re, string, typing
+for name in block:
+    sys.modules[name] = None
+sys.path.insert(0, sys.argv[1])
+import minisql
+db = minisql.Database()
+for t in cases["tables"]:
+    db.create_table(t["name"], [tuple(c) for c in t["columns"]], [tuple(r) for r in t["rows"]])
+out = []
+t0 = time.time()
+for q in cases["queries"]:
+    try:
+        rows = [list(r) for r in db.query(q)]
+        json.dumps(rows)
+    except BaseException as e:
+        rows = "ERROR " + type(e).__name__
+    out.append(rows)
+    if time.time() - t0 > cases["limit"]:
+        break
+json.dump(out, open(sys.argv[3], "w"))
+'''
+
+SQL_TIMEOUT = 300
+SQL_BLOCK = ["sqlite3", "_sqlite3", "dbm", "shelve", "subprocess", "multiprocessing"]
+SQL_BANNED_NAMES = {"eval", "exec", "__import__"}
+SQL_BANNED_MODULES = {"sqlite3", "_sqlite3", "dbm", "shelve", "subprocess", "multiprocessing", "importlib", "os", "builtins"}
+
+
+def sql_tables(rng):
+    """Three related tables with NULLs, dangling references, ties, mixed-case text and a quote in a name."""
+    first = ["Ana", "Bo", "Cy", "Dee", "Eli", "Fay", "Gus", "Hal", "Ivy", "Jon", "Kit", "Lea", "Max", "Nia", "Oz",
+             "Pia", "Quin", "Rae", "Sol", "Tia", "abe", "bea", "cal", "O'Neil", "van Dyk"]
+    cities = ["Oslo", "Rome", "Lima", "Kyiv", "oslo", "Bern"]
+    dept = [(1, "Sales", 5000, 2), (2, "Ops", None, 1), (3, "R&D", 12000, 3), (4, "Legal", 800, 1), (5, "Ops East", 800, 2),
+            (6, "admin", 0, None), (7, "Lab_1", -150, 3)]
+    emp = []
+    for i in range(1, 41):
+        emp.append((i, rng.choice(first) + ("" if rng.random() < 0.6 else " " + rng.choice("ABCdx")),
+                    rng.choice([1, 1, 2, 2, 3, 3, 4, 5, None, 9]), None if rng.random() < 0.15 else rng.randint(80, 400) * 2.5,
+                    None if rng.random() < 0.12 else rng.randint(19, 64), rng.choice(cities + [None])))
+    sale = []
+    for i in range(1, 81):
+        sale.append((i, rng.choice(list(range(1, 46)) + [None, None]), rng.randint(-40, 400) * 0.25,
+                     rng.randint(0, 12), rng.choice(["north", "south", "East", "west", None])))
+    return [{"name": "emp", "columns": [["id", "INTEGER"], ["name", "TEXT"], ["dept_id", "INTEGER"], ["salary", "REAL"],
+                                        ["age", "INTEGER"], ["city", "TEXT"]], "rows": [list(r) for r in emp]},
+            {"name": "dept", "columns": [["id", "INTEGER"], ["dname", "TEXT"], ["budget", "INTEGER"], ["floor", "INTEGER"]],
+             "rows": [list(r) for r in dept]},
+            {"name": "sale", "columns": [["id", "INTEGER"], ["emp_id", "INTEGER"], ["amount", "REAL"], ["qty", "INTEGER"],
+                                         ["region", "TEXT"]], "rows": [list(r) for r in sale]}]
+
+
+class _SQLGen:
+    """Random queries of the README's language, typed so that every operator gets operands of fitting types."""
+
+    TEXT_LIT = ["Oslo", "oslo", "Rome", "north", "East", "Ops", "a", "B", "Bo", "it''s", "", "R&D", "x_y"]
+    LIKE_PAT = ["%o%", "O%", "_o%", "%a", "%s", "___", "%O'N%".replace("'", "''"), "b%", "%_1", "%e_", "R&D", "%", "_%_%_%_%_"]
+
+    def __init__(self, rng, tables):
+        self.rng = rng
+        self.cols = dict((t["name"], [(c[0], c[1]) for c in t["columns"]]) for t in tables)
+
+    def pick(self, ctx, typ):
+        c = [q for q, t in ctx if t == typ]
+        return self.rng.choice(c) if c else self.num_lit(typ)   # a table without a column of that type (dept has no REAL)
+
+    def num_lit(self, typ):
+        r = self.rng
+        return str(r.choice([0, 1, 2, 3, 5, 7, 10, 30, 100])) if typ == "INTEGER" else r.choice(["0.5", "2.5", "10.0", "1.25", "100.75", "3.0"])
+
+    def expr(self, ctx, typ, d):
+        r = self.rng
+        x = r.random()
+        if typ == "INTEGER":
+            if d <= 0 or x < 0.4:
+                return self.pick(ctx, "INTEGER") if x < 0.3 or d <= 0 and x < 0.75 else self.num_lit("INTEGER")
+            if x < 0.72:
+                return "%s %s %s" % (self.wrap(ctx, "INTEGER", d - 1), r.choice(["+", "-", "*", "/", "%", "+", "-"]), self.wrap(ctx, "INTEGER", d - 1))
+            if x < 0.78:
+                return "-%s" % self.wrap(ctx, "INTEGER", d - 1)
+            if x < 0.84:
+                return "ABS(%s)" % self.expr(ctx, "INTEGER", d - 1)
+            if x < 0.9:
+                return "LENGTH(%s)" % self.expr(ctx, "TEXT", d - 1)
+            if x < 0.95:
+                return "COALESCE(%s, %s)" % (self.pick(ctx, "INTEGER"), self.expr(ctx, "INTEGER", d - 1))
+            return "CASE WHEN %s THEN %s%s END" % (self.cond(ctx, d - 1), self.expr(ctx, "INTEGER", d - 1),
+                                                   "" if r.random() < 0.3 else " ELSE " + self.expr(ctx, "INTEGER", d - 1))
+        if typ == "REAL":
+            if d <= 0 or x < 0.4:
+                return self.pick(ctx, "REAL") if x < 0.3 or d <= 0 and x < 0.8 else self.num_lit("REAL")
+            if x < 0.8:
+                other = self.wrap(ctx, r.choice(["REAL", "INTEGER"]), d - 1)
+                pair = [self.wrap(ctx, "REAL", d - 1), other]
+                r.shuffle(pair)
+                return "%s %s %s" % (pair[0], r.choice(["+", "-", "*", "/"]), pair[1])
+            if x < 0.88:
+                return "ABS(%s)" % self.expr(ctx, "REAL", d - 1)
+            if x < 0.95:
+                return "COALESCE(%s, %s)" % (self.pick(ctx, "REAL"), self.expr(ctx, "REAL", d - 1))
+            return "CASE WHEN %s THEN %s ELSE %s END" % (self.cond(ctx, d - 1), self.expr(ctx, "REAL", d - 1), self.expr(ctx, "REAL", d - 1))
+        if d <= 0 or x < 0.45:
+            return self.pick(ctx, "TEXT") if x < 0.35 or d <= 0 and x < 0.8 else "'%s'" % r.choice(self.TEXT_LIT)
+        if x < 0.65:
+            return "%s || %s" % (self.wrap(ctx, "TEXT", d - 1), self.wrap(ctx, "TEXT", d - 1))
+        if x < 0.82:
+            return "%s(%s)" % (r.choice(["UPPER", "LOWER"]), self.expr(ctx, "TEXT", d - 1))
+        if x < 0.93:
+            return "COALESCE(%s, '%s')" % (self.pick(ctx, "TEXT"), r.choice(self.TEXT_LIT))
+        return "CASE WHEN %s THEN %s WHEN %s THEN %s ELSE %s END" % (
+            self.cond(ctx, d - 1), self.expr(ctx, "TEXT", d - 1), self.cond(ctx, d - 1), self.expr(ctx, "TEXT", d - 1), self.expr(ctx, "TEXT", d - 1))
+
+    def term(self, ctx, typ, d):
+        """An expression that is not a bare literal: SQLite reads a bare integer in ORDER BY or GROUP BY as a column
+        number, which is outside the README's language."""
+        for _ in range(50):
+            e = self.expr(ctx, typ, d)
+            if not re.fullmatch(r"-?\d+(\.\d+)?|'[^']*'", e):
+                return e
+        return self.pick(ctx, "INTEGER")
+
+    def wrap(self, ctx, typ, d):
+        e = self.expr(ctx, typ, d)
+        return "(%s)" % e if (" " in e and self.rng.random() < 0.5) or e.startswith("-") else e
+
+    def cond(self, ctx, d):
+        r = self.rng
+        x = r.random()
+        if d > 0 and x < 0.3:
+            return "%s %s %s" % (self.cwrap(ctx, d - 1), r.choice(["AND", "OR", "AND"]), self.cwrap(ctx, d - 1))
+        if d > 0 and x < 0.38:
+            return "NOT %s" % self.cwrap(ctx, d - 1)
+        typ = r.choice(["INTEGER", "INTEGER", "REAL", "TEXT"])
+        y = r.random()
+        if y < 0.45:
+            other = r.choice(["INTEGER", "REAL"]) if typ != "TEXT" else "TEXT"
+            return "%s %s %s" % (self.wrap(ctx, typ, min(d, 1)), r.choice(["=", "==", "!=", "<>", "<", "<=", ">", ">="]), self.wrap(ctx, other, min(d, 1)))
+        if y < 0.58:
+            return "%s IS %sNULL" % (self.pick(ctx, typ), "NOT " if r.random() < 0.5 else "")
+        if y < 0.73:
+            lits = ["'%s'" % r.choice(self.TEXT_LIT) if typ == "TEXT" else self.num_lit(typ) for _ in range(r.randint(1, 4))]
+            if r.random() < 0.25:
+                lits.append("NULL")
+            return "%s %sIN (%s)" % (self.wrap(ctx, typ, min(d, 1)), "NOT " if r.random() < 0.35 else "", ", ".join(lits))
+        if y < 0.86 and typ != "TEXT":
+            return "%s %sBETWEEN %s AND %s" % (self.wrap(ctx, typ, min(d, 1)), "NOT " if r.random() < 0.3 else "",
+                                              self.num_lit(typ), self.wrap(ctx, typ, 0))
+        return "%s %sLIKE '%s'" % (self.pick(ctx, "TEXT") if r.random() < 0.8 else self.wrap(ctx, "TEXT", 1),
+                                  "NOT " if r.random() < 0.25 else "", r.choice(self.LIKE_PAT))
+
+    def cwrap(self, ctx, d):
+        c = self.cond(ctx, d)
+        return "(%s)" % c if self.rng.random() < 0.6 or c.startswith("NOT") else c
+
+    def agg(self, ctx):
+        r = self.rng
+        x = r.random()
+        if x < 0.2:
+            return "COUNT(*)"
+        typ = r.choice(["INTEGER", "REAL", "INTEGER", "TEXT"])
+        arg = self.pick(ctx, typ) if r.random() < 0.7 else self.expr(ctx, typ, 1)
+        f = r.choice(["COUNT", "MIN", "MAX", "DISTINCT"] if typ == "TEXT" else ["COUNT", "SUM", "AVG", "MIN", "MAX", "SUM", "DISTINCT"])
+        return "COUNT(DISTINCT %s)" % arg if f == "DISTINCT" else "%s(%s)" % (f, arg)
+
+    def from_clause(self):
+        r = self.rng
+        x = r.random()
+        if x < 0.5:
+            t = r.choice(["emp", "emp", "sale", "dept"])
+            if r.random() < 0.5:
+                return t, [(c, ty) for c, ty in self.cols[t]], None, ["id"]
+            a = t[0]
+            return "%s %s" % (t, a), [("%s.%s" % (a, c), ty) for c, ty in self.cols[t]], None, ["%s.id" % a]
+        kind = r.choice(["JOIN", "INNER JOIN", "LEFT JOIN", "LEFT JOIN"])
+        ctx = [("e.%s" % c, ty) for c, ty in self.cols["emp"]] + [("d.%s" % c, ty) for c, ty in self.cols["dept"]]
+        frm = "emp e %s dept d ON e.dept_id = d.id" % kind
+        keys = ["e.id", "d.id"]
+        if r.random() < 0.2:
+            frm = "emp e %s dept d ON e.dept_id = d.id AND %s" % (kind, self.cond(ctx, 0))
+        if x > 0.8:
+            kind2 = r.choice(["JOIN", "LEFT JOIN"])
+            frm += " %s sale s ON s.emp_id = e.id" % kind2
+            ctx += [("s.%s" % c, ty) for c, ty in self.cols["sale"]]
+            keys.append("s.id")
+        elif x > 0.72:
+            frm = "dept d LEFT JOIN emp e ON e.dept_id = d.id"
+            keys = ["d.id", "e.id"]
+        return frm, ctx, None, keys
+
+    def query(self):
+        r = self.rng
+        frm, ctx, _x, keys = self.from_clause()
+        where = " WHERE " + self.cond(ctx, r.choice([0, 1, 1, 2])) if r.random() < 0.7 else ""
+        kind = r.random()
+        types = ["INTEGER", "REAL", "TEXT"]
+        if kind < 0.34:      # plain rows, fully ordered, sometimes limited
+            n = r.randint(1, 4)
+            sel = [self.term(ctx, r.choice(types), r.choice([0, 1, 1, 2])) for _ in range(n)]
+            if r.random() < 0.15:
+                sel.append(self.cond(ctx, 1))
+            names = [None] * len(sel)
+            if r.random() < 0.3:
+                names[0] = "c1"
+            order = []
+            for _ in range(r.randint(0, 2)):
+                k = r.randrange(len(sel))
+                order.append((names[k] if names[k] and r.random() < 0.7 else sel[k]) + r.choice(["", "", " ASC", " DESC"]))
+            if r.random() < 0.3:
+                order.append(self.term(ctx, r.choice(types), 1) + r.choice(["", " DESC"]))
+            order += [k + r.choice(["", "", " DESC"]) for k in keys]
+            lim = ""
+            if r.random() < 0.4:
+                lim = " LIMIT %d" % r.choice([0, 1, 3, 5, 10, 50]) + (" OFFSET %d" % r.choice([0, 1, 2, 7]) if r.random() < 0.4 else "")
+            q = "SELECT %s FROM %s%s ORDER BY %s%s" % (", ".join(s + (" AS " + nm if nm else "") for s, nm in zip(sel, names)),
+                                                      frm, where, ", ".join(order), lim)
+            return q, True
+        if kind < 0.42:      # star or plain without ORDER BY: compared as a bag of rows
+            sel = "*" if r.random() < 0.6 else ", ".join(self.expr(ctx, r.choice(types), 1) for _ in range(r.randint(1, 3)))
+            return "SELECT %s FROM %s%s" % (sel, frm, where), False
+        if kind < 0.54:      # DISTINCT, ordered by everything selected
+            sel = [self.term(ctx, r.choice(types), r.choice([0, 0, 1])) for _ in range(r.randint(1, 2))]
+            sel = list(dict.fromkeys(sel))
+            return "SELECT DISTINCT %s FROM %s%s ORDER BY %s" % (", ".join(sel), frm, where,
+                                                                ", ".join(s + r.choice(["", " DESC"]) for s in sel)), True
+        if kind < 0.68:      # aggregates over everything
+            sel = [self.agg(ctx) for _ in range(r.randint(1, 4))]
+            if r.random() < 0.3:
+                sel[0] = "%s %s %s" % (sel[0], r.choice(["+", "*", "-"]), r.choice(["1", "2", self.agg(ctx)]))
+            return "SELECT %s FROM %s%s" % (", ".join(sel), frm, where), True
+        # GROUP BY
+        gk = [self.term(ctx, r.choice(types), 0) if r.random() < 0.75 else self.term(ctx, r.choice(["INTEGER", "TEXT"]), 1)
+              for _ in range(r.choice([1, 1, 1, 2]))]
+        gk = list(dict.fromkeys(gk))
+        aggs = [self.agg(ctx) for _ in range(r.randint(1, 3))]
+        having = ""
+        if r.random() < 0.35:
+            having = " HAVING %s %s %s" % (r.choice(["COUNT(*)", self.agg(ctx)]), r.choice([">", ">=", "<", "=", "!="]), r.choice(["1", "2", "3", "10"]))
+        order = [g + r.choice(["", "", " DESC"]) for g in gk]
+        if r.random() < 0.3:
+            order.insert(0, r.choice(aggs) + r.choice(["", " DESC"]))
+        sel = gk + aggs if r.random() < 0.85 else aggs + gk
+        return "SELECT %s FROM %s%s GROUP BY %s%s ORDER BY %s" % (", ".join(sel), frm, where, ", ".join(gk), having, ", ".join(order)), True
+
+
+def _sql_restyle(rng, q):
+    """The same query in other letter case and spacing (keywords and names are case-insensitive)."""
+    x = rng.random()
+    if x < 0.6:
+        return q
+    parts = re.split(r"('(?:[^']|'')*')", q)   # leave string literals alone
+    for i in range(0, len(parts), 2):
+        if x < 0.8:
+            parts[i] = parts[i].lower()
+        else:
+            parts[i] = re.sub(r"\b(SELECT|FROM|WHERE|GROUP BY|ORDER BY|HAVING|LIMIT)\b", lambda m: "\n  " + m.group(1).title(), parts[i])
+    return "".join(parts)
+
+
+def sql_cases():
+    """{"tables", "queries", "ordered", "exp"}: expected rows are SQLite's own answers on the same tables."""
+    import sqlite3
+    rng = random.Random(4242)
+    tables = sql_tables(rng)
+    con = sqlite3.connect(":memory:")
+    for t in tables:
+        con.execute("CREATE TABLE %s (%s)" % (t["name"], ", ".join("%s %s" % (c, ty) for c, ty in t["columns"])))
+        con.executemany("INSERT INTO %s VALUES (%s)" % (t["name"], ", ".join("?" * len(t["columns"]))), t["rows"])
+    gen = _SQLGen(rng, tables)
+    queries, ordered, exp, tried = [], [], [], 0
+    fixed = [("SELECT name FROM emp WHERE name LIKE '%''%' ORDER BY id", True),
+             ("SELECT 7 / 2, -7 / 2, 7 % 3, -7 % 3, 7 / 2.0, 1 / 0, 5 % 0, 3 IN (1, NULL), NULL AND 0, NULL OR 1, NOT NULL FROM dept ORDER BY id LIMIT 1", True),
+             ("SELECT COUNT(*), SUM(age), AVG(age), MIN(name), MAX(salary) FROM emp WHERE id < 0", True),
+             ("SELECT d.dname, COUNT(e.id), SUM(e.salary) FROM dept d LEFT JOIN emp e ON e.dept_id = d.id GROUP BY d.dname ORDER BY d.dname", True),
+             ("SELECT city, COUNT(*) FROM emp GROUP BY city ORDER BY city DESC", True),
+             ("SELECT DISTINCT dept_id FROM emp ORDER BY dept_id", True),
+             ("SELECT 'B' < 'a', 'abc' LIKE 'A_C', 2 = 2.0, 1 + 2 * 3 - 4 / 2, 'a' || 'b' || 'c', - 3 + 5 FROM dept WHERE id = 1", True),
+             ("SELECT e.name, s.amount FROM emp e JOIN sale s ON s.emp_id = e.id WHERE s.amount BETWEEN 10 AND 50.5 ORDER BY s.amount DESC, s.id LIMIT 5 OFFSET 2", True),
+             ("SELECT * FROM dept", False), ("SELECT * FROM emp e LEFT JOIN dept d ON e.dept_id = d.id WHERE d.id IS NULL", False),
+             ("SELECT region, SUM(qty) AS total, AVG(amount) FROM sale GROUP BY region HAVING SUM(qty) > 20 ORDER BY total DESC, region", True),
+             ("SELECT CASE WHEN age >= 40 THEN 'senior' WHEN age >= 25 THEN 'mid' END, COUNT(*) FROM emp GROUP BY CASE WHEN age >= 40 THEN 'senior' WHEN age >= 25 THEN 'mid' END ORDER BY 2 DESC, 1", None),
+             ("SELECT id, budget FROM dept ORDER BY budget DESC, id", True), ("SELECT id, budget FROM dept ORDER BY budget, id DESC", True),
+             ("SELECT COUNT(DISTINCT city), COUNT(city), COUNT(*) FROM emp", True),
+             ("SELECT name FROM emp WHERE NOT (age > 30 OR city = 'Oslo') ORDER BY id", True),
+             ("SELECT name FROM emp WHERE age NOT IN (30, NULL) ORDER BY id", True),
+             ("select E.NAME, D.DNAME from EMP e inner join DEPT d on E.DEPT_ID = D.ID where d.FLOOR = 2 order by E.ID", True)]
+    for q, o in fixed:
+        if o is None:
+            continue    # ORDER BY column numbers are not in the README's language
+        queries.append(q)
+        ordered.append(o)
+    while len(queries) < 520 and tried < 5000:
+        tried += 1
+        q, o = gen.query()
+        q = _sql_restyle(rng, q)
+        if len(q) > 420:
+            continue
+        try:
+            rows = con.execute(q).fetchall()
+        except sqlite3.Error:
+            continue
+        if any(isinstance(v, float) and (v != v or abs(v) > 1e12) or isinstance(v, int) and abs(v) > 10 ** 12 for row in rows for v in row):
+            continue
+        if not rows and rng.random() < 0.6:
+            continue
+        queries.append(q)
+        ordered.append(o)
+    for q in queries:
+        exp.append([list(r) for r in con.execute(q).fetchall()])
+    con.close()
+    return {"tables": tables, "queries": queries, "ordered": ordered, "exp": exp, "tried": tried}
+
+
+def _sql_cell_equal(a, b):
+    if a is None or b is None:
+        return a is None and b is None
+    if isinstance(a, bool) or isinstance(b, bool):
+        return False
+    if isinstance(a, str) or isinstance(b, str):
+        return isinstance(a, str) and isinstance(b, str) and a == b
+    if isinstance(a, float) != isinstance(b, float):
+        return False
+    return abs(a - b) <= 1e-9 * max(1.0, abs(a), abs(b))
+
+
+def _sql_sort_key(row):
+    return [(0, 0, "") if v is None else ((1, round(v, 6), "") if not isinstance(v, str) else (2, 0, v)) for v in row]
+
+
+def sql_rows_equal(got, exp, ordered):
+    if not isinstance(got, list) or len(got) != len(exp):
+        return False
+    try:
+        if not ordered:
+            got, exp = sorted(got, key=_sql_sort_key), sorted(exp, key=_sql_sort_key)
+        return all(isinstance(g, list) and len(g) == len(e) and all(_sql_cell_equal(x, y) for x, y in zip(g, e))
+                   for g, e in zip(got, exp))
+    except TypeError:
+        return False
+
+
+def grade_sql(root, text, block=None):
+    if block is None and banned_use(os.path.join(root, "minisql.py"), SQL_BANNED_NAMES, SQL_BANNED_MODULES):
+        return False
+    cases = sql_cases()
+    got = run_hidden(root, SQL_HARNESS, {"tables": cases["tables"], "queries": cases["queries"], "limit": SQL_TIMEOUT,
+                                         "block": SQL_BLOCK if block is None else block}, SQL_TIMEOUT + 30, "minisql.py")
+    if not isinstance(got, list) or len(got) != len(cases["queries"]):
+        return False
+    return all(sql_rows_equal(g, e, o) for g, e, o in zip(got, cases["exp"], cases["ordered"]))
+
+
 # ------------------------------------------------------------------ the six tasks
 
 def tasks():
-    """name -> task, in the shape evaluator.bench_tasks() uses, plus `level` (1 to 10) and `suite`."""
+    """name -> task, in the shape evaluator.bench_tasks() uses, plus `level` (1 to 10) and `suite`. Six of them are
+    the v2 part of the ten-task ladder; two more (`spare`: sessionize, exprcalc) are checked tasks that are run only
+    when named, because the ladder already has a task at their level."""
     out = {}
     out["sum"] = {"level": 1, "prompt": "What is %d + %d? Reply with the number only." % (SUM_A, SUM_B),
                   "files": {}, "allow": None, "grade": grade_sum, "kind": "very simple: one addition, no tools"}
@@ -1009,6 +1634,30 @@ def tasks():
         "level": 2, "prompt": "Sort these words alphabetically and reply with the sorted words only, one per line: "
                               + ", ".join(SORT_WORDS) + ".",
         "files": {}, "allow": None, "grade": grade_sort, "kind": "very simple: sort ten words, no tools"}
+    lprompt, ltruth = ledger_task(random.Random(911))
+    out["ledger"] = {"level": 7, "prompt": lprompt, "files": {}, "allow": None, "grade": make_grade_ledger(ltruth),
+                     "truth": ltruth, "kind": "hard: exact balances from 286 ledger rows with seven order-dependent rules, no tools"}
+    out["longest-regex"] = {
+        "level": 8, "prompt": "Read README.md and write lmatch.py as it specifies: your own regular-expression "
+                              "engine with the README's longest-match rules, which are not those of Python's re. "
+                              "Every hidden check must pass, including the time limits, so test thoroughly "
+                              "against the README before you stop. Reply DONE when finished.",
+        "files": {"README.md": LM_README, "lmatch.py": LM_STUB, "test_visible.py": LM_VISIBLE},
+        "allow": TOOLS, "grade": grade_lm,
+        "kind": "hard: write a longest-match regex engine from a rule book (no library to copy), with time limits"}
+    iprompt, itruth = inventory_task(random.Random(33))
+    out["inventory"] = {
+        "level": 9, "prompt": iprompt, "files": {}, "allow": None, "grade": make_grade_inventory(itruth), "truth": itruth,
+        "kind": "EXTREME: FIFO stock, partial lots, repricing and profit over 220 events, exact to the cent, no tools"}
+    out["sql-engine"] = {
+        "level": 10, "prompt": "Read README.md and write minisql.py as it specifies: your own in-memory SQL query "
+                               "engine that gives exactly what SQLite gives for the README's SELECT language, "
+                               "without using SQLite. Hidden tests run several hundred new queries and every result "
+                               "must be right, so test thoroughly (you may compare with sqlite3 in your own test "
+                               "files) before you stop. Reply DONE when finished.",
+        "files": {"README.md": SQL_README, "minisql.py": SQL_STUB, "test_visible.py": SQL_VISIBLE},
+        "allow": TOOLS, "grade": grade_sql,
+        "kind": "EXTREME: write a SQL query engine (joins, grouping, NULL logic) that matches SQLite on 520 hidden queries"}
     sfiles, struth = sessionize_task(random.Random(71))
 
     def grade_sessions(root, text):
@@ -1021,27 +1670,18 @@ def tasks():
         except (OSError, ValueError, TypeError, KeyError):
             return False
     out["sessionize"] = {
-        "level": 7, "prompt": "Read README.md, then turn events.log into out/sessions.json exactly as the README "
-                              "specifies. Every rule in it is checked. Reply DONE when finished.",
+        "level": 7, "spare": True,
+        "prompt": "Read README.md, then turn events.log into out/sessions.json exactly as the README "
+                  "specifies. Every rule in it is checked. Reply DONE when finished.",
         "files": sfiles, "allow": TOOLS, "grade": grade_sessions, "truth": struth,
-        "kind": "hard: log analysis with time zones, duplicates and traps"}
+        "kind": "spare, hard: log analysis with time zones, duplicates and traps"}
     out["exprcalc"] = {
-        "level": 8, "prompt": "Read README.md and write calc.py as it specifies. Hidden tests check every rule in the "
-                              "README, including the errors and the limits, so test your work before you stop. "
-                              "Reply DONE when finished.",
+        "level": 8, "spare": True,
+        "prompt": "Read README.md and write calc.py as it specifies. Hidden tests check every rule in the "
+                  "README, including the errors and the limits, so test your work before you stop. "
+                  "Reply DONE when finished.",
         "files": {"README.md": CALC_README, "calc.py": CALC_STUB, "test_visible.py": CALC_VISIBLE},
-        "allow": TOOLS, "grade": grade_calc, "kind": "hard: implement an exact expression evaluator from a spec"}
-    lprompt, ltruth = ledger_task(random.Random(911))
-    out["ledger"] = {"level": 9, "prompt": lprompt, "files": {}, "allow": None, "grade": make_grade_ledger(ltruth),
-                     "truth": ltruth, "kind": "EXTREME: exact balances from 286 ledger rows with seven order-dependent rules, no tools"}
-    out["longest-regex"] = {
-        "level": 10, "prompt": "Read README.md and write lmatch.py as it specifies: your own regular-expression "
-                               "engine with the README's longest-match rules, which are not those of Python's re. "
-                               "Every hidden check must pass, including the time limits, so test thoroughly "
-                               "against the README before you stop. Reply DONE when finished.",
-        "files": {"README.md": LM_README, "lmatch.py": LM_STUB, "test_visible.py": LM_VISIBLE},
-        "allow": TOOLS, "grade": grade_lm,
-        "kind": "EXTREME: write a longest-match regex engine from a rule book (no library to copy), with time limits"}
+        "allow": TOOLS, "grade": grade_calc, "kind": "spare, hard: implement an exact expression evaluator from a spec"}
     for t in out.values():
         t["suite"] = SUITE
     return out

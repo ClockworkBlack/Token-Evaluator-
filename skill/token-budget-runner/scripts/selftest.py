@@ -1139,7 +1139,7 @@ def test_graders(tmp):
     import evaluator as ev
     tasks = ev.bench_tasks()
     ok("bench: task hashes are stable, so runs months apart are compared only on identical tasks",
-       [t["hash"] for t in tasks.values()] == [t["hash"] for t in ev.bench_tasks().values()] and len(tasks) == 10, "")
+       [t["hash"] for t in tasks.values()] == [t["hash"] for t in ev.bench_tasks().values()] and len([t for t in tasks.values() if not t.get("spare")]) == 10, "")
     root = os.path.join(tmp, "grade", "task")
     os.makedirs(root)
     ev.write_files(root, tasks["csv-merge"]["files"])

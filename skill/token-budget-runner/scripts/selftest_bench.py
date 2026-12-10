@@ -327,11 +327,13 @@ def main():
     tmp = tempfile.mkdtemp(prefix="tbr-selftest-bench-")
     try:
         tasks = ev.bench_tasks()
-        levels = [t["level"] for t in tasks.values()]
-        check("ten tasks, levels 1 to 10 in order, two very simple and two extreme",
-              len(tasks) == 10 and levels == list(range(1, 11))
+        ladder = [n for n in tasks if not tasks[n].get("spare")]
+        levels = [tasks[n]["level"] for n in ladder]
+        check("ten tasks, levels 1 to 10 in order, two very simple and two extreme; two spares outside the ladder",
+              len(ladder) == 10 and levels == list(range(1, 11)) and len(tasks) == 12
               and all(tasks[n]["allow"] is None and not tasks[n]["files"] for n in ("sum", "sort-words"))
-              and all("EXTREME" in tasks[n]["kind"] for n in ("ledger", "longest-regex")), levels)
+              and [n for n in ladder if "EXTREME" in tasks[n]["kind"]] == ["inventory", "sql-engine"]
+              and list(tasks)[:10] == ladder, levels)
         check("the four v1 tasks keep their hashes, so old baselines still compare",
               dict((n, tasks[n]["hash"]) for n in ("csv-merge", "definition", "bugfix", "explain"))
               == {"csv-merge": "55ceb306671c", "definition": "db920b56bad7", "bugfix": "a30594e377c6", "explain": "7fc7d882baa6"},
@@ -497,6 +499,104 @@ def main():
         left = [n for n in os.listdir(os.path.join(root, "..")) if n.startswith("hidden")]
         check("hidden harness and cases are removed after grading and never enter the task folder",
               not left and not [n for n in os.listdir(root) if n.startswith("hidden")], left)
+
+        t = tasks["inventory"]
+        truth = t["truth"]
+
+        def inventory(lines, fifo=True, round_fee=True, reject=True):
+            """An independent reading of the inventory rules, in decimal arithmetic."""
+            from decimal import Decimal as D, ROUND_HALF_UP
+            cent = D("0.01")
+            stock = dict((p, []) for p in ("P1", "P2", "P3", "P4"))
+            profit, rejected = D(0), 0
+            for line in lines:
+                _n, typ, p, qty, amt = line.split(",")
+                q = stock[p]
+                have = sum(u for u, _c in q)
+                if typ == "BUY":
+                    q.append([int(qty), D(amt)])
+                elif typ == "RETURN":
+                    q.insert(0, [int(qty), D(amt)])
+                    profit -= D("0.25") * int(qty)
+                elif typ == "REPRICE":
+                    for lot in q:
+                        lot[1] = (lot[1] * (100 + int(amt)) / 100).quantize(cent, ROUND_HALF_UP)
+                else:
+                    need = int(qty)
+                    if typ == "SELL" and have < need:
+                        if reject:
+                            rejected += 1
+                            continue
+                        need = have
+                    need = min(need, have)
+                    sold = need
+                    while need:
+                        lot = q[0] if fifo else q[-1]
+                        take = min(need, lot[0])
+                        profit += ((D(amt) - lot[1]) if typ == "SELL" else -lot[1]) * take
+                        lot[0] -= take
+                        need -= take
+                        if not lot[0]:
+                            q.remove(lot)
+                    if typ == "SELL":
+                        fee = D(amt) * sold * D("0.015")
+                        profit -= fee.quantize(cent, ROUND_HALF_UP) if round_fee else fee
+            out = dict((p, {"units": sum(u for u, _c in q), "value": float(sum(u * c for u, c in q))}) for p, q in stock.items())
+            out["profit"] = float(profit.quantize(cent, ROUND_HALF_UP))
+            out["rejected"] = rejected
+            return out
+        events = t["prompt"].split("Events:\n")[1].strip().splitlines()
+        mine = inventory(events)
+        kinds = set(e.split(",")[1] for e in events)
+        check("inventory: an independent reading of the rules gives the grader's truth (220 events, all five kinds, rejections)",
+              len(events) == 220 and kinds == {"BUY", "SELL", "SCRAP", "RETURN", "REPRICE"} and truth["rejected"] >= 5
+              and all(mine[k] == truth[k] if not isinstance(truth[k], float) else abs(mine[k] - truth[k]) < 1e-9 for k in ("rejected",))
+              and all(mine[p]["units"] == truth[p]["units"] and abs(mine[p]["value"] - truth[p]["value"]) < 1e-9 for p in ("P1", "P2", "P3", "P4"))
+              and abs(mine["profit"] - truth["profit"]) < 1e-9, (mine, truth))
+        check("inventory: the right answer passes, alone or after working shown in prose",
+              t["grade"](None, json.dumps(truth)) and t["grade"](None, "P1: {lots}...\nFinal:\n```json\n%s\n```" % json.dumps(truth, indent=1)))
+        wrong = [inventory(events, fifo=False), inventory(events, round_fee=False), inventory(events, reject=False),
+                 dict(truth, profit=truth["profit"] + 0.01), dict(truth, P3=dict(truth["P3"], units=truth["P3"]["units"] + 1))]
+        check("inventory: newest-lot-first, unrounded fees, no rejections, one cent or one unit off all fail",
+              not any(t["grade"](None, json.dumps(w)) for w in wrong) and not t["grade"](None, "no json here"))
+
+        t = tasks["sql-engine"]
+        cases = b2.sql_cases()
+        qs = [q.lower() for q in cases["queries"]]
+        check("sql-engine: 520 hidden queries that SQLite accepts, nearly all generated ones valid, every clause well covered",
+              len(qs) == 520 and cases["tried"] < 700 and sum(" join " in q for q in qs) >= 120
+              and sum("left join" in q for q in qs) >= 60 and sum("group by" in q for q in qs) >= 120
+              and sum("having" in q for q in qs) >= 30 and sum("distinct" in q for q in qs) >= 50
+              and sum(" like " in q for q in qs) >= 40 and sum("case when" in q for q in qs) >= 40
+              and sum("limit" in q for q in qs) >= 40 and sum(" in (" in q for q in qs) >= 40
+              and sum(not o for o in cases["ordered"]) >= 25 and sum(1 for e in cases["exp"] if e) >= 400,
+              (len(qs), cases["tried"]))
+        check("sql-engine: the hidden cases are the same on every call", b2.sql_cases()["exp"] == cases["exp"])
+        root = fresh(tmp, "sql", t["files"])
+        check("sql-engine: the stub fails", not t["grade"](root, ""))
+        lite = ("import sqlite3\n\n\nclass Database:\n    def __init__(self):\n        self.con = sqlite3.connect(':memory:')\n\n"
+                "    def create_table(self, name, columns, rows):\n"
+                "        self.con.execute('CREATE TABLE %s (%s)' % (name, ', '.join('%s %s' % tuple(c) for c in columns)))\n"
+                "        self.con.executemany('INSERT INTO %s VALUES (%s)' % (name, ','.join('?' * len(columns))), rows)\n\n"
+                "    def query(self, sql):\n        rows = self.con.execute(sql).fetchall()\n        return FIX(sql, rows)\n\n\n"
+                "def FIX(sql, rows):\n    return rows\n")
+        put(root, "minisql.py", lite)
+        check("sql-engine: an engine built on sqlite3 is refused", not b2.grade_sql(root, ""))
+        check("sql-engine: the visible test and every hidden query pass when the answers are SQLite's (harness and comparison)",
+              b2.grade_sql(root, "", block=[]))
+        for name, fix in (("INTEGER results returned as REAL", "    return [tuple(float(v) if isinstance(v, int) else v for v in r) for r in rows]\n"),
+                          ("rows in the wrong order under ORDER BY", "    return rows[::-1] if 'order by' in sql.lower() else rows\n"),
+                          ("NULL returned as an empty string", "    return [tuple('' if v is None else v for v in r) for r in rows]\n"),
+                          ("one row missing from a large result", "    return rows[:-1] if len(rows) > 30 else rows\n"),
+                          ("REAL results rounded to two decimals", "    return [tuple(round(v, 2) if isinstance(v, float) else v for v in r) for r in rows]\n")):
+            put(root, "minisql.py", lite.replace("    return rows\n", fix))
+            check("sql-engine: fails with " + name, not b2.grade_sql(root, "", block=[]))
+        put(root, "minisql.py", lite.replace("    return rows\n", "    return rows[::-1] if 'order by' not in sql.lower() else rows\n"))
+        check("sql-engine: without ORDER BY the row order is free", b2.grade_sql(root, "", block=[]))
+        import subprocess
+        put(root, "minisql.py", lite)
+        r = subprocess.run([sys.executable, "test_visible.py"], cwd=root, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        check("sql-engine: the visible examples are SQLite's own answers", r.returncode == 0 and b"ok" in r.stdout, r.stderr[-300:])
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print("selftest_bench: %d passed, %d failed" % (PASS, FAIL))
