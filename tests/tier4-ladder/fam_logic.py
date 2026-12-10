@@ -12,13 +12,23 @@ _TRIES times) for a clue set that propagation alone cannot finish; `meta["search
 singles inside each category. Search = depth-first guessing on top of that.
 In the head: hold n*m house sets, chain relational clues, and guess-and-refute at least once from level 5 on.
 Two-way key: for (n!)^m <= 2,000,000 (levels 1-3) a brute-force enumeration over all arrangements that evaluates every
-clue parsed back from the prompt TEXT; beyond that, a second solver (it branches on house cells, not on values) run on
-the clues parsed from the text. Both must find exactly one arrangement, equal to the key. Selfcheck also re-verifies
-that the clue set is minimal and that the level's clue-form limits hold.
+clue parsed back from the prompt TEXT; beyond that, a second solver run on the clues parsed from the text. It shares no
+code with the generator's solver: its constraint tables are built from the TEXT meanings (`_text_truth`), it keeps every
+clue arc consistent, tests every (value, house) pair by propagation (a pair that fails is struck out), and branches on
+house cells, not on values. Both must find exactly one arrangement, equal to the key. Selfcheck also re-verifies that
+the clue set is minimal and that the level's clue-form limits hold, and that generate() is deterministic: every
+instance is generated twice, by two fresh Python processes that run side by side, one taking the instances in order and
+the other in the opposite order (a single instance it generates twice); the copies must be identical, and the first
+copy of each instance is checked while the others are still being made.
 """
 import ast
 import json
+import os
+import queue
 import re
+import subprocess
+import sys
+import threading
 
 from rng import R, EPOCH
 
@@ -517,70 +527,289 @@ def _houses_from(n, cats, where):
     return [[w for cat in cats for w in cat if where[w.lower()] == h] for h in range(1, n + 1)]
 
 
-def selfcheck(levels=(1, 2, 3, 4), seeds=(1, 2)):
-    fails = []
-    for level in levels:
-        kn = knobs(level)
-        for seed in seeds:
-            tag = "%s L%s s%s" % (NAME, level, seed)
+def _solve_text(n, cats, tclues, limit=2):
+    """Second solver for the two-way check (selfcheck only; shares no code with _solve/_propagate). Works on the clues
+    as read back from the text: every clue becomes a table of allowed house pairs built from `_text_truth`. Propagation:
+    arc consistency on every clue plus naked and hidden singles in each category; then every (value, house) pair left
+    is tried by propagation and struck out if it fails, to a fixed point. Search branches on the (category, house) cell
+    with the fewest candidate values (categories and houses scanned from the last). Returns up to `limit` solutions,
+    each a list of 0-based houses by value index (category order of `cats`, values in listed order)."""
+    m = len(cats)
+    idx = dict((w.lower(), ci * n + j) for ci, cat in enumerate(cats) for j, w in enumerate(cat))
+    nv = n * m
+    root = [(1 << n) - 1] * nv
+    arcs = []  # (a, b, ok_b_given_a[house of a], ok_a_given_b[house of b])
+    for kind, x, y in tclues:
+        if y.isdigit():
+            root[idx[x]] &= sum(1 << h for h in range(n) if _text_truth(kind, h + 1, int(y)))
+        else:
+            arcs.append((idx[x], idx[y],
+                         [sum(1 << j for j in range(n) if _text_truth(kind, i + 1, j + 1)) for i in range(n)],
+                         [sum(1 << i for i in range(n) if _text_truth(kind, i + 1, j + 1)) for j in range(n)]))
+    watch = [[] for _ in range(nv)]
+    for k, arc in enumerate(arcs):
+        watch[arc[0]].append(k)
+        watch[arc[1]].append(k)
+
+    def reach(d, table):
+        out = 0
+        while d:
+            bit = d & -d
+            out |= table[bit.bit_length() - 1]
+            d ^= bit
+        return out
+
+    def settle(doms, dirty):
+        """Propagate in place from the values in `dirty`; False on a contradiction."""
+        while dirty:
+            v = dirty.pop()
+            for k in watch[v]:
+                a, b, ab, ba = arcs[k]
+                da, db = doms[a], doms[b]
+                nb = db & reach(da, ab)
+                na = da & reach(nb, ba)
+                if not na or not nb:
+                    return False
+                if na != da:
+                    doms[a] = na
+                    dirty.add(a)
+                if nb != db:
+                    doms[b] = nb
+                    dirty.add(b)
+            if dirty:
+                continue
+            for base in range(0, nv, n):
+                fixed = 0
+                for i in range(base, base + n):
+                    d = doms[i]
+                    if d & (d - 1) == 0:
+                        if fixed & d:
+                            return False
+                        fixed |= d
+                for i in range(base, base + n):
+                    d = doms[i]
+                    if d & (d - 1) and d & fixed:
+                        doms[i] = d & ~fixed
+                        if not doms[i]:
+                            return False
+                        dirty.add(i)
+                for h in range(n):
+                    bit, who = 1 << h, -1
+                    for i in range(base, base + n):
+                        if doms[i] & bit:
+                            who = i if who == -1 else -2
+                            if who == -2:
+                                break
+                    if who == -1:
+                        return False
+                    if who >= 0 and doms[who] != bit:
+                        doms[who] = bit
+                        dirty.add(who)
+        return True
+
+    def strike(doms):
+        """Try every (value, house) pair; remove the ones propagation refutes. False on a contradiction."""
+        changed = True
+        while changed:
+            changed = False
+            for v in range(nv):
+                d = keep = doms[v]
+                if d & (d - 1) == 0:
+                    continue
+                while d:
+                    bit = d & -d
+                    d ^= bit
+                    trial = list(doms)
+                    trial[v] = bit
+                    if not settle(trial, set([v])):
+                        keep &= ~bit
+                if keep != doms[v]:
+                    if not keep:
+                        return False
+                    doms[v] = keep
+                    if not settle(doms, set([v])):
+                        return False
+                    changed = True
+        return True
+
+    found = []
+
+    def rec(doms, dirty):
+        if not settle(doms, dirty) or not strike(doms):
+            return
+        best, size = None, n + 1
+        for base in range(nv - n, -1, -n):
+            for h in range(n - 1, -1, -1):
+                bit = 1 << h
+                cand = [i for i in range(base, base + n) if doms[i] & bit]
+                if 1 < len(cand) < size:
+                    best, size = (bit, cand), len(cand)
+        if best is None:  # every cell has one candidate, so every value has one house
+            found.append([d.bit_length() - 1 for d in doms])
+            return
+        bit, cand = best
+        for i in reversed(cand):
+            if len(found) >= limit:
+                return
+            nd = list(doms)
+            nd[i] = bit
+            rec(nd, set([i]))
+
+    if all(root):
+        rec(root, set(range(nv)))
+    return found
+
+
+class _Copies(object):
+    """The two generate() runs of the determinism check, in two fresh Python processes that work side by side: one
+    takes the units in order, the other in the opposite order (a single unit it generates twice), so every unit is
+    generated once early and once after other units. `events()` yields ((level, seed), JSON text or None, error) as
+    the copies arrive. If a process cannot start or dies, selfcheck makes the missing copies itself."""
+
+    def __init__(self, units):
+        self.queue = queue.Queue()
+        self.running = 0
+        here = os.path.dirname(os.path.abspath(__file__))
+        mod = os.path.splitext(os.path.basename(__file__))[0]
+        for order in (list(units), list(reversed(units)) if len(units) > 1 else list(units) * 2):
+            code = ("import json, sys\nsys.path.insert(0, %r)\nimport %s as F\nfor lv, sd in %r:\n"
+                    "    out, err = None, None\n"
+                    "    try:\n        out = json.dumps(F.generate(lv, sd))\n"
+                    "    except Exception as e:\n        err = '%%s: %%s' %% (type(e).__name__, e)\n"
+                    "    sys.stdout.write(json.dumps([lv, sd, out, err]) + '\\n')\n    sys.stdout.flush()\n"
+                    % (here, mod, order))
             try:
-                a, b = generate(level, seed), generate(level, seed)
-                if a != b:
-                    fails.append(tag + ": not deterministic")
-                key, prompt = a["key"], a["prompt"]
-                n, cats, tclues = _read_text(prompt)
-                m = len(cats)
-                if (n, m) != (kn["houses"], kn["categories"]):
-                    fails.append(tag + ": size differs from knobs")
-                if sum(1 for c in tclues if c[0] == "at") > (99 if kn["max_at_clues"] is None else kn["max_at_clues"]):
-                    fails.append(tag + ": too many 'is in house' clues")
-                fact = 1
-                for i in range(2, n + 1):
-                    fact *= i
-                if fact ** m <= _BRUTE_MAX:
-                    sols = _brute(n, cats, tclues)
-                    way = "brute force over the text"
-                else:  # second solver (cell branching) on the clues read back from the text
-                    idx = dict((w.lower(), ci * n + j) for ci, cat in enumerate(cats) for j, w in enumerate(cat))
-                    cl = [(k, idx[x], int(y) - 1) if y.isdigit() else (k, idx[x], idx[y]) for k, x, y in tclues]
-                    cnt, pos = _solve(cl, n, m, limit=2, order="cell")
-                    sols = [dict((w.lower(), pos[idx[w.lower()]] + 1) for cat in cats for w in cat)] if pos else []
-                    sols = sols * cnt if cnt <= 2 else sols
-                    way = "second solver over the text"
-                    if pos and not all(_text_truth(k, pos[idx[x]] + 1, int(y) if y.isdigit() else pos[idx[y]] + 1)
-                                       for k, x, y in tclues):
-                        fails.append(tag + ": second solver's solution breaks a clue")
-                if len(sols) != 1:
-                    fails.append(tag + ": %s finds %d solutions" % (way, len(sols)))
-                elif not check(key, json.dumps(_houses_from(n, cats, sols[0])))[0]:
-                    fails.append(tag + ": %s disagrees with the key" % way)
-                # minimality: dropping any one clue must admit a second arrangement
-                idx = dict((w.lower(), ci * n + j) for ci, cat in enumerate(cats) for j, w in enumerate(cat))
-                cl = [(k, idx[x], int(y) - 1) if y.isdigit() else (k, idx[x], idx[y]) for k, x, y in tclues]
-                for i in range(len(cl)):
-                    if _solve(cl[:i] + cl[i + 1:], n, m)[0] < 2:
-                        fails.append(tag + ": clue %d is not needed" % (i + 1))
-                        break
-                if a["meta"]["search_needed"] != _needs_search(cl, n, m):
-                    fails.append(tag + ": meta search_needed is wrong")
-                if not check(key, reference(key))[0]:
-                    fails.append(tag + ": reference rejected")
-                ws = wrong(key)
-                if len(ws) < 2:
-                    fails.append(tag + ": fewer than 2 wrong answers")
-                for lab, ans in ws:
-                    if check(key, ans)[0]:
-                        fails.append(tag + ": wrong answer accepted (%s)" % lab)
-                if reference(key) in prompt:
-                    fails.append(tag + ": the answer occurs in the prompt")
-                if any(line != line.rstrip() for line in prompt.split("\n")) or any(ord(ch) > 126 for ch in prompt):
-                    fails.append(tag + ": trailing space or non-ASCII in the prompt")
-                for v in [x.lower() for h in key["houses"] for x in h]:
-                    if v in str(check(key, "[]")[1]).lower():
-                        fails.append(tag + ": check detail reveals a value")
-                        break
+                proc = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE,
+                                        stderr=subprocess.DEVNULL, universal_newlines=True, cwd=here)
+            except (OSError, ValueError):
+                continue
+            self.running += 1
+            t = threading.Thread(target=self._read, args=(proc,))
+            t.daemon = True
+            t.start()
+
+    def _read(self, proc):
+        try:
+            for line in proc.stdout:
+                try:
+                    lv, sd, out, err = json.loads(line)
+                except ValueError:
+                    continue
+                self.queue.put(((lv, sd), out, err))
+        finally:
+            proc.wait()
+            self.queue.put(None)
+
+    def events(self):
+        while self.running:
+            ev = self.queue.get()
+            if ev is None:
+                self.running -= 1
+            else:
+                yield ev
+
+
+def _check_instance(level, seed, a):
+    """Every property of one generated instance except determinism; a list of failure strings."""
+    fails = []
+    kn = knobs(level)
+    tag = "%s L%s s%s" % (NAME, level, seed)
+    key, prompt = a["key"], a["prompt"]
+    n, cats, tclues = _read_text(prompt)
+    m = len(cats)
+    if (n, m) != (kn["houses"], kn["categories"]):
+        fails.append(tag + ": size differs from knobs")
+    if sum(1 for c in tclues if c[0] == "at") > (99 if kn["max_at_clues"] is None else kn["max_at_clues"]):
+        fails.append(tag + ": too many 'is in house' clues")
+    fact = 1
+    for i in range(2, n + 1):
+        fact *= i
+    if fact ** m <= _BRUTE_MAX:
+        sols = _brute(n, cats, tclues)
+        way = "brute force over the text"
+    else:  # second solver (own propagation, cell branching) on the clues read back from the text
+        idx = dict((w.lower(), ci * n + j) for ci, cat in enumerate(cats) for j, w in enumerate(cat))
+        sols = []
+        for pos in _solve_text(n, cats, tclues, limit=2):
+            sols.append(dict((w.lower(), pos[idx[w.lower()]] + 1) for cat in cats for w in cat))
+            if not all(_text_truth(k, pos[idx[x]] + 1, int(y) if y.isdigit() else pos[idx[y]] + 1)
+                       for k, x, y in tclues):
+                fails.append(tag + ": second solver's solution breaks a clue")
+            if any(sorted(pos[ci * n:ci * n + n]) != list(range(n)) for ci in range(m)):
+                fails.append(tag + ": second solver's solution is not an arrangement")
+        way = "second solver over the text"
+    if len(sols) != 1:
+        fails.append(tag + ": %s finds %d solutions" % (way, len(sols)))
+    elif not check(key, json.dumps(_houses_from(n, cats, sols[0])))[0]:
+        fails.append(tag + ": %s disagrees with the key" % way)
+    # minimality: dropping any one clue must admit a second arrangement
+    idx = dict((w.lower(), ci * n + j) for ci, cat in enumerate(cats) for j, w in enumerate(cat))
+    cl = [(k, idx[x], int(y) - 1) if y.isdigit() else (k, idx[x], idx[y]) for k, x, y in tclues]
+    for i in range(len(cl)):
+        if _solve(cl[:i] + cl[i + 1:], n, m)[0] < 2:
+            fails.append(tag + ": clue %d is not needed" % (i + 1))
+            break
+    if a["meta"]["search_needed"] != _needs_search(cl, n, m):
+        fails.append(tag + ": meta search_needed is wrong")
+    if not check(key, reference(key))[0]:
+        fails.append(tag + ": reference rejected")
+    ws = wrong(key)
+    if len(ws) < 2:
+        fails.append(tag + ": fewer than 2 wrong answers")
+    for lab, ans in ws:
+        if check(key, ans)[0]:
+            fails.append(tag + ": wrong answer accepted (%s)" % lab)
+    if reference(key) in prompt:
+        fails.append(tag + ": the answer occurs in the prompt")
+    if any(line != line.rstrip() for line in prompt.split("\n")) or any(ord(ch) > 126 for ch in prompt):
+        fails.append(tag + ": trailing space or non-ASCII in the prompt")
+    for v in [x.lower() for h in key["houses"] for x in h]:
+        if v in str(check(key, "[]")[1]).lower():
+            fails.append(tag + ": check detail reveals a value")
+            break
+    return fails
+
+
+def selfcheck(levels=(1, 2, 3, 4), seeds=(1, 2)):
+    """Each unit (level, seed) is generated twice by _Copies and must come out the same both times (determinism);
+    the first copy to arrive is checked by _check_instance while the slower copies are still being made."""
+    units = [(level, seed) for level in levels for seed in seeds]
+    texts = dict((u, []) for u in units)
+    errors = dict((u, []) for u in units)
+    found = dict((u, []) for u in units)
+    checked = set()
+
+    def inspect(u, text):
+        checked.add(u)
+        try:
+            found[u] += _check_instance(u[0], u[1], json.loads(text))
+        except Exception as e:
+            found[u].append("%s L%s s%s: selfcheck raised %s: %s" % (NAME, u[0], u[1], type(e).__name__, e))
+
+    for u, text, err in _Copies(units).events():
+        if u not in texts:
+            continue
+        if err is not None or text is None:
+            errors[u].append(err or "no output")
+        else:
+            texts[u].append(text)
+            if u not in checked:
+                inspect(u, text)
+    fails = []
+    for u in units:
+        tag = "%s L%s s%s" % (NAME, u[0], u[1])
+        while len(texts[u]) + len(errors[u]) < 2:  # a copy is missing: make it here
+            try:
+                texts[u].append(json.dumps(generate(u[0], u[1])))
             except Exception as e:
-                fails.append(tag + ": selfcheck raised %s: %s" % (type(e).__name__, e))
+                errors[u].append("%s: %s" % (type(e).__name__, e))
+        if texts[u] and u not in checked:
+            inspect(u, texts[u][0])
+        if errors[u]:
+            fails.append(tag + ": selfcheck raised " + errors[u][0])
+        elif any(t != texts[u][0] for t in texts[u]):
+            fails.append(tag + ": not deterministic")
+        fails += found[u]
     return fails
 
 
