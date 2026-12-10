@@ -8,13 +8,19 @@ Levels (N people, M statements, shortest cycle through the planted statement at 
 N, M and c grows x1.5 per level.
 Build: a hidden total order; forward statements mostly between people 1 to 3 places apart (so chains are long), a
 few 4 to 6 apart; then one planted backward statement joins the ends of a long forward chain with redundancy.
+From level 12 (_build_big; levels 1-11 are unchanged and frozen) random retries almost never give that redundancy,
+so the ends are fixed first and every statement that all chains between them use gets a short forward bypass (a
+statement on no chain is dropped for each one added, so M stays the same); the same exact checks then apply.
 Exhaustively checked: removing statement e leaves the rest consistent if and only if e is the planted one; the
 shortest cycle through the planted statement has length >= c; no duplicate statements; no pair stated both ways.
 In the head: follow chains of "before" through many people, find the cycle, and see that the cycle has more than one
 way around, so the statement to drop is the one that is on every cycle and contradicts the rest.
 Wrong answers: another statement on the shortest cycle; a statement that is on no cycle.
 Two-way key: for every statement the remove-one test by Kahn's algorithm against DFS colouring (they must agree
-and single out the planted statement); the cycle length is re-derived from the rendered prompt text.
+and single out the planted statement); the cycle length is re-derived from the rendered prompt text. Up to 3000
+statements both tests run on every statement; above that, on every statement of one cycle through the planted
+statement (removing any other statement leaves that cycle, so the check stays exhaustive). The generator itself uses
+the same cycle argument (_removable_fast), which the selfcheck compares with Kahn's result.
 """
 import re
 
@@ -132,6 +138,108 @@ def _removable(n, edges, fn):
     return [e for e in range(len(edges)) if fn(n, edges, e)]
 
 
+def _find_cycle(n, edges):
+    """Edge indices of one cycle (the shortest cycle through a DFS back edge), or None if the graph is acyclic."""
+    adj = [[] for _ in range(n)]
+    for i, (u, v) in enumerate(edges):
+        adj[u].append(i)
+    colour = [0] * n
+    back = -1
+    for s in range(n):
+        if colour[s] or back >= 0:
+            continue
+        colour[s] = 1
+        stack = [(s, 0)]
+        while stack and back < 0:
+            u, k = stack.pop()
+            if k < len(adj[u]):
+                stack.append((u, k + 1))
+                i = adj[u][k]
+                v = edges[i][1]
+                if colour[v] == 1:
+                    back = i
+                elif colour[v] == 0:
+                    colour[v] = 1
+                    stack.append((v, 0))
+            else:
+                colour[u] = 2
+    if back < 0:
+        return None
+    bu, bv = edges[back]
+    via = [-1] * n  # edge index used to reach each node in a BFS from bv
+    seen = [False] * n
+    seen[bv] = True
+    q = [bv]
+    for u in q:
+        if u == bu:
+            break
+        for i in adj[u]:
+            v = edges[i][1]
+            if not seen[v]:
+                seen[v] = True
+                via[v] = i
+                q.append(v)
+    cyc = [back]
+    v = bu
+    while v != bv:
+        cyc.append(via[v])
+        v = edges[via[v]][0]
+    return cyc
+
+
+def _removable_fast(n, edges):
+    """Same list as _removable(n, edges, _acyclic_kahn), in near-linear time per candidate: a statement whose removal
+    leaves the rest consistent lies on every cycle, so only the edges of one cycle C can qualify (removing any other
+    edge leaves C intact); each edge of C is then tested exactly by Kahn's algorithm."""
+    cyc = _find_cycle(n, edges)
+    if cyc is None:
+        return list(range(len(edges)))
+    return sorted(e for e in set(cyc) if _acyclic_kahn(n, edges, e))
+
+
+def _only_removable(n, edges, target):
+    """True iff _removable(n, edges, _acyclic_kahn) == [target] (exhaustive by the cycle argument of _removable_fast,
+    stopping at the first counter-example)."""
+    cyc = _find_cycle(n, edges)
+    if cyc is None:
+        return len(edges) == 1 and target == 0
+    if target not in cyc:
+        return False
+    for e in cyc:
+        if e != target and _acyclic_kahn(n, edges, e):
+            return False
+    return _acyclic_kahn(n, edges, target)
+
+
+def _cycle_through(n, edges, k):
+    """Edge indices of statement k plus a shortest chain from its head back to its tail (None if there is none)."""
+    u0, v0 = edges[k]
+    adj = [[] for _ in range(n)]
+    for i, (u, v) in enumerate(edges):
+        if i != k:
+            adj[u].append(i)
+    via = [-2] * n
+    via[v0] = -1
+    q = [v0]
+    for u in q:
+        for i in adj[u]:
+            v = edges[i][1]
+            if via[v] == -2:
+                via[v] = i
+                q.append(v)
+    if via[u0] == -2:
+        return None
+    out = [k]
+    v = u0
+    while v != v0:
+        out.append(via[v])
+        v = edges[via[v]][0]
+    return out
+
+
+_FULL_TWO_WAY = 3000  # selfcheck runs the full O(M^2) Kahn and DFS remove-one tests up to this many statements
+
+
 def _weights_pick(r):
     x = r.below(100)
     if x < 38:
@@ -143,7 +251,167 @@ def _weights_pick(r):
     return 4 + r.below(3)
 
 
+def _second_path(n, adj, radj, y, x):
+    """Unit-capacity flow from y to x with up to two paths. Returns (True, None) when two edge-disjoint paths exist,
+    else (False, S) with S the nodes reachable from y in the residual graph after one path (S holds y, not x, and
+    exactly one edge leaves S: the edge every y -> x path uses; when x is not reachable at all, S is the set reachable
+    from y and no edge leaves it)."""
+    flow = set()
+    for _ in range(2):
+        par = [-2] * n
+        par[y] = -1
+        q = [y]
+        for u in q:
+            if u == x:
+                break
+            for v in adj[u]:
+                if par[v] == -2 and (u, v) not in flow:
+                    par[v] = u
+                    q.append(v)
+            for w in radj[u]:
+                if par[w] == -2 and (w, u) in flow:
+                    par[w] = u
+                    q.append(w)
+        if par[x] == -2:
+            return False, q
+        v = x
+        while v != y:
+            u = par[v]
+            if (v, u) in flow:
+                flow.discard((v, u))
+            else:
+                flow.add((u, v))
+            v = u
+    return True, None
+
+
+def _build_big(level, seed):
+    """Levels >= _BIG_FROM: the retry loop of _build almost never succeeds at this size (a long random forward chain
+    nearly always has some statement that every chain from y to x uses), so build the forward statements as in
+    _build, fix the ends y and x, then repair: while one statement is on every chain from y to x (found as the cut of
+    a two-path unit flow), add a short forward statement across that cut and drop a statement that is on no chain,
+    so M stays fixed. The result is then checked exactly as in _build (remove-one test and cycle length)."""
+    kn = knobs(level)
+    n, m, c = kn["people"], kn["statements"], kn["cycle_min"]
+    root = R("tier4", EPOCH, NAME, level, seed)
+    for attempt in range(60):
+        r = root.child("big", attempt)
+        fwd = []
+        have = set()
+        guard = 0
+        while len(fwd) < m - 1 and guard < 100 * m:
+            guard += 1
+            a = r.below(n)
+            b = a + _weights_pick(r)
+            if b >= n or (a, b) in have:
+                continue
+            have.add((a, b))
+            fwd.append((a, b))
+        if len(fwd) < m - 1:
+            continue
+        adj = [[] for _ in range(n)]
+        radj = [[] for _ in range(n)]
+        for a, b in sorted(fwd):
+            adj[a].append(b)
+            radj[b].append(a)
+        # ends: y early in the hidden order; x at shortest distance a little over c - 1 from y (as the cycles of
+        # _build), or, when the chains from y die out before that, at the place where that distance is expected
+        y = r.below(max(1, n // 8))
+        dist, _ = _bfs(n, adj, y)
+        margin = max(2, c // 8)
+        xs = [v for v in range(n) if c - 1 + margin <= dist[v] <= c - 1 + 2 * margin]
+        if xs:
+            x = xs[r.below(len(xs))]
+        else:
+            top = max(v for v in range(n) if dist[v] >= 0)
+            per = float(top - y) / max(1, dist[top]) if top > y else 3.0
+            x = min(n - 1, y + int(round((c - 1 + margin + margin // 2) * per)))
+        if x - y < c - 1:
+            continue
+        done = False
+        for _ in range(4 * n):
+            two, cut = _second_path(n, adj, radj, y, x)
+            if two:
+                done = True
+                break
+            ins = [False] * n
+            for u in cut:
+                ins[u] = True
+            # the statement (a, b) every chain uses, if any; a bypass (u, w) with u <= a < b <= w, u in S (reached from
+            # y through places <= a, so without (a, b)) and w reaching x (through places >= b) gives a chain that
+            # avoids (a, b). With no chain at all, any u in S and w outside S that reaches x add one.
+            leave = [(u, v) for u in cut for v in adj[u] if not ins[v]]
+            a, b = min(leave) if leave else (n, -1)
+            tox, _ = _bfs(n, radj, x)
+            opts, tot, span = [], 0, 6
+            while not opts and span < 2 * n:
+                for u in sorted(cut):
+                    if u > a:
+                        continue
+                    for w in range(max(b, u + 1), min(n, u + span + 1)):
+                        if not ins[w] and tox[w] >= 0 and (u, w) not in have and (u, w) != (y, x):
+                            wt = {1: 2, 2: 4, 3: 3}.get(w - u, 1)
+                            opts.append(((u, w), wt))
+                            tot += wt
+                span *= 2
+            if not opts:
+                break
+            k = r.below(tot)
+            for e, wt in opts:
+                k -= wt
+                if k < 0:
+                    break
+            fwd.append(e)
+            have.add(e)
+            adj[e[0]].append(e[1])
+            radj[e[1]].append(e[0])
+            # drop a statement on no chain from y to x (that leaves every chain, so every cut, as it was)
+            fromy, _ = _bfs(n, adj, y)
+            tox, _ = _bfs(n, radj, x)
+            off = [f for f in fwd if not (fromy[f[0]] >= 0 and tox[f[1]] >= 0)]
+            if len(off) < 4:
+                break
+            g = off[r.below(len(off))]
+            fwd.remove(g)
+            have.discard(g)
+            adj[g[0]].remove(g[1])
+            radj[g[1]].remove(g[0])
+        if not done:
+            continue
+        adj = [[] for _ in range(n)]
+        for a, b in sorted(fwd):
+            adj[a].append(b)
+        fd, par = _bfs(n, adj, y)
+        d = fd[x]
+        if d < c - 1:
+            continue
+        edges = list(fwd) + [(x, y)]
+        if not _only_removable(n, edges, len(edges) - 1):
+            continue
+        path = []
+        v = x
+        while v != y:
+            path.append((par[v], v))
+            v = par[v]
+        on_cycle = path[r.below(len(path))]
+        radj = [[] for _ in range(n)]
+        for a, b in fwd:
+            radj[b].append(a)
+        bd, _ = _bfs(n, radj, x)
+        off = [e for e in sorted(fwd) if not (fd[e[0]] >= 0 and bd[e[1]] >= 0)]
+        if not off:
+            continue
+        off_edge = off[r.below(len(off))]
+        return r, fwd, (x, y), on_cycle, off_edge, d + 1
+    raise RuntimeError("order: no instance for level %s seed %s" % (level, seed))
+
+
+_BIG_FROM = 12  # levels below keep the original construction (their instances are frozen in the manifest)
+
+
 def _build(level, seed):
+    if level >= _BIG_FROM:
+        return _build_big(level, seed)
     kn = knobs(level)
     n, m, c = kn["people"], kn["statements"], kn["cycle_min"]
     root = R("tier4", EPOCH, NAME, level, seed)
@@ -178,8 +446,7 @@ def _build(level, seed):
             if (y, x) in have:
                 continue
             edges = list(fwd) + [(x, y)]  # planted statement is the last, shuffled below
-            ok = _removable(n, edges, _acyclic_kahn)
-            if ok != [len(edges) - 1]:
+            if not _only_removable(n, edges, len(edges) - 1):  # == (_removable(.., _acyclic_kahn) == [last])
                 continue
             # wrong answers: one on the shortest cycle, one on no cycle
             _, par = _bfs(n, adj, y)
@@ -288,8 +555,20 @@ def selfcheck(levels=(1, 2, 3, 4), seeds=(1, 2)):
             if k < 0:
                 fails.append(tag + ": planted label missing")
                 continue
-            rk = _removable(nn, edges, _acyclic_kahn)
-            rd = _removable(nn, edges, _acyclic_dfs)
+            if len(edges) <= _FULL_TWO_WAY:
+                rk = _removable(nn, edges, _acyclic_kahn)
+                rd = _removable(nn, edges, _acyclic_dfs)
+            else:
+                # still exhaustive: removing an edge off the cycle Z (the planted statement plus a shortest chain
+                # back, from the rendered text) leaves Z, so only Z's edges can qualify; each is tested both ways
+                z = _cycle_through(nn, edges, k)
+                if z is None or _acyclic_kahn(nn, edges) or _acyclic_dfs(nn, edges):
+                    fails.append(tag + ": the statements are consistent as they stand")
+                    z = []
+                rk = [e for e in sorted(z) if _acyclic_kahn(nn, edges, e)]
+                rd = [e for e in sorted(z) if _acyclic_dfs(nn, edges, e)]
+            if _removable_fast(nn, edges) != rk:
+                fails.append(tag + ": fast remove-one test differs from Kahn")
             if rk != rd:
                 fails.append(tag + ": Kahn and DFS disagree")
             if rk != [k]:
