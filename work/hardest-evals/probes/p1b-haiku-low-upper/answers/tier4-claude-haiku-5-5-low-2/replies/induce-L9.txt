@@ -1,0 +1,8 @@
+The hidden rule is ODDS, SUMS, ODDS, SORTD, INC, INC. I found it by checking candidate pipelines against the six examples. It reproduces every example output.
+
+Applying it to the test inputs:
+
+- **A** `[-7, 0, -2, -2, 12]`: ODDS → `[-7]`, SUMS → `[-7]`, ODDS → `[-7]`, SORTD → `[-7]`, INC, INC → `[-5]`
+- **B** `[10, 4, 4, 11, 6, 6, 1, 3]`: ODDS → `[11, 1, 3]`, SUMS → `[11, 12, 15]`, ODDS → `[11, 15]`, SORTD → `[15, 11]`, INC, INC → `[17, 13]`
+
+ANSWER: [[-5], [17, 13]]

@@ -1,0 +1,3 @@
+The arrangement satisfies all 47 clues when checked one by one, and the puzzle says it is unique.
+
+ANSWER: [["bread", "plumber", "lemonade", "poetry", "banjo", "Jonas", "tennis", "truck"], ["taco", "judge", "soda", "origami", "cello", "Kira", "archery", "scooter"], ["pasta", "chemist", "cocoa", "knitting", "piano", "Felix", "polo", "canoe"], ["soup", "sailor", "water", "quilting", "drum", "Lars", "hockey", "bicycle"], ["salad", "baker", "kefir", "sketching", "tuba", "Boris", "judo", "glider"], ["pie", "pilot", "smoothie", "painting", "flute", "Ines", "cricket", "kayak"], ["waffle", "farmer", "coffee", "gardening", "organ", "Greta", "cycling", "moped"], ["rice", "potter", "tea", "chess", "violin", "Ada", "rowing", "van"]]

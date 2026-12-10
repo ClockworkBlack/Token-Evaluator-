@@ -1,0 +1,3 @@
+The arrangement is unique, and I checked all 52 clues against it.
+
+ANSWER: [["melon", "judo", "sudoku", "nurse", "Ada", "kayak", "pie", "cider"], ["plum", "golf", "quilting", "pilot", "Ines", "canoe", "rice", "broth"], ["grape", "polo", "origami", "dentist", "Elena", "yacht", "soup", "smoothie"], ["lime", "cricket", "knitting", "baker", "Greta", "tractor", "curry", "milk"], ["banana", "hockey", "juggling", "chemist", "Clara", "truck", "bread", "water"], ["kiwi", "tennis", "chess", "sailor", "Boris", "moped", "salad", "tea"], ["cherry", "rowing", "gardening", "miner", "Hugo", "bicycle", "waffle", "soda"], ["pear", "fencing", "poetry", "tailor", "Kira", "glider", "pasta", "juice"]]

@@ -1,0 +1,3 @@
+The arrangement satisfies all 43 clues.
+
+ANSWER: [["lizard", "pink", "soda", "glider", "archery", "Dmitri", "potter"], ["fish", "red", "kefir", "truck", "rowing", "Kira", "baker"], ["cat", "purple", "cider", "van", "golf", "Felix", "tailor"], ["goat", "blue", "milk", "scooter", "skiing", "Lars", "pilot"], ["horse", "brown", "smoothie", "sled", "cycling", "Boris", "miner"], ["dog", "yellow", "coffee", "moped", "fencing", "Jonas", "chemist"], ["ferret", "grey", "tea", "tractor", "judo", "Hugo", "plumber"], ["turtle", "green", "cocoa", "yacht", "hockey", "Clara", "judge"]]

@@ -1,0 +1,3 @@
+I could not verify this by hand. Checking all 878 statements for a contradiction is beyond what I can do reliably without tools. The best candidate I found is S787 (Pitum before Mevol), which runs against the Mevol → Laben → Lofun → Pitum-side ordering suggested by other statements, but I did not confirm a full cycle through it, so treat this as a low-confidence guess.
+
+ANSWER: S787

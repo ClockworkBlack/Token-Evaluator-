@@ -1,0 +1,14 @@
+I solved this by hand, so there is no code check. I cross-checked all 44 clues against the final arrangement.
+
+| House | fruit | hobby | pet | flower | sport | name | vehicle |
+|---|---|---|---|---|---|---|---|
+| 1 | kiwi | sudoku | cat | orchid | rugby | Ines | sled |
+| 2 | plum | painting | dog | daisy | fencing | Kira | tractor |
+| 3 | fig | juggling | hamster | peony | cycling | Boris | truck |
+| 4 | peach | poetry | turtle | lotus | tennis | Hugo | bicycle |
+| 5 | grape | knitting | rabbit | aster | cricket | Ada | scooter |
+| 6 | melon | sketching | parrot | crocus | archery | Clara | tram |
+| 7 | banana | quilting | goat | lily | skiing | Jonas | canoe |
+| 8 | pear | chess | horse | rose | polo | Lars | kayak |
+
+ANSWER: [["kiwi", "sudoku", "cat", "orchid", "rugby", "Ines", "sled"], ["plum", "painting", "dog", "daisy", "fencing", "Kira", "tractor"], ["fig", "juggling", "hamster", "peony", "cycling", "Boris", "truck"], ["peach", "poetry", "turtle", "lotus", "tennis", "Hugo", "bicycle"], ["grape", "knitting", "rabbit", "aster", "cricket", "Ada", "scooter"], ["melon", "sketching", "parrot", "crocus", "archery", "Clara", "tram"], ["banana", "quilting", "goat", "lily", "skiing", "Jonas", "canoe"], ["pear", "chess", "horse", "rose", "polo", "Lars", "kayak"]]

@@ -1,0 +1,15 @@
+The puzzle has a unique solution, found by case analysis. Clues 2, 3, and 21 force baker and fish into the house just left of rice, with turtle in the rice house. Clues 4, 27, 32, and 25 then pin down the milk, sled, and coffee houses, and the remaining clues eliminate every other case.
+
+| House | drink | sport | hobby | food | vehicle | job | pet |
+|---|---|---|---|---|---|---|---|
+| 1 | broth | polo | birding | pasta | tractor | farmer | lizard |
+| 2 | tea | judo | sudoku | cake | truck | tailor | hamster |
+| 3 | kefir | hockey | sketching | taco | kayak | judge | snake |
+| 4 | coffee | fencing | karaoke | soup | sled | nurse | cat |
+| 5 | juice | cycling | knitting | salad | scooter | baker | fish |
+| 6 | water | cricket | origami | rice | bicycle | plumber | turtle |
+| 7 | milk | archery | gardening | cheese | moped | dentist | parrot |
+
+I checked each of the 34 clues against this table.
+
+ANSWER: [["broth", "polo", "birding", "pasta", "tractor", "farmer", "lizard"], ["tea", "judo", "sudoku", "cake", "truck", "tailor", "hamster"], ["kefir", "hockey", "sketching", "taco", "kayak", "judge", "snake"], ["coffee", "fencing", "karaoke", "soup", "sled", "nurse", "cat"], ["juice", "cycling", "knitting", "salad", "scooter", "baker", "fish"], ["water", "cricket", "origami", "rice", "bicycle", "plumber", "turtle"], ["milk", "archery", "gardening", "cheese", "moped", "dentist", "parrot"]]
