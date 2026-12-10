@@ -213,7 +213,7 @@ def c4(tmp, quick):
 def c5():
     probs = []
     for f in ladder.available():
-        fails = ladder.family(f).selfcheck(levels=LEVELS, seeds=REPS)
+        fails = ladder.family(f).selfcheck(levels=tuple(ladder.fam_level(f, lv) for lv in LEVELS), seeds=REPS)
         probs += ["selfcheck %s: %s" % (f, x) for x in fails]
     vdir = os.path.join(HERE, "verify")
     if vdir not in sys.path:

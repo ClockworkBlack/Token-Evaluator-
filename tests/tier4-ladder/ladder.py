@@ -5,7 +5,7 @@
   ladder.py grade-one --id trace-L3 --rep R --reply FILE      PASS or FAIL <reason>; exit 0 or 1
   ladder.py reference --rep R --out DIR [--wrong N]           meta.json and replies/<id>.txt (reference, or the N-th wrong answer)
   ladder.py show --family F --level L [--rep R] [--answer]    one prompt (with --answer: a correct answer instead)
-  ladder.py selfcheck [--family F] [--levels 1-4] [--seeds 1-2]
+  ladder.py selfcheck [--family F] [--levels 1-4] [--seeds 1-2]   (ladder levels; OFFSET maps them to family levels)
   ladder.py manifest --write | --check                        sha256 of every default prompt and key
   ladder.py horizon RUNDIR                                    passes per level and the horizon, from runs.jsonl
 
@@ -26,6 +26,12 @@ if HERE not in sys.path:
 import rng  # noqa: E402
 
 FAMILIES = ["trace", "count", "slide", "order", "logic", "induce", "join", "spec"]
+# Re-base (step 6, BUILD-SPEC section 7.2), by size only: ladder level L is family level L + OFFSET[family]. The family
+# modules keep their own level tables (see each docstring); the offsets come from the MEASURED Haiku 5.5 low probe of
+# 2026-12-10 (work/hardest-evals/probes/p1*), chosen so that Haiku low breaks near ladder level 3 to 5 where the family
+# can be generated that large. Instances are a function of the FAMILY level, so ladder level L reuses the verified
+# instance of family level L + OFFSET.
+OFFSET = {}  # filled in after the generator speed-ups land (manifest checks in flight compare unshifted levels)
 LEVELS = 8   # default levels per family (generators accept any level >= 1)
 REPS = 3     # default reps frozen in the manifest
 MAX_REPLY = 2000000
@@ -49,6 +55,11 @@ def family(name):
             raise KeyError("no such family: %s" % name)
         _mods[name] = importlib.import_module("fam_" + name)
     return _mods[name]
+
+
+def fam_level(fam, level):
+    """The family's own level for ladder level `level`."""
+    return int(level) + OFFSET.get(fam, 0)
 
 
 def task_id(fam, level):
@@ -103,7 +114,7 @@ def instance(fam, level, rep, fresh=False):
     path = None
     if not fresh:
         try:
-            path = os.path.join(cache_dir(), "%s-L%d-r%s-%s.json" % (fam, int(level), rep, _source_tag(fam)))
+            path = os.path.join(cache_dir(), "%s-L%d-r%s-%s.json" % (fam, fam_level(fam, level), rep, _source_tag(fam)))
             with open(path, encoding="utf-8") as f:
                 inst = json.load(f)
             if set(inst) >= {"prompt", "key", "meta"}:
@@ -111,7 +122,7 @@ def instance(fam, level, rep, fresh=False):
                 return inst
         except (OSError, ValueError):
             pass
-    inst = json.loads(json.dumps(family(fam).generate(int(level), rep)))
+    inst = json.loads(json.dumps(family(fam).generate(fam_level(fam, level), rep)))
     if not fresh:
         _mem[k] = inst
         try:
@@ -307,7 +318,7 @@ def main(argv=None):
     if a.cmd == "selfcheck":
         bad = 0
         for f in ([a.family] if a.family else available()):
-            fails = family(f).selfcheck(levels=tuple(parse_range(a.levels, (1, 2, 3, 4))),
+            fails = family(f).selfcheck(levels=tuple(fam_level(f, lv) for lv in parse_range(a.levels, (1, 2, 3, 4))),
                                         seeds=tuple(parse_range(a.seeds, (1, 2))))
             print("%-7s %s" % (f, "OK" if not fails else "FAILED"))
             for line in fails:
