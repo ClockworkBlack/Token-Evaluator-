@@ -1,31 +1,62 @@
 """INDUCE: find a hidden list-transforming rule from examples (rule induction by hypothesis search).
 
-A hidden rule is a pipeline of exactly d operations taken from a list of offered list operations (20 in all, each with an
-exact meaning stated in the prompt). Six example pairs (input -> output) are shown; the answer is the rule's output for two
-new inputs A and B, as `ANSWER: [[...], [...]]`.
+A hidden rule is a pipeline of exactly d operations taken from a list of offered list operations (one pool of 20;
+two pools of 20 from level 12; each with an exact meaning stated in the prompt). Six example pairs (input -> output)
+are shown; the answer is the rule's output for two new inputs A and B, as `ANSWER: [[...], [...]]`.
 
-Levels (d = pipeline length, offered operations): (1,20) (2,20) (3,12) (3,20) (4,12) (4,20) (5,12) (5,20).
-Beyond level 8 the formula continues with (6,12) (6,20) (7,12) (7,20) (8,12) ... MEASURED generate() times (seeds 1-3,
-Python 3.13): levels 1-7 under 0.2 s, level 8 under 1 s, level 9 under 1 s, level 10 about 6 s, level 11 about 3 s.
-Level 12 (7,20) does NOT meet the 60 s limit (stopped after 150 s at 2 GB of states), so the usable table ends at level 11.
+FIRST REGIME, levels 1-11 (d = pipeline length, offered operations), all from the first pool of 20 operations:
+(1,20) (2,20) (3,12) (3,20) (4,12) (4,20) (5,12) (5,20), then (6,12) (6,20) (7,12) for levels 9-11. MEASURED generate()
+times (seeds 1-3, Python 3.13): levels 1-7 under 0.2 s, level 8 under 1 s, level 9 under 1 s, level 10 about 6 s, level 11
+about 3 s. These operations compose into effects that are easy to peel apart (INC/DEC/DBL/NEG are one affine map; sorting,
+running sums and filters leave obvious fingerprints), and the weakest model passed every level up to 11.
+SECOND REGIME, levels 12 and up ("pool": 2 in knobs): a second pool of 20 operations (position-dependent, conditional,
+neighbour-based and data-dependent selection: ABS ... MOD5, see _OPS2) is added. The offered table has b operations chosen
+by the seed, a quarter from the first pool and three quarters from the second (12 = 3 + 9, 16 = 4 + 12, 20 = 5 + 15),
+listed in first-pool order, then second-pool order. Fixed formula: 12 (2,12), 13 (2,20), then from level 14 d rises by
+one after each (d,12) (d,16) (d,20) triple: 14 (3,12) 15 (3,16) 16 (3,20) 17 (4,12) ... 22 (5,20) 23 (6,12) 24 (6,16)
+25 (6,20) 26 (7,12) 27 (7,16) 28 (7,20) 29 (8,12) 30 (8,16) ... Difficulty comes only from size (d and b); the task
+form, the guarantees and the input sizes are the same as in the first regime. MEASURED generate() (seeds 1-3, Python
+3.13, one process, 4-CPU machine): levels 12-24 under 0.6 s; 25 (6,20) under 4 s; 26 (7,12) under 2 s; 27 (7,16) up to
+12 s and 274 MB; 28 (7,20) up to 17 s and 370 MB; 29 (8,12) up to 20 s and 750 MB. Level 30 (8,16) does NOT meet the
+30 s / 1.5 GB target (48-76 s, up to 2.3 GB), so the usable table ends at level 29.
 Inputs: lists of length 5 to 8 with values -9 to 12. Every value the hidden rule produces (on the examples, A and B) stays
-within -999..999. With 12 offered operations the 12 are chosen by the seed (they always include those of the hidden rule).
+within -999..999. With fewer than all operations offered, they are chosen by the seed (they always include those of the
+hidden rule). No operation of either pool makes a list longer (selfcheck asserts it on a battery of lists).
 
 Guarantees (asserted by an exhaustive search with de-duplication of states, and stated in the prompt):
 - no pipeline of fewer than d offered operations (the empty pipeline included) fits all six examples;
 - every pipeline of at most d offered operations that fits all six examples gives the same outputs for A and for B.
-The search runs breadth-first over states = (current lists for the six examples and for K candidate test inputs); two
-pipelines that reach the same state are merged. A and B are then chosen among the candidates on which every fitting state
-agrees. Degenerate instances are rejected: a step of the hidden rule that changes nothing on every example; two or more
-example outputs empty or constant; A or B output empty; A and B outputs equal.
+First regime search (_search): breadth-first over states = (current lists for the six examples and for K candidate test
+inputs); two pipelines that reach the same state are merged. A and B are then chosen among the candidates on which every
+fitting state agrees. Degenerate instances are rejected: a step of the hidden rule that changes nothing on every
+example; two or more example outputs empty or constant; A or B output empty; A and B outputs equal.
 
 In the head: hypothesise pipelines over up to 20 operations (20^5 = 3.2 million sequences at level 8), test each against six
 examples exactly (sorting, filtering, running sums, mod 3 of negatives ...), and apply the surviving rule to A and B.
+Second regime search (_search2, levels >= 12; same guarantees, still exhaustive over every pipeline of length 0..d):
+the states hold the six example lists only. Layers 0..d-2 are stored with de-duplication (a state already seen at an
+earlier depth is dropped: any pipeline through it has a shorter twin with the same effect on every example, so it can only
+fit if a shorter pipeline fits, which rejects the instance anyway). The last two steps are not stored: for each stored
+state and each operation the first example's list is computed first, and the rest only if some operation takes that list
+to the first target (memoised per list). A state in which some example's list is already shorter than its target is
+dropped, which is sound ONLY because no operation makes a list longer. Fitting pipelines are then traced backwards through
+the stored layers (re-expanding each layer), and the K candidate test inputs are replayed forwards along exactly the
+fitting pipelines (de-duplicated per state), which gives the set of (candidate outputs) over ALL fitting pipelines. K is
+12 here (candidates whose hidden output leaves -999..999 are not used). `states` in meta counts the distinct stored
+states (depth <= d-2); `last_children` counts the (state, operation) children examined at depth d-1.
+In the second regime, single-edit near misses that fit 4 or 5 examples are often missing (the new operations disagree
+on most inputs), so the near-miss wrong answer falls back to the single-edit pipeline that fits the most examples among
+those that fit fewer than 4 (label "single-edit pipeline ... fits k of 6") when no 4-or-5 near miss gives a different
+answer.
+
 Wrong answers: the rule with its last step dropped; A and B outputs swapped; a near-miss pipeline that fits 4 or 5 of the
-six examples.
-Two-way key: the de-duplicating breadth-first search against plain itertools.product enumeration of every pipeline of
-length 0..d (for d <= 3), the latter run by a second, independently written operation table on the lists parsed back out
-of the RENDERED prompt; for every d the hidden rule itself is re-run on the parsed prompt.
+six examples (second regime: with the fallback above).
+Two-way key: the de-duplicating search against plain itertools.product enumeration of every pipeline of length 0..d
+(whenever that is at most about 300,000 pipelines), the latter run by a second, independently written operation table
+(_alt_op, its own implementation of all 40 operations) on the lists parsed back out of the RENDERED prompt; for larger
+levels of the second regime the first regime's full-state search (_search) is run on the parsed examples, A and B as an
+independent search where it is affordable; for every d the hidden rule itself is re-run through _alt_op on the parsed
+prompt. selfcheck also compares every operation with its _alt_op twin and asserts that none makes a list longer.
 """
 import itertools
 import re
@@ -43,10 +74,19 @@ N_CANDIDATES = 4          # candidate test inputs carried through the search; A 
 LEN_MIN, LEN_MAX = 5, 8
 VAL_MIN, VAL_MAX = -9, 12
 CAP = 999                 # every value the hidden rule produces stays within -CAP..CAP
+POOL2_FROM = 12           # family levels from here on use the second regime
+N_CANDIDATES2 = 12        # second regime: candidate test inputs replayed along the fitting pipelines
+MAX_ATTEMPTS2 = 3000
 
 
 def knobs(level):
     level = max(1, int(level))
+    if level >= POOL2_FROM:
+        if level < 14:
+            d, n_ops = 2, (12 if level == 12 else 20)
+        else:
+            d, n_ops = 3 + (level - 14) // 3, (12, 16, 20)[(level - 14) % 3]
+        return {"depth": d, "offered": n_ops, "examples": N_EXAMPLES, "pool": 2}
     if level in _TABLE:
         d, n_ops = _TABLE[level]
     else:
@@ -100,8 +140,79 @@ _OPS = [
     ("FIRST3", lambda t: t[:3], "keep only the first three elements (a shorter list is unchanged)."),
 ]
 ALL_OPS = [o[0] for o in _OPS]
-_FN = dict((o[0], o[1]) for o in _OPS)
-_DESC = dict((o[0], o[2]) for o in _OPS)
+
+
+# ---- the second pool (levels >= POOL2_FROM). The order of this list is the order in the prompt (after the first pool).
+def _running(t, pick):
+    out = []
+    for x in t:
+        out.append(x if not out else pick(out[-1], x))
+    return tuple(out)
+
+
+def _dropmax(t):
+    if not t:
+        return t
+    i = t.index(max(t))
+    return t[:i] + t[i + 1:]
+
+
+_OPS2 = [
+    ("ABS", lambda t: tuple([abs(x) for x in t]), "replace every element x by its absolute value (-3 becomes 3)."),
+    ("HALVE", lambda t: tuple([x // 2 if x % 2 == 0 else x for x in t]),
+     "replace every even element x by x/2; odd elements stay as they are (-6 becomes -3, 0 stays 0, 5 stays 5)."),
+    ("NEGALT", lambda t: tuple([-x if i % 2 == 1 else x for i, x in enumerate(t)]),
+     "replace the elements at even positions (the 2nd, 4th, ...) by their negatives; positions count from 1, so "
+     "[1, 2, 3, 4] becomes [1, -2, 3, -4]."),
+    ("ADDIDX", lambda t: tuple([x + i + 1 for i, x in enumerate(t)]),
+     "add its position to every element: the 1st gets +1, the 2nd +2, and so on, so [5, 5, 5] becomes [6, 7, 8]."),
+    ("CLIP4", lambda t: tuple([4 if x > 4 else (-4 if x < -4 else x) for x in t]),
+     "replace every element greater than 4 by 4 and every element less than -4 by -4 (the others stay as they are)."),
+    ("PAIRS", lambda t: tuple([a + b for a, b in zip(t, t[1:])]),
+     "sums of neighbours: [a, b, c, d] becomes [a+b, b+c, c+d] (one element shorter; a list with 0 or 1 elements "
+     "becomes [])."),
+    ("FOLD", lambda t: tuple([a + b for a, b in zip(t, t[::-1])]),
+     "add to every element its mirror element: in a list of n elements, element i becomes (element i) + "
+     "(element n+1-i), so [1, 2, 3, 4] becomes [5, 5, 5, 5], [1, 2, 3] becomes [4, 4, 4] and [1, 2, 6] becomes "
+     "[7, 4, 7] (same length)."),
+    ("MAXS", lambda t: _running(t, max),
+     "running maximum: element i becomes the largest of elements 1..i, so [2, 5, 3, 7] becomes [2, 5, 5, 7] (same "
+     "length)."),
+    ("MINS", lambda t: _running(t, min),
+     "running minimum: element i becomes the smallest of elements 1..i, so [4, 6, 1, 3] becomes [4, 4, 1, 1] (same "
+     "length)."),
+    ("RANK", lambda t: tuple([sum(1 for y in t if y < x) for x in t]),
+     "replace every element by the number of elements of the list that are smaller than it: [5, 2, 5, 9] becomes "
+     "[1, 0, 1, 3]."),
+    ("COUNT", lambda t: tuple([t.count(x) for x in t]),
+     "replace every element by the number of times its value occurs in the list: [5, 2, 5, 9] becomes [2, 1, 2, 1]."),
+    ("SUBFIRST", lambda t: tuple([x - t[0] for x in t]),
+     "subtract the first element from every element: [a, b, c] becomes [0, b-a, c-a] (an empty list stays empty)."),
+    ("ABOVE", lambda t: tuple([x for x in t[1:] if x > t[0]]),
+     "keep only the elements greater than the first element, in their order (the first element itself is removed; "
+     "an empty list stays empty)."),
+    ("RISES", lambda t: t[:1] + tuple([b for a, b in zip(t, t[1:]) if b > a]),
+     "keep the first element and every element that is greater than its left neighbour, the element just before it "
+     "in the list as given (whether or not that neighbour is kept): [5, 1, 2] becomes [5, 2] and [3, 5, 4, 4, 7] "
+     "becomes [3, 5, 7] (an empty list stays empty)."),
+    ("ODDPOS", lambda t: t[::2],
+     "keep only the elements at odd positions (the 1st, 3rd, 5th, ...), in their order; positions count from 1."),
+    ("HALFSWAP", lambda t: t[len(t) // 2:] + t[:len(t) // 2],
+     "move the first half to the end: the first floor(n/2) elements of a list of n elements go behind the others, "
+     "order kept, so [a, b, c, d, e] becomes [c, d, e, a, b]."),
+    ("SORTABS", lambda t: tuple(sorted(t, key=abs)),
+     "sort by absolute value, smallest first; elements with the same absolute value keep their order, so "
+     "[3, -1, -3, 1] becomes [-1, 1, 3, -3]."),
+    ("DROPMAX", _dropmax,
+     "remove the largest element (only its first occurrence if it occurs more than once; an empty list stays empty)."),
+    ("LAST3", lambda t: t[-3:], "keep only the last three elements (a shorter list is unchanged)."),
+    ("MOD5", lambda t: tuple([x % 5 for x in t]),
+     "replace every element x by the remainder of x divided by 5, always 0 to 4, also for negatives "
+     "(-1 becomes 4, -5 becomes 0, -7 becomes 3)."),
+]
+ALL_OPS2 = [o[0] for o in _OPS2]
+_FN = dict((o[0], o[1]) for o in _OPS + _OPS2)
+_DESC = dict((o[0], o[2]) for o in _OPS + _OPS2)
 
 
 def _apply(pipe, t):
@@ -163,6 +274,117 @@ def _search(ops, inputs, target, d):
     return None, fits, {"states": len(seen)}
 
 
+def _search2(ops, examples, target, cands, d):
+    """Second regime (d >= 2). Exhaustive over every pipeline of length 0..d of `ops` (see the module docstring).
+    Returns (shorter, outs, stats): shorter = length of a fitting pipeline shorter than d, or None; outs = the distinct
+    tuples (outputs on every candidate) over all fitting pipelines of length d (only when shorter is None)."""
+    if d < 2:
+        raise ValueError("_search2 needs d >= 2")
+    fns = [_FN[n] for n in ops]
+    nf = len(fns)
+    ne = len(target)
+    tlen = [len(t) for t in target]
+    t0, l0 = target[0], tlen[0]
+    start = tuple(examples)
+    if start == target:
+        return 0, [], {"states": 1, "last_children": 0}
+    # stored layers 0..d-2, de-duplicated over all depths; a state with a list shorter than its target is dropped
+    # (sound only because no operation lengthens a list)
+    seen = set([start])
+    layers = [[start]]
+    for depth in range(1, d - 1):
+        nxt = []
+        for s in layers[-1]:
+            s0 = s[0]
+            for f in fns:
+                c0 = f(s0)
+                if len(c0) < l0:
+                    continue
+                c = (c0,) + tuple([f(x) for x in s[1:]])
+                if c in seen:
+                    continue
+                if any(len(c[i]) < tlen[i] for i in range(1, ne)):
+                    continue
+                seen.add(c)
+                nxt.append(c)
+                if c == target:
+                    return depth, [], {"states": len(seen), "last_children": 0}
+        layers.append(nxt)
+    # the last two steps, not stored: s (depth d-2) -> c = f1(s) (depth d-1) -> f2(c) (depth d)
+    memo = {}
+    tails = {}            # index in the last stored layer -> [(j1, j2), ...] with f2(f1(s)) == target
+    children = 0
+    last = layers[-1]
+    for si, s in enumerate(last):
+        s0 = s[0]
+        for j1 in range(nf):
+            f1 = fns[j1]
+            c0 = f1(s0)
+            if len(c0) < l0:
+                continue
+            children += 1
+            hit = memo.get(c0)
+            if hit is None:
+                hit = tuple([j for j in range(nf) if fns[j](c0) == t0])
+                memo[c0] = hit
+            eq = c0 == t0
+            if not hit and not eq:
+                continue
+            c = (c0,) + tuple([f1(x) for x in s[1:]])
+            if eq and c == target:  # a fitting pipeline of d-1 steps: the instance is rejected
+                return d - 1, [], {"states": len(seen), "last_children": children}
+            for j2 in hit:
+                f2 = fns[j2]
+                if all(f2(c[i]) == target[i] for i in range(1, ne)):
+                    tails.setdefault(si, []).append((j1, j2))
+    stats = {"states": len(seen), "last_children": children}
+    # backwards: which stored states lie on a fitting pipeline, and by which edges
+    useful = dict((si, None) for si in sorted(tails))
+    edges = [None] * (len(layers) - 1)  # edges[k] = [(index in layer k, op index, index in layer k+1)]
+    for k in range(len(layers) - 2, -1, -1):
+        dest = dict((layers[k + 1][i], i) for i in useful)
+        dest0 = set(st[0] for st in dest)
+        ek, uk = [], {}
+        for si, s in enumerate(layers[k]):
+            s0 = s[0]
+            for j in range(nf):
+                f = fns[j]
+                c0 = f(s0)
+                if c0 not in dest0:
+                    continue
+                di = dest.get((c0,) + tuple([f(x) for x in s[1:]]))
+                if di is not None:
+                    ek.append((si, j, di))
+                    uk[si] = None
+        edges[k] = ek
+        useful = uk
+    # forwards: replay the candidates along exactly the fitting pipelines
+    cur = {0: {tuple(cands): None}} if 0 in useful else {}
+    npipes = {0: 1} if 0 in useful else {}
+    for k in range(len(layers) - 1):
+        nxt, nn = {}, {}
+        for si, j, di in edges[k]:
+            if si not in cur:
+                continue
+            f = fns[j]
+            box = nxt.setdefault(di, {})
+            for ct in cur[si]:
+                box[tuple([f(x) for x in ct])] = None
+            nn[di] = nn.get(di, 0) + npipes[si]
+        cur, npipes = nxt, nn
+    outs, count = {}, 0
+    for si in sorted(tails):
+        if si not in cur:
+            continue
+        for j1, j2 in tails[si]:
+            count += npipes[si]
+            f1, f2 = fns[j1], fns[j2]
+            for ct in cur[si]:
+                outs[tuple([f2(f1(x)) for x in ct])] = None
+    stats["fitting_pipelines"] = count
+    return None, list(outs), stats
+
+
 def _local_shorter(ops, pipe, examples, target):
     """Cheap pre-filter: True if some window of 2 or 3 steps can be replaced by a shorter sequence and still fit."""
     d = len(pipe)
@@ -204,6 +426,35 @@ def _near_misses(ops, pipe, examples, target):
     return [c for _l, _n, _i, c in scored]
 
 
+def _near_misses2(ops, pipe, examples, target):
+    """Second regime: [(pipeline, examples fitted)] for every single edit of the hidden rule that does not fit all six
+    examples: those fitting 4 or 5 first (as in _near_misses), then the rest by the number fitted (the fallback)."""
+    d = len(pipe)
+    cands = []
+    for i in range(d):
+        for o in ops:
+            if o != pipe[i]:
+                cands.append(pipe[:i] + (o,) + pipe[i + 1:])
+        cands.append(pipe[:i] + pipe[i + 1:])
+        if i + 1 < d and pipe[i] != pipe[i + 1]:
+            cands.append(pipe[:i] + (pipe[i + 1], pipe[i]) + pipe[i + 2:])
+    for i in range(d + 1):
+        for o in ops:
+            cands.append(pipe[:i] + (o,) + pipe[i:])
+    scored, seen = [], set()
+    for c in cands:
+        if c in seen:
+            continue
+        seen.add(c)
+        n = sum(1 for x, y in zip(examples, target) if _apply(c, x) == y)
+        if 4 <= n < len(examples):
+            scored.append((0, len(c) > d, -n, len(scored), c, n))
+        elif n < 4:
+            scored.append((1, -n, len(c) > d, len(scored), c, n))
+    scored.sort()
+    return [(c, n) for _f, _a, _b, _i, c, n in scored]
+
+
 def _within_cap(pipe, lists):
     for t in lists:
         for name in pipe:
@@ -215,6 +466,8 @@ def _within_cap(pipe, lists):
 
 def _instance(level, seed):
     kn = knobs(level)
+    if kn.get("pool") == 2:
+        return _instance2(level, seed)
     d, n_ops = kn["depth"], kn["offered"]
     root = R("tier4", EPOCH, NAME, level, seed)
     for attempt in range(3000):
@@ -291,6 +544,90 @@ def _instance(level, seed):
     raise RuntimeError("induce: no valid instance for level %s seed %s" % (level, seed))
 
 
+def _instance2(level, seed):
+    """The second regime: offered = a quarter from the first pool, three quarters from the second (see the docstring)."""
+    kn = knobs(level)
+    d, n_ops = kn["depth"], kn["offered"]
+    n1 = n_ops // 4
+    root = R("tier4", EPOCH, NAME, level, seed)
+    for attempt in range(MAX_ATTEMPTS2):
+        r = root.child("try", attempt)
+        offered = (sorted(r.sample(ALL_OPS, n1), key=ALL_OPS.index) +
+                   sorted(r.sample(ALL_OPS2, n_ops - n1), key=ALL_OPS2.index))
+        pipe = tuple(r.choice(offered) for _ in range(d))
+        examples = []
+        while len(examples) < N_EXAMPLES:
+            x = _rand_list(r)
+            if x not in examples:
+                examples.append(x)
+        cands = []
+        while len(cands) < N_CANDIDATES2:
+            x = _rand_list(r)
+            if x not in examples and x not in cands:
+                cands.append(x)
+        target = tuple(_apply(pipe, x) for x in examples)
+        if not _within_cap(pipe, examples):
+            continue
+        # every step changes something on some example
+        cur, idle = list(examples), False
+        for name in pipe:
+            nxt = [_FN[name](t) for t in cur]
+            if nxt == cur:
+                idle = True
+                break
+            cur = nxt
+        if idle:
+            continue
+        if sum(1 for t in target if _const(t)) >= 2:
+            continue
+        if _local_shorter(offered, pipe, examples, target):
+            continue
+        shorter, outs, stats = _search2(offered, examples, target, cands, d)
+        if shorter is not None:
+            continue
+        hidden = tuple(_apply(pipe, x) for x in cands)
+        if hidden not in outs:
+            raise RuntimeError("induce: the hidden rule is missing from the search result")
+        ok = [j for j in range(N_CANDIDATES2)
+              if all(o[j] == hidden[j] for o in outs) and hidden[j] and _within_cap(pipe, [cands[j]])]
+        near = None
+        for ja, jb in itertools.permutations(ok, 2):
+            out_a, out_b = hidden[ja], hidden[jb]
+            if out_a == out_b:
+                continue
+            a_in, b_in = cands[ja], cands[jb]
+            truth = [list(out_a), list(out_b)]
+            wrongs = []
+
+            def add(label, alt):
+                alt = [list(alt[0]), list(alt[1])]
+                if alt != truth and all(alt != w[2] for w in wrongs):
+                    wrongs.append([label, _answer(alt[0], alt[1]), alt])
+
+            add("last step dropped", (_apply(pipe[:-1], a_in), _apply(pipe[:-1], b_in)))
+            add("A and B swapped", (out_b, out_a))
+            if near is None:
+                near = _near_misses2(offered, pipe, examples, target)
+            nm = None
+            for c, n in near:
+                alt = [list(_apply(c, a_in)), list(_apply(c, b_in))]
+                if alt != truth:
+                    nm = c
+                    if n >= 4:
+                        add("near-miss pipeline %s" % " ".join(c), alt)
+                    else:
+                        add("single-edit pipeline %s (fits %d of 6)" % (" ".join(c), n), alt)
+                    break
+            if nm is None or len(wrongs) < 2:
+                continue
+            return {"offered": offered, "pipe": list(pipe), "examples": [list(x) for x in examples],
+                    "targets": [list(t) for t in target], "a": list(a_in), "b": list(b_in), "out": truth,
+                    "wrong": [[w[0], w[1]] for w in wrongs], "near": list(nm),
+                    "states": stats["states"], "fits": len(outs), "attempts": attempt + 1,
+                    "last_children": stats["last_children"], "fitting_pipelines": stats["fitting_pipelines"]}
+    raise RuntimeError("induce: no valid instance for level %s seed %s" % (level, seed))
+
+
 def _prompt(inst, d):
     ops = inst["offered"]
     word = "operation" if d == 1 else "operations"
@@ -323,6 +660,9 @@ def generate(level, seed):
     prompt = _prompt(inst, kn["depth"])
     key = {"out": inst["out"], "wrong": inst["wrong"], "pipe": inst["pipe"], "offered": inst["offered"]}
     meta = dict(kn, chars=len(prompt), states=inst["states"], fitting_states=inst["fits"], attempts=inst["attempts"])
+    for k in ("last_children", "fitting_pipelines"):  # second regime only
+        if k in inst:
+            meta[k] = inst[k]
     return {"prompt": prompt, "key": key, "meta": meta}
 
 
@@ -456,7 +796,61 @@ def _alt_op(name, xs):
         return xs[1:] + xs[:1]
     if name == "FIRST3":
         return xs[:3]
+    # the second pool
+    n = len(xs)
+    if name == "ABS":
+        return [v if v >= 0 else -v for v in xs]
+    if name == "HALVE":
+        return [int(v / 2) if v - 2 * int(v / 2) == 0 else v for v in xs]
+    if name == "NEGALT":
+        return [xs[i] * (1 if (i + 1) % 2 == 1 else -1) for i in range(n)]
+    if name == "ADDIDX":
+        return [xs[i] + (i + 1) for i in range(n)]
+    if name == "CLIP4":
+        return [min(4, max(-4, v)) for v in xs]
+    if name == "PAIRS":
+        return [xs[i] + xs[i + 1] for i in range(n - 1)]
+    if name == "FOLD":
+        return [xs[i] + xs[n - 1 - i] for i in range(n)]
+    if name in ("MAXS", "MINS"):
+        pick = max if name == "MAXS" else min
+        return [pick(xs[:i + 1]) for i in range(n)]
+    if name == "RANK":
+        return [len([w for w in xs if w < v]) for v in xs]
+    if name == "COUNT":
+        return [len([w for w in xs if w == v]) for v in xs]
+    if name == "SUBFIRST":
+        return [v - xs[0] for v in xs] if xs else []
+    if name == "ABOVE":
+        return [xs[i] for i in range(1, n) if xs[i] > xs[0]]
+    if name == "RISES":
+        return [xs[i] for i in range(n) if i == 0 or xs[i] > xs[i - 1]]
+    if name == "ODDPOS":
+        return [xs[i] for i in range(n) if (i + 1) % 2 == 1]
+    if name == "HALFSWAP":
+        h = n // 2
+        return [xs[i] for i in range(h, n)] + [xs[i] for i in range(h)]
+    if name == "SORTABS":
+        keyed = sorted(range(n), key=lambda i: (_v_abs(xs[i]), i))
+        return [xs[i] for i in keyed]
+    if name == "DROPMAX":
+        if not xs:
+            return []
+        top = xs[0]
+        for v in xs:
+            if v > top:
+                top = v
+        k = xs.index(top)
+        return xs[:k] + xs[k + 1:]
+    if name == "LAST3":
+        return xs[max(0, n - 3):]
+    if name == "MOD5":
+        return [v - 5 * (v // 5) for v in xs]
     raise KeyError(name)
+
+
+def _v_abs(v):
+    return -v if v < 0 else v
 
 
 def _parse_prompt(prompt):
@@ -487,8 +881,42 @@ def _product_check(prompt):
     return shortest, outs
 
 
-def selfcheck(levels=(1, 2, 3, 4), seeds=(1, 2)):
+PRODUCT_LIMIT = 300000   # selfcheck: plain enumeration when the number of pipelines of length 0..d is at most this
+SEARCH1_LIMIT = 260000   # selfcheck: else, for the second regime, _search as a cross-check when b^(d-1) is at most this
+
+
+def _op_battery():
+    """Lists for the operation checks: [], every one-element list from -12 to 12, and seeded lists of length 2 to 9."""
+    out = [()] + [(v,) for v in range(-12, 13)]
+    r = R("tier4", EPOCH, NAME, "op-battery")
+    for _ in range(600):
+        n = r.between(2, 9)
+        lo = r.choice((-15, -4, 0))
+        out.append(tuple(r.between(lo, lo + r.choice((3, 8, 30))) for _ in range(n)))
+    return out
+
+
+def _op_check():
+    """Every operation of both pools: never makes a list longer (the second regime's search relies on it), and agrees
+    with its independently written twin in _alt_op."""
     fails = []
+    battery = _op_battery()
+    for name in ALL_OPS + ALL_OPS2:
+        for t in battery:
+            got = _FN[name](t)
+            if not isinstance(got, tuple) or len(got) > len(t):
+                fails.append("%s op %s makes %s longer" % (NAME, name, _fmt(t)))
+                break
+            if list(got) != _alt_op(name, t):
+                fails.append("%s op %s disagrees with its second implementation on %s" % (NAME, name, _fmt(t)))
+                break
+    if len(set(ALL_OPS + ALL_OPS2)) != 40 or any(re.search(r"[^\x20-\x7e]", _DESC[o]) for o in _DESC):
+        fails.append("%s: operation names not distinct or a description is not ASCII" % NAME)
+    return fails
+
+
+def selfcheck(levels=(1, 2, 3, 4), seeds=(1, 2)):
+    fails = _op_check()
     for level in levels:
         for seed in seeds:
             tag = "%s L%s s%s" % (NAME, level, seed)
@@ -510,12 +938,30 @@ def selfcheck(levels=(1, 2, 3, 4), seeds=(1, 2)):
                 fails.append(tag + ": hidden rule does not fit the examples as printed")
             if [_alt_run(key["pipe"], xa), _alt_run(key["pipe"], xb)] != key["out"]:
                 fails.append(tag + ": hidden rule on A and B disagrees with the key")
-            if d <= 3:  # second way: itertools.product enumeration against the de-duplicating search
+            if kn.get("pool") == 2:
+                n1 = len(ops) // 4
+                if (ops[:n1] != [o for o in ALL_OPS if o in ops[:n1]] or
+                        ops[n1:] != [o for o in ALL_OPS2 if o in ops[n1:]]):
+                    fails.append(tag + ": offered table is not a quarter first pool, three quarters second, in order")
+            elif not set(ops) <= set(ALL_OPS):
+                fails.append(tag + ": a first-regime level offers a second-pool operation")
+            if sum(len(ops) ** k for k in range(d + 1)) <= PRODUCT_LIMIT:
+                # second way: itertools.product enumeration against the de-duplicating search
                 shortest, outs = _product_check(prompt)
                 if shortest != d:
                     fails.append(tag + ": enumeration finds a fitting pipeline of length %s, not %d" % (shortest, d))
                 if outs != {reference(key)}:
                     fails.append(tag + ": enumeration finds %d different answers among fitting pipelines" % len(outs))
+            elif kn.get("pool") == 2 and len(ops) ** (d - 1) <= SEARCH1_LIMIT:
+                # second way for larger levels: the first regime's full-state search on the parsed prompt
+                tgt = tuple(tuple(y) for _x, y in ex)
+                shorter, fits, _st = _search(ops, tuple(tuple(x) for x, _y in ex) + (tuple(xa), tuple(xb)), tgt, d)
+                outs = set(_answer(s[N_EXAMPLES], s[N_EXAMPLES + 1]) for s in fits)
+                if shorter is not None:
+                    fails.append(tag + ": full-state search finds a fitting pipeline of length %s, not %d" % (shorter, d))
+                elif outs != {reference(key)}:
+                    fails.append(tag + ": full-state search finds %d different answers among fitting pipelines"
+                                 % len(outs))
             if not check(key, reference(key))[0]:
                 fails.append(tag + ": reference rejected")
             for form in ("`%s`" % reference(key), reference(key).replace(" ", ""),
