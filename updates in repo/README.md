@@ -1,5 +1,7 @@
 # Updates in repo
 
+> **Read [Update 1](Update%201/README.md) first (11 Dec 2026).** Pro, Max and Ultra are now calibrated, and the account labelled Ultra below was most likely the plan before Pro. Where this folder and Update 1 differ, Update 1 wins ([Update 1/corrections.md](Update%201/corrections.md)).
+
 Everything this project knows, in one place, **without copying what is already written elsewhere**. Measured facts that already have a home are listed here as pointers only; the files in this folder hold just what was not in the repository before (compiled 2026-12-11).
 
 ## New in this folder
@@ -9,6 +11,7 @@ Everything this project knows, in one place, **without copying what is already w
 | [calibration-by-plan.md](calibration-by-plan.md) | One table per account type (Free, Pro, Max 5x, Max 20x, Ultra, Team/Enterprise, API key): what is measured, what is derived, what is unknown, and exactly how to calibrate each one. New derived figures for Ultra (whole-week size, reset time, a second weekly sub-window). |
 | [plans.json](plans.json) | The same, machine-readable: one entry per plan with status (measured / not measured), the label each script uses, and the new derived Ultra fields. Measured Ultra numbers are referenced, not repeated. |
 | [session-and-platform-findings.md](session-and-platform-findings.md) | What the 2026-12-07 sessions learned about session depth, opening and tracking sessions, Claude chat / Cowork, and permission checks. These were written into the skill's instructions but never recorded as findings. |
+| [Update 1/](Update%201/README.md) | Calibration of Pro, Max (most likely 5x) and Ultra from the Compiler sessions; account timeline; the Fable-only limit; findings on unmerged branches; corrections; new open items. |
 | [open-items.md](open-items.md) | Untested items and inconsistencies found while compiling, that are not already in RESULTS.md "What is still untested". |
 
 ## Already in the repository (pointers, not copies)

@@ -1,4 +1,5 @@
 {
+  "superseded_by": "Update 1/plans.json (2026-12-11): Pro, Max and Ultra measured; the 'ultra' entry below is account A, most likely the plan before Pro",
   "about": "Status of every account type. Measured Ultra numbers live in skill/token-budget-runner/defaults/measured.json and RESULTS.md (referenced, not repeated). Only fields new to the repository are given values here. No plan is scaled from another.",
   "compiled": "2026-12-11",
   "plans": {

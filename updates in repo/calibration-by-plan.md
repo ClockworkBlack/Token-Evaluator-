@@ -1,5 +1,7 @@
 # Calibration by account type
 
+> **Superseded in part by [Update 1/calibration-by-plan.md](Update%201/calibration-by-plan.md).** Pro, Max and Ultra were measured in the Compiler sessions of 7–8 Dec. The "Ultra" below is account A, most likely the plan before Pro, and its dollars a point are lower bounds that miss those sessions' spend.
+
 **Only one account has been measured: one labelled Ultra** (cloud workspace, Claude Code 2.1.337, 2026-12-06 and 07). No Free, Pro, Max 5x, Max 20x or Team account was available, so for those this page gives the procedure and what to expect from the tools, **not numbers**. No plan's figure is scaled from another's here: the ratio between plans has not been measured by this project, and a published multiple is a statement about limits, not about what a point is worth in list-price dollars. Labels: MEASURED (read from Claude Code's own logs or plan readings), DERIVED (arithmetic on measured figures, shown), UNKNOWN.
 
 ## Summary
