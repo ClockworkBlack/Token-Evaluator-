@@ -1,0 +1,9 @@
+The statement to remove is most likely S3114, but I could not verify it exhaustively by hand, so this is my best inference rather than a confirmed result.
+
+I traced one long contradiction cycle through the statements. After shortening it with alternative routes, the chain from Kifas to Namer to Duno stayed redundant, with parallel routes at each step. The next step, Duno → Burux → Siga, did not: Burux appears only once as a successor of anyone, in "Duno before Burux" (S3114), and Siga leads into the early part of the order.
+
+The two edges S3114 and S3270 ("Burux before Siga") lie in series. If S3270 were the bad statement, S3114 would sit on every cycle too, and removing either would work. The puzzle says only one removal works, so S3270 can't be the answer. That leaves S3114 as the odd one out, on the assumption that Burux has another route onward through Kurik.
+
+I traced this from memory without running a search, and I hit several look-alike names (Vetax/Vetix, Rebak/Rebax, Batox/Batux) along the way, so some links may be wrong.
+
+ANSWER: S3114

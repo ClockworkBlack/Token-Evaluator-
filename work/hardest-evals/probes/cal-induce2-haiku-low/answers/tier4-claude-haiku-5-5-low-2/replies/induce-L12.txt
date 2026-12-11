@@ -1,0 +1,10 @@
+I could not determine the hidden rule with confidence, so I can't give a verified answer.
+
+Every example output has the form `[0, x, y]`, so the last effective step is most likely SUBFIRST, applied to a 3-element list produced by FIRST3 or LAST3. Two candidate pipelines came out of the search, and neither fits all six examples:
+
+- **REV, FIRST3, SWAP, SUBFIRST** reproduces examples 1 and 3 exactly, and matches only the third output element for examples 5 and 6. It gives [0, 20, 2] for example 2 (expected [0, 16, -2]) and [0, 4, 3] for example 4 (expected [0, -2, -3]).
+- **NEGALT, LAST3, SWAP, SUBFIRST** reproduces example 2 exactly, but gives [0, 14, 17] for example 1 (expected [0, -3, -6]) and fails the others.
+
+A 6-operation pipeline would need extra operations that reconcile these, and my hand search for those did not find one. Under the first candidate, the test outputs would be A → [0, 16, 17] and B → [0, -6, -15]. That candidate contradicts examples 2 and 4, so treat those values as unverified. I have no tool to run the examples against candidate pipelines, which is what would settle this.
+
+ANSWER: [[0, 16, 17], [0, -6, -15]]

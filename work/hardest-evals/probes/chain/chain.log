@@ -205,3 +205,6 @@ chain: 207 calls, MEASURED $75.54, ESTIMATED +$69.78 for timed-out calls
   fable-max     logic   not run: top of the range (L8) already passed by fable-high
   fable-max     join    done: horizon L7 (start L8)
   fable-max     spec    not run: top of the range (L9) already passed by fable-high
+  sonnet-medium order   done: horizon L10 (start L3)
+  opus-high     order   start L11..L12
+  sonnet-max    order   stopped: stage cap (spent $12.95, this run could add $7.74)

@@ -1,0 +1,17 @@
+The hidden rule is HALFSWAP, MOD5, ODDPOS, UNIQ, REV. It reproduces all six examples, and the guarantee says the answer is unique.
+
+**Test A** `[-3, -6, 4, 0, 5]`
+- HALFSWAP: `[4, 0, 5, -3, -6]`
+- MOD5: `[4, 0, 0, 2, 4]`
+- ODDPOS: `[4, 0, 4]`
+- UNIQ: `[4, 0]`
+- REV: `[0, 4]`
+
+**Test B** `[4, 2, 10, -7, 8, 5]`
+- HALFSWAP: `[-7, 8, 5, 4, 2, 10]`
+- MOD5: `[3, 3, 0, 4, 2, 0]`
+- ODDPOS: `[3, 0, 2]`
+- UNIQ: `[3, 0, 2]`
+- REV: `[2, 0, 3]`
+
+ANSWER: [[0, 4], [2, 0, 3]]

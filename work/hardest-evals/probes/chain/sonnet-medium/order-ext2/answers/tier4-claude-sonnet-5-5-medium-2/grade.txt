@@ -1,0 +1,5 @@
+tier4-claude-sonnet-5-5-medium-2 0/2  order-L11 FAIL  order-L12 FAIL
+TASKS {"order-L11": 0.0, "order-L12": 0.0}
+SCORE 0/2
+order-L11: that statement is not the one to remove
+order-L12: not attempted

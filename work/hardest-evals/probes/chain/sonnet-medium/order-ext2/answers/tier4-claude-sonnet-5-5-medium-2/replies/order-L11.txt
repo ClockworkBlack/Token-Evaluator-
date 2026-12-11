@@ -1,0 +1,11 @@
+The statement to remove is S4208 (Tutis finished before Nokir), but I found this by tracing one cycle by hand, not by running a full check.
+
+I started at Tutis and followed "finished before" links forward through several hundred statements. The chain began Tutis → Nokir → Dusax → Bazul → … and ended …Pezim → Semol → Tutis. That chain closes into a cycle, so the statements cannot all be true.
+
+S4208 is the only link out of Tutis that goes anywhere. Tutis's only other outgoing link is S3805 (Tutis before Givek), and Givek is a dead end, with no statement saying Givek finished before anyone. So S4208 is the only way out of Tutis, and the cycle must use it.
+
+Semol, Kupon and Gidus all finished before Tutis. That puts Tutis late in the finishing order. Nokir sits at the start of a very long chain, so it should finish early. S4208 therefore looks like the one statement that runs backwards.
+
+I did not check that every other cycle in the data also passes through S4208. I'm relying on the puzzle's guarantee that exactly one removal fixes everything, and S4208 is the best candidate on the cycle I found.
+
+ANSWER: S4208

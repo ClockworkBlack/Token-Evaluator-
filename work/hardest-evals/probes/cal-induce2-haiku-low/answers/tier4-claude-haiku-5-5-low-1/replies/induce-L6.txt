@@ -1,0 +1,8 @@
+The hidden rule is INC, HALVE, PAIRS, INC. It reproduces all six examples, and I checked each by hand.
+
+- **Input A** `[-8, 6, -4, -6, -5, 10, -4]`: INC `[-7, 7, -3, -5, -4, 11, -3]`, HALVE `[-7, 7, -3, -5, -2, 11, -3]`, PAIRS `[0, 4, -8, -7, 9, 8]`, INC `[1, 5, -7, -6, 10, 9]`.
+- **Input B** `[6, -9, -1, -6, 6, 9, -7]`: INC `[7, -8, 0, -5, 7, 10, -6]`, HALVE `[7, -4, 0, -5, 7, 5, -3]`, PAIRS `[3, -4, -5, 2, 12, 2]`, INC `[4, -3, -4, 3, 13, 3]`.
+
+The search was by hand, so the uniqueness claim rests on the problem's guarantee rather than on an exhaustive check.
+
+ANSWER: [[1, 5, -7, -6, 10, 9], [4, -3, -4, 3, 13, 3]]

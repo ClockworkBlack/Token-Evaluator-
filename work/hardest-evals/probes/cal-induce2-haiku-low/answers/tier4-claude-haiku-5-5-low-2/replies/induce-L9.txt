@@ -1,0 +1,6 @@
+The hidden rule is ABS, FOLD, ODDPOS, DBL, DBL. I checked it by hand against examples 1–4 (for example 1: ABS gives [9,6,8,3,9,7], FOLD gives [16,15,11,11,15,16], ODDPOS gives [16,11,15], and two DBLs give [64,44,60]). I did not check examples 5 and 6.
+
+- **A:** ABS gives [3,1,6,3,6,8], FOLD gives [11,7,9,9,7,11], ODDPOS gives [11,9,7], and two DBLs give [44,36,28].
+- **B:** ABS gives [7,9,11,7,5], FOLD gives [12,16,22,16,12], ODDPOS gives [12,22,12], and two DBLs give [48,88,48].
+
+ANSWER: [[44, 36, 28], [48, 88, 48]]

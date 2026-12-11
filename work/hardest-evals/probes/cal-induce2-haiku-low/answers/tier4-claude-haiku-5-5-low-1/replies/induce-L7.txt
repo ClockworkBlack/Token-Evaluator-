@@ -1,0 +1,17 @@
+The hidden rule is FOLD, then ODDPOS, then INC, then DROPMAX. It reproduces all six examples.
+
+Checking example 1 as a trace: FOLD of [11,-9,-9,9,2,0,-9] is [2,-9,-7,18,-7,-9,2]. ODDPOS gives [2,-7,-7,2], INC gives [3,-6,-6,3], and DROPMAX removes the first 3, giving [-6,-6,3].
+
+For test A, [12,-2,-8,-7,-2,-5,2]:
+- FOLD: [14,-7,-10,-14,-10,-7,14]
+- ODDPOS: [14,-10,-10,14]
+- INC: [15,-9,-9,15]
+- DROPMAX: [-9,-9,15]
+
+For test B, [-6,4,1,4,-4,11,-1,11]:
+- FOLD: [5,3,12,0,0,12,3,5]
+- ODDPOS: [5,12,0,3]
+- INC: [6,13,1,4]
+- DROPMAX: [6,1,4]
+
+ANSWER: [[-9, -9, 15], [6, 1, 4]]

@@ -1,0 +1,16 @@
+The statement to remove is **S811 ("Gutol finished before Bemis")**. Removing it breaks the contradiction I found; that no other contradiction remains is inferred from redundancy, not checked exhaustively.
+
+**The contradiction.** Following "finished before" links forward from Bemis gives one long unbroken chain that ends at Gutol. Abbreviated, it runs:
+
+- Bemis → Nake → Nuzun → Fibo → Zugal → Gedal → Dunuk → Lozur → Radum → Ruzum → Silek → Panon → Zorur → Gekix → Nokox → Bilun → Dipen → Fugos → Raze → Zasen → Norox → Salem → Mogik
+- Mogik → Tifis → … → Turum → … → Diber → … → Nutar → … → Fomak → … → Numir → … → Rakol → … → Mesix → … → Kegox → … → Fufex → … → Nisok → … → Gabin → … → Vedim → … → Sekos → … → Duvum → … → Kipun → … → Kanis → … → Fupam → … → Pilux → … → Resux → … → Rosik → … → Lesan → … → Febil → … → Vetix → … → Nazum → … → Lulos → … → Pibok → … → Zunal → … → Zamux → … → Zisem → … → Poros → … → Duno → … → Rukin → … → Kasor → … → Zusis → … → Napom → … → Zivix → … → Sogo → … → Kobon → … → Vuvil → … → Tunur → … → Mudis → … → Lopex → … → Lomex → … → Zonek → … → Nomes → … → Keton → … → Sopur → … → Fotek → … → Midim → … → Gares → … → Mekur → … → Kipek → … → Zakum → … → Beven → … → Nefu → … → Datek → … → Litu → … → Pigel → … → Bison → … → Lifu → … → Modok → … → Danis → … → Gosar → … → Vakel → … → Gekal → … → Rupik → … → Resok → … → Didar → … → Pudik → … → Pili → … → Pemur → … → Kuzin → … → Somom → … → Zakex → … → Ruda → … → Zepa → … → Famun → … → Rogon → … → Pobol → … → Setuk → … → Peda → … → Migus → … → Besex → … → Lumok → … → Pimum → … → Dofu → Gopo → Felin → Bada → Gutol
+
+S811 then says Gutol finished before Bemis, which closes a loop.
+
+**Why S811 and not an edge inside the chain.**
+
+- Nearly every step of the chain is backed by several parallel statements. Removing any one statement inside it would still leave a path from Bemis to Gutol.
+- The obvious alternatives also fail. If S291 (Bemis before Nake) were removed, Bemis → Fusin → Nake still holds. Gutol is reached both from Bada and from Nufas.
+- By contrast, S811 is the only statement that runs back from this very late runner (Gutol) to the much earlier one (Bemis).
+
+ANSWER: S811

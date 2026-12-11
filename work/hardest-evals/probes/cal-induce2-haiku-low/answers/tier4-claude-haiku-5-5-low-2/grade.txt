@@ -1,0 +1,10 @@
+tier4-claude-haiku-5-5-low-2 11/18  induce-L1 ok  induce-L2 ok  induce-L3 ok  induce-L4 ok  induce-L5 ok  induce-L6 ok  induce-L7 ok  induce-L8 ok  induce-L9 ok  induce-L10 ok  induce-L11 ok  induce-L12 FAIL  induce-L13 FAIL  induce-L14 FAIL  induce-L15 FAIL  induce-L16 FAIL  induce-L17 FAIL  induce-L18 FAIL
+TASKS {"induce-L1": 1.0, "induce-L10": 1.0, "induce-L11": 1.0, "induce-L12": 0.0, "induce-L13": 0.0, "induce-L14": 0.0, "induce-L15": 0.0, "induce-L16": 0.0, "induce-L17": 0.0, "induce-L18": 0.0, "induce-L2": 1.0, "induce-L3": 1.0, "induce-L4": 1.0, "induce-L5": 1.0, "induce-L6": 1.0, "induce-L7": 1.0, "induce-L8": 1.0, "induce-L9": 1.0}
+SCORE 11/18
+induce-L12: the output for A is wrong
+induce-L13: the output for A is wrong
+induce-L14: not attempted
+induce-L15: not attempted
+induce-L16: not attempted
+induce-L17: not attempted
+induce-L18: not attempted
