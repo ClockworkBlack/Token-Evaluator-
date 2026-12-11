@@ -56,7 +56,10 @@ BASE_TOP = ladder.LEVELS  # 8: the manifest-checked ladder
 # (<family>-ext, then <family>-ext2, ...), so a top can be raised later without touching the runs already made.
 # order 11 and 12 (added 2026-12-11: Sonnet 5.5 medium passed order 10) are about 60k and 87k tokens (ESTIMATED);
 # 13 would be about 126k and leave too little of a 200k window for the answer.
-EXT = {"trace": [11], "count": [12], "order": [10, 12], "spec": [9]}
+EXT = {"trace": [11], "count": [12], "order": [10, 12], "spec": [9],
+       # induce 9-11 = 7 and 8 step rules (family 27-29, the last that can be certified in 30 s); unlock 9 = family 10,
+       # the last that generates in 30 s; game 9-12 = family 15-18 (up to 11 heaps of up to about 1,450 stones)
+       "induce": [11], "unlock": [9], "game": [12]}
 # Tries per level that differ from the stage's own, per family: {family: {stage name: reps}}.
 REPS = {"induce": {"haiku-low": 3, "sonnet-medium": 3, "opus-high": 3, "fable-high": 2}}
 
@@ -85,7 +88,7 @@ STAGES = [
     {"name": "opus-high", "model": "claude-opus-5-5", "effort": "high", "reps": 1, "kind": "base",
      "dep": "sonnet-medium", "back": 2, "stop": 1, "cap": 50.0},
     {"name": "sonnet-max", "model": "claude-sonnet-5-5", "effort": "max", "reps": 1, "kind": "max",
-     "dep": "sonnet-medium", "back": 0, "stop": 1, "cap": 20.0},
+     "dep": "sonnet-medium", "back": 0, "stop": 1, "cap": 30.0},
     {"name": "fable-high", "model": "claude-fable-5-2", "effort": "high", "reps": 1, "kind": "base",
      "dep": "opus-high", "back": 1, "stop": 1, "cap": 90.0},
     {"name": "opus-max", "model": "claude-opus-5-5", "effort": "max", "reps": 1, "kind": "max", "dep": "opus-high",
@@ -643,9 +646,9 @@ def selftest():
     tmp = tempfile.mkdtemp(prefix="chain4-")
     quiet = lambda s: None  # noqa: E731
     try:
-        fams = ["trace", "count", "join", "induce", "spec", "logic"]
+        fams = ["trace", "count", "join", "slide", "spec", "logic"]   # slide: a family whose top is level 8
         fake = {
-            "haiku-low": {"trace": [3, 4], "count": 2, "join": 0, "induce": 8, "spec": 9, "logic": [5, 2]},
+            "haiku-low": {"trace": [3, 4], "count": 2, "join": 0, "slide": 8, "spec": 9, "logic": [5, 2]},
             "haiku-max": {"trace": 5, "count": 2, "join": 0, "logic": 4},
             "sonnet-medium": {"trace": 6, "count": 4, "join": 2, "logic": 4},
             "opus-high": {"trace": 8, "count": 4, "join": 2, "logic": 6},
@@ -666,10 +669,10 @@ def selftest():
         check("stop rule: 2 fails then skipped", F["count"]["haiku-low"]["levels"]["5"]["skipped"] == 2
               and F["count"]["haiku-low"]["levels"]["4"]["skipped"] == 0)
         check("extension reached after L8", F["spec"]["haiku-low"]["horizon"] == 9 and "9" in F["spec"]["haiku-low"]["levels"])
-        check("no extension when L8 is the top", F["induce"]["haiku-low"]["horizon"] == 8 and "9" not in F["induce"]["haiku-low"]["levels"])
+        check("no extension when L8 is the top", F["slide"]["haiku-low"]["horizon"] == 8 and "9" not in F["slide"]["haiku-low"]["levels"])
         # dependents of a family that passed its top are not run, and the horizon is carried as assumed
         check("top passed: sonnet not run", F["spec"]["sonnet-medium"]["state"] == "skipped" and F["spec"]["sonnet-medium"]["calls"] == 0)
-        check("top passed: fable-max assumed", F["induce"]["fable-max"]["horizon"] == 8 and F["induce"]["fable-max"]["state"] == "skipped")
+        check("top passed: fable-max assumed", F["slide"]["fable-max"]["horizon"] == 8 and F["slide"]["fable-max"]["state"] == "skipped")
         # start levels: base = horizon - back + 1, max = horizon + 1
         check("sonnet start = H-1", F["trace"]["sonnet-medium"]["start"] == 3 and F["count"]["sonnet-medium"]["start"] == 1)
         check("sonnet start at 1 when H=0", F["join"]["sonnet-medium"]["start"] == 1)
