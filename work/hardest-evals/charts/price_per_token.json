@@ -1,0 +1,167 @@
+{
+ "unit": "$ per 1M output tokens",
+ "items": [
+  {
+   "model": "claude-haiku-5-5",
+   "effort": "low",
+   "value": 0.53,
+   "low": 0.5,
+   "high": 15.86,
+   "n": 143
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "effort": "medium",
+   "value": 0.52,
+   "low": 0.52,
+   "high": 0.52,
+   "n": 2
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "effort": "high",
+   "value": 0.51,
+   "low": 0.51,
+   "high": 0.52,
+   "n": 2
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "effort": "xhigh",
+   "value": 0.51,
+   "low": 0.51,
+   "high": 0.51,
+   "n": 2
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "effort": "max",
+   "value": 0.51,
+   "low": 0.5,
+   "high": 0.56,
+   "n": 19
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "effort": "low",
+   "value": 13.42,
+   "low": 12.33,
+   "high": 15.15,
+   "n": 2
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "effort": "medium",
+   "value": 11.15,
+   "low": 10.07,
+   "high": 58.36,
+   "n": 71
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "effort": "high",
+   "value": 10.6,
+   "low": 10.51,
+   "high": 10.74,
+   "n": 2
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "effort": "xhigh",
+   "value": 10.33,
+   "low": 10.26,
+   "high": 10.44,
+   "n": 2
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "effort": "max",
+   "value": 10.17,
+   "low": 10.06,
+   "high": 10.71,
+   "n": 18
+  },
+  {
+   "model": "claude-opus-5-5",
+   "effort": "low",
+   "value": 29.21,
+   "low": 26.73,
+   "high": 32.36,
+   "n": 2
+  },
+  {
+   "model": "claude-opus-5-5",
+   "effort": "medium",
+   "value": 21.4,
+   "low": 21.36,
+   "high": 21.44,
+   "n": 2
+  },
+  {
+   "model": "claude-opus-5-5",
+   "effort": "high",
+   "value": 22.26,
+   "low": 20.15,
+   "high": 45.71,
+   "n": 38
+  },
+  {
+   "model": "claude-opus-5-5",
+   "effort": "xhigh",
+   "value": 20.54,
+   "low": 20.39,
+   "high": 20.87,
+   "n": 2
+  },
+  {
+   "model": "claude-opus-5-5",
+   "effort": "max",
+   "value": 20.33,
+   "low": 20.08,
+   "high": 21.7,
+   "n": 13
+  },
+  {
+   "model": "claude-fable-5-2",
+   "effort": "low",
+   "value": 43.13,
+   "low": 42.73,
+   "high": 43.68,
+   "n": 2
+  },
+  {
+   "model": "claude-fable-5-2",
+   "effort": "medium",
+   "value": 42.7,
+   "low": 42.44,
+   "high": 43.03,
+   "n": 2
+  },
+  {
+   "model": "claude-fable-5-2",
+   "effort": "high",
+   "value": 47.17,
+   "low": 40.29,
+   "high": 80.67,
+   "n": 16
+  },
+  {
+   "model": "claude-fable-5-2",
+   "effort": "xhigh",
+   "value": 40.86,
+   "low": 40.7,
+   "high": 41.13,
+   "n": 2
+  },
+  {
+   "model": "claude-fable-5-2",
+   "effort": "max",
+   "value": 40.64,
+   "low": 40.24,
+   "high": 44.09,
+   "n": 6
+  }
+ ],
+ "title": "Average price per output token, by model and effort",
+ "takeaway": "MEASURED, list prices: total call cost (prompt, cache and output) divided by output tokens, pooled over every call with a recorded cost (easy tasks and ladder tasks); n per setting is in the table."
+}
