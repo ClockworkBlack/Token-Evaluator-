@@ -1352,7 +1352,7 @@ def build_custom(spec, data):
         rs = [{"label": str(g(r, "label")), "v": opt(r, "value"), "v2": opt(r, "value2"),
                "text": g(r, "text", False), "text2": g(r, "text2", False), "flag": bool(g(r, "flag", False)),
                "lo2": opt(r, "low2"), "hi2": opt(r, "high2"), "ref": opt(r, "ref"),
-               "slot": int(g(r, "slot", False) or 0) if g(r, "slot", False) is not None else i} for i, r in enumerate(rows)][:24]
+               "slot": int(g(r, "slot", False) or 0) if g(r, "slot", False) is not None else i} for i, r in enumerate(rows)][:40]
         prim = line_dot_chart(rs, unit, spec.get("unit2") or "", bool(spec.get("log")))
         have = [r for r in rs if r["v"] is not None]
         take = ("%s is lowest at %s." % (min(have, key=lambda r: r["v"])["label"], fmt_val(min(r["v"] for r in have), unit))) if have else "No values."

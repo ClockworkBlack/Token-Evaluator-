@@ -153,3 +153,12 @@ Make It Go choices (resume 2, recommended option taken, no card):
 - Advertised list output price drawn as a hollow dot on every price-per-token chart (new charts.py line_dot "ref" field and multi_line "hollow" series); the C charts' dashed advertised lines became hollow dots.
 - Extreme-tier prices run 13-65% above list on 1-2 priced calls per model with large prompts: stated as such (INFERRED reason), not smoothed.
 - New page: work/hardest-evals/charts/ultra-usage/price-per-token-by-tier.html.
+
+--- 2026-12-11T22:40:00+00:00 ---
+User, 2026-12-11 (verbatim): "Dont we have data on full efforts of models up to Fable? If we do, make more charts like these charts to show All Models and Efforts recorded"
+Make It Go choices (resume 2, recommended option taken, no card):
+- Yes: tests/eval-mass tier1 + tier2 hold 124 runs on 14 versions (Haiku 4.5 and 5.5; Sonnet 4.6, 5, 5.5; Opus 4.5, 4.6, 4.7, 4.8, 5, 5.5; Fable 5, 5.1, 5.2), each at every effort it accepts. The hard ladders ran only the four current models, so the all-models charts use the easy suites.
+- New page ultra-usage/all-models-and-efforts.html (make_all_models_charts.py, charts.py line_dot / multi_line): overall average per model (both suites, tier 1, tier 2), every effort per family and suite, lines by effort per family, price per task passed at each model's best effort.
+- Advertised price from models.json (Opus 4.5 deprecated: no list price, no dot). Ultra % only for Sonnet 5.5, Opus 5.5, Fable 5.2 (the measured rates); every other version "not measured".
+- Sonnet 4.6 tier2 max timed out (no total, no cost): counted as 5 tasks failed, shown as "timed out".
+- charts.py line_dot cap raised to 40 rows (Opus has 27 settings).
