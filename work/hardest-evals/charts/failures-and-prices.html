@@ -40,6 +40,19 @@ details{border-top:1px solid var(--grid);padding:6px 0}summary{cursor:pointer;fo
 <p class="sub">Red squares sized by the number of failed attempts in each task family; the number is failures / attempts. EASY = the 11 tier 1 and 2 tasks, TOOLS = the 24-task tools suite.</p>
 <div class="wrap"><svg id="c5" viewBox="0 0 1100 560"></svg></div></section>
 
+
+<section class="block"><h2>Passed only: output tokens to finish each hard task (bars)</h2>
+<p class="sub">Only attempts that passed are drawn. Anything that failed or did not run is listed under its panel instead of on the chart.</p>
+<div class="wrap"><svg id="p1" viewBox="0 0 1100 840"></svg></div></section>
+
+<section class="block"><h2>Passed only: price per output token on each hard task (dots)</h2>
+<p class="sub">Dots are passing attempts only (filled = max effort, ring = default effort). The column on the right lists, for each task, the attempts left off the chart and why.</p>
+<div class="legend" id="lgp2"></div><div class="wrap"><svg id="p2" viewBox="0 0 1100 540"></svg></div></section>
+
+<section class="block"><h2>Passed only: output tokens per passed ladder attempt, every run (dot and line)</h2>
+<p class="sub">Every passing attempt on the tier 4 ladders in any run (probes, calibrations, both chains, the shared run). The dot is the median, the line runs from the fewest to the most tokens a pass took. Failed attempts are not drawn; their count is noted on the right. Log scale.</p>
+<div class="wrap"><svg id="p3" viewBox="0 0 1100 340"></svg></div></section>
+
 <section class="block"><h2>Every failure, with its likely reason</h2>
 <p class="sub">The grader's own words where it gives them, then an INFERRED reason from the kind of task. Timeouts and the spending-limit stop are recorded facts.</p>
 <div id="list"></div></section>
@@ -120,6 +133,54 @@ const modelLegend=MODELS.map(m=>[NAME[m],`<i class="sw" style="background:${COL(
    if(!k){tip(el('circle',{cx,cy:y,r:3,fill:'var(--neon)',opacity:.6},svg),`${NAME[m]} ${e}, ${f}: all ${a.length} passed`);return}
    const s=Math.min(22,7+Math.sqrt(k)*4);sq(svg,cx-14,y,s,`${NAME[m]} ${e}, ${f}: ${k} of ${a.length} failed: `+[...new Set(a.filter(x=>!x.passed).map(x=>x.task))].join(', '));
    el('text',{x:cx+2,y:y+4,class:'val'},svg,`${k}/${a.length}`)})})}
+
+// passed-only 1: small multiples, failures listed under each panel
+{const svg=document.getElementById('p1'),tasks=[...new Set(D.hard.map(h=>h.task))],S=['haiku-low','haiku-max','sonnet-medium','sonnet-max','opus-high','opus-max','fable-high','fable-max'];
+ const pw=350,ph=250,gx=20,gy=26,short=s=>{const[m,e]=s.split('-');return m[0].toUpperCase()+(e=='medium'?'med':e)};
+ tasks.forEach((t,i)=>{const ox=(i%3)*(pw+gx)+10,oy=Math.floor(i/3)*(ph+gy)+10,rows=S.map(s=>D.hard.find(h=>h.task==t&&h.model+'-'+h.effort==s)),pass=rows.filter(h=>h&&h.status=='passed');
+  const mx=Math.max(...pass.map(r=>r.tokens)),bw=(pw-40)/pass.length;
+  el('rect',{x:ox,y:oy,width:pw,height:ph,rx:8,fill:'none',stroke:'rgba(93,255,46,.35)'},svg);
+  el('text',{x:ox+12,y:oy+20,class:'lab'},svg,t);
+  pass.forEach((h,j)=>{const x=ox+20+j*bw,base=oy+ph-62,hh=h.tokens/mx*(ph-110),e=h.effort;
+   tip(el('rect',{x:x+4,y:base-hh,width:bw-8,height:hh,rx:2,fill:COL(h.model),opacity:e=='max'?1:.6},svg),`${NAME[h.model]} ${e} on ${t}: ${fmt(h.tokens)} output tokens, ${h.seconds} s`);
+   el('text',{x:x+bw/2,y:base-hh-5,'text-anchor':'middle',class:'val'},svg,fmt(h.tokens));
+   el('text',{x:x+bw/2,y:base+14,'text-anchor':'middle'},svg,short(h.model+'-'+e))});
+  const off=rows.map((h,j)=>[S[j],h]).filter(([s,h])=>!h||h.status!='passed').map(([s,h])=>short(s)+' '+(!h||h.status=='not run'?'not run':h.status=='timeout'?'timed out':'wrong'));
+  const fl=off.filter(o=>!o.endsWith('not run')),nr=off.filter(o=>o.endsWith('not run'));
+  el('text',{x:ox+12,y:oy+ph-30,class:'val',fill:fl.length?'var(--red)':'var(--ink2)'},svg,fl.length?'Failed, not shown: '+fl.join(', '):'No failures');
+  if(nr.length)el('text',{x:ox+12,y:oy+ph-13,class:'val'},svg,'Not run (Fable limit): '+nr.map(o=>o.split(' ')[0]).join(', '));
+})}
+// passed-only 2: dots, failures in a right-hand column
+{const svg=document.getElementById('p2'),L=140,R=740,T=60,rh=50,tasks=[...new Set(D.hard.map(h=>h.task))];
+ const lx=v=>L+(Math.log10(v)-Math.log10(0.3))/(Math.log10(150)-Math.log10(0.3))*(R-L);
+ legend('lgp2',[...modelLegend,['max effort (filled)','<i class="sw" style="background:#ddd"></i>'],['default effort (ring)','<i class="sw" style="border:2px solid #ddd"></i>']]);
+ for(const v of[0.5,1,2,5,10,20,50,100]){el('line',{x1:lx(v),x2:lx(v),y1:T-10,y2:T+rh*tasks.length-10,stroke:'var(--grid)'},svg);el('text',{x:lx(v),y:T-16,'text-anchor':'middle'},svg,'$'+v)}
+ el('text',{x:L,y:14},svg,'$ per 1M output tokens (log scale)');el('text',{x:R+30,y:T-16,class:'lab'},svg,'Left off the chart');
+ const offs={haiku:-12,sonnet:-4,opus:4,fable:12};
+ tasks.forEach((t,i)=>{const y=T+i*rh+10;el('text',{x:L-12,y:y+4,'text-anchor':'end',class:'lab'},svg,t);el('line',{x1:L,x2:R,y1:y,y2:y,stroke:'var(--grid)','stroke-dasharray':'2 4'},svg);
+  const off=[];
+  for(const h of D.hard.filter(h=>h.task==t)){const nm=`${NAME[h.model]} ${h.effort}`;
+   if(h.status!='passed'){off.push(nm.replace(' 5.5','').replace(' 5.2','')+': '+(h.status=='not run'?'not run':h.status=='timeout'?'timed out':'wrong answer'));continue}
+   const x=lx(h.price),yy=y+offs[h.model],t2=`${nm} on ${t}: $${h.price} per 1M output tokens, ${fmt(h.tokens)} tokens`;
+   tip(el('circle',h.effort=='max'?{cx:x,cy:yy,r:5,fill:COL(h.model)}:{cx:x,cy:yy,r:4.5,fill:'none',stroke:COL(h.model),'stroke-width':2},svg),t2)}
+  const real=off.filter(o=>!o.endsWith('not run')),nr=off.length-real.length;
+  el('text',{x:R+30,y:y-2,class:'val',fill:'var(--red)'},svg,real.length?real.join('; '):'no failures');
+  if(nr)el('text',{x:R+30,y:y+13,class:'val'},svg,nr+' not run (Fable usage limit)')})}
+// passed-only 3: every passing ladder attempt, median dot with min-max line
+{const svg=document.getElementById('p3'),A=D.attempts.filter(a=>a.tokens!=null||!a.passed).filter(a=>!['EASY','TOOLS'].includes(a.family));
+ const keys=[];for(const m of MODELS)for(const e of EFF){if(A.some(a=>a.model==m&&a.effort==e))keys.push([m,e])}
+ const L=170,R=700,T=30,rh=34,lx=v=>L+(Math.log10(v)-Math.log10(300))/(Math.log10(400000)-Math.log10(300))*(R-L);
+ svg.setAttribute('viewBox',`0 0 1100 ${T+rh*keys.length+20}`);
+ for(const v of[1e3,3e3,1e4,3e4,1e5,3e5]){el('line',{x1:lx(v),x2:lx(v),y1:T-8,y2:T+rh*keys.length-14,stroke:'var(--grid)'},svg);el('text',{x:lx(v),y:T-12,'text-anchor':'middle'},svg,fmt(v))}
+ el('text',{x:900,y:T-12,class:'lab'},svg,'Left off the chart');
+ keys.forEach(([m,e],i)=>{const y=T+i*rh+6,mine=A.filter(a=>a.model==m&&a.effort==e),ok=mine.filter(a=>a.passed&&a.tokens).map(a=>a.tokens).sort((a,b)=>a-b),bad=mine.filter(a=>!a.passed);
+  el('text',{x:L-12,y:y+4,'text-anchor':'end',class:'lab'},svg,NAME[m]+' '+e);
+  if(ok.length){const med=ok[Math.floor(ok.length/2)];
+   el('line',{x1:lx(ok[0]),x2:lx(ok[ok.length-1]),y1:y,y2:y,stroke:COL(m),'stroke-width':3,opacity:.6},svg);
+   tip(el('circle',{cx:lx(med),cy:y,r:6,fill:COL(m)},svg),`${NAME[m]} ${e}: ${ok.length} passes, median ${fmt(med)} output tokens, from ${fmt(ok[0])} to ${fmt(ok[ok.length-1])}`);
+   el('text',{x:lx(ok[ok.length-1])+8,y:y+4,class:'val'},svg,`${ok.length} pass${ok.length>1?'es':''}, median ${fmt(med)}`)}
+  const w=bad.filter(a=>a.kind=='wrong').length,t=bad.filter(a=>a.kind=='timeout').length,c=bad.filter(a=>a.kind=='cut off').length;
+  el('text',{x:900,y:y+4,class:'val',fill:bad.length?'var(--red)':'var(--ink2)'},svg,bad.length?[w&&w+' wrong',t&&t+' timed out',c&&c+' cut off'].filter(Boolean).join(', '):'none')})}
 // list
 {const box=document.getElementById('list'),A=D.attempts;
  for(const m of MODELS)for(const e of EFF){const f=A.filter(a=>a.model==m&&a.effort==e&&!a.passed);if(!f.length)continue;
