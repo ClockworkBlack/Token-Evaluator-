@@ -45,3 +45,5 @@
   fable-high    induce  done: horizon L6 (start L6)
   fable-max     induce  start L7..L11
   opus-max      induce  done: horizon L8 (start L7)
+  fable-max     induce  done: horizon L8 (start L7)
+chain: 117 calls, MEASURED $35.28, ESTIMATED +$76.14 for timed-out calls

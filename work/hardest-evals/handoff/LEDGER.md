@@ -27,3 +27,4 @@ step | status | spend | files | time
 9 | done | MEASURED $25.75 list price for all tools runs (this session: Opus max $2.80, Fable high $2.60, Fable max $10.47) | probes/p3-tools-opus-max/runs.jsonl, probes/p3-tools-fable-high/runs.jsonl, probes/p3-tools-fable-max/runs.jsonl | 2026-12-11T03:34:23+00:00
 7 | started | - | - | 2026-12-11T03:34:32+00:00
 7 | done | MEASURED $82.65 + ESTIMATED $96.12 (timed-out calls) list price, 214 calls | probes/chain/chain.log | 2026-12-11T03:55:06+00:00
+14 | done | MEASURED $35.28 + ESTIMATED $76.14 (timed-out calls) list price, 117 calls; calibrations $0.70 MEASURED | probes/chain2/chain.log | 2026-12-11T05:34:01+00:00
