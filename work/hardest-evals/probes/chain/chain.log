@@ -208,3 +208,8 @@ chain: 207 calls, MEASURED $75.54, ESTIMATED +$69.78 for timed-out calls
   sonnet-medium order   done: horizon L10 (start L3)
   opus-high     order   start L11..L12
   sonnet-max    order   stopped: stage cap (spent $12.95, this run could add $7.74)
+  fable-high    order   start L12..L12
+  opus-max      order   start L12..L12
+  opus-high     order   done: horizon L11 (start L11)
+  fable-high    order   done: horizon L12 (start L12)
+  fable-max     order   not run: top of the range (L12) already passed by fable-high
