@@ -1,0 +1,27 @@
+For A the output is five zeros; for B it is [-24, 20, 28, -28, -20, 24]. The rule I found is **PAIRS → FOLD → NEGALT → FOLD → DIFFS → DBL**.
+
+**How it was found.** Every example output is antisymmetric: element i is the negative of its mirror element. A symmetric list (which FOLD produces) of odd length stays symmetric after NEGALT. A second FOLD then doubles each value. For lists of even length, NEGALT of a symmetric list is antisymmetric, so the second FOLD gives all zeros. That explains example 3, whose input has length 7: after PAIRS it has length 6, so everything becomes 0. DIFFS then turns the symmetric list into an antisymmetric one, and DBL supplies the remaining factor of 2.
+
+**Worked check on example 1**, input [10, 1, 11, 4, -2, -7, -7, 7]:
+- PAIRS: [11, 12, 15, 2, -9, -14, 0]
+- FOLD: [11, -2, 6, 4, 6, -2, 11]
+- NEGALT: [11, 2, 6, -4, 6, 2, 11]
+- FOLD: [22, 4, 12, -8, 12, 4, 22]
+- DIFFS: [-18, 8, -20, 20, -8, 18]
+- DBL: [-36, 16, -40, 40, -16, 36], which matches.
+
+I also traced examples 3, 4 and 5 by hand and all match. I did not check examples 2 and 6.
+
+**Test A**, input [11, -3, 12, -2, 6, 9, -3]:
+- PAIRS gives a list of length 6, so the second FOLD gives all zeros.
+- After DIFFS and DBL the output is [0, 0, 0, 0, 0].
+
+**Test B**, input [-4, -2, 4, -4, 2, -5, 11, -7]:
+- PAIRS: [-6, 2, 0, -2, -3, 6, 4]
+- FOLD: [-2, 8, -3, -4, -3, 8, -2]
+- NEGALT: [-2, -8, -3, 4, -3, -8, -2]
+- FOLD: [-4, -16, -6, 8, -6, -16, -4]
+- DIFFS: [-12, 10, 14, -14, -10, 12]
+- DBL: [-24, 20, 28, -28, -20, 24]
+
+ANSWER: [[0, 0, 0, 0, 0], [-24, 20, 28, -28, -20, 24]]

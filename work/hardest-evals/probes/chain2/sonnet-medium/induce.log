@@ -15,3 +15,9 @@ At most 18 model call(s) = 1 family (induce) x 6 level(s) x 3 run(s); the stop r
     claude-sonnet-5-5      medium  rep 1  induce-L8  PASS
   claude-sonnet-5-5      medium  rep 1: 6/6 passed, 6 call(s), 0 skipped by the stop rule, 21.7 min wall, $1.927
     claude-sonnet-5-5      medium  rep 2  induce-L5  PASS
+    claude-sonnet-5-5      medium  rep 2  induce-L6  PASS
+    claude-sonnet-5-5      medium  rep 3  induce-L6  FAIL timeout
+  claude-sonnet-5-5      medium  rep 3: 3/6 passed, 4 call(s), 2 skipped by the stop rule, 32.4 min wall, $1.092
+    claude-sonnet-5-5      medium  rep 2  induce-L7  FAIL timeout
+  claude-sonnet-5-5      medium  rep 2: 4/6 passed, 5 call(s), 1 skipped by the stop rule, 48.2 min wall, $2.453
+Records: /home/user/Token-Evaluator-/work/hardest-evals/probes/chain2/sonnet-medium/induce/runs.jsonl

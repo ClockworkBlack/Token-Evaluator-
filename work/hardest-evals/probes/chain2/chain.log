@@ -29,3 +29,11 @@
   fable-high    game    done: horizon L7 (start L7)
   fable-max     game    start L8..L12
   opus-max      game    done: horizon L7 (start L8)
+  opus-max      unlock  done: horizon L3 (start L4)
+  fable-max     game    done: horizon L7 (start L8)
+  sonnet-medium induce  done: horizon L6 (start L3)
+  opus-high     induce  start L5..L11
+  sonnet-max    induce  start L7..L11
+  haiku-max     induce  done: horizon L8 (start L5)
+  fable-high    unlock  done: horizon L5 (start L3)
+  fable-max     unlock  start L6..L9

@@ -1,0 +1,16 @@
+Working the constraints stage by stage (pruning on each early-exit check) leads to `a=13, b=7, c=0, d=5, e=14`. I traced it by hand through the function; nothing was executed.
+
+1. `s = (7 + 49 + 16) % 83 = 72`, `t = (432 + 91 + 1) % 53 = 47`. Check `72 >= 7 + 47` passes.
+2. `s = (360 + 0 + 47 + 13 + 6) % 83 = 11`, `t = (376 + 55 + 10) % 53 = 17`. `|11 - 17| = 6 <= 8` passes.
+3. `t = (102 + 35 + 11 + 9) % 53 = 51`, `s = (99 + 459 + 8) % 83 = 68`. `(68 + 5)` is odd, so `s = (272 + 51 + 16) % 83 = 7`. `t = 51 >= 47` passes.
+4. `t = (459 + 0 + 42 + 7 + 14) % 53 = 45`, `s = (21 + 45 + 16) % 83 = 82`. `(45 + 14) % 13 = 7` passes.
+5. `t = (360 + 164 + 2 + 16) % 53 = 12`. `(82 + 13) % 13 = 4` passes.
+6. Loop, with `max(d, e) = 14`:
+   - i=0: `s = 296 % 83 = 47`, `t = 219 % 53 = 7`
+   - i=1: `s = 175 % 83 = 9`, `t = 98 % 53 = 45`
+   - i=2: `s = 217 % 83 = 51`, `t = 524 % 53 = 47`
+   - i=3: `s = 355 % 83 = 23`, `t = 486 % 53 = 9`
+7. `s + c = 23`, which is within 16..24.
+8. `s = (207 + 27 + 7) % 83 = 75`, and `s + c = 75`, so the function returns True.
+
+ANSWER: [13, 7, 0, 5, 14]

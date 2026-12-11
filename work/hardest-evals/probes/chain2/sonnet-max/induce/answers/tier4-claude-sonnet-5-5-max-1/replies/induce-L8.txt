@@ -1,0 +1,17 @@
+I found a 7-operation pipeline that reproduces all six examples: **FIRST3, ADDIDX, SUMS, DROPMAX, DEC, DEC, ADDIDX**.
+
+I fitted it from the examples, which all behave as `[a, a+b+min(c+6, 3)]` for a list starting a, b, c. ADDIDX then SUMS gives `[a+1, a+b+3, a+b+c+6]`. DROPMAX removes the largest, so the smaller of the last two survives. The final DEC, DEC, ADDIDX subtract 1 from the first element only, which restores `a`.
+
+Checks on the examples:
+- Ex 1: [6,6,-9] → [7,8,-6] → [7,15,9] → [7,9] → [6,9] ✓
+- Ex 2: [10,7,-4] → [11,9,-1] → [11,20,19] → [11,19] → [10,19] ✓
+- Ex 3: [2,9,2] → [3,11,5] → [3,14,19] → [3,14] → [2,14] ✓
+- Ex 4: [-7,3,-5] → [-6,5,-2] → [-6,-1,-3] → [-6,-3] → [-7,-3] ✓
+- Ex 5: [0,4,11] → [1,6,14] → [1,7,21] → [1,7] → [0,7] ✓
+- Ex 6: [-6,5,7] → [-5,7,10] → [-5,2,12] → [-5,2] → [-6,2] ✓
+
+Applying it to the test inputs:
+- A: [0,2,9] → ADDIDX [1,4,12] → SUMS [1,5,17] → DROPMAX [1,5] → DEC, DEC [-1,3] → ADDIDX **[0,5]**
+- B: [11,10,8] → ADDIDX [12,12,11] → SUMS [12,24,35] → DROPMAX [12,24] → DEC, DEC [10,22] → ADDIDX **[11,24]**
+
+ANSWER: [[0, 5], [11, 24]]

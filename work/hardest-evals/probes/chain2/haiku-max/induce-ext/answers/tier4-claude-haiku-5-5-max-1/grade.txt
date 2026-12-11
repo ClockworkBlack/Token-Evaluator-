@@ -1,0 +1,6 @@
+tier4-claude-haiku-5-5-max-1 0/3  induce-L9 FAIL  induce-L10 FAIL  induce-L11 FAIL
+TASKS {"induce-L10": 0.0, "induce-L11": 0.0, "induce-L9": 0.0}
+SCORE 0/3
+induce-L10: not attempted
+induce-L11: not attempted
+induce-L9: no ANSWER line

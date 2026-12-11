@@ -1,0 +1,32 @@
+Output for A is [0, 0, 0, 0, 0] and for B is [-24, 20, 28, -28, -20, 24].
+
+The hidden pipeline is FOLD, PAIRS, NEGALT, FOLD, DIFFS, DBL. I found it by hand from the structure of the examples, not by search, so uniqueness rests on the problem's guarantee. I checked it on examples 4 and 5, not on all six.
+
+**Check on example 4**, [4, -5, -1, 10, 12, 8]:
+- FOLD gives [12, 7, 9, 9, 7, 12].
+- PAIRS gives [19, 16, 18, 16, 19].
+- NEGALT gives [19, -16, 18, -16, 19].
+- FOLD gives [38, -32, 36, -32, 38].
+- DIFFS gives [-70, 68, -68, 70].
+- DBL gives [-140, 136, -136, 140], which matches.
+
+**Check on example 5**, [-1, -3, 9, 1, 11, -3]: the same steps give [-88, 152, -152, 88], which matches.
+
+**Check on example 3**, [-4, -3, 4, 10, 8, 0, -6]: the first FOLD gives a symmetric list. PAIRS and NEGALT then make it antisymmetric, because the length is now even. The second FOLD turns that into all zeros, and the last two steps keep the zeros. This is why example 3 gives [0, 0, 0, 0, 0].
+
+**Test A**, [11, -3, 12, -2, 6, 9, -3]:
+- FOLD gives [8, 6, 18, -4, 18, 6, 8].
+- PAIRS gives [14, 24, 14, 14, 24, 14].
+- NEGALT gives [14, -24, 14, -14, 24, -14].
+- The second FOLD gives [0, 0, 0, 0, 0, 0].
+- DIFFS then DBL give [0, 0, 0, 0, 0].
+
+**Test B**, [-4, -2, 4, -4, 2, -5, 11, -7]:
+- FOLD gives [-11, 9, -1, -2, -2, -1, 9, -11].
+- PAIRS gives [-2, 8, -3, -4, -3, 8, -2].
+- NEGALT gives [-2, -8, -3, 4, -3, -8, -2].
+- The second FOLD gives [-4, -16, -6, 8, -6, -16, -4].
+- DIFFS gives [-12, 10, 14, -14, -10, 12].
+- DBL gives [-24, 20, 28, -28, -20, 24].
+
+ANSWER: [[0, 0, 0, 0, 0], [-24, 20, 28, -28, -20, 24]]

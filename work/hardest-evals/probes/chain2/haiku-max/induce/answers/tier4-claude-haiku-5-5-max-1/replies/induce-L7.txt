@@ -1,0 +1,17 @@
+The rule is HALVE, HALVE, SORTABS, ODDPOS, HALVE, SORT. It fits all six examples, and since it has 6 operations, the guarantee says its outputs for A and B are the answer.
+
+**Check against the examples** (each output matches):
+- Ex 1: [-2, 3, -7, 11] after ODDPOS, then [-1, 3, -7, 11], sorted to [-7, -1, 3, 11]
+- Ex 2: [0, 3, -5] after ODDPOS, sorted to [-5, 0, 3]
+- Ex 3: [-1, -1, -3, -7] after ODDPOS, sorted to [-7, -3, -1, -1]
+- Ex 4: [-3, -7, -9] after ODDPOS, sorted to [-9, -7, -3]
+- Ex 5: [0, 3, -9] after ODDPOS, sorted to [-9, 0, 3]
+- Ex 6: [1, 2, -3] after ODDPOS, then [1, 1, -3], sorted to [-3, 1, 1]
+
+**Test A** [2, -4, -6, -9, -5, 5, 9, 0]:
+HALVE → [1, -2, -3, -9, -5, 5, 9, 0] → HALVE → [1, -1, -3, -9, -5, 5, 9, 0] → SORTABS → [0, 1, -1, -3, -5, 5, -9, 9] → ODDPOS → [0, -1, -5, -9] → HALVE → [0, -1, -5, -9] → SORT → [-9, -5, -1, 0]
+
+**Test B** [-4, 10, 8, 0, -4, -8]:
+HALVE → [-2, 5, 4, 0, -2, -4] → HALVE → [-1, 5, 2, 0, -1, -2] → SORTABS → [0, -1, -1, 2, -2, 5] → ODDPOS → [0, -1, -2] → HALVE → [0, -1, -1] → SORT → [-1, -1, 0]
+
+ANSWER: [[-9, -5, -1, 0], [-1, -1, 0]]
