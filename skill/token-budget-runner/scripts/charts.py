@@ -412,8 +412,11 @@ def vbars(cats, series, unit, stacked=False, names=None, slots=None):
     L, R, Tp, B = 50, 12, 34 + (lh if k > 1 else 0), 34
     H = 320 + (lh if k > 1 else 0)
     totals = [sum(s[1][i] for s in series) for i in range(n)]
-    hi = max(totals) if stacked else max(v for s in series for v in s[1])
-    lo, hi, step = nice_range(0, hi * 1.12 if hi > 0 else 1, 4)
+    hi = max(totals) if stacked else max(v for s in series for v in s[1] if v is not None)
+    top = hi * 1.12 if hi > 0 else 1
+    if unit_kind(unit) == "pct" and 0 < hi <= 100:
+        top = 100  # a share never needs an axis above 100%
+    lo, hi, step = nice_range(0, top, 4)
     pw, ph = W - L - R, H - Tp - B
 
     def yo(v):
@@ -451,6 +454,9 @@ def vbars(cats, series, unit, stacked=False, names=None, slots=None):
                 x = cx - (k * bw) / 2 + j * bw
                 y1, y0 = yo(v), yo(0)
                 p.append('<path d="%s" class="f%d"><title>%s, %s: %s</title></path>' % (rtop(x + 1, y1, bw - 2, y0 - y1), sc(slots[j]), esc(name), esc(cats[i]), esc(fmt_val(v, unit))))
+                if v == 0 and not label_all:  # a zero bar has no height: say so, or it reads as missing
+                    p.append('<rect x="%.1f" y="%.1f" width="%.1f" height="3" class="f%d"><title>%s, %s: 0</title></rect>' % (x + 1, y0 - 3, bw - 2, sc(slots[j]), esc(name), esc(cats[i])))
+                    p.append(T(x + bw / 2, y0 - 7, "0", "ts", "middle"))
                 if label_all:
                     p.append(T(x + bw / 2, y1 - 6, fmt_num(v), "tv", "middle"))
         if i in xticks(cats, 8) or n <= 8:

@@ -199,3 +199,11 @@ User, 2026-12-12 (verbatim): "Do charts on raw token output"
 Make It Go choices (resume 2, recommended option taken, no card):
 - Read as: the raw number of output tokens each model writes (answer + thinking), since writing is billed exactly at the advertised price (reading-removed.html). Dot = writing cost at the advertised price.
 - New page ultra-usage/output-tokens.html (make_output_charts.py): easiest (L1 sum) and hardest (L10 sql-engine) sections (per model, by effort lines, every effort), all ten levels, all-time models per family and effort (easy suites). Takeaways computed from the data.
+
+--- 2026-12-12T01:20:00+00:00 ---
+User, 2026-12-12 (verbatim): "Make charts showing performance of each model per effort on tasks. Note runs that didnt pass. Show in lines. Make bar graph showing each model performance on each task. Show how each model and effort did on hardest task, easiest task, and medium suited of tasks"
+Make It Go choices (resume 2, recommended option taken, no card):
+- Performance = pass rate (runs passed / runs) on the single-task ladder (600 runs, four modern models, five efforts, 3 runs each).
+- Groups: easiest = L1 sum; medium suite = L3-L6 (explain, definition, bugfix, csv-merge, the bench's suite v1); hardest = L10 sql-engine.
+- Failures noted three ways: red squares on lines, a list under every chart with the reason, and a stacked bar of why runs failed (wrong answer / timed out at the 2,400 s limit / output limit), from the runs' fail_reason field.
+- New page ultra-usage/performance.html (make_performance_charts.py). charts.py vbars: % axes stop at 100%, zero bars drawn and labelled 0.
