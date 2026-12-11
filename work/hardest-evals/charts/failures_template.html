@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Model failures and token prices</title>
+<style>
+:root{--bg:#0b0f0b;--panel:#111711;--ink:#eef3ec;--ink2:#a9b5a6;--grid:#243024;--neon:#5dff2e;--red:#ff3b3b;--wrong:#ff3b3b;--timeout:#ff9a3b;--cut:#c77dff;
+--haiku:#4c9cff;--sonnet:#ff8a3d;--opus:#19d3a8;--fable:#f5c400;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:24px max(16px,env(safe-area-inset-left))}
+main{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:26px}
+h1{font-size:28px;margin:0}h2{font-size:19px;margin:0 0 4px}p{margin:0}.sub{color:var(--ink2);max-width:880px}
+.block{background:var(--panel);border:1px solid var(--neon);border-radius:10px;padding:18px 20px;box-shadow:0 0 6px rgba(93,255,46,.55),0 0 16px rgba(93,255,46,.22),inset 0 0 6px rgba(93,255,46,.08);display:flex;flex-direction:column;gap:10px;min-width:0}
+svg{display:block;width:100%;height:auto}svg text{fill:var(--ink2);font-size:12px}svg .lab{fill:var(--ink);font-size:13px}svg .val{fill:var(--ink);font-size:11px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--ink2);font-size:13px;align-items:center}.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:12px;height:12px;border-radius:50%;display:inline-block}.sq{width:11px;height:11px;background:var(--red);display:inline-block}
+.tag{font-size:12px;color:var(--ink2);letter-spacing:.04em}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{border-bottom:1px solid var(--grid);padding:5px 8px;text-align:left;vertical-align:top}th{color:var(--ink2);font-weight:600}
+details{border-top:1px solid var(--grid);padding:6px 0}summary{cursor:pointer;font-weight:600}.wrap{overflow-x:auto}
+.kpis{display:flex;flex-wrap:wrap;gap:12px}.kpi{border:1px solid rgba(93,255,46,.45);border-radius:8px;padding:8px 12px;min-width:150px}.kpi b{font-size:22px;display:block}
+</style></head><body><main>
+<header class="block"><h1>Model failures and token prices</h1>
+<p class="sub">Four models (Haiku 5.5, Sonnet 5.5, Opus 5.5, Fable 5.2) at their effort levels, over every run in this repo: 1,064 graded attempts on ladder, easy and tools tasks. A <b style="color:var(--red)">red square</b> marks an attempt that did not pass. Costs are list-price dollars; everything is MEASURED unless marked INFERRED or ESTIMATED.</p>
+<div class="kpis" id="kpis"></div></header>
+
+<section class="block"><h2>Price per output token, by effort (line)</h2>
+<p class="sub">Whole cost of each call divided by the tokens the model wrote, on the 11 easy tasks (one call per suite, all five efforts). Effort barely moves the price: the model sets it. A red square marks an effort that missed at least one of the 11 tasks.</p>
+<div class="legend" id="lg1"></div><div class="wrap"><svg id="c1" viewBox="0 0 1100 380"></svg></div></section>
+
+<section class="block"><h2>Price per output token on each hard task, when passed (dots)</h2>
+<p class="sub">The nine shared hard tasks, one attempt per setting. A dot is a pass, placed at what its tokens cost; a filled dot is max effort, a ring the model's default effort. A red square is a failed attempt: at its price for a wrong answer, or in the "no answer" lane for a timeout. A grey square = not run (Fable 5.2 blocked by its usage limit). Log scale.</p>
+<div class="legend" id="lg2"></div><div class="wrap"><svg id="c2" viewBox="0 0 1100 540"></svg></div></section>
+
+<section class="block"><h2>Output tokens to finish each hard task (bars)</h2>
+<p class="sub">One panel per task, one bar per model and effort, each panel on its own scale. Red square above a bar = that attempt failed (grey bar = tokens of a wrong answer; no bar = no answer in 20 minutes).</p>
+<div class="wrap"><svg id="c3" viewBox="0 0 1100 760"></svg></div></section>
+
+<section class="block"><h2>Failures across every run (bars)</h2>
+<p class="sub">Every graded attempt in the repo, by model and effort: wrong answers, timeouts (no answer within 20 minutes) and one call stopped by its spending limit. Settings that ran more often (Haiku 5.5 low ran every calibration and probe) have more failures, so the rate is shown beside each bar.</p>
+<div class="legend" id="lg4"></div><div class="wrap"><svg id="c4" viewBox="0 0 1100 600"></svg></div></section>
+
+<section class="block"><h2>Where each model failed (dots)</h2>
+<p class="sub">Red squares sized by the number of failed attempts in each task family; the number is failures / attempts. EASY = the 11 tier 1 and 2 tasks, TOOLS = the 24-task tools suite.</p>
+<div class="wrap"><svg id="c5" viewBox="0 0 1100 560"></svg></div></section>
+
+<section class="block"><h2>Every failure, with its likely reason</h2>
+<p class="sub">The grader's own words where it gives them, then an INFERRED reason from the kind of task. Timeouts and the spending-limit stop are recorded facts.</p>
+<div id="list"></div></section>
+</main>
+<script>
+const D = __DATA__;
+const MODELS=['haiku','sonnet','opus','fable'], NAME={haiku:'Haiku 5.5',sonnet:'Sonnet 5.5',opus:'Opus 5.5',fable:'Fable 5.2'};
+const EFF=['low','medium','high','xhigh','max'], COL=m=>`var(--${m})`;
+const NS='http://www.w3.org/2000/svg';
+function el(tag,attrs,parent,text){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;if(parent)parent.appendChild(e);return e}
+function tip(e,t){el('title',{},e,t);return e}
+function sq(svg,x,y,s,t,fill){return tip(el('rect',{x:x-s/2,y:y-s/2,width:s,height:s,fill:fill||'var(--red)'},svg),t)}
+const fmt=n=>n==null?'-':n>=1e6?(n/1e6).toFixed(2)+'M':n>=1e4?Math.round(n/1e3)+'k':n>=1e3?(n/1e3).toFixed(1)+'k':String(Math.round(n*100)/100);
+function legend(id,items){const L=document.getElementById(id);for(const[k,html]of items){const s=document.createElement('span');s.innerHTML=html+' '+k;L.appendChild(s)}}
+const modelLegend=MODELS.map(m=>[NAME[m],`<i class="sw" style="background:${COL(m)}"></i>`]);
+// KPIs
+{const A=D.attempts,f=A.filter(a=>!a.passed),k=document.getElementById('kpis');
+ const items=[['graded attempts',A.length],['failed',f.length],['wrong answers',f.filter(a=>a.kind=='wrong').length],['timeouts',f.filter(a=>a.kind=='timeout').length]];
+ for(const[t,v]of items){const d=document.createElement('div');d.className='kpi';d.innerHTML=`<b>${v}</b>${t}`;k.appendChild(d)}}
+// 1. line chart
+{const svg=document.getElementById('c1'),L=90,R=1060,T=44,B=330,ly=v=>B-(Math.log10(v)-Math.log10(0.3))/(Math.log10(100)-Math.log10(0.3))*(B-T);
+ legend('lg1',[...modelLegend,['missed at least one task','<i class="sq"></i>']]);
+ for(const v of[0.5,1,2,5,10,20,50,100]){el('line',{x1:L,x2:R,y1:ly(v),y2:ly(v),stroke:'var(--grid)'},svg);el('text',{x:L-8,y:ly(v)+4,'text-anchor':'end'},svg,'$'+v)}
+ el('text',{x:14,y:16},svg,'$ per 1M output tokens (log scale)');
+ const xs=e=>L+40+EFF.indexOf(e)*(R-L-80)/4;
+ for(const e of EFF)el('text',{x:xs(e),y:B+22,'text-anchor':'middle',class:'lab'},svg,e);
+ for(const m of MODELS){const pts=EFF.map(e=>D.easy_line.find(p=>p.model==m&&p.effort==e)).filter(Boolean);
+  el('polyline',{points:pts.map(p=>xs(p.effort)+','+ly(p.price)).join(' '),fill:'none',stroke:COL(m),'stroke-width':2.5},svg);
+  for(const p of pts){const t=`${NAME[m]} ${p.effort}: $${p.price} per 1M output tokens; passed ${p.passed} of ${p.total}`;
+   tip(el('circle',{cx:xs(p.effort),cy:ly(p.price),r:5,fill:COL(m)},svg),t);
+   if(p.passed<p.total)sq(svg,xs(p.effort)+11,ly(p.price)-11,10,t);
+   el('text',{x:xs(p.effort)+8,y:ly(p.price)+16,class:'val'},svg,'$'+p.price)}
+  el('text',{x:R-4,y:ly(pts[pts.length-1].price)-8,'text-anchor':'end',class:'lab',fill:COL(m)},svg,NAME[m])}}
+// 2. dot chart
+{const svg=document.getElementById('c2'),L=140,R=960,NA=1040,T=60,rh=50,tasks=[...new Set(D.hard.map(h=>h.task))];
+ const lx=v=>L+(Math.log10(v)-Math.log10(0.3))/(Math.log10(150)-Math.log10(0.3))*(R-L);
+ legend('lg2',[...modelLegend,['max effort (filled)','<i class="sw" style="background:#ddd"></i>'],['default effort (ring)','<i class="sw" style="border:2px solid #ddd"></i>'],['failed','<i class="sq"></i>'],['not run','<i class="sq" style="background:#666"></i>']]);
+ for(const v of[0.5,1,2,5,10,20,50,100]){el('line',{x1:lx(v),x2:lx(v),y1:T-10,y2:T+rh*tasks.length-10,stroke:'var(--grid)'},svg);el('text',{x:lx(v),y:T-16,'text-anchor':'middle'},svg,'$'+v)}
+ el('text',{x:NA,y:T-16,'text-anchor':'middle'},svg,'no answer');el('text',{x:L,y:14},svg,'$ per 1M output tokens (log scale)');
+ const offs={haiku:-12,sonnet:-4,opus:4,fable:12};
+ tasks.forEach((t,i)=>{const y=T+i*rh+10;el('text',{x:L-12,y:y+4,'text-anchor':'end',class:'lab'},svg,t);el('line',{x1:L,x2:NA+20,y1:y,y2:y,stroke:'var(--grid)','stroke-dasharray':'2 4'},svg);
+  for(const h of D.hard.filter(h=>h.task==t)){const yy=y+offs[h.model],max=h.effort=='max',lbl=`${NAME[h.model]} ${h.effort} on ${t}: `;
+   if(h.status=='not run'){sq(svg,NA+20+(max?8:0),yy,8,lbl+'not run (Fable usage limit)','#666');continue}
+   if(h.status=='timeout'){sq(svg,NA+(max?8:-8),yy,11,lbl+'no answer within 20 minutes');continue}
+   const x=lx(h.price),t2=lbl+`$${h.price} per 1M output tokens, ${fmt(h.tokens)} tokens, ${h.seconds} s`+(h.status=='wrong'?' - WRONG ANSWER':'');
+   if(h.status=='wrong'){sq(svg,x,yy,11,t2);continue}
+   tip(el('circle',max?{cx:x,cy:yy,r:5,fill:COL(h.model)}:{cx:x,cy:yy,r:4.5,fill:'none',stroke:COL(h.model),'stroke-width':2},svg),t2)}})}
+// 3. small multiples of bars
+{const svg=document.getElementById('c3'),tasks=[...new Set(D.hard.map(h=>h.task))],S=['haiku-low','haiku-max','sonnet-medium','sonnet-max','opus-high','opus-max','fable-high','fable-max'];
+ const pw=350,ph=220,gx=20,gy=30;
+ tasks.forEach((t,i)=>{const ox=(i%3)*(pw+gx)+10,oy=Math.floor(i/3)*(ph+gy)+10,rows=S.map(s=>D.hard.find(h=>h.task==t&&h.model+'-'+h.effort==s));
+  const mx=Math.max(...rows.map(r=>r&&r.tokens||0)),bw=(pw-40)/8;
+  el('rect',{x:ox,y:oy,width:pw,height:ph,rx:8,fill:'none',stroke:'rgba(93,255,46,.35)'},svg);
+  el('text',{x:ox+12,y:oy+20,class:'lab'},svg,t+'  (max '+fmt(mx)+' tokens)');
+  rows.forEach((h,j)=>{const x=ox+20+j*bw,base=oy+ph-34,hh=h&&h.tokens?(h.tokens/mx)*(ph-80):0,m=S[j].split('-')[0],e=S[j].split('-')[1];
+   const lbl=`${NAME[m]} ${e} on ${t}: `;
+   if(h&&h.status!='not run'&&h.status!='timeout')tip(el('rect',{x:x+3,y:base-hh,width:bw-6,height:Math.max(hh,1.5),rx:2,fill:h.status=='passed'?COL(m):'#7a7a7a',opacity:e=='max'?1:.55},svg),lbl+fmt(h.tokens)+' output tokens'+(h.status=='wrong'?' - WRONG ANSWER':''));
+   if(h&&h.status!='passed'&&h.status!='not run')sq(svg,x+bw/2,base-hh-10,10,lbl+(h.status=='timeout'?'no answer within 20 minutes':'wrong answer'));
+   if(!h||h.status=='not run')el('text',{x:x+bw/2,y:base-6,'text-anchor':'middle'},svg,'–');
+   el('text',{x:x+bw/2,y:base+14,'text-anchor':'middle'},svg,m[0].toUpperCase()+(e=='medium'?'med':e))})})}
+// 4. stacked failure bars
+{const svg=document.getElementById('c4'),A=D.attempts,L=150,R=900,T=20,rh=28;
+ legend('lg4',[['wrong answer','<i class="sq" style="background:var(--wrong)"></i>'],['timeout (no answer in 20 min)','<i class="sq" style="background:var(--timeout)"></i>'],['stopped by spending limit','<i class="sq" style="background:var(--cut)"></i>']]);
+ const keys=[];for(const m of MODELS)for(const e of EFF){if(A.some(a=>a.model==m&&a.effort==e))keys.push([m,e])}
+ const cnt=keys.map(([m,e])=>{const a=A.filter(x=>x.model==m&&x.effort==e);return{m,e,n:a.length,w:a.filter(x=>x.kind=='wrong').length,t:a.filter(x=>x.kind=='timeout').length,c:a.filter(x=>x.kind=='cut off').length}});
+ const mx=Math.max(...cnt.map(c=>c.w+c.t+c.c));svg.setAttribute('viewBox',`0 0 1100 ${T+rh*cnt.length+30}`);
+ cnt.forEach((c,i)=>{const y=T+i*rh;el('text',{x:L-10,y:y+15,'text-anchor':'end',class:'lab'},svg,NAME[c.m]+' '+c.e);el('rect',{x:L-140,y:y+5,width:6,height:14,fill:COL(c.m)},svg);
+  let x=L;for(const[k,v,col]of[['wrong',c.w,'var(--wrong)'],['timeout',c.t,'var(--timeout)'],['cut off',c.c,'var(--cut)']]){if(!v)continue;const w=v/mx*(R-L);tip(el('rect',{x,y:y+4,width:w,height:18,fill:col},svg),`${NAME[c.m]} ${c.e}: ${v} ${k}`);x+=w}
+  const f=c.w+c.t+c.c;el('text',{x:x+8,y:y+17,class:'val'},svg,f?`${f} of ${c.n} attempts failed (${Math.round(f/c.n*100)}%)`:`0 of ${c.n} failed`)})}
+// 5. matrix of failures
+{const svg=document.getElementById('c5'),A=D.attempts,fams=['TRACE','COUNT','SLIDE','ORDER','LOGIC','JOIN','SPEC','INDUCE','UNLOCK','GAME','EASY','TOOLS'],L=150,T=40,cw=78,rh=30;
+ const keys=[];for(const m of MODELS)for(const e of EFF){if(A.some(a=>a.model==m&&a.effort==e))keys.push([m,e])}
+ svg.setAttribute('viewBox',`0 0 1100 ${T+rh*keys.length+20}`);
+ fams.forEach((f,j)=>el('text',{x:L+j*cw+cw/2,y:T-14,'text-anchor':'middle',class:'lab'},svg,f));
+ keys.forEach(([m,e],i)=>{const y=T+i*rh;el('text',{x:L-10,y:y+5,'text-anchor':'end',class:'lab'},svg,NAME[m]+' '+e);el('line',{x1:L,x2:L+cw*fams.length,y1:y,y2:y,stroke:'var(--grid)'},svg);
+  fams.forEach((f,j)=>{const a=A.filter(x=>x.model==m&&x.effort==e&&x.family==f),k=a.filter(x=>!x.passed).length,cx=L+j*cw+cw/2;
+   if(!a.length)return;
+   if(!k){tip(el('circle',{cx,cy:y,r:3,fill:'var(--neon)',opacity:.6},svg),`${NAME[m]} ${e}, ${f}: all ${a.length} passed`);return}
+   const s=Math.min(22,7+Math.sqrt(k)*4);sq(svg,cx-14,y,s,`${NAME[m]} ${e}, ${f}: ${k} of ${a.length} failed: `+[...new Set(a.filter(x=>!x.passed).map(x=>x.task))].join(', '));
+   el('text',{x:cx+2,y:y+4,class:'val'},svg,`${k}/${a.length}`)})})}
+// list
+{const box=document.getElementById('list'),A=D.attempts;
+ for(const m of MODELS)for(const e of EFF){const f=A.filter(a=>a.model==m&&a.effort==e&&!a.passed);if(!f.length)continue;
+  const d=document.createElement('details');d.innerHTML=`<summary>${NAME[m]} ${e}: ${f.length} failed attempt${f.length>1?'s':''}</summary>`;
+  const tb=document.createElement('table');tb.innerHTML='<tr><th>Task</th><th>Run</th><th>What happened</th><th>Likely reason</th></tr>';
+  for(const a of f.sort((x,y)=>x.task.localeCompare(y.task))){const tr=document.createElement('tr');
+   for(const v of[a.task,a.src+(a.rep>1?' (try '+a.rep+')':''),a.kind=='wrong'?'wrong answer':a.kind=='timeout'?'timed out':'stopped by spending limit',a.why]){const td=document.createElement('td');td.textContent=v;tr.appendChild(td)}
+   tb.appendChild(tr)}
+  const w=document.createElement('div');w.className='wrap';w.appendChild(tb);d.appendChild(w);box.appendChild(d)}}
+</script></body></html>
