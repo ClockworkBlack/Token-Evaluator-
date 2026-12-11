@@ -55,6 +55,23 @@ h3 { font-size: 40px; line-height: 1.15; font-weight: 600; }
 .exc { background: #FFFFFF; border-left: 6px solid #B9B6AA; padding: 18px 24px; font-family: 'Courier New', monospace; font-size: 24px; line-height: 1.35; color: #2E3947; }
 .bsub { font-size: 24px; color: #4A5568; }
 .f-none { background: #C9C5B8; border: 3px solid #8A8678; }
+.find { font-size: 26px; line-height: 1.35; font-weight: 600; color: #1B2430; }
+.brow2 { display: flex; align-items: center; gap: 20px; height: 64px; }
+.bcol { display: flex; flex-direction: column; gap: 0; width: 330px; }
+.blab2 { font-size: 28px; line-height: 1.15; color: #1B2430; }
+.bsub2 { font-size: 24px; line-height: 1.1; color: #4A5568; }
+.btrack2 { width: 280px; height: 34px; background: #E4E1D8; border-radius: 4px; display: flex; align-items: center; }
+.bval2 { width: 150px; font-size: 28px; font-weight: 600; text-align: right; }
+.bnote { font-size: 24px; color: #4A5568; padding: 0 12px; }
+.chip-s { display: flex; align-items: center; gap: 10px; font-size: 24px; }
+.sw-s { width: 28px; height: 28px; border-radius: 5px; box-sizing: border-box; border: 2px solid #8A8678; }
+.sw-b1 { background: #E3EDFA; }
+.sw-b2 { background: #BCD6F5; }
+.sw-b3 { background: #8DBBEE; }
+.sw-b4 { background: #5A9AE3; }
+.sw-b5 { background: #2B6FC8; }
+.sw-fail { background: #EAD8D2; }
+.sw-none { background: #E4E1D8; }
 .statement { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 72px; line-height: 1.12; font-weight: 600; }
 .big { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 96px; line-height: 1; font-weight: 600; }
 .kv { display: flex; flex-direction: column; gap: 6px; }

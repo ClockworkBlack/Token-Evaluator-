@@ -1,0 +1,24 @@
+<section id="t-induce" class="s" data-transition="fade">
+<p class="eyebrow">TASK 8 OF 9 · INDUCE · LADDER LEVEL 4</p>
+<h2>Discover a hidden list-editing rule</h2>
+<p class="find">All six settings that ran passed. Fewest: Opus 5.5 high, 6,250. Most: Haiku 5.5 max, 68,309, about 11 times as many.</p>
+<div class="cols" style="gap:64px">
+<div class="col" style="width:800px;gap:20px">
+<p class="body" style="font-size:26px;line-height:1.35">The model sees a table of 20 named list operations and six example inputs with their outputs. A hidden rule chains exactly 5 of these operations. It must work out the rule and apply it to two new lists.</p>
+<p class="small">Graded: a script compares the two output lists with the key. Size: 4,517 characters, about 1,291 tokens (ESTIMATED).</p>
+<div class="exc"><p class="mono">A hidden rule turns a list of integers into a list of integers. The rule is a pipeline of exactly 5 operations taken from the table below […]<br>- INC: add 1 to every element.<br>[…]<br>2. [7, 2, -9, -2, -7, 8, -9, 3] -&gt; [-14, 27, -27, 37, -27, 27, -14]</p></div>
+</div>
+<div class="bars" style="width:800px;gap:6px">
+<div class="brow2"><div class="bcol"><span class="blab2">Haiku 5.5 · low</span><span class="bsub2">26 s · $0.00</span></div><div class="btrack2"><div class="bfill l-haiku" style="width:26px"></div></div><span class="bval2">6,337</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Haiku 5.5 · max</span><span class="bsub2">267 s · $0.03</span></div><div class="btrack2"><div class="bfill f-haiku" style="width:280px"></div></div><span class="bval2">68,309</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Sonnet 5.5 · medium</span><span class="bsub2">99 s · $0.15</span></div><div class="btrack2"><div class="bfill l-sonnet" style="width:55px"></div></div><span class="bval2">13,413</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Sonnet 5.5 · max</span><span class="bsub2">173 s · $0.29</span></div><div class="btrack2"><div class="bfill f-sonnet" style="width:115px"></div></div><span class="bval2">28,017</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Opus 5.5 · high</span><span class="bsub2">54 s · $0.15</span></div><div class="btrack2"><div class="bfill l-opus" style="width:26px"></div></div><span class="bval2">6,250</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Opus 5.5 · max</span><span class="bsub2">75 s · $0.21</span></div><div class="btrack2"><div class="bfill f-opus" style="width:41px"></div></div><span class="bval2">10,103</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Fable 5.2 · high</span><span class="bsub2">usage limit until Dec 17</span></div><div class="btrack2"><span class="bnote">not run (Fable limit)</span></div><span class="bval2">—</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Fable 5.2 · max</span><span class="bsub2">usage limit until Dec 17</span></div><div class="btrack2"><span class="bnote">not run (Fable limit)</span></div><span class="bval2">—</span></div>
+</div>
+</div>
+<p class="foot"><span>MEASURED · one run per setting · output tokens, thinking included · bars scaled to this slide's largest</span><span class="pg"></span></p>
+<aside>Why it takes tokens: the model must guess pipelines and test each against six examples by hand, and the number of possible 5-step pipelines is very large. The prompt guarantees the answer is unique. This is level 4 of the second INDUCE regime (family level 22).</aside>
+</section>

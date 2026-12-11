@@ -521,6 +521,36 @@ Timeouts: 19 of the 117 calls (every setting above Haiku low has at least one); 
 - GAME: Sonnet 5.5 medium failed L1 on both tries (horizon L0) while Haiku 5.5 low passed L1 and L2 once each; Opus high, Fable high and both of their Max settings stop at L7 (L8 timed out). One instance per level: an indication, not a ranking.
 - UNLOCK: Opus 5.5 (high and max) stops at L3, below Sonnet medium (L4), Sonnet max and Fable (L5); Opus max and Fable max each made one call and timed out. UNLOCK does not separate the top settings: the ladder stops between L5 and L6 for all of them, mostly by timeout.
 
+### Tokens for the same tasks (MEASURED, 2026-12-11)
+
+The staged chains start each setting where a weaker one broke, so no ladder task was run by every setting. Two sets of tasks were therefore compared directly. Charts: `work/hardest-evals/charts/` (drawn with `charts.py`), one slide per task in the deck "Tokens per task".
+
+**Eleven easy tasks (`tests/eval-mass`, tier 1: 6 tasks, tier 2: 5 tasks; every model and effort, one run each).** Output tokens, thinking included, for all 11 tasks. 15 of the 20 settings of the four current models passed all 11; Haiku 5.5 at low, medium and xhigh and Opus 5.5 at low and high each missed one (C3, C3, H5, C2, C2).
+
+| Setting | Haiku 5.5 | Sonnet 5.5 | Opus 5.5 | Fable 5.2 |
+|---|---|---|---|---|
+| low | missed 1 | 7,341 | missed 1 | 6,804 |
+| medium | missed 1 | 7,408 | 7,941 | 7,875 |
+| high | 26,084 | 9,273 | missed 1 | 11,003 |
+| xhigh | missed 1 | 17,044 | 20,691 | 24,687 |
+| max | 108,636 | 65,836 | 63,504 | 66,014 |
+
+**Nine hard tasks (`tests/tier4-ladder/shared4.py`, `probes/shared`):** one per family (TRACE L6, COUNT L3, SLIDE L4, ORDER L4, LOGIC L6, JOIN L2, SPEC L5, INDUCE L4, UNLOCK L3), each passed by Haiku 5.5 low on rep 1, one call per task and setting, chain calls on the same instance reused. GAME is left out: no GAME task is passed by every setting. **Fable 5.2 is missing:** all 17 of its calls were refused ("You've hit your Fable limit, resets Dec 17, 5am UTC"), so only Fable high on UNLOCK (from the chain) exists. Output tokens per task (k = thousand):
+
+| Task | H low | H max | S med | S max | O high | O max | F high |
+|---|---|---|---|---|---|---|---|
+| TRACE L6 | 26.6k | 234.6k | wrong | 208.1k | 16.3k | 59.0k | not run |
+| COUNT L3 | 123.9k | timed out | 35.6k | 102.1k | wrong | 93.7k | not run |
+| SLIDE L4 | 74.1k | timed out | 39.3k | 88.0k | 21.4k | 26.7k | not run |
+| ORDER L4 | 18.4k | 112.2k | 7.0k | 48.9k | 6.3k | 23.0k | not run |
+| LOGIC L6 | 93.6k | timed out | 62.1k | timed out | 14.8k | 21.4k | not run |
+| JOIN L2 | 29.9k | 118.3k | 7.4k | 54.1k | 6.5k | 37.9k | not run |
+| SPEC L5 | 15.3k | 74.9k | 9.4k | 48.1k | 10.4k | 45.9k | not run |
+| INDUCE L4 | 6.3k | 68.3k | 13.4k | 28.0k | 6.2k | 10.1k | not run |
+| UNLOCK L3 | 3.6k | 105.6k | 182.6k | 19.0k | 43.0k | 80.7k | 25.9k |
+
+Over the five tasks all six runnable settings passed (ORDER, JOIN, SPEC, INDUCE, UNLOCK), the totals are: Haiku low 73,537 tokens (262 s, $0.04), Haiku max 479,425 (1,630 s, $0.25), Sonnet medium 219,748 (1,308 s, $2.32), Sonnet max 198,199 (1,039 s, $2.07), Opus high 72,587 (528 s, $1.69), Opus max 197,629 (1,331 s, $4.00). Settings that passed needed 3.5 to 51 times the output tokens of the cheapest setting on the same task. Max effort fixed one miss each for Sonnet (TRACE) and Opus (COUNT), and ran out of the 20 minutes on 3 tasks (Haiku) and 1 task (Sonnet). One run per cell: a gap of a few tokens or seconds is not a finding. To finish the Fable cells after the reset: `shared4.py run --out work/hardest-evals/probes/shared --budget-usd 100` (it makes only the 17 missing calls), then `shared4.py collect`.
+
 ### Cost of the task (list price)
 
 From `work/hardest-evals/handoff/HANDOFF.md` ("Budget", to the handover of 2026-12-11 02:38 UTC), `chain4.py spent` and the tier4tools records.
@@ -545,6 +575,8 @@ Second chain, `probes/chain2` (`chain4.py spent`):
 | Whole task, all parts above | $281.47 | $201.26 |
 
 Whole task about $483 list price of the $706.67 budget (MEASURED $281 plus ESTIMATED $201). The ESTIMATED share is mostly timed-out calls charged at the per-call ceiling, so the true figure is likely lower.
+
+Shared-task run (`probes/shared`, 34 calls made, 17 refused by the Fable limit and not charged): MEASURED $14.85 plus ESTIMATED $3.12 (4 timed-out calls: 3 Haiku max at $0.18 and 1 Sonnet max at $2.58 per call). The task so far: about $501 (MEASURED $296 plus ESTIMATED $204), before this session's own orchestration and writers since the $6.83 above.
 
 ## What is still untested
 

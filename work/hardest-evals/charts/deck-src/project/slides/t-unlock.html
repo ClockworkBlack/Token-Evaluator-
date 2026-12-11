@@ -1,0 +1,24 @@
+<section id="t-unlock" class="s" data-transition="fade">
+<p class="eyebrow">TASK 9 OF 9 · UNLOCK · LADDER LEVEL 3</p>
+<h2>Find the input that unlocks code</h2>
+<p class="find">All seven settings that ran passed. Fewest: Haiku 5.5 low, 3,607. Most: Sonnet 5.5 medium, 182,592, about 51 times as many.</p>
+<div class="cols" style="gap:64px">
+<div class="col" style="width:800px;gap:20px">
+<p class="body" style="font-size:26px;line-height:1.35">The model gets a Python function check(a, b, c, d) with five pass-or-fail checks; each input is a whole number from 0 to 14. It must find one input that makes the function return True, and is told that between one and three inputs do.</p>
+<p class="small">Graded: a script runs the model's input through the function. Size: 1,647 characters, about 471 tokens (ESTIMATED). Short to read, but 15 to the power of 4 inputs to search.</p>
+<div class="exc"><p class="mono">Find an input for which this Python 3 function returns True.<br>def check(a, b, c, d):<br>&#160;&#160;&#160;&#160;s = (a + (b * a) // 3 + 17) % 43<br>&#160;&#160;&#160;&#160;t = (s * 5 + b * a + 9) % 67<br>&#160;&#160;&#160;&#160;if abs(s - t) &gt; 8: return False<br>&#160;&#160;&#160;&#160;[…]</p></div>
+</div>
+<div class="bars" style="width:800px;gap:6px">
+<div class="brow2"><div class="bcol"><span class="blab2">Haiku 5.5 · low</span><span class="bsub2">14 s · $0.00</span></div><div class="btrack2"><div class="bfill l-haiku" style="width:10px"></div></div><span class="bval2">3,607</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Haiku 5.5 · max</span><span class="bsub2">329 s · $0.05</span></div><div class="btrack2"><div class="bfill f-haiku" style="width:162px"></div></div><span class="bval2">105,644</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Sonnet 5.5 · medium</span><span class="bsub2">1,077 s · $1.84</span></div><div class="btrack2"><div class="bfill l-sonnet" style="width:280px"></div></div><span class="bval2">182,592</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Sonnet 5.5 · max</span><span class="bsub2">102 s · $0.20</span></div><div class="btrack2"><div class="bfill f-sonnet" style="width:29px"></div></div><span class="bval2">19,009</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Opus 5.5 · high</span><span class="bsub2">305 s · $0.88</span></div><div class="btrack2"><div class="bfill l-opus" style="width:66px"></div></div><span class="bval2">43,049</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Opus 5.5 · max</span><span class="bsub2">536 s · $1.63</span></div><div class="btrack2"><div class="bfill f-opus" style="width:124px"></div></div><span class="bval2">80,668</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Fable 5.2 · high</span><span class="bsub2">195 s · $1.07</span></div><div class="btrack2"><div class="bfill l-fable" style="width:40px"></div></div><span class="bval2">25,884</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Fable 5.2 · max</span><span class="bsub2">usage limit until Dec 17</span></div><div class="btrack2"><span class="bnote">not run (Fable limit)</span></div><span class="bval2">—</span></div>
+</div>
+</div>
+<p class="foot"><span>MEASURED · one run per setting · output tokens, thinking included · bars scaled to this slide's largest</span><span class="pg"></span></p>
+<aside>Why it takes tokens: the model must reason backward from the final check to find which values could pass, or else try many inputs and compute each by hand. Fable 5.2 high comes from the earlier chain run on the same instance; it is the only Fable result in this set.</aside>
+</section>

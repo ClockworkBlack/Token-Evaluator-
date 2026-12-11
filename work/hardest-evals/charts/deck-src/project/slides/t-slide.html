@@ -1,0 +1,24 @@
+<section id="t-slide" class="s" data-transition="fade">
+<p class="eyebrow">TASK 3 OF 9 · SLIDE · LADDER LEVEL 4</p>
+<h2>Solve a 3x3 sliding puzzle</h2>
+<p class="find">Fewest to pass: Opus 5.5 high, 21,353. Most: Sonnet 5.5 max, 88,049, about 4 times as many. Haiku max found no answer in 20 minutes.</p>
+<div class="cols" style="gap:64px">
+<div class="col" style="width:800px;gap:20px">
+<p class="body" style="font-size:26px;line-height:1.35">The model gets a 3x3 sliding puzzle with tiles 1 to 8, a start layout and a goal layout, and is told the shortest solution has exactly 22 moves. It must give a sequence of exactly 22 moves, each naming the direction the empty cell travels.</p>
+<p class="small">Graded: a script plays the moves and checks each is legal, there are exactly 22, and the goal is reached. Size: 1,083 characters, about 309 tokens (ESTIMATED).</p>
+<div class="exc"><p class="mono">A 3x3 sliding puzzle holds the tiles 1 to 8 and one empty cell, shown as `_`. A move slides one neighbouring tile into the empty cell. A move is named by the direction the EMPTY cell travels: U, D, L or R. […] The shortest possible solution has exactly 22 moves. […]</p></div>
+</div>
+<div class="bars" style="width:800px;gap:6px">
+<div class="brow2"><div class="bcol"><span class="blab2">Haiku 5.5 · low</span><span class="bsub2">317 s · $0.04</span></div><div class="btrack2"><div class="bfill l-haiku" style="width:236px"></div></div><span class="bval2">74,148</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Haiku 5.5 · max</span><span class="bsub2">1,200 s limit reached</span></div><div class="btrack2"><span class="bnote">no answer in 20 min</span></div><span class="bval2">—</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Sonnet 5.5 · medium</span><span class="bsub2">296 s · $0.40</span></div><div class="btrack2"><div class="bfill l-sonnet" style="width:125px"></div></div><span class="bval2">39,333</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Sonnet 5.5 · max</span><span class="bsub2">609 s · $0.89</span></div><div class="btrack2"><div class="bfill f-sonnet" style="width:280px"></div></div><span class="bval2">88,049</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Opus 5.5 · high</span><span class="bsub2">188 s · $0.44</span></div><div class="btrack2"><div class="bfill l-opus" style="width:68px"></div></div><span class="bval2">21,353</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Opus 5.5 · max</span><span class="bsub2">219 s · $0.55</span></div><div class="btrack2"><div class="bfill f-opus" style="width:85px"></div></div><span class="bval2">26,669</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Fable 5.2 · high</span><span class="bsub2">usage limit until Dec 17</span></div><div class="btrack2"><span class="bnote">not run (Fable limit)</span></div><span class="bval2">—</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Fable 5.2 · max</span><span class="bsub2">usage limit until Dec 17</span></div><div class="btrack2"><span class="bnote">not run (Fable limit)</span></div><span class="bval2">—</span></div>
+</div>
+</div>
+<p class="foot"><span>MEASURED · one run per setting · output tokens, thinking included · bars scaled to this slide's largest</span><span class="pg"></span></p>
+<aside>Why it takes tokens: the model must search many move sequences and keep track of the board after each move, undoing wrong branches and trying again. The prompt tells the model that 22 is the shortest solution length, which is a hint by design.</aside>
+</section>

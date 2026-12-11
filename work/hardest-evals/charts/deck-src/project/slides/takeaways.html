@@ -1,0 +1,25 @@
+<section id="takeaways" class="s s-alt" data-transition="fade">
+<h2>What the tokens say</h2>
+<div class="cols" style="gap:24px">
+<div class="card" style="box-sizing:border-box;width:820px">
+<h3>Same task, up to 51 times apart</h3>
+<p class="body" style="font-size:26px;line-height:1.35">On the nine hard tasks, settings that passed used 3.5 to 51 times the output tokens of the cheapest setting on the same task. Sonnet 5.5 medium needed 182,592 tokens on UNLOCK where Haiku 5.5 low needed 3,607.</p>
+</div>
+<div class="card" style="box-sizing:border-box;width:820px">
+<h3>Max effort: more tokens, mixed results</h3>
+<p class="body" style="font-size:26px;line-height:1.35">Over the five tasks all six settings passed, Max used 6.5 times the tokens of Haiku low and 2.7 times those of Opus high. It fixed one miss each for Sonnet (TRACE) and Opus (COUNT), but Haiku max and Sonnet max ran out of 20 minutes on 3 tasks and 1 task.</p>
+</div>
+</div>
+<div class="cols" style="gap:24px">
+<div class="card" style="box-sizing:border-box;width:820px">
+<h3>Cheapest on the same five tasks</h3>
+<p class="body" style="font-size:26px;line-height:1.35">Opus 5.5 high (72,587 tokens, 528 s) and Haiku 5.5 low (73,537 tokens, 262 s) needed the fewest tokens. At list price Haiku low cost $0.04 and Opus high $1.69; Haiku max cost $0.25 but took 1,630 s.</p>
+</div>
+<div class="card" style="box-sizing:border-box;width:820px">
+<h3>Fable 5.2 is not in the hard set yet</h3>
+<p class="body" style="font-size:26px;line-height:1.35">The account's Fable limit blocked 17 calls until Dec 17, 5am UTC. On the 11 easy tasks Fable passed everything at every effort, from 6,804 tokens at low to 66,014 at max. One command finishes the hard set after the reset.</p>
+</div>
+</div>
+<p class="foot"><span>MEASURED · one run per cell · dollars are list prices</span><span class="pg"></span></p>
+<aside>Five tasks passed by all six settings that ran: ORDER, JOIN, SPEC, INDUCE and UNLOCK. Totals over those five tasks: Haiku low 73,537 tokens; Haiku max 479,425; Sonnet medium 219,748; Sonnet max 198,199; Opus high 72,587; Opus max 197,629. Seconds: 262, 1,630, 1,308, 1,039, 528, 1,331. Dollars: 0.04, 0.25, 2.32, 2.07, 1.69, 4.00. Each setting was run once per task, so a gap of a few tokens or seconds is not a finding.</aside>
+</section>
