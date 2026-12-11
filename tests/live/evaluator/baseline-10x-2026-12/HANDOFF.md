@@ -16,6 +16,8 @@ All **600 runs** (10 tasks x 4 models x 5 efforts x 3 repeats) are saved. Run na
 | Tables: median tokens by task and setting, passes by task and model, every setting, totals by model, runs to read with care | `summary.md`, in this folder |
 | The same rows as the bench wrote them | `~/.claude/token-budget-runner/history/bench.jsonl` (this machine only; the copy here is the durable one) |
 
+Charts (`charts/`): `tokens_per_task.html` (interactive, light and dark, table views), `tokens_per_task_by_model.png` and `tokens_by_effort_per_task.png`. Regenerate the page with `python3 tests/live/evaluator/token_charts.py tests/live/evaluator/baseline-10x-2026-12/runs.jsonl tests/live/evaluator/baseline-10x-2026-12/charts/tokens_per_task.html`.
+
 Regenerate the three files with: `python3 tests/live/evaluator/bench_report.py baseline-10x-2026-12 tests/live/evaluator/baseline-10x-2026-12`
 
 Totals (MEASURED, Claude Code session logs): 600 runs, 534 passed, 766,787,630 tokens, $610.57 at list price, about 7.6 hours of wall time (22:01Z to 05:37Z, with two container restarts), 55 hours of summed run time over 8 parallel workers.

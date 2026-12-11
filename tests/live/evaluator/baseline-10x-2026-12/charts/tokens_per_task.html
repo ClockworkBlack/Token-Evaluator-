@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tokens per run, by model and task</title>
+<style>
+.viz-root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface-1: #ffffff; --text-primary: #191919; --text-secondary: #666666;
+  --grid: #e7e7e7; --axis: #c2c2c2; --hover: rgba(11,11,11,0.04); --border: rgba(11,11,11,0.10);
+  --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface-1: #191919; --text-primary: #efefef; --text-secondary: #9c9c9c;
+    --grid: #303030; --axis: #474747; --hover: rgba(255,255,255,0.05); --border: rgba(255,255,255,0.10);
+    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
+  }
+}
+:root[data-theme="dark"] .viz-root {
+  color-scheme: dark;
+  --page: #0b0b0b; --surface-1: #191919; --text-primary: #efefef; --text-secondary: #9c9c9c;
+  --grid: #303030; --axis: #474747; --hover: rgba(255,255,255,0.05); --border: rgba(255,255,255,0.10);
+  --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.viz-root { background: var(--page); color: var(--text-primary); padding: 24px 16px 48px;
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.wrap { max-width: 1160px; margin: 0 auto; }
+h1 { font-size: 22px; font-weight: 600; margin: 0 0 4px; }
+.sub { color: var(--text-secondary); margin: 0 0 20px; max-width: 78ch; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 20px 20px 16px;
+  margin-bottom: 20px; }
+.card h2 { font-size: 16px; font-weight: 600; margin: 0 0 2px; }
+.card p.cap { color: var(--text-secondary); margin: 0 0 12px; font-size: 13px; max-width: 86ch; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 10px; font-size: 13px; color: var(--text-secondary); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { display: inline-block; }
+.legend i.bar { width: 12px; height: 12px; border-radius: 3px; }
+.legend i.line { width: 16px; height: 0; border-top: 2px solid; border-radius: 1px; }
+.legend i.dot { width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--text-secondary); background: var(--surface-1); box-sizing: content-box; }
+svg text { font-family: inherit; }
+.chart { width: 100%; }
+.note { color: var(--text-secondary); font-size: 12px; margin: 8px 0 0; max-width: 100ch; }
+details { margin-top: 12px; }
+summary { cursor: pointer; color: var(--text-secondary); font-size: 13px; }
+.tablewrap { overflow-x: auto; margin-top: 8px; }
+table { border-collapse: collapse; font-size: 12.5px; width: 100%; }
+th, td { text-align: right; padding: 4px 10px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
+th { color: var(--text-secondary); font-weight: 500; }
+td.num { font-variant-numeric: tabular-nums; }
+.tip { position: fixed; z-index: 10; pointer-events: none; background: var(--surface-1); color: var(--text-primary);
+  border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12.5px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.14); display: none; max-width: 340px; }
+.tip h3 { margin: 0 0 4px; font-size: 12.5px; font-weight: 600; }
+.tip .row { display: grid; grid-template-columns: 14px auto auto; gap: 2px 8px; align-items: baseline; }
+.tip .row b { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.tip .row .k { display: inline-block; width: 12px; border-top: 2px solid; align-self: center; }
+.tip .sec { color: var(--text-secondary); }
+.tip .extra { grid-column: 2 / 4; color: var(--text-secondary); font-size: 11.5px; margin: -1px 0 2px; }
+.tip .row.on { background: var(--hover); }
+rect.hit { fill: transparent; }
+rect.hit:focus { outline: none; }
+rect.hit:focus-visible { stroke: var(--text-secondary); stroke-width: 1.5; }
+</style>
+</head>
+<body>
+<div class="viz-root">
+<div class="wrap">
+  <h1>Tokens per run, by model and task</h1>
+  <p class="sub" id="sub"></p>
+
+  <section class="card" id="fig1">
+    <h2>Median tokens per run on each task</h2>
+    <p class="cap">One bar per model, taken over all 15 runs of that model on the task (5 efforts × 3 repeats). Log scale: every gridline is ten times the one before it, so a bar twice as long is not twice the tokens.</p>
+    <div class="legend" id="leg1"></div>
+    <div class="chart" id="c1"></div>
+    <details><summary>Table view</summary><div class="tablewrap" id="t1"></div></details>
+  </section>
+
+  <section class="card" id="fig2">
+    <h2>How effort changes tokens, task by task</h2>
+    <p class="cap">Median of the 3 repeats at each effort. Every panel has its own log scale, so compare the shape of the lines, not the heights between panels. A hollow marker means at least one of those 3 runs failed.</p>
+    <div class="legend" id="leg2"></div>
+    <div class="chart" id="c2"></div>
+    <p class="note">Runs that timed out (40 minutes) or ran past the model's output limit are counted with the tokens spent up to the stop, so their figures are a floor.</p>
+    <details><summary>Table view</summary><div class="tablewrap" id="t2"></div></details>
+  </section>
+</div>
+<div class="tip" id="tip" role="status"></div>
+</div>
+<script>
+const D = {"tasks":[{"level":1,"name":"sum"},{"level":2,"name":"sort-words"},{"level":3,"name":"explain"},{"level":4,"name":"definition"},{"level":5,"name":"bugfix"},{"level":6,"name":"csv-merge"},{"level":7,"name":"ledger"},{"level":8,"name":"longest-regex"},{"level":9,"name":"inventory"},{"level":10,"name":"sql-engine"}],"models":[{"key":"haiku","name":"Haiku 5.5"},{"key":"sonnet","name":"Sonnet 5.5"},{"key":"opus","name":"Opus 5.5"},{"key":"fable","name":"Fable 5.2"}],"efforts":["low","medium","high","xhigh","max"],"agg":{"sum":{"haiku":{"median":3520,"min":3519,"max":3530,"passed":15,"n":15},"sonnet":{"median":2697,"min":2697,"max":2700,"passed":15,"n":15},"opus":{"median":2766,"min":2765,"max":2813,"passed":15,"n":15},"fable":{"median":4124,"min":4123,"max":4174,"passed":15,"n":15}},"sort-words":{"haiku":{"median":3599,"min":3598,"max":4060,"passed":14,"n":15},"sonnet":{"median":2777,"min":2776,"max":2918,"passed":15,"n":15},"opus":{"median":2845,"min":2844,"max":2987,"passed":15,"n":15},"fable":{"median":4203,"min":4202,"max":4343,"passed":15,"n":15}},"explain":{"haiku":{"median":5140,"min":4166,"max":23364,"passed":15,"n":15},"sonnet":{"median":3497,"min":3369,"max":10427,"passed":15,"n":15},"opus":{"median":3584,"min":3534,"max":42936,"passed":15,"n":15},"fable":{"median":4892,"min":4860,"max":14043,"passed":15,"n":15}},"definition":{"haiku":{"median":147198,"min":107359,"max":249605,"passed":7,"n":15},"sonnet":{"median":158665,"min":105740,"max":289496,"passed":14,"n":15},"opus":{"median":130769,"min":105183,"max":188983,"passed":15,"n":15},"fable":{"median":150369,"min":83154,"max":220422,"passed":15,"n":15}},"bugfix":{"haiku":{"median":133546,"min":103753,"max":1095929,"passed":15,"n":15},"sonnet":{"median":74739,"min":73828,"max":527139,"passed":15,"n":15},"opus":{"median":74638,"min":74040,"max":368127,"passed":15,"n":15},"fable":{"median":105841,"min":79878,"max":744711,"passed":15,"n":15}},"csv-merge":{"haiku":{"median":249842,"min":173180,"max":839714,"passed":15,"n":15},"sonnet":{"median":191966,"min":106168,"max":740791,"passed":15,"n":15},"opus":{"median":270482,"min":79299,"max":677957,"passed":15,"n":15},"fable":{"median":120816,"min":85318,"max":369095,"passed":15,"n":15}},"ledger":{"haiku":{"median":70544,"min":44544,"max":556376,"passed":12,"n":15},"sonnet":{"median":28336,"min":18903,"max":104072,"passed":13,"n":15},"opus":{"median":24612,"min":19590,"max":84599,"passed":15,"n":15},"fable":{"median":32467,"min":20269,"max":83631,"passed":15,"n":15}},"longest-regex":{"haiku":{"median":1316315,"min":338881,"max":6375411,"passed":15,"n":15},"sonnet":{"median":504880,"min":132863,"max":14779845,"passed":13,"n":15},"opus":{"median":826481,"min":156068,"max":11244184,"passed":11,"n":15},"fable":{"median":1464503,"min":249798,"max":5648515,"passed":14,"n":15}},"inventory":{"haiku":{"median":136209,"min":12737,"max":604922,"passed":0,"n":15},"sonnet":{"median":79308,"min":50202,"max":555592,"passed":11,"n":15},"opus":{"median":54362,"min":11353,"max":394600,"passed":12,"n":15},"fable":{"median":71863,"min":50029,"max":280494,"passed":12,"n":15}},"sql-engine":{"haiku":{"median":11704825,"min":3692299,"max":64395893,"passed":14,"n":15},"sonnet":{"median":4190329,"min":453222,"max":28544195,"passed":10,"n":15},"opus":{"median":4649427,"min":696389,"max":19228841,"passed":8,"n":15},"fable":{"median":1929435,"min":215095,"max":10078410,"passed":9,"n":15}}},"cells":{"sum":{"haiku":{"low":{"median":3519,"passed":3,"n":3,"fails":{}},"medium":{"median":3520,"passed":3,"n":3,"fails":{}},"high":{"median":3519,"passed":3,"n":3,"fails":{}},"xhigh":{"median":3522,"passed":3,"n":3,"fails":{}},"max":{"median":3519,"passed":3,"n":3,"fails":{}}},"sonnet":{"low":{"median":2697,"passed":3,"n":3,"fails":{}},"medium":{"median":2698,"passed":3,"n":3,"fails":{}},"high":{"median":2697,"passed":3,"n":3,"fails":{}},"xhigh":{"median":2700,"passed":3,"n":3,"fails":{}},"max":{"median":2697,"passed":3,"n":3,"fails":{}}},"opus":{"low":{"median":2765,"passed":3,"n":3,"fails":{}},"medium":{"median":2766,"passed":3,"n":3,"fails":{}},"high":{"median":2765,"passed":3,"n":3,"fails":{}},"xhigh":{"median":2768,"passed":3,"n":3,"fails":{}},"max":{"median":2810,"passed":3,"n":3,"fails":{}}},"fable":{"low":{"median":4123,"passed":3,"n":3,"fails":{}},"medium":{"median":4124,"passed":3,"n":3,"fails":{}},"high":{"median":4123,"passed":3,"n":3,"fails":{}},"xhigh":{"median":4126,"passed":3,"n":3,"fails":{}},"max":{"median":4174,"passed":3,"n":3,"fails":{}}}},"sort-words":{"haiku":{"low":{"median":3598,"passed":3,"n":3,"fails":{}},"medium":{"median":3599,"passed":3,"n":3,"fails":{}},"high":{"median":3598,"passed":3,"n":3,"fails":{}},"xhigh":{"median":3602,"passed":2,"n":3,"fails":{"wrong answer":1}},"max":{"median":3995,"passed":3,"n":3,"fails":{}}},"sonnet":{"low":{"median":2776,"passed":3,"n":3,"fails":{}},"medium":{"median":2777,"passed":3,"n":3,"fails":{}},"high":{"median":2776,"passed":3,"n":3,"fails":{}},"xhigh":{"median":2779,"passed":3,"n":3,"fails":{}},"max":{"median":2879,"passed":3,"n":3,"fails":{}}},"opus":{"low":{"median":2844,"passed":3,"n":3,"fails":{}},"medium":{"median":2845,"passed":3,"n":3,"fails":{}},"high":{"median":2844,"passed":3,"n":3,"fails":{}},"xhigh":{"median":2847,"passed":3,"n":3,"fails":{}},"max":{"median":2972,"passed":3,"n":3,"fails":{}}},"fable":{"low":{"median":4202,"passed":3,"n":3,"fails":{}},"medium":{"median":4203,"passed":3,"n":3,"fails":{}},"high":{"median":4202,"passed":3,"n":3,"fails":{}},"xhigh":{"median":4205,"passed":3,"n":3,"fails":{}},"max":{"median":4290,"passed":3,"n":3,"fails":{}}}},"explain":{"haiku":{"low":{"median":4174,"passed":3,"n":3,"fails":{}},"medium":{"median":4212,"passed":3,"n":3,"fails":{}},"high":{"median":5140,"passed":3,"n":3,"fails":{}},"xhigh":{"median":5779,"passed":3,"n":3,"fails":{}},"max":{"median":21753,"passed":3,"n":3,"fails":{}}},"sonnet":{"low":{"median":3449,"passed":3,"n":3,"fails":{}},"medium":{"median":3380,"passed":3,"n":3,"fails":{}},"high":{"median":3514,"passed":3,"n":3,"fails":{}},"xhigh":{"median":3497,"passed":3,"n":3,"fails":{}},"max":{"median":9984,"passed":3,"n":3,"fails":{}}},"opus":{"low":{"median":3545,"passed":3,"n":3,"fails":{}},"medium":{"median":3566,"passed":3,"n":3,"fails":{}},"high":{"median":3561,"passed":3,"n":3,"fails":{}},"xhigh":{"median":3587,"passed":3,"n":3,"fails":{}},"max":{"median":35696,"passed":3,"n":3,"fails":{}}},"fable":{"low":{"median":4877,"passed":3,"n":3,"fails":{}},"medium":{"median":4862,"passed":3,"n":3,"fails":{}},"high":{"median":4872,"passed":3,"n":3,"fails":{}},"xhigh":{"median":4915,"passed":3,"n":3,"fails":{}},"max":{"median":12860,"passed":3,"n":3,"fails":{}}}},"definition":{"haiku":{"low":{"median":147198,"passed":0,"n":3,"fails":{"wrong answer":3}},"medium":{"median":171229,"passed":0,"n":3,"fails":{"wrong answer":3}},"high":{"median":145734,"passed":1,"n":3,"fails":{"wrong answer":2}},"xhigh":{"median":144546,"passed":3,"n":3,"fails":{}},"max":{"median":189820,"passed":3,"n":3,"fails":{}}},"sonnet":{"low":{"median":190395,"passed":2,"n":3,"fails":{"wrong answer":1}},"medium":{"median":134680,"passed":3,"n":3,"fails":{}},"high":{"median":158664,"passed":3,"n":3,"fails":{}},"xhigh":{"median":106064,"passed":3,"n":3,"fails":{}},"max":{"median":246379,"passed":3,"n":3,"fails":{}}},"opus":{"low":{"median":130769,"passed":3,"n":3,"fails":{}},"medium":{"median":131142,"passed":3,"n":3,"fails":{}},"high":{"median":105616,"passed":3,"n":3,"fails":{}},"xhigh":{"median":106097,"passed":3,"n":3,"fails":{}},"max":{"median":174372,"passed":3,"n":3,"fails":{}}},"fable":{"low":{"median":167718,"passed":3,"n":3,"fails":{}},"medium":{"median":83353,"passed":3,"n":3,"fails":{}},"high":{"median":112723,"passed":3,"n":3,"fails":{}},"xhigh":{"median":116430,"passed":3,"n":3,"fails":{}},"max":{"median":219240,"passed":3,"n":3,"fails":{}}}},"bugfix":{"haiku":{"low":{"median":105534,"passed":3,"n":3,"fails":{}},"medium":{"median":130510,"passed":3,"n":3,"fails":{}},"high":{"median":133459,"passed":3,"n":3,"fails":{}},"xhigh":{"median":347962,"passed":3,"n":3,"fails":{}},"max":{"median":772629,"passed":3,"n":3,"fails":{}}},"sonnet":{"low":{"median":73839,"passed":3,"n":3,"fails":{}},"medium":{"median":74100,"passed":3,"n":3,"fails":{}},"high":{"median":74632,"passed":3,"n":3,"fails":{}},"xhigh":{"median":101977,"passed":3,"n":3,"fails":{}},"max":{"median":432439,"passed":3,"n":3,"fails":{}}},"opus":{"low":{"median":74108,"passed":3,"n":3,"fails":{}},"medium":{"median":74238,"passed":3,"n":3,"fails":{}},"high":{"median":74317,"passed":3,"n":3,"fails":{}},"xhigh":{"median":75286,"passed":3,"n":3,"fails":{}},"max":{"median":350755,"passed":3,"n":3,"fails":{}}},"fable":{"low":{"median":105633,"passed":3,"n":3,"fails":{}},"medium":{"median":105841,"passed":3,"n":3,"fails":{}},"high":{"median":107429,"passed":3,"n":3,"fails":{}},"xhigh":{"median":79924,"passed":3,"n":3,"fails":{}},"max":{"median":720158,"passed":3,"n":3,"fails":{}}}},"csv-merge":{"haiku":{"low":{"median":202434,"passed":3,"n":3,"fails":{}},"medium":{"median":181112,"passed":3,"n":3,"fails":{}},"high":{"median":249842,"passed":3,"n":3,"fails":{}},"xhigh":{"median":440663,"passed":3,"n":3,"fails":{}},"max":{"median":673826,"passed":3,"n":3,"fails":{}}},"sonnet":{"low":{"median":163096,"passed":3,"n":3,"fails":{}},"medium":{"median":134789,"passed":3,"n":3,"fails":{}},"high":{"median":107875,"passed":3,"n":3,"fails":{}},"xhigh":{"median":304299,"passed":3,"n":3,"fails":{}},"max":{"median":529111,"passed":3,"n":3,"fails":{}}},"opus":{"low":{"median":134128,"passed":3,"n":3,"fails":{}},"medium":{"median":204842,"passed":3,"n":3,"fails":{}},"high":{"median":273306,"passed":3,"n":3,"fails":{}},"xhigh":{"median":270482,"passed":3,"n":3,"fails":{}},"max":{"median":344221,"passed":3,"n":3,"fails":{}}},"fable":{"low":{"median":88644,"passed":3,"n":3,"fails":{}},"medium":{"median":89310,"passed":3,"n":3,"fails":{}},"high":{"median":120816,"passed":3,"n":3,"fails":{}},"xhigh":{"median":229414,"passed":3,"n":3,"fails":{}},"max":{"median":357621,"passed":3,"n":3,"fails":{}}}},"ledger":{"haiku":{"low":{"median":47223,"passed":3,"n":3,"fails":{}},"medium":{"median":61475,"passed":2,"n":3,"fails":{"wrong answer":1}},"high":{"median":69907,"passed":3,"n":3,"fails":{}},"xhigh":{"median":89264,"passed":3,"n":3,"fails":{}},"max":{"median":556376,"passed":1,"n":3,"fails":{"output limit":2}}},"sonnet":{"low":{"median":20361,"passed":1,"n":3,"fails":{"wrong answer":2}},"medium":{"median":20907,"passed":3,"n":3,"fails":{}},"high":{"median":28336,"passed":3,"n":3,"fails":{}},"xhigh":{"median":37279,"passed":3,"n":3,"fails":{}},"max":{"median":97964,"passed":3,"n":3,"fails":{}}},"opus":{"low":{"median":20143,"passed":3,"n":3,"fails":{}},"medium":{"median":21115,"passed":3,"n":3,"fails":{}},"high":{"median":24612,"passed":3,"n":3,"fails":{}},"xhigh":{"median":33891,"passed":3,"n":3,"fails":{}},"max":{"median":81218,"passed":3,"n":3,"fails":{}}},"fable":{"low":{"median":21623,"passed":3,"n":3,"fails":{}},"medium":{"median":21365,"passed":3,"n":3,"fails":{}},"high":{"median":32467,"passed":3,"n":3,"fails":{}},"xhigh":{"median":51116,"passed":3,"n":3,"fails":{}},"max":{"median":81965,"passed":3,"n":3,"fails":{}}}},"longest-regex":{"haiku":{"low":{"median":501363,"passed":3,"n":3,"fails":{}},"medium":{"median":1191872,"passed":3,"n":3,"fails":{}},"high":{"median":1298460,"passed":3,"n":3,"fails":{}},"xhigh":{"median":2920146,"passed":3,"n":3,"fails":{}},"max":{"median":3448466,"passed":3,"n":3,"fails":{}}},"sonnet":{"low":{"median":238464,"passed":3,"n":3,"fails":{}},"medium":{"median":334835,"passed":3,"n":3,"fails":{}},"high":{"median":504880,"passed":3,"n":3,"fails":{}},"xhigh":{"median":1593218,"passed":3,"n":3,"fails":{}},"max":{"median":14472082,"passed":1,"n":3,"fails":{"timeout":2}}},"opus":{"low":{"median":232259,"passed":3,"n":3,"fails":{}},"medium":{"median":495531,"passed":3,"n":3,"fails":{}},"high":{"median":826481,"passed":3,"n":3,"fails":{}},"xhigh":{"median":2473053,"passed":2,"n":3,"fails":{"timeout":1}},"max":{"median":7434422,"passed":0,"n":3,"fails":{"timeout":3}}},"fable":{"low":{"median":453857,"passed":3,"n":3,"fails":{}},"medium":{"median":250475,"passed":3,"n":3,"fails":{}},"high":{"median":1464503,"passed":3,"n":3,"fails":{}},"xhigh":{"median":3826452,"passed":3,"n":3,"fails":{}},"max":{"median":5088732,"passed":2,"n":3,"fails":{"timeout":1}}}},"inventory":{"haiku":{"low":{"median":73025,"passed":0,"n":3,"fails":{"wrong answer":3}},"medium":{"median":72281,"passed":0,"n":3,"fails":{"wrong answer":3}},"high":{"median":99641,"passed":0,"n":3,"fails":{"wrong answer":3}},"xhigh":{"median":558892,"passed":0,"n":3,"fails":{"wrong answer":1,"output limit":2}},"max":{"median":558880,"passed":0,"n":3,"fails":{"output limit":3}}},"sonnet":{"low":{"median":54087,"passed":3,"n":3,"fails":{}},"medium":{"median":56971,"passed":2,"n":3,"fails":{"wrong answer":1}},"high":{"median":79308,"passed":3,"n":3,"fails":{}},"xhigh":{"median":104657,"passed":3,"n":3,"fails":{}},"max":{"median":555592,"passed":0,"n":3,"fails":{"output limit":2,"timeout":1}}},"opus":{"low":{"median":41081,"passed":2,"n":3,"fails":{"wrong answer":1}},"medium":{"median":54324,"passed":3,"n":3,"fails":{}},"high":{"median":53563,"passed":3,"n":3,"fails":{}},"xhigh":{"median":84026,"passed":3,"n":3,"fails":{}},"max":{"median":277776,"passed":1,"n":3,"fails":{"timeout":2}}},"fable":{"low":{"median":50163,"passed":3,"n":3,"fails":{}},"medium":{"median":53651,"passed":3,"n":3,"fails":{}},"high":{"median":71863,"passed":3,"n":3,"fails":{}},"xhigh":{"median":120199,"passed":3,"n":3,"fails":{}},"max":{"median":280492,"passed":0,"n":3,"fails":{"timeout":3}}}},"sql-engine":{"haiku":{"low":{"median":8867979,"passed":3,"n":3,"fails":{}},"medium":{"median":4497098,"passed":3,"n":3,"fails":{}},"high":{"median":11193252,"passed":3,"n":3,"fails":{}},"xhigh":{"median":20508105,"passed":3,"n":3,"fails":{}},"max":{"median":29793218,"passed":2,"n":3,"fails":{"timeout":1}}},"sonnet":{"low":{"median":826175,"passed":3,"n":3,"fails":{}},"medium":{"median":1211127,"passed":3,"n":3,"fails":{}},"high":{"median":4190329,"passed":3,"n":3,"fails":{}},"xhigh":{"median":24656970,"passed":1,"n":3,"fails":{"timeout":2}},"max":{"median":16066979,"passed":0,"n":3,"fails":{"timeout":3}}},"opus":{"low":{"median":1150906,"passed":2,"n":3,"fails":{"wrong answer":1}},"medium":{"median":4649427,"passed":3,"n":3,"fails":{}},"high":{"median":8947581,"passed":3,"n":3,"fails":{}},"xhigh":{"median":15024229,"passed":0,"n":3,"fails":{"timeout":3}},"max":{"median":2174731,"passed":0,"n":3,"fails":{"timeout":3}}},"fable":{"low":{"median":1736815,"passed":3,"n":3,"fails":{}},"medium":{"median":1908028,"passed":3,"n":3,"fails":{}},"high":{"median":7655873,"passed":3,"n":3,"fails":{}},"xhigh":{"median":8715718,"passed":0,"n":3,"fails":{"timeout":3}},"max":{"median":648150,"passed":0,"n":3,"fails":{"timeout":3}}}}},"runs":600,"run":"baseline-10x-2026-12"};
+const NS = "http://www.w3.org/2000/svg";
+const root = document.querySelector(".viz-root");
+const MODELS = D.models, EFF = D.efforts, TASKS = D.tasks;
+const SHORT = {low: "low", medium: "med", high: "high", xhigh: "xhigh", max: "max"};
+const colorOf = i => "var(--series-" + (i + 1) + ")";
+const fmt = v => v >= 1e6 ? (v / 1e6).toPrecision(3) + "M" : v >= 1e3 ? (v / 1e3).toPrecision(3) + "K" : String(Math.round(v));
+const full = v => Math.round(v).toLocaleString("en-US");
+const tick = v => v >= 1e6 ? (v / 1e6) + "M" : v >= 1e3 ? (v / 1e3) + "K" : String(v);
+
+function svgEl(tag, attrs, parent, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function htmlEl(tag, cls, parent, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+
+document.getElementById("sub").textContent =
+  D.runs + " runs (10 tasks × 4 models × 5 efforts × 3 repeats), run " + D.run +
+  ". Tokens are the Claude Code session-log totals: fresh input, cache writes, cache reads and output together.";
+
+// ---- legends
+function legend(id, kind, hollow) {
+  const box = document.getElementById(id);
+  MODELS.forEach((m, i) => {
+    const s = htmlEl("span", "", box);
+    const k = htmlEl("i", kind, s);
+    if (kind === "bar") k.style.background = colorOf(i); else k.style.borderTopColor = colorOf(i);
+    s.appendChild(document.createTextNode(m.name));
+  });
+  if (hollow) {
+    const s = htmlEl("span", "", box);
+    htmlEl("i", "dot", s);
+    s.appendChild(document.createTextNode("at least one of 3 runs failed"));
+  }
+}
+legend("leg1", "bar", false);
+legend("leg2", "line", true);
+
+// ---- tooltip
+const tip = document.getElementById("tip");
+function showTip(x, y) {
+  tip.style.display = "block";
+  const r = tip.getBoundingClientRect();
+  let left = x + 14, top = y + 14;
+  if (left + r.width > innerWidth - 8) left = x - r.width - 14;
+  if (top + r.height > innerHeight - 8) top = y - r.height - 14;
+  tip.style.left = Math.max(8, left) + "px";
+  tip.style.top = Math.max(8, top) + "px";
+}
+function hideTip() { tip.style.display = "none"; }
+function tipRow(parent, i, name, value, on) {
+  const r = htmlEl("div", "row" + (on ? " on" : ""), parent);
+  const k = htmlEl("span", "k", r); k.style.borderTopColor = colorOf(i);
+  htmlEl("span", "sec", r, name);
+  htmlEl("b", "", r, value);
+  return r;
+}
+
+// ---- chart 1: grouped bars on a log axis
+function chart1() {
+  const host = document.getElementById("c1");
+  host.textContent = "";
+  const W = Math.max(300, host.clientWidth);
+  const M = {l: W < 560 ? 112 : 128, r: W < 560 ? 52 : 76, t: 6, b: 40};
+  const lane = 12, gap = 2, group = 4 * lane + 3 * gap, rowH = 70, padY = (rowH - group) / 2;
+  const H = M.t + TASKS.length * rowH + M.b;
+  const lo = 3, hi = 7; // log10 of 1K .. 10M
+  const x = v => M.l + (Math.log10(v) - lo) / (hi - lo) * (W - M.l - M.r);
+  const svg = svgEl("svg", {width: W, height: H, viewBox: "0 0 " + W + " " + H, role: "group",
+    "aria-label": "Median tokens per run for each model on each task, log scale"}, host);
+  for (let p = lo; p <= hi; p++) {
+    const gx = x(Math.pow(10, p));
+    svgEl("line", {x1: gx, x2: gx, y1: M.t, y2: H - M.b, stroke: "var(--grid)", "stroke-width": 1}, svg);
+    svgEl("text", {x: gx, y: H - M.b + 16, "text-anchor": "middle", "font-size": 11, fill: "var(--text-secondary)"}, svg, tick(Math.pow(10, p)));
+  }
+  svgEl("line", {x1: M.l, x2: M.l, y1: M.t, y2: H - M.b, stroke: "var(--axis)", "stroke-width": 1}, svg);
+  svgEl("text", {x: (M.l + W - M.r) / 2, y: H - 6, "text-anchor": "middle", "font-size": 11, fill: "var(--text-secondary)"}, svg, "tokens per run (log scale)");
+
+  TASKS.forEach((t, ti) => {
+    const top = M.t + ti * rowH;
+    const g = svgEl("g", {}, svg);
+    const hover = svgEl("rect", {x: 0, y: top, width: W, height: rowH, fill: "var(--hover)", opacity: 0}, g);
+    svgEl("text", {x: M.l - 10, y: top + rowH / 2 + 4, "text-anchor": "end", "font-size": W < 560 ? 11 : 12.5, fill: "var(--text-primary)"}, g, "L" + t.level + " " + t.name);
+    const vals = MODELS.map(m => D.agg[t.name][m.key].median);
+    const mx = Math.max(...vals), mn = Math.min(...vals);
+    const lanes = [];
+    MODELS.forEach((m, mi) => {
+      const v = vals[mi], y = top + padY + mi * (lane + gap), x0 = x(1e3), w = x(v) - x0, r = 4;
+      const bar = svgEl("path", {d: "M" + x0 + "," + y + "H" + (x0 + w - r) + "a" + r + "," + r + " 0 0 1 " + r + "," + r +
+        "V" + (y + lane - r) + "a" + r + "," + r + " 0 0 1 " + (-r) + "," + r + "H" + x0 + "Z", fill: colorOf(mi)}, g);
+      lanes.push(bar);
+      const first = ti === 0;
+      if (first || v === mx || v === mn)
+        svgEl("text", {x: x0 + w + 7, y: y + lane / 2 + 3.5, "font-size": 10.5, fill: "var(--text-secondary)"}, g,
+          (first ? m.name + " " : "") + fmt(v));
+    });
+    const hit = svgEl("rect", {x: 0, y: top, width: W, height: rowH, class: "hit", tabindex: 0, role: "img",
+      "aria-label": "L" + t.level + " " + t.name + ": " + MODELS.map((m, mi) => m.name + " " + full(vals[mi]) + " tokens").join(", ")}, g);
+    function show(cx, cy, laneIdx) {
+      hover.setAttribute("opacity", 1);
+      lanes.forEach((b, i) => b.setAttribute("opacity", laneIdx === null || laneIdx === i ? 1 : 0.55));
+      tip.textContent = "";
+      htmlEl("h3", "", tip, "L" + t.level + " " + t.name + " · median of 15 runs");
+      MODELS.forEach((m, mi) => {
+        const a = D.agg[t.name][m.key];
+        tipRow(tip, mi, m.name, full(a.median), laneIdx === mi);
+        htmlEl("div", "extra", tip, "range " + fmt(a.min) + " to " + fmt(a.max) + " · passed " + a.passed + "/" + a.n);
+      });
+      showTip(cx, cy);
+    }
+    function hide() { hover.setAttribute("opacity", 0); lanes.forEach(b => b.setAttribute("opacity", 1)); hideTip(); }
+    hit.addEventListener("pointermove", e => {
+      const box = hit.getBoundingClientRect();
+      const li = Math.floor((e.clientY - box.top - padY) / (lane + gap));
+      show(e.clientX, e.clientY, li >= 0 && li < 4 ? li : null);
+    });
+    hit.addEventListener("pointerleave", hide);
+    hit.addEventListener("focus", () => { const b = hit.getBoundingClientRect(); show(b.left + b.width / 2, b.top + b.height / 2, null); });
+    hit.addEventListener("blur", hide);
+  });
+}
+
+// ---- chart 2: small multiples, effort on x, median tokens (log) on y, one panel per task
+function niceTicks(lo, hi) {
+  let out = [];
+  for (const mults of [[1, 2, 5], [1, 2, 3, 5, 7], [1, 1.5, 2, 3, 4, 5, 7]]) {
+    out = [];
+    for (let p = Math.floor(Math.log10(lo)) - 1; p <= Math.ceil(Math.log10(hi)); p++)
+      for (const m of mults) { const v = m * Math.pow(10, p); if (v >= lo && v <= hi) out.push(v); }
+    if (out.length >= 3) break;
+  }
+  return out;
+}
+function chart2() {
+  const host = document.getElementById("c2");
+  host.textContent = "";
+  const W = Math.max(320, host.clientWidth);
+  const cols = W >= 980 ? 5 : W >= 520 ? 2 : 1, gapX = 16, gapY = 12;
+  const pw = (W - (cols - 1) * gapX) / cols, ph = 196, rows = Math.ceil(TASKS.length / cols);
+  const H = rows * ph + (rows - 1) * gapY;
+  const P = {l: 40, r: 8, t: 26, b: 24};
+  const svg = svgEl("svg", {width: W, height: H, viewBox: "0 0 " + W + " " + H, role: "group",
+    "aria-label": "Median tokens against effort for each model, one panel per task"}, host);
+  TASKS.forEach((t, ti) => {
+    const ox = (ti % cols) * (pw + gapX), oy = Math.floor(ti / cols) * (ph + gapY);
+    const g = svgEl("g", {transform: "translate(" + ox + "," + oy + ")"}, svg);
+    const all = [];
+    MODELS.forEach(m => EFF.forEach(e => all.push(D.cells[t.name][m.key][e].median)));
+    const lo = Math.min(...all) / 1.35, hi = Math.max(...all) * 1.35;
+    const yy = v => P.t + (1 - (Math.log10(v) - Math.log10(lo)) / (Math.log10(hi) - Math.log10(lo))) * (ph - P.t - P.b);
+    const xx = k => P.l + (k + 0.5) / EFF.length * (pw - P.l - P.r);
+    svgEl("text", {x: 0, y: 14, "font-size": 12.5, "font-weight": 600, fill: "var(--text-primary)"}, g, "L" + t.level + " " + t.name);
+    const ticks = niceTicks(lo, hi);
+    ticks.forEach(v => {
+      svgEl("line", {x1: P.l, x2: pw - P.r, y1: yy(v), y2: yy(v), stroke: "var(--grid)", "stroke-width": 1}, g);
+      svgEl("text", {x: P.l - 6, y: yy(v) + 3.5, "text-anchor": "end", "font-size": 10, fill: "var(--text-secondary)"}, g, tick(v));
+    });
+    svgEl("line", {x1: P.l, x2: pw - P.r, y1: ph - P.b, y2: ph - P.b, stroke: "var(--axis)", "stroke-width": 1}, g);
+    EFF.forEach((e, k) => svgEl("text", {x: xx(k), y: ph - 8, "text-anchor": "middle", "font-size": 10, fill: "var(--text-secondary)"}, g, SHORT[e]));
+    const cross = svgEl("line", {y1: P.t, y2: ph - P.b, stroke: "var(--axis)", "stroke-width": 1, opacity: 0}, g);
+    MODELS.forEach((m, mi) => {
+      const pts = EFF.map((e, k) => [xx(k), yy(D.cells[t.name][m.key][e].median), D.cells[t.name][m.key][e]]);
+      svgEl("path", {d: pts.map((p, i) => (i ? "L" : "M") + p[0] + "," + p[1]).join(""), fill: "none", stroke: colorOf(mi),
+        "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round"}, g);
+      pts.forEach(p => {
+        const bad = p[2].passed < p[2].n;
+        svgEl("circle", {cx: p[0], cy: p[1], r: 4, fill: bad ? "var(--surface-1)" : colorOf(mi), stroke: bad ? colorOf(mi) : "var(--surface-1)",
+          "stroke-width": 2}, g);
+      });
+    });
+    const hit = svgEl("rect", {x: P.l, y: 0, width: pw - P.l - P.r, height: ph, class: "hit", tabindex: 0, role: "img",
+      "aria-label": "L" + t.level + " " + t.name + ": median tokens at each effort for each model"}, g);
+    function show(k, cx, cy) {
+      cross.setAttribute("x1", xx(k)); cross.setAttribute("x2", xx(k)); cross.setAttribute("opacity", 1);
+      tip.textContent = "";
+      htmlEl("h3", "", tip, "L" + t.level + " " + t.name + " · " + EFF[k] + " effort");
+      MODELS.forEach((m, mi) => {
+        const c = D.cells[t.name][m.key][EFF[k]];
+        tipRow(tip, mi, m.name, full(c.median), false);
+        const f = Object.keys(c.fails).map(r => c.fails[r] + " " + r).join(", ");
+        htmlEl("div", "extra", tip, "passed " + c.passed + "/" + c.n + (f ? " · " + f : ""));
+      });
+      showTip(cx, cy);
+    }
+    function nearest(clientX) {
+      const b = hit.getBoundingClientRect();
+      return Math.max(0, Math.min(EFF.length - 1, Math.floor((clientX - b.left) / b.width * EFF.length)));
+    }
+    let cur = 0;
+    hit.addEventListener("pointermove", e => { cur = nearest(e.clientX); show(cur, e.clientX, e.clientY); });
+    hit.addEventListener("pointerleave", () => { cross.setAttribute("opacity", 0); hideTip(); });
+    hit.addEventListener("focus", () => { const b = hit.getBoundingClientRect(); show(cur, b.left + b.width / 2, b.top + b.height / 2); });
+    hit.addEventListener("blur", () => { cross.setAttribute("opacity", 0); hideTip(); });
+    hit.addEventListener("keydown", e => {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        cur = Math.max(0, Math.min(EFF.length - 1, cur + (e.key === "ArrowRight" ? 1 : -1)));
+        const b = hit.getBoundingClientRect(); show(cur, b.left + b.width / 2, b.top + b.height / 2); e.preventDefault();
+      }
+    });
+  });
+}
+
+// ---- table views (the same numbers, readable without hover)
+function tables() {
+  const t1 = document.getElementById("t1"), t2 = document.getElementById("t2");
+  const a = htmlEl("table", "", t1), h = htmlEl("tr", "", htmlEl("thead", "", a));
+  htmlEl("th", "", h, "Level"); htmlEl("th", "", h, "Task");
+  MODELS.forEach(m => htmlEl("th", "", h, m.name + " median (passed)"));
+  const tb = htmlEl("tbody", "", a);
+  TASKS.forEach(t => {
+    const r = htmlEl("tr", "", tb);
+    htmlEl("td", "", r, "L" + t.level); htmlEl("td", "", r, t.name);
+    MODELS.forEach(m => { const v = D.agg[t.name][m.key]; htmlEl("td", "num", r, full(v.median) + " (" + v.passed + "/" + v.n + ")"); });
+  });
+  const b = htmlEl("table", "", t2), h2 = htmlEl("tr", "", htmlEl("thead", "", b));
+  htmlEl("th", "", h2, "Task"); htmlEl("th", "", h2, "Effort");
+  MODELS.forEach(m => htmlEl("th", "", h2, m.name + " median (passed of 3)"));
+  const tb2 = htmlEl("tbody", "", b);
+  TASKS.forEach(t => EFF.forEach(e => {
+    const r = htmlEl("tr", "", tb2);
+    htmlEl("td", "", r, "L" + t.level + " " + t.name); htmlEl("td", "", r, e);
+    MODELS.forEach(m => { const c = D.cells[t.name][m.key][e]; htmlEl("td", "num", r, full(c.median) + " (" + c.passed + "/" + c.n + ")"); });
+  }));
+}
+
+function draw() { chart1(); chart2(); }
+tables();
+draw();
+let rt = null;
+new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(draw, 120); }).observe(document.getElementById("fig1"));
+</script>
+</body>
+</html>
