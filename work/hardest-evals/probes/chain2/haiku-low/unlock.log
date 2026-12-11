@@ -7,3 +7,4 @@ At most 16 model call(s) = 1 family (unlock) x 8 level(s) x 2 run(s); the stop r
     claude-haiku-5-5       low     rep 2  unlock-L2  PASS
     claude-haiku-5-5       low     rep 1  unlock-L2  PASS
     claude-haiku-5-5       low     rep 1  unlock-L3  PASS
+    claude-haiku-5-5       low     rep 2  unlock-L3  FAIL the function returns False for this input

@@ -1,0 +1,5 @@
+I could not find a verified input by hand. I checked several branches of the search and none reached a True result, so the line below is a placeholder, not a solution.
+
+The first gate, `max(s, t) < 78`, forces `t1 ≥ 78`. For `a = b`, that leaves only `a` in {9, 10, 11, 12}. I worked through each of those cases, plus `(a, b) = (2, 7)`, and none produced a valid `d`. The closest candidate, `[9, 9, 4, 3]`, passes the `s3 + c` range check but gives `s4 = 21`, which fails the `s4 ≤ 5` check, so it returns False.
+
+ANSWER: [9, 9, 4, 3]
