@@ -1,0 +1,7 @@
+tier4-claude-sonnet-5-5-max-1 4/8  game-L1 ok  game-L2 ok  game-L3 ok  game-L4 ok  game-L5 FAIL  game-L6 FAIL  game-L7 FAIL  game-L8 FAIL
+TASKS {"game-L1": 1.0, "game-L2": 1.0, "game-L3": 1.0, "game-L4": 1.0, "game-L5": 0.0, "game-L6": 0.0, "game-L7": 0.0, "game-L8": 0.0}
+SCORE 4/8
+game-L5: no ANSWER line
+game-L6: not attempted
+game-L7: not attempted
+game-L8: not attempted

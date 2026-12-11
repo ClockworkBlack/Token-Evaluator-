@@ -6,3 +6,6 @@ At most 8 model call(s) = 1 family (game) x 8 level(s) x 1 run(s); the stop rule
     claude-sonnet-5-5      max     rep 1  game-L2    PASS
     claude-sonnet-5-5      max     rep 1  game-L3    PASS
     claude-sonnet-5-5      max     rep 1  game-L4    PASS
+    claude-sonnet-5-5      max     rep 1  game-L5    FAIL timeout
+  claude-sonnet-5-5      max     rep 1: 4/8 passed, 5 call(s), 3 skipped by the stop rule, 43.1 min wall, $2.882
+Records: /home/user/Token-Evaluator-/work/hardest-evals/probes/chain2/sonnet-max/game/runs.jsonl

@@ -98,3 +98,6 @@ Make It Go choices (orchestrator, resume 2, 2026-12-11; recommended option taken
 - Old chat session_01CETHS5vhksjoLP278vJz6b not archived: get_session shows it RUNNING, foreground active, unpushed_work true. Retry at wrap-up.
 - Spend accounting for the gate: carried $343 already holds the first chain ($176.19 incl. ESTIMATED timeouts) and the earlier tools runs ($8.90). Gate figure = 343 + (chain4 spent of probes/chain - 176.19) + chain4 spent of probes/chain2 + cost_usd of new tools runs + this session.
 - Order: chain2 first (network-bound), two tools runs beside it (Opus max, Fable high), Fable max after one of them ends, the ORDER leftover after chain2 (both chains share one chain4 process model; run sequentially to keep parallelism moderate).
+
+--- 2026-12-11T03:34:32+00:00 ---
+Make It Go (resume 2, 03:36 UTC): step 9 finished, so the two tools-run slots are free; the step 7 leftover (one Sonnet max ORDER call; the chain reuses every saved call) starts now beside chain2 instead of after it. Two chain4 processes, separate output folders, network-bound. Gate: spent about 369 + 5 next <= 636.

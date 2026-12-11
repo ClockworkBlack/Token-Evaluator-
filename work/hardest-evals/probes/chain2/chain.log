@@ -18,3 +18,5 @@
   haiku-max     induce  start L5..L11
   sonnet-medium induce  start L3..L11
   opus-high     game    done: horizon L7 (start L1)
+  sonnet-max    game    done: horizon L4 (start L1)
+  fable-high    game    start L7..L12
