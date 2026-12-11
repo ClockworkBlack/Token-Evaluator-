@@ -1,0 +1,37 @@
+{
+ "unit": "$ per task passed",
+ "title": "Cost per task passed, nine hard tasks (failed attempts included)",
+ "items": [
+  {
+   "model": "claude-haiku-5-5",
+   "effort": "low",
+   "value": 0.023
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "effort": "max",
+   "value": 0.152
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "effort": "medium",
+   "value": 0.487
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "effort": "max",
+   "value": 1.084
+  },
+  {
+   "model": "claude-opus-5-5",
+   "effort": "high",
+   "value": 0.473
+  },
+  {
+   "model": "claude-opus-5-5",
+   "effort": "max",
+   "value": 0.897
+  }
+ ],
+ "takeaway": "All spend on the 9 tasks, failed attempts included, divided by tasks passed. MEASURED costs; timed-out calls at the per-call ceiling (ESTIMATED). Passes: H low 9/9, H max 6/9, S med 8/9, S max 8/9, O high 8/9, O max 9/9. Fable 5.2 is left out: 16 of its 18 calls were refused by the account's Fable limit."
+}

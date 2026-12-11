@@ -1,0 +1,279 @@
+{
+ "rows": [
+  {
+   "task": "TRACE L6",
+   "setting": "H low",
+   "pct": 0.057
+  },
+  {
+   "task": "COUNT L3",
+   "setting": "H low",
+   "pct": 0.26
+  },
+  {
+   "task": "SLIDE L4",
+   "setting": "H low",
+   "pct": 0.15
+  },
+  {
+   "task": "ORDER L4",
+   "setting": "H low",
+   "pct": 0.043
+  },
+  {
+   "task": "LOGIC L6",
+   "setting": "H low",
+   "pct": 0.19
+  },
+  {
+   "task": "JOIN L2",
+   "setting": "H low",
+   "pct": 0.069
+  },
+  {
+   "task": "SPEC L5",
+   "setting": "H low",
+   "pct": 0.038
+  },
+  {
+   "task": "INDUCE L4",
+   "setting": "H low",
+   "pct": 0.015
+  },
+  {
+   "task": "UNLOCK L3",
+   "setting": "H low",
+   "pct": 0.009
+  },
+  {
+   "task": "TRACE L6",
+   "setting": "H max",
+   "pct": 0.49
+  },
+  {
+   "task": "COUNT L3",
+   "setting": "H max",
+   "pct": 0.74
+  },
+  {
+   "task": "SLIDE L4",
+   "setting": "H max",
+   "pct": 0.74
+  },
+  {
+   "task": "ORDER L4",
+   "setting": "H max",
+   "pct": 0.26
+  },
+  {
+   "task": "LOGIC L6",
+   "setting": "H max",
+   "pct": 0.74
+  },
+  {
+   "task": "JOIN L2",
+   "setting": "H max",
+   "pct": 0.25
+  },
+  {
+   "task": "SPEC L5",
+   "setting": "H max",
+   "pct": 0.16
+  },
+  {
+   "task": "INDUCE L4",
+   "setting": "H max",
+   "pct": 0.14
+  },
+  {
+   "task": "UNLOCK L3",
+   "setting": "H max",
+   "pct": 0.22
+  },
+  {
+   "task": "TRACE L6",
+   "setting": "S med",
+   "pct": 0.71
+  },
+  {
+   "task": "COUNT L3",
+   "setting": "S med",
+   "pct": 1.5
+  },
+  {
+   "task": "SLIDE L4",
+   "setting": "S med",
+   "pct": 1.6
+  },
+  {
+   "task": "ORDER L4",
+   "setting": "S med",
+   "pct": 0.39
+  },
+  {
+   "task": "LOGIC L6",
+   "setting": "S med",
+   "pct": 2.6
+  },
+  {
+   "task": "JOIN L2",
+   "setting": "S med",
+   "pct": 0.46
+  },
+  {
+   "task": "SPEC L5",
+   "setting": "S med",
+   "pct": 0.52
+  },
+  {
+   "task": "INDUCE L4",
+   "setting": "S med",
+   "pct": 0.6
+  },
+  {
+   "task": "UNLOCK L3",
+   "setting": "S med",
+   "pct": 7.6
+  },
+  {
+   "task": "TRACE L6",
+   "setting": "S max",
+   "pct": 8.6
+  },
+  {
+   "task": "COUNT L3",
+   "setting": "S max",
+   "pct": 4.2
+  },
+  {
+   "task": "SLIDE L4",
+   "setting": "S max",
+   "pct": 3.6
+  },
+  {
+   "task": "ORDER L4",
+   "setting": "S max",
+   "pct": 2.1
+  },
+  {
+   "task": "LOGIC L6",
+   "setting": "S max",
+   "pct": 11.0
+  },
+  {
+   "task": "JOIN L2",
+   "setting": "S max",
+   "pct": 2.4
+  },
+  {
+   "task": "SPEC L5",
+   "setting": "S max",
+   "pct": 2.0
+  },
+  {
+   "task": "INDUCE L4",
+   "setting": "S max",
+   "pct": 1.2
+  },
+  {
+   "task": "UNLOCK L3",
+   "setting": "S max",
+   "pct": 0.81
+  },
+  {
+   "task": "TRACE L6",
+   "setting": "O high",
+   "pct": 1.4
+  },
+  {
+   "task": "COUNT L3",
+   "setting": "O high",
+   "pct": 4.0
+  },
+  {
+   "task": "SLIDE L4",
+   "setting": "O high",
+   "pct": 1.8
+  },
+  {
+   "task": "ORDER L4",
+   "setting": "O high",
+   "pct": 0.73
+  },
+  {
+   "task": "LOGIC L6",
+   "setting": "O high",
+   "pct": 1.3
+  },
+  {
+   "task": "JOIN L2",
+   "setting": "O high",
+   "pct": 0.85
+  },
+  {
+   "task": "SPEC L5",
+   "setting": "O high",
+   "pct": 1.1
+  },
+  {
+   "task": "INDUCE L4",
+   "setting": "O high",
+   "pct": 0.62
+  },
+  {
+   "task": "UNLOCK L3",
+   "setting": "O high",
+   "pct": 3.6
+  },
+  {
+   "task": "TRACE L6",
+   "setting": "O max",
+   "pct": 4.9
+  },
+  {
+   "task": "COUNT L3",
+   "setting": "O max",
+   "pct": 7.7
+  },
+  {
+   "task": "SLIDE L4",
+   "setting": "O max",
+   "pct": 2.2
+  },
+  {
+   "task": "ORDER L4",
+   "setting": "O max",
+   "pct": 1.9
+  },
+  {
+   "task": "LOGIC L6",
+   "setting": "O max",
+   "pct": 1.8
+  },
+  {
+   "task": "JOIN L2",
+   "setting": "O max",
+   "pct": 3.1
+  },
+  {
+   "task": "SPEC L5",
+   "setting": "O max",
+   "pct": 3.8
+  },
+  {
+   "task": "INDUCE L4",
+   "setting": "O max",
+   "pct": 0.86
+  },
+  {
+   "task": "UNLOCK L3",
+   "setting": "O max",
+   "pct": 6.7
+  },
+  {
+   "task": "UNLOCK L3",
+   "setting": "F high",
+   "pct": 4.4
+  }
+ ]
+}

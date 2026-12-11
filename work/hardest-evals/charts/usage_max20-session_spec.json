@@ -1,0 +1,11 @@
+{
+ "name": "usage-max20-session",
+ "kind": "heatmap",
+ "title": "Max 20x, 5-hour session limit: % used per task",
+ "unit": "% of the limit",
+ "rows": "rows",
+ "row": "task",
+ "col": "setting",
+ "value": "pct",
+ "takeaway": "Each cell: % of the Max 20x, 5-hour session limit that one attempt at the task used, at most (ESTIMATED from Pro x 20), at $4.88 of list-price usage a point. Nine hard tasks, failed attempts included (H max COUNT L3 (timed out); H max SLIDE L4 (timed out); H max LOGIC L6 (timed out); S med TRACE L6 (wrong); O high COUNT L3 (wrong); S max LOGIC L6 (timed out)); a blank = not run (Fable 5.2 blocked by the usage limit). Columns: H = Haiku 5.5, S = Sonnet 5.5, O = Opus 5.5, F = Fable 5.2, then the effort."
+}

@@ -570,7 +570,8 @@ def heat_chart(rows, cols, grid, note=""):
             f, l1, l2, tip = cell
             k = max(0, min(RAMP - 1, int(f * RAMP)))
             p.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%d" rx="4" class="hc%d"><title>%s</title></rect>' % (x + 1, y + 1, cw - 2, ch - 2, k, esc(tip)))
-            p.append(T(x + cw / 2, y + ch / 2 - 2, l1, "tc big ht%d" % k, "middle"))
+            fit = next((f for f in (17, 15, 13, 12, 11, 10) if txt_w(l1, f) <= cw - 6), 10)  # a long label shrinks to fit its cell
+            p.append(T(x + cw / 2, y + ch / 2 - 2, l1, "tc big ht%d" % k, "middle", "" if fit == 17 else ' style="font-size:%dpx"' % fit))
             if l2:
                 p.append(T(x + cw / 2, y + ch / 2 + 17, l2, "tc sml ht%d" % k, "middle"))
     if note:
