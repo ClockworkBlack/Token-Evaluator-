@@ -193,3 +193,9 @@ Make It Go choices (resume 2, recommended option taken, no card):
 - Reading removed: list prices (cache writes at the 1-hour rate) rebuild the recorded cost exactly (median 1.000 on the single-task ladder, the easy suites, the hard ladder and the explain bench; MEASURED check on the page). So cost = reading (input + cache writes + cache reads at list) + writing; price per output token with reading removed = writing / output tokens. It lands within -5% to +6% of the advertised price on every level for every modern model, and to the cent for every priced version on the easy suites. Tools runs left out (their token logs do not rebuild their cost); Opus 4.5 has no list prices.
 - New page ultra-usage/reading-removed.html (make_reading_charts.py): the check, easiest (L1 sum) and hardest (L10 sql-engine) in separate sections, reading share and reading-removed price across all ten levels, all-time models.
 - charts.py: line_dot hides an empty second axis; linear axes no longer overshoot (100% tops at 100).
+
+--- 2026-12-12T00:45:00+00:00 ---
+User, 2026-12-12 (verbatim): "Do charts on raw token output"
+Make It Go choices (resume 2, recommended option taken, no card):
+- Read as: the raw number of output tokens each model writes (answer + thinking), since writing is billed exactly at the advertised price (reading-removed.html). Dot = writing cost at the advertised price.
+- New page ultra-usage/output-tokens.html (make_output_charts.py): easiest (L1 sum) and hardest (L10 sql-engine) sections (per model, by effort lines, every effort), all ten levels, all-time models per family and effort (easy suites). Takeaways computed from the data.
