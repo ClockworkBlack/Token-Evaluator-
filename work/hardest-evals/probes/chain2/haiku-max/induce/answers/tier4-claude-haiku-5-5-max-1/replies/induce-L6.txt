@@ -1,0 +1,21 @@
+The pipeline is MAXS → ADDIDX → HALFSWAP → MAXS → HALFSWAP → COUNT. It reproduces all six examples. For example 1: [7,7,7,10,10,10,10,10] → [8,9,10,14,15,16,17,18] → [15,16,17,18,8,9,10,14] → [15,16,17,18,18,18,18,18] → [18,18,18,18,15,16,17,18] → [5,5,5,5,1,1,1,5].
+
+Since the problem guarantees that every fitting pipeline of at most 6 operations gives the same outputs on A and B, these outputs are the answer.
+
+**Test A** [-5, 3, -9, 11, -9, 11, 10]:
+- MAXS: [-5, 3, 3, 11, 11, 11, 11]
+- ADDIDX: [-4, 5, 6, 15, 16, 17, 18]
+- HALFSWAP: [15, 16, 17, 18, -4, 5, 6]
+- MAXS: [15, 16, 17, 18, 18, 18, 18]
+- HALFSWAP: [18, 18, 18, 18, 15, 16, 17]
+- COUNT: [4, 4, 4, 4, 1, 1, 1]
+
+**Test B** [6, 12, 0, 12, 3, 3]:
+- MAXS: [6, 12, 12, 12, 12, 12]
+- ADDIDX: [7, 14, 15, 16, 17, 18]
+- HALFSWAP: [16, 17, 18, 7, 14, 15]
+- MAXS: [16, 17, 18, 18, 18, 18]
+- HALFSWAP: [18, 18, 18, 16, 17, 18]
+- COUNT: [4, 4, 4, 1, 1, 4]
+
+ANSWER: [[4, 4, 4, 4, 1, 1, 1], [4, 4, 4, 1, 1, 4]]

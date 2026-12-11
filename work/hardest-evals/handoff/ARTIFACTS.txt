@@ -36,3 +36,4 @@ probes/p1-haiku-low/runs.jsonl
 probes/p3-tools-opus-max/runs.jsonl
 probes/p3-tools-fable-high/runs.jsonl
 probes/p3-tools-fable-max/runs.jsonl
+probes/chain/chain.log

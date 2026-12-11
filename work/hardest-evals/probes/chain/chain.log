@@ -271,3 +271,5 @@ chain: 213 calls, MEASURED $82.65, ESTIMATED +$93.54 for timed-out calls
   fable-max     logic   not run: top of the range (L8) already passed by fable-high
   fable-max     join    done: horizon L7 (start L8)
   fable-max     spec    not run: top of the range (L9) already passed by fable-high
+  sonnet-max    order   done: horizon L10 (start L11)
+chain: 214 calls, MEASURED $82.65, ESTIMATED +$96.12 for timed-out calls

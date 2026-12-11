@@ -1,0 +1,99 @@
+$ python3 /home/user/Token-Evaluator-/tests/tier4-ladder/chain4.py report --out /home/user/Token-Evaluator-/work/hardest-evals/probes/chain --families trace,count,slide,order,logic,join,spec
+tier4 chain: /home/user/Token-Evaluator-/work/hardest-evals/probes/chain  (time limit 1200 s per call; levels below a setting's start are ASSUMED passed)
+
+trace
+  haiku-low     start L1  L1 1/2  L2 2/2  L3 2/2  L4 2/2  L5 2/2  L6 2/2  L7 0/2  L8 0/2 | horizon L6 | 16 calls $0.18
+  haiku-max     start L7  L7 0/1 (timeout) | horizon L6 | 1 calls $0.00 + 1 without a cost
+  sonnet-medium start L5  L5 0/2 | horizon L4 | 2 calls $0.21
+  opus-high     start L3  L3 1/1  L4 1/1  L5 1/1  L6 1/1  L7 1/1  L8 1/1  L9 0/1 | horizon L8 | 7 calls $4.95
+  sonnet-max    start L5  L5 1/1  L6 1/1  L7 0/1 (timeout) | horizon L6 | 3 calls $2.63 + 1 without a cost
+  fable-high    start L9  L9 1/1  L10 0/1 (timeout) | horizon L9 | 2 calls $3.91 + 1 without a cost
+  opus-max      start L9  L9 0/1 (timeout) | horizon L8 | 1 calls $0.00 + 1 without a cost
+  fable-max     start L10  L10 0/1 (timeout) | horizon L9 | 1 calls $0.00 + 1 without a cost
+
+count
+  haiku-low     start L1  L1 1/2  L2 2/2  L3 2/2  L4 1/2  L5 0/2 (timeout, wrong)  L6 0/2 | horizon L4 | 11 calls $0.40 + 1 without a cost
+  haiku-max     start L5  L5 0/1 (timeout) | horizon L4 | 1 calls $0.00 + 1 without a cost
+  sonnet-medium start L3  L3 2/2  L4 1/2  L5 1/2  L6 0/2 (timeout) | horizon L5 | 6 calls $3.11 + 1 without a cost
+  opus-high     start L4  L4 1/1  L5 1/1  L6 0/1 (timeout) | horizon L5 | 3 calls $3.29 + 1 without a cost
+  sonnet-max    start L6  L6 0/1 (timeout) | horizon L5 | 1 calls $0.00 + 1 without a cost
+  fable-high    start L5  L5 1/1  L6 0/1 (timeout) | horizon L5 | 2 calls $3.69 + 1 without a cost
+  opus-max      start L6  L6 0/1 (timeout) | horizon L5 | 1 calls $0.00 + 1 without a cost
+  fable-max     start L6  L6 0/1 (timeout) | horizon L5 | 1 calls $0.00 + 1 without a cost
+
+slide
+  haiku-low     start L1  L1 2/2  L2 2/2  L3 2/2  L4 1/2  L5 0/2  L6 0/2 | horizon L4 | 11 calls $0.49
+  haiku-max     start L5  L5 0/1 (timeout) | horizon L4 | 1 calls $0.00 + 1 without a cost
+  sonnet-medium start L3  L3 2/2  L4 2/2  L5 1/2 (timeout)  L6 0/2 (timeout) | horizon L5 | 7 calls $2.06 + 2 without a cost
+  opus-high     start L4  L4 1/1  L5 1/1  L6 0/1 (timeout) | horizon L5 | 3 calls $1.06 + 1 without a cost
+  sonnet-max    start L6  L6 0/1 (timeout) | horizon L5 | 1 calls $0.00 + 1 without a cost
+  fable-high    start L5  L5 1/1  L6 1/1  L7 0/1 (timeout) | horizon L6 | 3 calls $4.66 + 1 without a cost
+  opus-max      start L6  L6 0/1 (timeout) | horizon L5 | 1 calls $0.00 + 1 without a cost
+  fable-max     start L7  L7 1/1  L8 1/1 | horizon L8 | 2 calls $4.26
+
+order
+  haiku-low     start L1  L1 2/2  L2 2/2  L3 2/2  L4 2/2  L5 0/2  L6 0/2 | horizon L4 | 12 calls $0.10
+  haiku-max     start L5  L5 1/1  L6 1/1  L7 0/1 (timeout) | horizon L6 | 3 calls $0.30 + 1 without a cost
+  sonnet-medium start L3  L3 2/2  L4 2/2  L5 2/2  L6 2/2  L7 2/2  L8 1/2  L9 2/2  L10 1/2 (timeout)  L11 0/2 | horizon L10 | 18 calls $7.42 + 1 without a cost
+  opus-high     start L11  L11 1/1  L12 0/1 (timeout) | horizon L11 | 2 calls $1.19 + 1 without a cost
+  sonnet-max    start L11  L11 0/1 (timeout) | horizon L10 | 1 calls $0.00 + 1 without a cost
+  fable-high    start L12  L12 1/1 | horizon L12 | 1 calls $3.97
+  opus-max      start L12  L12 0/1 (timeout) | horizon L11 | 1 calls $0.00 + 1 without a cost
+  fable-max     not run: top of the range (L12) already passed by fable-high  horizon L12 (assumed)
+
+logic
+  haiku-low     start L1  L1 2/2  L2 2/2  L3 2/2  L4 2/2  L5 1/2  L6 1/2 (timeout)  L7 0/2 (timeout, wrong)  L8 1/2 | horizon L6 | 15 calls $0.66 + 2 without a cost
+  haiku-max     start L7  L7 0/1 (timeout) | horizon L6 | 1 calls $0.00 + 1 without a cost
+  sonnet-medium start L5  L5 2/2  L6 2/2  L7 1/2  L8 1/2 | horizon L8 | 7 calls $5.64
+  opus-high     not run: top of the range (L8) already passed by sonnet-medium  horizon L8 (assumed)
+  sonnet-max    not run: top of the range (L8) already passed by sonnet-medium  horizon L8 (assumed)
+  fable-high    not run: top of the range (L8) already passed by opus-high  horizon L8 (assumed)
+  opus-max      not run: top of the range (L8) already passed by opus-high  horizon L8 (assumed)
+  fable-max     not run: top of the range (L8) already passed by fable-high  horizon L8 (assumed)
+
+join
+  haiku-low     start L1  L1 2/2  L2 2/2  L3 0/2  L4 1/2  L5 0/2  L6 0/2 | horizon L2 | 10 calls $0.31
+  haiku-max     start L3  L3 0/1 (timeout) | horizon L2 | 1 calls $0.00 + 1 without a cost
+  sonnet-medium start L1  L1 2/2  L2 2/2  L3 2/2  L4 1/2  L5 1/2  L6 0/2 | horizon L5 | 10 calls $3.18
+  opus-high     start L4  L4 1/1  L5 1/1  L6 1/1  L7 0/1 (timeout) | horizon L6 | 4 calls $4.74 + 1 without a cost
+  sonnet-max    start L6  L6 0/1 (timeout) | horizon L5 | 1 calls $0.00 + 1 without a cost
+  fable-high    start L6  L6 1/1  L7 1/1  L8 0/1 (budget cut-off) | horizon L7 | 3 calls $19.57
+  opus-max      start L7  L7 0/1 (timeout) | horizon L6 | 1 calls $0.00 + 1 without a cost
+  fable-max     start L8  L8 0/1 (timeout) | horizon L7 | 1 calls $0.00 + 1 without a cost
+
+spec
+  haiku-low     start L1  L1 2/2  L2 2/2  L3 2/2  L4 2/2  L5 2/2  L6 1/2  L7 1/2  L8 1/2  L9 1/2 | horizon L9 | 18 calls $0.32
+  haiku-max     not run: top of the range (L9) already passed by haiku-low  horizon L9 (assumed)
+  sonnet-medium not run: top of the range (L9) already passed by haiku-low  horizon L9 (assumed)
+  opus-high     not run: top of the range (L9) already passed by sonnet-medium  horizon L9 (assumed)
+  sonnet-max    not run: top of the range (L9) already passed by sonnet-medium  horizon L9 (assumed)
+  fable-high    not run: top of the range (L9) already passed by opus-high  horizon L9 (assumed)
+  opus-max      not run: top of the range (L9) already passed by opus-high  horizon L9 (assumed)
+  fable-max     not run: top of the range (L9) already passed by fable-high  horizon L9 (assumed)
+
+Horizon by family and setting (a = assumed from a weaker setting, - = no result):
+           haiku-low     haiku-max     sonnet-medium opus-high     sonnet-max    fable-high    opus-max      fable-max    
+  trace    L6            L6            L4            L8            L6            L9            L8            L9           
+  count    L4            L4            L5            L5            L5            L5            L5            L5           
+  slide    L4            L4            L5            L5            L5            L6            L5            L8           
+  order    L4            L6            L10           L11           L10           L12           L11           L12a         
+  logic    L6            L6            L8            L8a           L8a           L8a           L8a           L8a          
+  join     L2            L2            L5            L6            L5            L7            L6            L7           
+  spec     L9            L9a           L9a           L9a           L9a           L9a           L9a           L9a          
+Max effort, fable-max: raised the horizon in 1 of 4 families run (slide)
+Max effort, haiku-max: raised the horizon in 1 of 6 families run (order)
+Max effort, opus-max: raised the horizon in 0 of 5 families run
+Max effort, sonnet-max: raised the horizon in 1 of 5 families run (trace)
+
+Spend by setting (list price):
+  haiku-low      109 calls  MEASURED $2.82  ESTIMATED +$0.54 (timed-out calls)
+  haiku-max        8 calls  MEASURED $0.30  ESTIMATED +$1.08 (timed-out calls)
+  sonnet-medium   50 calls  MEASURED $21.61  ESTIMATED +$10.32 (timed-out calls)
+  opus-high       19 calls  MEASURED $15.24  ESTIMATED +$14.40 (timed-out calls)
+  sonnet-max       7 calls  MEASURED $2.63  ESTIMATED +$12.90 (timed-out calls)
+  fable-high      11 calls  MEASURED $35.79  ESTIMATED +$19.44 (timed-out calls)
+  opus-max         5 calls  MEASURED $0.00  ESTIMATED +$18.00 (timed-out calls)
+  fable-max        5 calls  MEASURED $4.26  ESTIMATED +$19.44 (timed-out calls)
+  total          214 calls  MEASURED $82.65  ESTIMATED +$96.12 (timed-out calls)
+[exit 0] 2026-12-11T03:55:06+00:00
+

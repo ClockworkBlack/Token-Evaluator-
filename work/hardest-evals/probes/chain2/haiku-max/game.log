@@ -5,3 +5,6 @@ At most 6 model call(s) = 1 family (game) x 6 level(s) x 1 run(s); the stop rule
     claude-haiku-5-5       max     rep 1  game-L3    PASS
     claude-haiku-5-5       max     rep 1  game-L4    PASS
     claude-haiku-5-5       max     rep 1  game-L5    PASS
+    claude-haiku-5-5       max     rep 1  game-L6    FAIL unreadable: expected `Hk -> n` or `Hk -> a + b`
+  claude-haiku-5-5       max     rep 1: 3/6 passed, 4 call(s), 2 skipped by the stop rule, 46.5 min wall, $0.449
+Records: /home/user/Token-Evaluator-/work/hardest-evals/probes/chain2/haiku-max/game/runs.jsonl

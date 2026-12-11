@@ -1,0 +1,14 @@
+I found a pipeline that fits the examples I checked and applied it to A and B. It is MOD5, RANK, SWAP, HALFSWAP, DROPMAX. I did not search other pipelines or orderings, but the task says every fitting pipeline gives the same outputs.
+
+**How I found it.** Every example loses exactly one element, and the output values look like ranks with ties. Ranking the values mod 5, then dropping the unique top element, explained example 6. A swap and a half-swap before the drop fixed the order.
+
+**Checks.** I traced three of the six examples by hand and each matches:
+- Example 6: ranks of the mod-5 list are [3,5,0,0,5,3,0,7], SWAP gives [5,3,0,0,5,3,0,7], HALFSWAP gives [5,3,0,7,5,3,0,0], and DROPMAX gives [5,3,0,5,3,0,0].
+- Example 2: ranks are [1,0,2,4,2], SWAP gives [0,1,2,4,2], HALFSWAP gives [2,4,2,0,1], and DROPMAX gives [2,2,0,1].
+- Example 4: ranks are [0,3,3,2,0], SWAP gives [3,0,3,2,0], HALFSWAP gives [3,2,0,3,0], and DROPMAX gives [2,0,3,0].
+
+**Test inputs.**
+- A: mod 5 gives [3,3,4,2,2,2,0] and ranks give [4,4,6,1,1,1,0]. SWAP leaves it unchanged, HALFSWAP gives [1,1,1,0,4,4,6], and DROPMAX gives [1,1,1,0,4,4].
+- B: mod 5 gives [1,1,4,4,1] and ranks give [0,0,3,3,0]. SWAP leaves it unchanged, HALFSWAP gives [3,3,0,0,0], and DROPMAX gives [3,0,0,0].
+
+ANSWER: [[1,1,1,0,4,4],[3,0,0,0]]

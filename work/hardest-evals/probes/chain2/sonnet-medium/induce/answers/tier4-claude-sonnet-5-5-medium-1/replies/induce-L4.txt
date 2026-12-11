@@ -1,0 +1,13 @@
+The hidden rule is PAIRS, SUBFIRST, FOLD, NEGALT, INC, in that order. I found it by working backwards from the example outputs and checking it against examples 2 and 5. I did not re-run the other four examples through it.
+
+**How I found it**
+- Example outputs of even length (examples 3 and 5, from odd-length inputs) satisfy out[i] + out[n+1-i] = 2, so they look like an antisymmetric list plus 1.
+- Outputs of odd length (examples 1, 2, 4, 6, from even-length inputs) are palindromes. A palindrome through NEGALT then INC explains both cases.
+- Example 2 pointed to SUBFIRST between PAIRS and FOLD. PAIRS gives [9, -7, -11, -9, 1, -1, -6], SUBFIRST gives [0, -16, -20, -18, -8, -10, -15], and FOLD gives [-15, -26, -28, -36, -28, -26, -15]. NEGALT then INC turns that into [-14, 27, -27, 37, -27, 27, -14], which matches.
+- Example 5 also matches: PAIRS gives [4, 14, -3, -10], SUBFIRST gives [0, 10, -7, -14], FOLD gives [-14, 3, 3, -14], and NEGALT then INC gives [-13, -2, 4, 15].
+
+**Test inputs**
+- A: [-4, 6, 5, -4, 4, -5] → PAIRS [2, 11, 1, 0, -1] → SUBFIRST [0, 9, -1, -2, -3] → FOLD [-3, 7, -2, 7, -3] → NEGALT [-3, -7, -2, -7, -3] → INC [-2, -6, -1, -6, -2]
+- B: [-1, -6, 11, -7, 2, -9, 11, 8] → PAIRS [-7, 5, 4, -5, -7, 2, 19] → SUBFIRST [0, 12, 11, 2, 0, 9, 26] → FOLD [26, 21, 11, 4, 11, 21, 26] → NEGALT [26, -21, 11, -4, 11, -21, 26] → INC [27, -20, 12, -3, 12, -20, 27]
+
+ANSWER: [[-2, -6, -1, -6, -2], [27, -20, 12, -3, 12, -20, 27]]

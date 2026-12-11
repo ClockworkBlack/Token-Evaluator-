@@ -20,3 +20,9 @@
   opus-high     game    done: horizon L7 (start L1)
   sonnet-max    game    done: horizon L4 (start L1)
   fable-high    game    start L7..L12
+  haiku-max     game    done: horizon L5 (start L3)
+  opus-max      game    start L8..L12
+  sonnet-max    unlock  done: horizon L5 (start L5)
+  opus-high     unlock  done: horizon L3 (start L3)
+  fable-high    unlock  start L3..L9
+  opus-max      unlock  start L4..L9

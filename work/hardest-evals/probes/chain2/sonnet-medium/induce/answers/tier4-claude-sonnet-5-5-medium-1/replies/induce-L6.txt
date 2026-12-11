@@ -1,0 +1,34 @@
+The hidden rule is MAXS, ADDIDX, HALFSWAP, MAXS, COUNT, HALFSWAP. I found it by working back from the examples, and I checked it by hand against examples 1, 2, 4 and 5 only; examples 3 and 6 were not checked.
+
+**Finding the rule**
+- Every output has the same length as its input, so no length-changing operation (POS, FIRST3, PAIRS, RISES, DROPMAX, LAST3) can be in the pipeline.
+- Outputs contain 5, which only COUNT can produce here, so COUNT sits near the end. Only HALFSWAP can follow it, which explains the odd block layout.
+- Undoing a final HALFSWAP, each output becomes a few distinct values followed by one long equal block, so it must be COUNT of a list that is strictly increasing up to its maximum and then flat.
+- MAXS, ADDIDX, HALFSWAP, MAXS gives exactly that for any input:
+  1. MAXS makes the list non-decreasing.
+  2. ADDIDX makes it strictly increasing.
+  3. HALFSWAP moves the larger half to the front.
+  4. The second MAXS flattens everything after the maximum.
+
+**Checks**
+- Example 5, `[0, -7, -9, 2, -2]`: MAXS gives `[0,0,0,2,2]`, ADDIDX `[1,2,3,6,7]`, HALFSWAP `[3,6,7,1,2]`, MAXS `[3,6,7,7,7]`, COUNT `[1,1,3,3,3]`, HALFSWAP `[3,3,3,1,1]`, which matches.
+- Example 1: MAXS gives `[7,7,7,10,10,10,10,10]`, ADDIDX `[8,9,10,14,15,16,17,18]`, HALFSWAP `[15,16,17,18,8,9,10,14]`, MAXS `[15,16,17,18,18,18,18,18]`, COUNT `[1,1,1,5,5,5,5,5]`, HALFSWAP `[5,5,5,5,1,1,1,5]`, which matches.
+- Examples 2 and 4 also match; I did not run examples 3 and 6.
+
+**Test inputs**
+- A, `[-5, 3, -9, 11, -9, 11, 10]`:
+  - MAXS gives `[-5,3,3,11,11,11,11]`.
+  - ADDIDX gives `[-4,5,6,15,16,17,18]`.
+  - HALFSWAP gives `[15,16,17,18,-4,5,6]`.
+  - MAXS gives `[15,16,17,18,18,18,18]`.
+  - COUNT gives `[1,1,1,4,4,4,4]`.
+  - HALFSWAP gives `[4,4,4,4,1,1,1]`.
+- B, `[6, 12, 0, 12, 3, 3]`:
+  - MAXS gives `[6,12,12,12,12,12]`.
+  - ADDIDX gives `[7,14,15,16,17,18]`.
+  - HALFSWAP gives `[16,17,18,7,14,15]`.
+  - MAXS gives `[16,17,18,18,18,18]`.
+  - COUNT gives `[1,1,4,4,4,4]`.
+  - HALFSWAP gives `[4,4,4,1,1,4]`.
+
+ANSWER: [[4, 4, 4, 4, 1, 1, 1], [4, 4, 4, 1, 1, 4]]
