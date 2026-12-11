@@ -4,7 +4,7 @@ The base folder points at `RESULTS.md` sections 1 to 13 on `main` (last commit 2
 
 ## 1. Pricing and token counts checked against real sessions (2026-12-10)
 
-Branch `claude/magical-ritchie-mm5f44`, commit `5aa09ff` (2026-12-10), `RESULTS.md` new section "14. Pricing and token counts checked against real sessions". 138 real `claude -p` runs on Claude Code 2.1.345, about $2.90.
+Branch `claude/magical-ritchie-mm5f44`, commit `5aa09ff` (2026-12-10 23:51:40 UTC; retrieved 2026-12-11 20:32:01 UTC), `RESULTS.md` new section "14. Pricing and token counts checked against real sessions". 138 real `claude -p` runs on Claude Code 2.1.345, about $2.90.
 
 - The counter's price equalled Claude Code's own `costUSD` to the cent (or to $0.0000001) for fast mode (Opus 5.5, Fable 5.2), web search (Haiku 5.5), Haiku 5.5 prompts over 100,000 tokens, a session after `/compact`, and an advisor call (Sonnet 5.5 with an Opus 5.5 advisor).
 - Gaps found and fixed: each web search is its own unlogged request (the counter was exactly $0.01 short per search); advisor tokens live only in `usage.iterations`.
@@ -12,7 +12,7 @@ Branch `claude/magical-ritchie-mm5f44`, commit `5aa09ff` (2026-12-10), `RESULTS.
 
 ## 2. Harder suites, verification run (2026-12-10)
 
-Branch `claude/charming-galileo-bpej0j`, commit `fff5163` (2026-12-10), `work/harder-evals/verify/SUMMARY.md`.
+Branch `claude/charming-galileo-bpej0j`, commit `fff5163` (2026-12-10 21:51:47 UTC; retrieved 2026-12-11 20:32:01 UTC), `work/harder-evals/verify/SUMMARY.md`.
 
 - tier3: Haiku 5.5 low 4 runs (0, 8, 9, 11 of 12; $0.01 to $0.05 a run); Sonnet 5.5 medium 2 runs (11, 12 of 12; $0.93, $1.11).
 - tier3tools: every run solved 4 of 4 (Haiku low $0.31 to $0.86, Sonnet medium $0.78, $0.88).
@@ -20,7 +20,7 @@ Branch `claude/charming-galileo-bpej0j`, commit `fff5163` (2026-12-10), `work/ha
 
 ## 3. Ten-task baseline, every model and effort, 3 repeats (2026-12-10 22:01 to 2026-12-11 05:37 UTC)
 
-Branch `claude/eager-galileo-9g5zpo`, commit `b8fc529` (2026-12-11 19:59 UTC), `tests/live/evaluator/baseline-10x-2026-12/` (`runs.csv`, `runs.jsonl`, `summary.md`, `HANDOFF.md`); next step in `calibration/HANDOFF.md`. Claude Code 2.1.341 and 2.1.345.
+Branch `claude/eager-galileo-9g5zpo`, commit `b8fc529` (2026-12-11 19:59:26 UTC; retrieved 2026-12-11 20:32:01 UTC), `tests/live/evaluator/baseline-10x-2026-12/` (`runs.csv`, `runs.jsonl`, `summary.md`, `HANDOFF.md`); next step in `calibration/HANDOFF.md`. Claude Code 2.1.341 and 2.1.345.
 
 - 600 runs (10 tasks x 4 current models x 5 efforts x 3), 534 passed, 766,787,630 tokens, $610.57, 7.6 hours wall time over 8 workers. Timeout 2,400 s, cap $25 a run.
 - Passes of 30 by effort low / medium / high / xhigh / max: Haiku 24, 23, 25, 26, 24; Sonnet 27, 29, 30, 28, 22; Opus 28, 30, 30, 26, 22; Fable 30, 30, 30, 27, 23.
@@ -33,7 +33,7 @@ Branch `claude/eager-galileo-9g5zpo`, commit `b8fc529` (2026-12-11 19:59 UTC), `
 
 ## 4. Hardest suites: tier4 ladders and tier4tools (2026-12-10 to 2026-12-11 20:21 UTC)
 
-Branch `claude/tender-brahmagupta-vrjbk7`, last commit `33eeea7` (2026-12-11 20:21 UTC), `RESULTS.md` new section "14. Hardest suites"; records in `work/hardest-evals/`.
+Branch `claude/tender-brahmagupta-vrjbk7`, last commit `33eeea7` (2026-12-11 20:21:38 UTC; retrieved 2026-12-11 20:32:01 UTC), `RESULTS.md` new section "14. Hardest suites"; records in `work/hardest-evals/`.
 
 - First chain, 214 calls: $82.65 MEASURED plus $96.12 ESTIMATED for 33 timed-out calls charged at the per-call ceiling (Haiku $0.18, Sonnet $2.58, Opus $3.60, Fable $6.48 for 1,200 s). Second chain, 117 calls: $35.28 plus $76.14 ESTIMATED (19 timeouts). tier4tools, 11 runs: $24.76.
 - Whole task to the shared-task run: about $501 of a $706.67 budget (MEASURED $296 plus ESTIMATED $204).
@@ -46,11 +46,11 @@ Branch `claude/tender-brahmagupta-vrjbk7`, last commit `33eeea7` (2026-12-11 20:
 
 ## 5. Orchestrator default (2026-12-09)
 
-Branch `ccr-7b0f6c83-f8vwt5` (2026-12-09): `defaults/routing.json` sets the orchestrator to `opus/high` instead of `opus/medium`, marked provisional, pending testing. No measurement behind it yet.
+Branch `ccr-7b0f6c83-f8vwt5`, commit `cba5352` (2026-12-09 19:13:49 UTC; retrieved 2026-12-11 20:32:01 UTC): `defaults/routing.json` sets the orchestrator to `opus/high` instead of `opus/medium`, marked provisional, pending testing. No measurement behind it yet.
 
 ## 6. What the Compiler project's sessions learned about measuring (2026-12-07 and 08)
 
-From Compiler `handoff/2026-12-06-merge/tbr-step6/TOKEN-ALLOCATION.md` (branch `ccr-5de7fa6e-ud0c6z`), not recorded in this repository:
+From Compiler `handoff/2026-12-06-merge/tbr-step6/TOKEN-ALLOCATION.md` (branch `ccr-5de7fa6e-ud0c6z`, file last changed 2026-12-08 04:08:25 UTC; retrieved 2026-12-11 20:32:15 UTC), not recorded in this repository:
 
 - **A subagent's completion notice counts its context, not its spend** (2026-12-07 22:10 UTC: a notice of 206,689 against 205,958 cache writes and 10.6M raw tokens in its log). Notice-based calibrations were about 5.1 x too small and were replaced by effective tokens from the logs.
 - **Size a wave by context:** about 1 five-hour point on Max per 86,000 notice tokens (2026-12-07 21:15 to 22:10).
