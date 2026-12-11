@@ -38,6 +38,57 @@ Make It Go choices after the user lifted the Fable and Max holds (orchestrator, 
 - Spend that the gate's `--spent auto` cannot see: earlier sessions of this task after a handover, and evaluate.py's own `claude -p` calls. Until that is fixed in tbr.py, the gate gets a number: carried spend + this session + `chain4.py spent` + the tools-suite records.
 - check4 took over an hour once LOGIC reached a 10 x 9 grid (its selfcheck alone 23 minutes at ladder level 7): a builder is making the LOGIC selfcheck and check4 fast without dropping a check.
 
+--- 2026-12-11T02:39:58+00:00 ---
+RECORDED LATE (2026-12-11 02:45 UTC). Every entry below was decided between 2026-12-10 21:20 and 2026-12-11 02:40 UTC in session_01CETHS5vhksjoLP278vJz6b. They were not saved at the time: `tbr.py decision` reads its text from standard input, and the calls passed it as an argument, which fails without a clear sign. The texts are the ones written then.
+
+USER MESSAGES, VERBATIM:
+- 2026-12-10: "We want to include Fable 5.2 and Max models in our testing and evaluations now. Be sure these are included" (already recorded above; it lifted the Fable and Max holds).
+- 2026-12-10: "Update?"
+- 2026-12-10: "Do what we can to meaningfully get separation on Induce without cheating"
+- 2026-12-10: "Also can we have 10 categories rather than 8"
+
+1. After the context was summarized (Make It Go, recommended option taken, no card):
+- No handover then: the summary had done what a handover would (context 183k tokens MEASURED), and the launch instruction says to orchestrate with subagents.
+- Step 7 gate: GO at spent 88 usd + 302 next <= 438.
+- Harness fix before the chain: prompts above 120 kB are piped to `claude -p` on stdin (Linux refuses one argument of 128 KiB or more; JOIN ladder L7 and L8 are 182 kB and 306 kB). Shorter prompts stay on the command line. MEASURED equal input size both ways on Haiku low.
+- The chain warns when a call was answered by a model other than the one asked for; such results are reported, then rerun by hand.
+- Before the chain: one TRACE L1 call on high and max effort of all four models (8/8 passed, each answered by its own model, 0.69 usd MEASURED).
+
+2. tier4tools integrity audit:
+- MEASURED: two runs were voided (0/24) although their tasks graded 19/24 (Haiku 5.5 max) and 22/24 (Opus 5.5 high). Haiku: the audit read the CLI's own background-task output folder of that same run as "another run folder" (the work folder name held a "_" that Claude Code writes as "-"): a plain bug, fixed. Opus: it wrote a memory monitor for its own solvers that read /proc/meminfo and each process's cmdline and status and printed only its own processes (inspected in the kept work folder); the rule voided any mention of /proc/.
+- Rule refined for every run from then on: reading what the machine has (meminfo, cpuinfo, loadavg) and listing processes with command line and status, as ps does, is a warning; reaching into a process (cwd, root, fd, exe, environ, mem, maps) stays a void. Reason: the suite is CPU- and memory-bound, the brief tells the model to manage long searches, and ps was never flagged. The audited tool inputs are kept in <run>/audit/.
+- Both voided records stay as recorded. Each setting was rerun once: Haiku max 20/24, Opus high 21/24. Results report the recorded score, the graded task score and the rerun side by side.
+
+3. INDUCE (user request above):
+- Why it did not separate (MEASURED): Haiku 5.5 low passed every level, up to 7-step rules; its replies show it peels the rule apart from parities and differences, because the 20 operations compose into simple effects.
+- What changed: a second regime from family level 12, same task form; the table is drawn from 20 added operations whose effect depends on position, a condition or neighbours, plus a quarter from the first 20. Levels 1-11 stay byte-identical.
+- "Without cheating" is taken to mean, binding for every build: every operation has one exact stated meaning; the hypothesis class is stated in full; the answer is certified unique by exhaustive search and the rule certified minimal; difficulty is set only by size (steps, table size), never by wording, hidden information, long inputs, big numbers or a shorter time limit; the level table is fixed by formula before any model sees it and the ladder window is then placed by the Haiku probe; an independent solver written from the prompt text must agree; nothing is tuned on a stronger model's answers.
+- "Meaningfully" is taken to include sample size: INDUCE runs with 3 tries per level for Haiku low, Sonnet medium and Opus high, 2 for Fable high, 1 for the Max settings.
+- Plan rows 11 and 12 added; budget recomputed by the saved rule "normal" to 517.78 usd.
+
+4. Ten categories (user request above):
+- The two added families: UNLOCK (a small program with a chain of checks; find input values that pass all of them; reasoning backward through code; any passing input is accepted, checked by running the program) and GAME (a heaps game with stated move rules; find a winning move; adversarial look-ahead). The eight covered forward tracing, counting, spatial search, ordering, logic grids, induction, log aggregation and spec-to-code; missing were backward reasoning and an opponent.
+- Not built: a "find the wrong rule in the code" family (MEASURED: Haiku low writes exact code for 839 and more rules, so per-item exactness at scale does not separate); nested-belief stories (wording carries the difficulty); exact probability; exact arithmetic.
+- Plan rows 13 and 14 added (20 usd for building, 150 usd as the cap of a second chain); budget recomputed to 706.67 usd.
+
+5. Event, 2026-12-10 23:59 UTC: the container was restarted (cause not known). Every process was killed: the chain with 7 calls in flight, and the builders. Files and commits were intact. The chain was restarted and resumed from its saved calls; the 7 killed calls left no cost record: ESTIMATED 9 usd lost. Builders from then on commit work in progress and run heavy tests under a 4 GB memory cap. After the restart two UNLOCK builders ran (the first was reported lost and was not): the second one's module (levels 1-10) is used; the other (levels 1-9) stays unmerged in its worktree.
+
+6. Sub-agents are told not to call the claude-code-remote send_message tool: one progress note reached the first, stopped session and woke it.
+
+7. Calibrations MEASURED (Haiku 5.5 low, 2 tries, stop after two failures in a row) and the offsets set from them only:
+- GAME (0.11 usd): family levels 1-5 2/2; 6, 7, 8 1/2 each; 9, 10, 11 passed by the one try still climbing; 12 failed. Offset 6.
+- UNLOCK (0.18 usd): 2/2 at family levels 1-4, 0/2 at 5, 1/2 at 6, then no answer. Offset 1.
+- INDUCE second regime (0.41 usd): 2/2 at family levels 12-21 (2 to 5 steps), 1/2 at 22 (5 steps, 20 offered), 0/2 at 23 (6 steps), 0/1 at 24; all failures are wrong answers after long work, none a timeout. Offset 18.
+- The INDUCE level formula stays as built before any model saw it. Instances differ a lot in difficulty at one level (one 5-step rule was solved in 7 seconds through an equivalent pipeline); that is met with 3 tries per level, not by re-sampling for hard instances after seeing answers.
+- The independent INDUCE solver's one wording finding (RISES did not say which neighbour) was fixed in the prompt before the calibration ran.
+- Independent solvers: GAME by sonnet/medium (42/42), UNLOCK and INDUCE by opus/high (30/30; 87/87 with both guarantees confirmed in full).
+
+8. First chain finished 2026-12-11 01:35 UTC, ORDER extension 02:30 UTC (MEASURED, 213 calls, 82.65 usd plus ESTIMATED 93.54 usd for 31 timed-out calls). Horizons (ladder level): TRACE Haiku low 6, Haiku max 6, Sonnet medium 4, Sonnet max 6, Opus high 8, Opus max 8, Fable high 9, Fable max 9. COUNT 4, 4, 5, 5, 5, 5, 5, 5. SLIDE 4, 4, 5, 5, 5, 5, 6, 8 (top). JOIN 2, 2, 5, 5, 6, 6, 7, 7. ORDER Haiku low 4, Haiku max 6, Sonnet medium 10, Opus high 11, Opus max 11, Fable high 12 (top). LOGIC 6, 6, Sonnet medium 8 (top). SPEC Haiku low 9 (top). INDUCE first regime Haiku low 8 (top).
+- Token rates are now MEASURED (64 calls of 240 s or more): the chain's per-call ceilings are 0.18, 2.58, 3.60 and 6.48 usd (Haiku, Sonnet, Opus, Fable).
+- Fable high on JOIN L8 was cut off by the per-call spending limit (8.51 usd at 926 s, no answer): the limit counted output only and the prompt is about 211k tokens (ESTIMATED from L7's MEASURED 125,843). It stays recorded as not passed and is not rerun: at the pace of its L7 call it needs about 1,280 s, past the 20-minute limit. The per-call limit now adds an allowance for the prompt.
+- Sonnet max did not run on ORDER L11 (its stage cap was reached under the higher measured ceilings); the cap was raised from 20 to 30 usd for the next run.
+
+9. Handover, 2026-12-11 02:38 UTC (the skill's URGENT alert at 59 percent of the context window): this session (Fable 5.2 at max effort since the user switched it) handed over to session_01CETHS5SBWCvUjKMK3dZCc5, "Token-Evaluator- resume 2", opus/high as the plan names for orchestration, depth 2, at a clean boundary: ten families merged and pushed, steps 11 to 13 logged, handoff sealed, no probe running. The handover tool printed effort "high (in session)" and the name "resume 1"; the call was made with effort high and the name "resume 2". Skill defects for step 10: the tool copies the plan cell into the effort field; its resume counter restarts in a new container; `tbr.py decision "text"` fails without saying that the text belongs on standard input.
 --- 2026-12-11T02:39:44+00:00 ---
 Make It Go choices (orchestrator, resume 2, 2026-12-11; recommended option taken, no card):
 - Setup restored for this session only: Make It Go, budget normal ($706.67), usage_percent, calibrate off, verbosity normal, auto-archive on. Session depth 2 of 8 (MEASURED, get_session).
