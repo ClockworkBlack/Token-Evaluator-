@@ -59,7 +59,7 @@ def main():
             stdin=b"Summarise the three attached reports.", want=("Mode: interactive",))
         run("estimate from text length (no logs)", [os.path.join(S, "tbr.py"), "estimate", "--turns", "4",
                                                     "--context-chars", "27800", "--output", "600"],
-            want=("27,800 characters at 2.78", "10,000 tokens"))
+            want=("27,800 characters at 2.20", "12,636 tokens"))
         snap1 = json.dumps({"requests": 3, "tokens": {"input": 300, "cacheWrite": 9000, "cacheRead": 20000, "output": 900}})
         snap2 = json.dumps({"requests": 6, "tokens": {"input": 600, "cacheWrite": 12000, "cacheRead": 70000, "output": 1800}})
         run("estimate from two explain-usage snapshots", [os.path.join(S, "tbr.py"), "estimate", "--turns", "3",

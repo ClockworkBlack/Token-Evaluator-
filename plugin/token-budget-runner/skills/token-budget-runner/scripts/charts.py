@@ -73,8 +73,9 @@ CUSTOM CHART (charts.py custom): spec JSON
     line/area: x, y, [series]      bar: x, y             hbar: label, value
     grouped_bar/stacked_bar: x, y, series                scatter: x, y, [label]
     dot: label, value, [low, high] heatmap: row, col, value
-    line_dot: label, value, value2, [text, text2, flag, slot]; spec "unit2", "log": true
-      (value null = no line: the row says "none"; flag true = red square)
+    line_dot: label, value, value2, [text, text2, flag, slot, low2, high2]; spec "unit2", "log": true
+      (value null = no line: the row says "none"; flag true = red square; low2-high2 = a range
+      behind the dot; value2 null with text2 = the text alone, e.g. "not measured")
     multi_line: x, y, series, [flag, dash, slot, tip]; spec "log": true (y null = gap,
       flag true = red square at that point, dash true = dashed series, slot 0-7 = color)
     donut/treemap: label, value    bullet: label, value, target
@@ -1192,7 +1193,7 @@ def line_dot_chart(rows, unit, unit2, log=False):
     rowh, Tp = 40, 46
     H = Tp + rowh * n + 30
     xo1, tk1 = scale([r["v"] for r in rows], log, X1a, X1b)
-    xo2, tk2 = scale([r["v2"] for r in rows], log, X2a, X2b)
+    xo2, tk2 = scale([r["v2"] for r in rows] + [r.get("lo2") for r in rows] + [r.get("hi2") for r in rows], log, X2a, X2b)
     p = [T(X1a, 16, unit, "ts"), T(X2a, 16, unit2, "ts")]
     for xo, tk, u in ((xo1, tk1, unit), (xo2, tk2, unit2)):
         last = -1e9
@@ -1219,10 +1220,14 @@ def line_dot_chart(rows, unit, unit2, log=False):
                 p.append(badsq(x + 12, yc, tip + " (some attempts failed)"))
                 ex = x + 22
             p.append(T(ex, yc + 5, t1[i], "tv"))
+        if r.get("lo2") is not None and r.get("hi2") is not None and r["hi2"] > r["lo2"]:
+            p.append('<line x1="%.1f" x2="%.1f" y1="%.1f" y2="%.1f" class="k%d rng"><title>%s</title></line>' % (xo2(r["lo2"]), xo2(r["hi2"]), yc, yc, k, esc(tip)))
         if r["v2"] is not None:
             x2 = xo2(r["v2"])
             p.append('<circle cx="%.1f" cy="%.1f" r="7" class="f%d ring"><title>%s</title></circle>' % (x2, yc, k, esc(tip)))
-            p.append(T(x2 + 12, yc + 5, t2[i], "tx"))
+            p.append(T(max(x2, xo2(r["hi2"]) if r.get("hi2") is not None else x2) + 12, yc + 5, t2[i], "tx"))
+        elif t2[i]:
+            p.append(T(X2a, yc + 5, t2[i], "ts"))
     table = (["", unit or "value", unit2 or "value 2"], [[r["label"], t1[i] + (" (some failed)" if r.get("flag") else ""), t2[i]] for i, r in enumerate(rows)])
     return Prim("".join(p), H, table, WIDE)
 
@@ -1328,6 +1333,7 @@ def build_custom(spec, data):
         opt = lambda r, k: None if g(r, k, False) is None else num(g(r, k), spec.get(k))
         rs = [{"label": str(g(r, "label")), "v": opt(r, "value"), "v2": opt(r, "value2"),
                "text": g(r, "text", False), "text2": g(r, "text2", False), "flag": bool(g(r, "flag", False)),
+               "lo2": opt(r, "low2"), "hi2": opt(r, "high2"),
                "slot": int(g(r, "slot", False) or 0) if g(r, "slot", False) is not None else i} for i, r in enumerate(rows)][:15]
         prim = line_dot_chart(rs, unit, spec.get("unit2") or "", bool(spec.get("log")))
         have = [r for r in rs if r["v"] is not None]

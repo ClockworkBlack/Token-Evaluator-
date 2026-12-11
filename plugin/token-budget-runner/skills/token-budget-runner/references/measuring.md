@@ -27,7 +27,7 @@ SKILL.md sections 1 and 3 give the rules. This file gives the reasons and the me
 - T is the one judgment. Predict it with Sonnet or a stronger model; a Haiku session doubles its own figure. A step chained into one Bash call is 2 requests, not one per command.
 - Plan % budgets: `tbr.py gate --unit points --window seven_day --budget 5 --spent auto --turns T --step N` converts at the lowest measured dollars per point (from `evaluator.py model`). With none measured yet, `evaluator.py calibration add --window seven_day --usd-per-point <figure>`, or `evaluator.py percent --save` derives them free from readings already taken.
 - The estimate learns: once 3 or more finished steps exist, `estimate` and `gate` multiply by the median of measured / estimated (bounded 0.5 to 3) and say so. `--no-learned` turns it off; `--factor` replaces it.
-- No logs (Claude apps): `tbr.py estimate --turns T --context-chars <characters>` converts at the measured characters per token (`token_counter.py textrate`; 2.78 built in).
+- No logs (Claude apps): `tbr.py estimate --turns T --context-chars <characters>` converts at about 2.2 characters per input token (MEASURED on 47 samples: JSON 2.02, prose 2.68). 2.78 (`token_counter.py textrate`) is the reply-text rate for output, not input (corrected 2026-12-11 per updates in repo/Update 1b corrections.md item 10; log: Update 3).
 - Time: `report.py eta --turns T --model ID --effort E` gives the time estimate to show beside every cost estimate.
 
 ## Measured accuracy

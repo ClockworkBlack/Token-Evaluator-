@@ -12,17 +12,17 @@ This fits Update 1: the owner's account showed a 5-hour window as a new Ultra on
 
 | Plan and limit | Haiku | Sonnet | Opus | Fable | Kind |
 |---|---|---|---|---|---|
-| Ultra, weekly | 20.8 | 20.8 | 25.6 | at least 4.85 | DERIVED from Update 1 (quiet span, 7-8 Dec); Fable: $315 of Fable bench runs moved the week 65 points |
-| Ultra, 5-hour (before verification only) | 5.31 | 5.31 | 7.50 | - | DERIVED, Update 1 |
+| Ultra, weekly | not measured | 20.8 | 25.6 | at least 4.85 | DERIVED from Update 1 (quiet span, 7-8 Dec); Fable: $315 of Fable bench runs moved the week 65 points |
+| Ultra, 5-hour (before verification only) | not measured | 5.31 | 7.50 | - | DERIVED, Update 1 |
 | Ultra, Fable allowance | - | - | - | at least 3.5 | DERIVED lower bound ($315 / 89 points), Update 1 |
-| Max, 5-hour | 1.34 | 1.34 | 1.82 | - | DERIVED, Update 1 (tier INFERRED 5x) |
-| Max, weekly | 8.8 | 8.8 | 12.1 | at least 2.42 | Opus DERIVED; Sonnet = 5-hour x 6.6 (MEASURED ratio); Fable = Ultra / 2 |
+| Max, 5-hour | not measured | 1.34 | 1.82 | - | DERIVED, Update 1 (tier INFERRED 5x) |
+| Max, weekly | not measured | 8.8 | 12.1 | at least 2.42 | Opus DERIVED; Sonnet = 5-hour x 6.6 (MEASURED ratio); Fable = Ultra / 2 |
 | Max, Fable allowance | - | - | - | at least 1.75 | Ultra / 2 (published rule) |
-| Pro, 5-hour | 0.27 | 0.27 | 0.36 | credits | Max / 5 (published rule); Pro's own points-per-agent readings agree |
-| Pro, weekly | 1.77 | 1.77 | 2.42 | credits | Max / 5; Ultra / 10 gives 2.08 and 2.56 |
+| Pro, 5-hour | not measured | 0.27 | 0.36 | credits | Max / 5 (published rule); Pro's own points-per-agent readings agree |
+| Pro, weekly | not measured | 1.77 | 2.42 | credits | Max / 5; Ultra / 10 gives 2.08 and 2.56 |
 | Free | - | - | - | none | not measured, not published |
 
-Haiku was never measured on any plan: Sonnet's rate is used (ESTIMATED). Update 1b `corrections.md` item 6: the Sonnet and Opus rates priced cache reads at 0.1 of input instead of 0.05, so they may be up to about 2 x too high, and the % per task up to about 2 x too low. This replaces the earlier charts' $9.00 Ultra figure (account A's low figure, `corrections.md` item 9) and the Pro x 5 / x 20 Max columns (item 8).
+Haiku was never measured on any plan, so no Haiku % is shown (corrected 2026-12-11 at the owner's request; this page first said Sonnet's rate was used for Haiku; log: [Update 3](../Update%203/README.md)). Update 1b `corrections.md` item 6: the Sonnet and Opus rates priced cache reads at 0.1 of input instead of 0.05, so they may be up to about 2 x too high, and the % per task up to about 2 x too low. This replaces the earlier charts' $9.00 Ultra figure (account A's low figure, `corrections.md` item 9) and the Pro x 5 / x 20 Max columns (item 8).
 
 ## Usage counts by plan (Update 1, MEASURED readings, ESTIMATED per agent)
 
@@ -35,6 +35,6 @@ A full 5-hour window equals about 6.3 weekly points on Pro, 6.6 on Max and 3.7 o
 
 ## The nine hard tasks, all attempts (failed included), share of each limit
 
-From the charts in `work/hardest-evals/charts/plan-usage/`: Ultra weekly 0.01% (Haiku low) to 0.41% (Sonnet max); Max 5-hour 0.15% to 6.5%; Max weekly 0.02% to 0.99%; Pro 5-hour 0.76% to 32%; Pro weekly 0.12% to 5.0%. Fable 5.2 ladder tasks: at most about 1.3% of Ultra's Fable allowance each on average (2.5% on Max).
+From the charts in `work/hardest-evals/charts/plan-usage/` (redrawn 2026-12-11 without Haiku; Sonnet and Opus cells are lower bounds, up to 2x per item 6): Ultra weekly 0.0046% (Sonnet medium) to 0.22% (Fable high, at most); Max 5-hour 0.071% to 1.9%; Max weekly 0.011% to 0.44%; Pro 5-hour 0.35% to 9.6%; Pro weekly 0.054% to 1.5%. First version of this line: Ultra weekly 0.01% (Haiku low) to 0.41% (Sonnet max); Max 5-hour 0.15% to 6.5%; Max weekly 0.02% to 0.99%; Pro 5-hour 0.76% to 32%; Pro weekly 0.12% to 5.0%. Fable 5.2 ladder tasks: at most about 1.3% of Ultra's Fable allowance each on average (2.5% on Max).
 
 "Update 11" was asked for but does not exist on any branch on 2026-12-11; only the base folder, Update 1 (two versions) and this Update 2.

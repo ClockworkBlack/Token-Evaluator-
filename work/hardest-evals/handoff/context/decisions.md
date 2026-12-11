@@ -125,3 +125,13 @@ Shared-task run result (resume 2, 2026-12-11, Make It Go; recommended option tak
 - Because no task is passed by all eight settings, the comparison shows what exists: five tasks passed by all six runnable settings (totals per setting), every cell of the nine-task grid with wrong answers and timeouts marked, and Fable only where it exists (UNLOCK L3 from the chain; the 11 easy tasks from tests/eval-mass).
 - Deck "Tokens per task" (Slides type): 17 slides, one per hard task, written by me from the measured records; task explanations by a sonnet/medium subagent from the real prompts (tasks_ladder.json), easy-task regrade by a sonnet/medium subagent (tasks_easy.json, all 40 suite-setting pass counts matched the recorded ones).
 - charts.py: model_whatif/hbar_sorted (five-task totals) and a custom heatmap (task x setting). Column labels were shortened because charts.py orders rows and columns by first appearance and truncates labels.
+
+--- 2026-12-11T21:20:00+00:00 ---
+User, 2026-12-11 (verbatim): "Note that Haiku ultra rate wasnt measured rather than showing it as sonnet. Make all corrections according to whats in. Our update folders and log these permanently"
+Make It Go choices (resume 2, recommended option taken, no card):
+- Haiku: removed from every plan-rate table; charts print "not measured" (no Haiku plan % anywhere).
+- Applied Update 1b corrections items 1-7, 10, 11, 14-16 and Update 1 open-items 1-4; items 8, 9, 13 were already fixed; 12 and 17 are for other branches / merge time.
+- Item 3 (account A at least $18.1 a point): text and measured.json notes corrected, but the gate figures (low $6.40, typical $9.00) kept, as Update 1 open-items item 5 asks, until the owner names the plans. Raising them would make every gate predict less usage.
+- Item 6: Sonnet/Opus Ultra % shown as a range (derived figure to 2x) via a new low2/high2 range on charts.py line_dot.
+- Item 10: input chars per token 2.2 in token_counter.py / tbr.py / handover.py; old suite-builder scripts keep 2.78 as historical records.
+- Permanent log: "updates in repo/Update 3/README.md"; corrections.md carries a status line pointing to it; each corrected place carries a dated note.

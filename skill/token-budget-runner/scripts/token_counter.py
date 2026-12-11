@@ -908,6 +908,14 @@ BUILTIN_CHARS_PER_TOKEN = {"value": 2.78, "by_model": {"claude-haiku-5-5": 2.815
                            "source": "built in: 133 text-only replies measured on 2026-12-06"}
 
 
+# Characters per INPUT token (prompts, context, files read), MEASURED on 47 samples on the current tokenizer (branch
+# magical-ritchie; "updates in repo/Update 1b/unmerged-branches.md"): JSON 2.02, prose 2.68, about 2.2 overall. The
+# reply-text rate above (2.78) is for output and undercounts input by about a fifth; dense prompts run lower still
+# (a 183 kB ladder prompt was 1.45). Correction applied 2026-12-11 (Update 1b corrections.md item 10, Update 3).
+BUILTIN_INPUT_CHARS_PER_TOKEN = {"value": 2.2, "json": 2.02, "prose": 2.68,
+                                 "source": "built in: 47 input samples on the current tokenizer"}
+
+
 def chars_per_token(claude_dir=None, min_replies=20):
     """Characters of reply text per output token, measured from this machine's logs (text-only replies, each
     message's rows merged); the built-in measurement when there are too few."""

@@ -1,5 +1,7 @@
 # Corrections: where sources disagree, and which wins
 
+> **Status 2026-12-11 21:20 UTC:** these corrections have been applied on branch `claude/tender-brahmagupta-vrjbk7`; what changed for each item, and what was kept on purpose (the gate priors, item 3), is logged in [Update 3](../Update%203/README.md).
+
 Newer and more direct evidence wins. Nothing in RESULTS.md, `defaults/` or the skill's scripts was changed for these; changing the priors would change how the skill gates, so that waits for the open items in [open-items.md](open-items.md).
 
 | # | Says | Where | Should read | Why |

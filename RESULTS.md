@@ -189,7 +189,7 @@ So the procedure is not free: on Sonnet, light mode costs 1.6 to 2.1 times a pla
 
 ## 8. The baseline evaluator on a live account: `tests/live/evaluator/`
 
-Run on the same day and account, with `evaluator.py`. The account was labelled `ultra`; nothing on the computer says which plan an account is on (`claude auth status` gives the sign-in method and provider only), so the label is the user's. `ultra-cloud-2026-12/` holds the exported data (numbers only: no prompts, IDs or e-mail), and the `*_output.txt` files hold what the commands printed.
+Run on the same day and account, with `evaluator.py`. The account was labelled `ultra` (corrected: it was account A, the plan before Pro, plan unknown; it had no 5-hour window, while the real Ultra of 8 Dec did (corrected 2026-12-11 per updates in repo/Update 1b corrections.md item 2; log: Update 3)); nothing on the computer says which plan an account is on (`claude auth status` gives the sign-in method and provider only), so the label is the user's. `ultra-cloud-2026-12/` holds the exported data (numbers only: no prompts, IDs or e-mail), and the `*_output.txt` files hold what the commands printed.
 
 **The account** (`account_output.txt`). One window, `seven_day`, status allowed, extra usage (overage) rejected and not in use. Haiku 5.5, Sonnet 5.5, Opus 5.5 and Fable 5.2 each reported a 1,000,000-token context window and a 128,000-token output limit per request; the alias `fable` ran `claude-fable-5-2`, and `--effort xhigh` was accepted and logged. Claude Code keeps its logs 30 days unless `cleanupPeriodDays` says otherwise.
 
@@ -297,7 +297,7 @@ What it means for the figures:
 
 **Automatic updates.** `calibration_model.json` is rebuilt after every measurement and read by `tbr.py gate --unit points` and `tbr.py estimate`. The self-test checks the gate conversion ($2.50 a point: a 4-point budget is $10; $7 spent plus a $1.50 step is GO, $8.50 plus $1 is STOP) and the learned correction (measured twice the estimate on 3 steps: the next estimate is 40,000 instead of 20,000, and 20,000 with `--no-learned`). Uncorrected estimates are stored, so the correction does not feed on itself.
 
-**Characters per token** (`token_counter.py textrate`), from 133 replies with text and no tool calls: 2.78 overall; Haiku 2.81, Sonnet 2.69, Opus 2.58, Fable 3.11. Thinking counts as output but is not in the reply text, so these give a high (safe) token estimate from text length. 2.78 is built in for where there are no logs.
+**Characters per token** (`token_counter.py textrate`), from 133 replies with text and no tool calls: 2.78 overall; Haiku 2.81, Sonnet 2.69, Opus 2.58, Fable 3.11. Thinking counts as output but is not in the reply text, so these give a high (safe) token estimate from text length. 2.78 was built in for where there are no logs. Corrected: that is the reply (output) rate; input text is about 2.2 characters a token (MEASURED on 47 samples, JSON 2.02, prose 2.68), so `tbr.py estimate --context-chars` and `handover.py` now use 2.2 (corrected 2026-12-11 per updates in repo/Update 1b corrections.md item 10; log: Update 3).
 
 **The mode question.** `tbr.py mode` prints the full explanation of both modes the first time and a one-line question afterwards; a saved default (`tbr.py mode go`, user-wide or `--project`) is used without asking. The self-test checks all three states and `--clear`.
 
@@ -356,16 +356,16 @@ The gate was then right to stop: $8.09 spent plus step 1's high estimate, $9.56 
 
 ## 12. What the measurements say, and what the skill now does with them
 
-Measured on one account on 2026-12-07 (list-price dollars; weekly readings are whole percents). The same figures ship in `skill/token-budget-runner/defaults/measured.json` and `run-costs.json`.
+Measured on one account on 2026-12-07 (account A, the plan before Pro, not Ultra: Update 1b corrections item 2; list-price dollars; weekly readings are whole percents). The same figures ship in `skill/token-budget-runner/defaults/measured.json` and `run-costs.json`.
 
 | Measurement | Result | n | Changed in the skill |
 |---|---|---|---|
-| What one weekly point is worth | $6.4 to $12.6 of list-price usage (one earlier point $24). The 14-model evaluation gave at most $6.4 per point because other sessions were busy at the same time | 5 | With no `/usage` reading, dollars show as a weekly-% range labelled ESTIMATED (`units.py`); one real reading replaces it |
+| What one weekly point is worth | $6.4 to $12.6 of list-price usage (one earlier point $24). Corrected: on that account (account A) at least $18.1, as these readings missed the Compiler sessions' spend in the same week; the skill keeps $6.4 as the safe gate figure (corrected 2026-12-11 per updates in repo/Update 1b corrections.md item 3; log: Update 3). The 14-model evaluation gave at most $6.4 per point because other sessions were busy at the same time | 5 | With no `/usage` reading, dollars show as a weekly-% range labelled ESTIMATED (`units.py`); one real reading replaces it |
 | Weekly reading, 00:27 to about 01:20 UTC | 37% to 41%: +4 points (3 to 5 after rounding), against a prediction of 2 to 4 | 1 | Plan % is only trusted for changes of 5 points or more; `report.py gaps` says so |
 | Evaluation cost estimate | $37.71 estimated, $43.42 actual over all 124 runs: about 15% too low (an earlier subset was about 20% too high) | 124 runs | No automatic correction, because the direction changed; gates use the high figure |
 | Evaluation time estimate | 349 minutes estimated, 336 actual: about 4% too high | 124 runs | None yet; quote as a range |
 | Cost of each model and effort | A measured median cost and time for every setting run | 123 runs, 1 each | `evaluate.py estimate` starts from `run-costs.json` instead of a rough guess; `evaluate.py priors --write` refreshes it |
-| Max effort | 5 to 10 times the cost of Low, no accuracy gain seen | 1 per setting | `prefs.py set x.eval.exclude_efforts max` leaves it out of every `--efforts all` run; naming it still runs it |
+| Max effort | 5 to 10 times the cost of Low; no accuracy gain on these easy suites. Corrected: the gain depends on the task, as max raised the hard-ladder horizons (3 of 20, then 7 of 12) but lost baseline passes to timeouts and output-limit stops (corrected 2026-12-11 per updates in repo/Update 1b corrections.md item 11; log: Update 3) | 1 per setting | `prefs.py set x.eval.exclude_efforts max` leaves it out of every `--efforts all` run; naming it still runs it |
 | Accuracy | Almost everything passes; about 74% of runs were perfect. At 6 of 6 the 95% range is 61% to 100% | 1 per setting | Routing changes still need `stats.py compare` p < 0.05 with n >= 5 per side |
 | Helpers' models | Subagent logs record the model and effort of every helper request (mostly Sonnet 5.5 medium, one Opus 5.5 high) | 10 logs | The skill checks them with `get_session` or `token_counter.py --by model` |
 | A long session costs more per request | A session at 183k tokens per request cost about twice a fresh one over 15 more requests (ESTIMATED) | 1 | `handover.py check` suggests a fresh session only for a real saving |
@@ -584,7 +584,7 @@ Shared-task run (`probes/shared`, 34 calls made, 17 refused by the Fable limit a
 - The dollar value of one percent on any other account or plan, and a per-model calibration that would show how the plan weighs each model (section 8).
 - Steps of dozens of requests, tasks of hours, and context sizes near the model's limit.
 - Long design work and person-judged writing. Fable 5.2 is now measured on calls of up to 20 minutes and on tool runs of up to 39 minutes (section 14), but not on long design work.
-- Free, Pro and Max accounts: only one account (labelled Ultra) was available when this was written; a Pro account was measured on 7 Dec 2026 (see docs/plans.md: the 5-hour window bound there), and Free is still unmeasured. `evaluator.py calibrate` and `bench` produce the same figures on any account in about 1 to 2 points of its usage.
+- Free accounts (corrected 2026-12-11, Update 1b items 1-2: Pro, Max and Ultra were all measured on the owner's account on 7-8 Dec, see updates in repo/Update 1/calibration-by-plan.md; the account first labelled Ultra was account A). Originally: only one account (labelled Ultra) was available when this was written; a Pro account was measured on 7 Dec 2026 (see docs/plans.md: the 5-hour window bound there), and Free is still unmeasured. `evaluator.py calibrate` and `bench` produce the same figures on any account in about 1 to 2 points of its usage.
 - Whether `.claude/settings.json` in a project grants the skill's permission rules: this cloud workspace does not read project settings, so the rules were confirmed through `--settings` and `--allowedTools` instead (section 8).
 - Claude Code versions other than 2.1.337, Windows and macOS (the scheduler commands for those were printed, not run), and the Claude apps themselves (the package was run in a simulation of them, section 9, but not uploaded; plan readings from them are entered by hand).
 - A per-point figure with other usage on the account fully accounted for: the other session's total did not update during the measurements (section 9).

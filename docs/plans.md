@@ -17,13 +17,14 @@ What the charts in `work/hardest-evals/charts/plan-usage/` use: the owner's meas
 ## Pro (MEASURED, one long session of subagent work, 7 Dec 2026)
 
 - The 5-hour window binds, not the week. One wave of three Opus agents at high effort (181k, 215k and 189k tokens) plus the orchestrator's turns moved the 5-hour window from 30 % to 66 % and the week from 5 % to 11 %. A later verifier (243k tokens) and the orchestrator's work took the window to 97 % and the week to 16 %.
-- ESTIMATED from those readings: about 10 to 12 window points and about 2 weekly points an agent. A window's worth of work is about 6 agents; a week of the same work would take about 3 to 4 windows.
+- ESTIMATED from those readings: about 10 to 12 window points and about 2 weekly points an agent. A window's worth of work is about 6 agents; a week of the same work would take about 6 windows (corrected 2026-12-11 from "3 to 4", updates in repo/Update 1b corrections.md item 7: these readings moved the week 13 points for 82 five-hour points, about 6.3 to 1, so a full window is about 16 weekly points).
 - Plan readings could not be read by the scripts in that environment (the probe returned no limits), so every figure above came from numbers the owner typed. The reading was asked before each launch, and no agent was launched at 95 %.
 - The weekly reset and the 5-hour reset are separate clocks. After the window resets the work can go on; the week only matters once it nears the stop line.
 
-## Ultra (this repo's account; MEASURED earlier in the same project)
+## Account A, the plan before Pro (MEASURED earlier in the same project; first written here as "Ultra")
 
-- The weekly window bound. About 0.13 weekly point an agent; dollars per point about $18.1 (low) to $27.2 (high).
+- Corrected 2026-12-11 (updates in repo/Update 1b corrections.md items 2 and 5): this was account A, not Ultra; Ultra was measured on 7-8 Dec (`updates in repo/Update 1/calibration-by-plan.md`).
+- The weekly window bound. About 0.13 weekly point an agent; dollars per point at least $18.1. The $27.2 once given as the high end is not an upper bound: it priced cache reads at 0.1 of input where Sonnet and Opus read at 0.05, and rests on 3 points.
 
 ## Free (not measured)
 

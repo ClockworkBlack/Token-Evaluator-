@@ -8,14 +8,14 @@
    "exit": 0,
    "passed": true,
    "missing": [],
-   "output": "164 checks, 164 passed, 0 failed (Python 3.13.18)"
+   "output": "177 checks, 177 passed, 0 failed (Python 3.13.18)"
   },
   {
    "step": "mode: first use asks, with the full explanation",
    "exit": 0,
    "passed": true,
    "missing": [],
-   "output": "raight through by your saved standards (budget, reserve, strongest model allowed, plan\n               usage at which to stop), without stopping for questions. Permission rules for the skill's own\n               scripts are set up first, so nothing holds the run up. Questions only you can answer are noted\n               with the assumption I made. At the end I ask whether you want the report.\n\nEither way every step is measured, and the task stops before the budget or the plan limit, with a handoff.\n\nRun `tbr.py setup` for the whole session-setup card set, including the choice to keep an answer."
+   "output": " the recommended option\n               and are noted. Permission rules for the skill's own scripts are added first, child sessions open\n               automatically, and this session may read and message all of them. It cannot change Claude Code's\n               own permission mode: choose that yourself (auto-accept or bypass permissions). Every task ends\n               with the same report.\n\nEither way every step is measured, and the task stops before the budget or the plan limit, with a handoff.\n\nRun `tbr.py setup` for the whole session-setup card set, including the choice to keep an answer."
   },
   {
    "step": "mode: saved as the default",
@@ -29,21 +29,21 @@
    "exit": 0,
    "passed": true,
    "missing": [],
-   "output": "DEFAULT interactive (/tmp/tbr-apps-uu0ehkzj/home/.claude/token-budget-runner/standards.json). The user chose to stop being asked, so use it without asking; say in one line which mode is running and that they can go back to being asked with `tbr.py mode ask`."
+   "output": "DEFAULT interactive (/tmp/tbr-apps-ik9u0mee/home/.claude/token-budget-runner/standards.json). The user chose to stop being asked, so use it without asking; say in one line which mode is running and that they can go back to being asked with `tbr.py mode ask`."
   },
   {
    "step": "init without any Claude Code logs",
    "exit": 0,
    "passed": true,
    "missing": [],
-   "output": "Started 'apps task' in /tmp/tbr-apps-uu0ehkzj/work; request saved verbatim (37 bytes). Mode: interactive.\nInteractive: estimate and plan first, show them, and wait for the user's go-ahead before step 1. After the task, `tbr.py report` is mandatory.\nNo Claude Code logs at /tmp/tbr-apps-uu0ehkzj/home/.claude/projects. Run this on the computer where the tool runs, or pass --claude-dir / --codex-dir."
+   "output": "with `orchestrate.py name`. After the task, `tbr.py report` and `report.py summary --root R` are mandatory (usage, time, weekly and 5-hour plan %).\nNo Claude Code logs at /tmp/tbr-apps-ik9u0mee/home/.claude/projects. Run this on the computer where the tool runs, or pass --claude-dir / --codex-dir.\nNo Claude Code logs at /tmp/tbr-apps-ik9u0mee/home/.claude/projects. Run this on the computer where the tool runs, or pass --claude-dir / --codex-dir.\nNo Claude Code logs at /tmp/tbr-apps-ik9u0mee/home/.claude/projects. Run this on the computer where the tool runs, or pass --claude-dir / --codex-dir."
   },
   {
    "step": "estimate from text length (no logs)",
    "exit": 0,
    "passed": true,
    "missing": [],
-   "output": "ESTIMATED context from 27,800 characters at 2.78 characters per token (built in: 133 text-only replies measured on 2026-12-06): 10,000 tokens\nESTIMATED 4 requests: expected 57,400 tokens, high 86,100\n  weighted (cache reads x0.1, new context x2, output x5): expected 28,900, high 57,800\n  one re-write of the cached context would add about 32,000 weighted; keep at least that in reserve when the budget is plan % or weighted."
+   "output": "ESTIMATED context from 27,800 characters at 2.20 characters per token (built in: 47 input samples on the current tokenizer): 12,636 tokens\nESTIMATED 4 requests: expected 67,945 tokens, high 101,918\n  weighted (cache reads x0.1, new context x2, output x5): expected 29,955, high 59,909\n  one re-write of the cached context would add about 37,273 weighted; keep at least that in reserve when the budget is plan % or weighted."
   },
   {
    "step": "estimate from two explain-usage snapshots",
@@ -71,14 +71,14 @@
    "exit": 0,
    "passed": true,
    "missing": [],
-   "output": "Logged step 1 (done); 0 file(s) recorded; checkpoint covers 7 files.\nNo Claude Code logs at /tmp/tbr-apps-uu0ehkzj/home/.claude/projects. Run this on the computer where the tool runs, or pass --claude-dir / --codex-dir."
+   "output": "Logged step 1 (done); 0 file(s) recorded; checkpoint covers 7 files.\nNo Claude Code logs at /tmp/tbr-apps-ik9u0mee/home/.claude/projects. Run this on the computer where the tool runs, or pass --claude-dir / --codex-dir."
   },
   {
    "step": "plan reading from Settings > Usage",
    "exit": 0,
    "passed": true,
    "missing": [],
-   "output": "Recorded five_hour 37% (claude.ai, 2026-12-07T00:38:01+00:00)."
+   "output": "Recorded five_hour 37% (claude.ai, 2026-12-11T21:21:25+00:00)."
   },
   {
    "step": "limits without logs reads the manual reading",
@@ -106,14 +106,14 @@
    "exit": 0,
    "passed": true,
    "missing": [],
-   "output": "(`tbr.py budget estimate` then reads it).\nWith no answer, the standards' budget applies: 1,000,000 tokens.\n\nThen run `tbr.py budget \"<their amount>\"` (add --default to keep it for later tasks).\nNothing to base the normal amount on yet: write the plan (handoff/PLAN.md, with an 'est high' column) first, or give an amount.\nNo Claude Code logs at /tmp/tbr-apps-uu0ehkzj/home/.claude/projects. Run this on the computer where the tool runs, or pass --claude-dir / --codex-dir.\nNothing to base the normal amount on yet: write the plan (handoff/PLAN.md, with an 'est high' column) first, or give an amount."
+   "output": "(`tbr.py budget estimate` then reads it).\nWith no answer, the standards' budget applies: 1,000,000 tokens.\n\nThen run `tbr.py budget \"<their amount>\"` (add --default to keep it for later tasks).\nNothing to base the normal amount on yet: write the plan (handoff/PLAN.md, with an 'est high' column) first, or give an amount.\nNo Claude Code logs at /tmp/tbr-apps-ik9u0mee/home/.claude/projects. Run this on the computer where the tool runs, or pass --claude-dir / --codex-dir.\nNothing to base the normal amount on yet: write the plan (handoff/PLAN.md, with an 'est high' column) first, or give an amount."
   },
   {
    "step": "custom budget in percent, converted to dollars",
    "exit": 0,
    "passed": true,
    "missing": [],
-   "output": "BUDGET 5% of the 5-hour limit\n  = $4.00 at list price (ESTIMATED at the lowest measured $0.80 a point)\n  The 5-hour reading is 37% now; this budget ends at about 42%.\nSaved for this task: `tbr.py gate` without --budget uses it (--unit points --window five_hour).\nNo Claude Code logs at /tmp/tbr-apps-uu0ehkzj/home/.claude/projects. Run this on the computer where the tool runs, or pass --claude-dir / --codex-dir."
+   "output": "BUDGET 5% of the 5-hour limit\n  = $4.00 at list price (ESTIMATED at the lowest measured $0.80 a point)\n  The 5-hour reading is 37% now; this budget ends at about 42%.\nSaved for this task: `tbr.py gate` without --budget uses it (--unit points --window five_hour).\nNo Claude Code logs at /tmp/tbr-apps-ik9u0mee/home/.claude/projects. Run this on the computer where the tool runs, or pass --claude-dir / --codex-dir."
   },
   {
    "step": "gate with the task's budget (no --budget)",
@@ -148,28 +148,28 @@
    "exit": 0,
    "passed": true,
    "missing": [],
-   "output": "now on is filed under it.\nPlan label        pro\nClaude Code       not found; sign-in ?, provider ?\nPlan window       five_hour      37% used, resets ?\nLimit status      ?; extra usage (overage) ?\nModel capacity    unknown until a calibration or benchmark has run\nLocal logs        oldest request none; Claude Code keeps logs 30 (default) days (setting cleanupPeriodDays)\nCalibrations      1 for this plan; `evaluator.py compare --by plan` shows them\nNo Claude Code logs at /tmp/tbr-apps-uu0ehkzj/home/.claude/projects. Run this on the computer where the tool runs, or pass --claude-dir / --codex-dir."
+   "output": "now on is filed under it.\nPlan label        pro\nClaude Code       not found; sign-in ?, provider ?\nPlan window       five_hour      37% used, resets ?\nLimit status      ?; extra usage (overage) ?\nModel capacity    unknown until a calibration or benchmark has run\nLocal logs        oldest request none; Claude Code keeps logs 30 (default) days (setting cleanupPeriodDays)\nCalibrations      1 for this plan; `evaluator.py compare --by plan` shows them\nNo Claude Code logs at /tmp/tbr-apps-ik9u0mee/home/.claude/projects. Run this on the computer where the tool runs, or pass --claude-dir / --codex-dir."
   },
   {
    "step": "sessions without logs",
    "exit": 0,
    "passed": true,
    "missing": [],
-   "output": "session    last request  requests         tokens     list $   share    points*  models\n* ESTIMATED points of five_hour from the calibration model (`evaluator.py model`). Usage outside this machine's logs is not listed; record it with `evaluator.py external`.\nNo Claude Code logs at /tmp/tbr-apps-uu0ehkzj/home/.claude/projects. Run this on the computer where the tool runs, or pass --claude-dir / --codex-dir."
+   "output": "session    last request  requests         tokens     list $   share    points*  models\n* ESTIMATED points of five_hour from the calibration model (`evaluator.py model`). Usage outside this machine's logs is not listed; record it with `evaluator.py external`.\nNo Claude Code logs at /tmp/tbr-apps-ik9u0mee/home/.claude/projects. Run this on the computer where the tool runs, or pass --claude-dir / --codex-dir."
   },
   {
    "step": "report",
    "exit": 0,
    "passed": true,
    "missing": [],
-   "output": " from Claude Code's logs: 0 tokens (0 weighted), $0.0000 at list price, 0 requests, in 0 session(s), from init to now. Requests made before the first measurement in a session are not included.\n\n## Accuracy of the task\n- Steps done: 1 of 1 planned.\n- Checks: 1 of 1 passed (each step's own check; it cannot prove the result right beyond what it tests).\n- User's verdict: accepted\n\nSaved to handoff/REPORT.md and the evaluator's history (tasks.jsonl).\nNo Claude Code logs at /tmp/tbr-apps-uu0ehkzj/home/.claude/projects. Run this on the computer where the tool runs, or pass --claude-dir / --codex-dir."
+   "output": "brate) to see this as a %.\n\n## Time\n- Estimated: no time estimate.\n- Actual: 2 s, from init to now.\n\n## Plan usage\n- Weekly: not reported by this account\n- 5-hour: no reading before; 37% after\n\n## Accuracy of the task\n- Steps done: 1 of 1 planned.\n- Checks: 1 of 1 passed (each step's own check; it cannot prove the result right beyond what it tests).\n- User's verdict: accepted\n\nSaved to handoff/REPORT.md and the evaluator's history (tasks.jsonl).\nNo Claude Code logs at /tmp/tbr-apps-ik9u0mee/home/.claude/projects. Run this on the computer where the tool runs, or pass --claude-dir / --codex-dir."
   },
   {
    "step": "complete in interactive mode asks for the report",
    "exit": 0,
    "passed": true,
    "missing": [],
-   "output": "Marked complete. Cancel any scheduled resume for this task.\nInteractive mode: run `tbr.py report` now and show it to the user (mandatory)."
+   "output": "Marked complete. Cancel any scheduled resume for this task.\nInteractive mode: run `tbr.py report` and `report.py summary --root /tmp/tbr-apps-ik9u0mee/work` now and show them (mandatory). Do not ask."
   }
  ]
 }

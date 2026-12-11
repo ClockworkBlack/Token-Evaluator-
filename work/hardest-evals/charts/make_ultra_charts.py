@@ -12,9 +12,11 @@ B. One line chart per ladder task family: $ per 1M output tokens (log) against d
 C. Measured $ per 1M output tokens and measured Ultra % per 1M output tokens, per model and effort, against the
    advertised list price (and the Ultra % that list price implies); plus the plan multipliers measured vs advertised.
 
-Ultra weekly $ of list-price usage per 1% point (make_plan_data.py, Update 2): Haiku 20.8 (Sonnet's, ESTIMATED),
-Sonnet 20.8, Opus 25.6 (DERIVED from MEASURED spans), Fable at least 4.85 (so Fable % are upper bounds). Sonnet and
-Opus rates may be up to 2x too high (Update 1b corrections item 6), so their % may be up to 2x too low."""
+Ultra weekly $ of list-price usage per 1% point (make_plan_data.py, Update 2): Sonnet 20.8, Opus 25.6 (DERIVED from
+MEASURED spans), Fable at least 4.85 (so Fable % are upper bounds). Corrections applied 2026-12-11 (log: "updates in
+repo/Update 3"): Haiku's plan rate was never measured, so Haiku shows "not measured" instead of Sonnet's rate; the
+Sonnet and Opus rates may be up to about half too high (Update 1b corrections item 6), so their % is shown as a range
+from the derived figure up to 2x."""
 import csv, glob, json, os, re, sys, collections
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
@@ -27,10 +29,21 @@ MODELS = ["haiku", "sonnet", "opus", "fable"]
 NAME = {"haiku": "Haiku 5.5", "sonnet": "Sonnet 5.5", "opus": "Opus 5.5", "fable": "Fable 5.2"}
 SLOT = {"haiku": 0, "sonnet": 1, "opus": 2, "fable": 3}
 EFFS = ["low", "medium", "high", "xhigh", "max"]
-ULTRA = {"haiku": 20.8, "sonnet": 20.8, "opus": 25.6, "fable": 4.85}
+ULTRA = {"sonnet": 20.8, "opus": 25.6, "fable": 4.85}  # Haiku: never measured on any plan
 LIST_OUT = {"haiku": 0.5, "sonnet": 10, "opus": 20, "fable": 40}
 CEIL = {"haiku": 0.18, "sonnet": 2.58, "opus": 3.60, "fable": 6.48}  # ESTIMATED cost of a 1,200 s timeout
-pct = lambda m, usd: usd / ULTRA[m]
+pct = lambda m, usd: usd / ULTRA[m] if m in ULTRA else None
+
+
+def ultra(m, c):
+    """Ultra fields for a price c: the dot, its range and both labels."""
+    if m not in ULTRA:
+        return {"value2": None, "text": "%s · Ultra %%: not measured" % usd(c), "text2": "not measured"}
+    v = c / ULTRA[m]
+    if m == "fable":
+        return {"value2": v, "text": "%s = up to %s%% of Ultra week" % (usd(c), ptxt(v)), "text2": "up to %s%%" % ptxt(v)}
+    return {"value2": v, "low2": v, "high2": 2 * v, "text": "%s = %s-%s%% of Ultra week" % (usd(c), ptxt(v), ptxt(2 * v)),
+            "text2": "%s-%s%%" % (ptxt(v), ptxt(2 * v))}
 
 
 def ptxt(v):
@@ -82,9 +95,7 @@ for fam, lvl in tasks:
         if ok:
             b = min(ok, key=lambda r: float(r["cost_usd"]))
             c = float(b["cost_usd"])
-            items.append({"label": "%s · %s" % (NAME[m], b["effort"]), "value": c, "value2": pct(m, c), "slot": SLOT[m],
-                          "flag": bool(failed), "text": "%s = %s%% of Ultra week" % (usd(c), ptxt(pct(m, c))),
-                          "text2": "%s%%%s" % (ptxt(pct(m, c)), " (at most)" if m == "fable" else "")})
+            items.append(dict({"label": "%s · %s" % (NAME[m], b["effort"]), "value": c, "slot": SLOT[m], "flag": bool(failed)}, **ultra(m, c)))
             for f in failed:
                 notes.append("%s %s did not pass (%s)" % (NAME[m], f["effort"], "timed out" if not f["output_tokens"] else "wrong answer"))
         elif mine:
@@ -97,15 +108,15 @@ for fam, lvl in tasks:
             near = [c for c in calls if c["model"] == m and c["family"] == fam and c["passed"]]
             if near:
                 b = min(near, key=lambda c: (abs(c["level"] - lvl), c["cost"]))
-                items.append({"label": "%s · %s, L%d*" % (NAME[m], b["effort"], b["level"]), "value": b["cost"], "value2": pct(m, b["cost"]),
-                              "slot": SLOT[m], "text": "%s = %s%% of Ultra week*" % (usd(b["cost"]), ptxt(pct(m, b["cost"]))),
-                              "text2": "%s%% (at most)" % ptxt(pct(m, b["cost"]))})
+                u = ultra(m, b["cost"])
+                u["text"] += "*"
+                items.append(dict({"label": "%s · %s, L%d*" % (NAME[m], b["effort"], b["level"]), "value": b["cost"], "slot": SLOT[m]}, **u))
                 notes.append("*%s was not run on L%d (Fable usage limit); shown: its cheapest pass at the nearest level it ran, L%d" % (NAME[m], lvl, b["level"]))
             else:
                 items.append({"label": NAME[m] + " · not run", "value": None, "value2": None, "slot": SLOT[m], "text": "not run (Fable usage limit)"})
     spec = {"kind": "line_dot", "unit": "$ per task passed (line)", "unit2": "% of Ultra weekly limit (dot)", "log": True,
-            "label": "label", "value": "value", "value2": "value2", "text": "text", "text2": "text2", "flag": "flag", "slot": "slot",
-            "takeaway": "%s level %d. Ultra account: the dot and the %% beside each price are the share of an Ultra plan's weekly limit that one passed task used." % (fam, lvl)}
+            "label": "label", "value": "value", "value2": "value2", "text": "text", "text2": "text2", "flag": "flag", "slot": "slot", "low2": "low2", "high2": "high2",
+            "takeaway": "%s level %d. Ultra account: the dot and the %% beside each price are the share of an Ultra plan's weekly limit that one passed task used. Haiku: not measured on any plan. Sonnet and Opus: a range, as their rates may be up to about half too high. Fable: an upper bound." % (fam, lvl)}
     prim, tk, _ = charts.build_custom(spec, {"rows": items})
     cards_a.append(charts.card("custom:ultra-%s-%d" % (fam.lower(), lvl), "%s L%d: price of the best passing effort, and Ultra usage" % (fam, lvl),
                                prim, tk, "%s L%d" % (fam, lvl), tk, "Ultra account", "; ".join(notes) or "Every run setting passed."))
@@ -123,12 +134,11 @@ def suite_card(title, cid, runs, n_tasks, what):
             items.append({"label": NAME[m] + " · none", "value": None, "value2": None, "slot": SLOT[m], "text": "no passes"})
             continue
         fl = best["pass"] < best["total"]
-        items.append({"label": "%s · %s" % (NAME[m], best["effort"]), "value": c, "value2": pct(m, c), "slot": SLOT[m], "flag": fl,
-                      "text": "%s = %s%% of Ultra week" % (usd(c), ptxt(pct(m, c))), "text2": "%s%%%s" % (ptxt(pct(m, c)), " (at most)" if m == "fable" else "")})
+        items.append(dict({"label": "%s · %s" % (NAME[m], best["effort"]), "value": c, "slot": SLOT[m], "flag": fl}, **ultra(m, c)))
         notes.append("%s %s passed %d of %d" % (NAME[m], best["effort"], best["pass"], best["total"]))
     spec = {"kind": "line_dot", "unit": "$ per task passed (line)", "unit2": "% of Ultra weekly limit (dot)", "log": True,
-            "label": "label", "value": "value", "value2": "value2", "text": "text", "text2": "text2", "flag": "flag", "slot": "slot",
-            "takeaway": "%s Ultra account: the dot and the %% beside each price are the share of an Ultra plan's weekly limit per task passed." % what}
+            "label": "label", "value": "value", "value2": "value2", "text": "text", "text2": "text2", "flag": "flag", "slot": "slot", "low2": "low2", "high2": "high2",
+            "takeaway": "%s Ultra account: the dot and the %% beside each price are the share of an Ultra plan's weekly limit per task passed. Haiku: not measured on any plan. Sonnet and Opus: a range (rates up to about half too high). Fable: an upper bound." % what}
     prim, tk, _ = charts.build_custom(spec, {"rows": items})
     return charts.card(cid, title, prim, tk, title, tk, "Ultra account", "; ".join(notes))
 
@@ -223,6 +233,8 @@ for m, e in SET_ORDER:
                "tip": "%s %s: MEASURED $%s per 1M output tokens; %d of %d attempts failed" % (NAME[m], e, ptxt(v), f, t)})
     c1.append({"x": lab(m, e), "y": LIST_OUT[m], "series": NAME[m] + " advertised", "slot": SLOT[m], "dash": True,
                "tip": "%s list output price: $%s per 1M" % (NAME[m], LIST_OUT[m])})
+    if m not in ULTRA:
+        continue
     c2.append({"x": lab(m, e), "y": round(pct(m, v), 4), "series": NAME[m] + " measured", "slot": SLOT[m], "flag": f > 0,
                "tip": "%s %s: %s%% of Ultra week per 1M output tokens (MEASURED cost / Ultra $ per point)" % (NAME[m], e, ptxt(pct(m, v)))})
     c2.append({"x": lab(m, e), "y": round(pct(m, LIST_OUT[m]), 4), "series": NAME[m] + " at list price", "slot": SLOT[m], "dash": True,
@@ -236,10 +248,11 @@ tk = "Measured price per output token is %s above the advertised list output pri
 cards_c.append(charts.card("custom:measured-vs-list", "Measured $ per output token vs advertised list price, per model and effort", prim, tk, "measured vs list", tk,
                            "MEASURED vs published", "Solid = MEASURED (all cost / output tokens, ladder + easy tasks). Dashed = list output price. Red square = that setting failed at least one task. H/S/O/F = Haiku/Sonnet/Opus/Fable."))
 prim, _, _ = charts.build_custom(dict(spec, unit="% of Ultra weekly limit per 1M output tokens"), {"rows": c2})
-tk = "On an Ultra account, 1M output tokens use about %s%% of the week on Haiku, %s%% on Sonnet, %s%% on Opus and up to %s%% on Fable (max effort, MEASURED cost)." % tuple(
-    ptxt(pct(m, eff_agg[(m, "max")][0] / eff_agg[(m, "max")][1] * 1e6)) for m in MODELS)
+mx = {m: pct(m, eff_agg[(m, "max")][0] / eff_agg[(m, "max")][1] * 1e6) for m in ULTRA}
+tk = "On an Ultra account, 1M output tokens at max effort use about %s-%s%% of the week on Sonnet, %s-%s%% on Opus and up to %s%% on Fable. Haiku: not measured on any plan." % (
+    ptxt(mx["sonnet"]), ptxt(2 * mx["sonnet"]), ptxt(mx["opus"]), ptxt(2 * mx["opus"]), ptxt(mx["fable"]))
 cards_c.append(charts.card("custom:ultra-per-mtok", "Ultra usage per 1M output tokens: measured vs at the advertised price", prim, tk, "Ultra per Mtok", tk,
-                           "Ultra account", "Ultra $ per weekly point: Haiku 20.8 (ESTIMATED = Sonnet), Sonnet 20.8, Opus 25.6 (DERIVED from MEASURED spans), Fable at least 4.85 (so Fable values are upper bounds). Sonnet/Opus % may be up to 2x too low (Update 1b, corrections item 6)."))
+                           "Ultra account", "Ultra $ per weekly point: Sonnet 20.8, Opus 25.6 (DERIVED from MEASURED spans; may be up to about half too high, so the Sonnet and Opus lines are lower bounds and the true % may be up to 2x: Update 1b corrections item 6), Fable at least 4.85 (so Fable values are upper bounds). Haiku 5.5: no line, its plan rate was never measured."))
 mult = [{"x": "Max vs Pro (weekly)", "series": "advertised", "y": 5}, {"x": "Max vs Pro (weekly)", "series": "measured", "y": 5.2},
         {"x": "Ultra vs Pro (weekly)", "series": "advertised", "y": 10}, {"x": "Ultra vs Pro (weekly)", "series": "measured", "y": 14.3},
         {"x": "Ultra vs Max (Opus)", "series": "advertised", "y": 2}, {"x": "Ultra vs Max (Opus)", "series": "measured", "y": 2.12},
@@ -255,7 +268,7 @@ def section(title, sub, cards):
         charts.esc(title), charts.esc(sub), "".join(cards))
 
 
-body = (section("A. Price per task of each model's best passing effort, with Ultra usage", "One chart per task. Line = $ per task passed (failed tries included); dot = % of an Ultra account's weekly limit; the label beside the line gives both. Red square = that effort also had a failed attempt on the task. Log scales.", cards_a)
+body = (section("A. Price per task of each model's best passing effort, with Ultra usage", "One chart per task. Line = $ per task passed (failed tries included); dot = % of an Ultra account's weekly limit (Sonnet and Opus as a range up to 2x, Fable an upper bound, Haiku not measured on any plan); the label beside the line gives both. Red square = that effort also had a failed attempt on the task. Log scales.", cards_a)
         + section("B. Price per token vs success, effort and difficulty", "One chart per ladder task, plus a summary by effort. Watch how little the price per token moves with level and effort, while red squares (failures) gather at the higher levels and lower efforts.", cards_b)
         + section("C. Measured vs advertised", "Measured $ per output token and Ultra usage against the published list price and plan multipliers.", cards_c))
 os.makedirs(OUT, exist_ok=True)

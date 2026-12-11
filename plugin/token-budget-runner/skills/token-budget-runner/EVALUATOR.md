@@ -161,7 +161,7 @@ To use the skill in the Claude apps, upload `dist/token-budget-runner.skill` in 
 
 - `reading` for the Settings > Usage percentage;
 - `calibration add` for a figure measured in Claude Code on the same account, then `tbr.py gate --unit points`;
-- `tbr.py estimate --usage` with explain-usage snapshots, or `--context-chars` from text length (`token_counter.py textrate`; 2.78 characters per token built in);
+- `tbr.py estimate --usage` with explain-usage snapshots, or `--context-chars` from text length (about 2.2 characters per input token built in; 2.78 from `token_counter.py textrate` is the output reply rate) (corrected 2026-12-11 per updates in repo/Update 1b corrections.md item 10; log: Update 3);
 - `tbr.py mode`, with the default kept in project instructions or memory, since files do not last between conversations.
 
 `tests/apps/apps_sim.py` runs all of these from the package in an empty folder with no logs and no `claude` command.

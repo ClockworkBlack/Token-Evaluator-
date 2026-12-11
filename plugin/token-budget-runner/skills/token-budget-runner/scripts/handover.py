@@ -508,7 +508,8 @@ def fresh_start(s):
 
 def handover_read_tokens(root):
     """(tokens, source) to read the handover in the new session: the sealed HANDOFF.md and the newest handover document, at about
-    3.5 characters per token, else the built-in figure."""
+    2.2 characters per token (input text, MEASURED on 47 samples; was 3.5, corrected per Update 1b item 10), else the
+    built-in figure."""
     paths = []
     if root:
         paths.append(os.path.join(root, "handoff", "HANDOFF.md"))
@@ -521,7 +522,7 @@ def handover_read_tokens(root):
             pass
     size = sum(os.path.getsize(p) for p in paths if os.path.isfile(p))
     if size:
-        return max(size / 3.5, 2000.0), "MEASURED size of the handover on disk"
+        return max(size / 2.2, 2000.0), "MEASURED size of the handover on disk"
     return float(HANDOVER_READ_DEFAULT), "built-in ESTIMATE"
 
 

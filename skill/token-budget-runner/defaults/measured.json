@@ -1,13 +1,14 @@
 {
-  "about": "Measurements from this repo's own runs (RESULTS.md sections 1, 8, 11, 12). One account, so they are priors, not laws: take one /usage reading and the skill uses your own numbers instead.",
-  "updated": "2026-12-07",
+  "about": "Measurements from this repo's own runs (RESULTS.md sections 1, 8, 11, 12). One account (account A: the plan before Pro, its plan unknown; it was labelled Ultra here until the 2026-12-11 correction, Update 1b corrections items 2-3), so they are priors, not laws: take one /usage reading and the skill uses your own numbers instead.",
+  "updated": "2026-12-11",
   "weekly_usd_per_point": {
     "low": 6.4,
     "typical": 9.0,
     "high": 12.6,
     "outlier": 24.0,
     "n": 5,
-    "note": "List-price dollars of usage per 1 weekly-limit point. 4 intervals gave $7 to $12.6, one more $24, and the 14-model evaluation gave at most $6.4 per point (it ran beside other busy sessions, so its true value is higher). What a point is worth depends on the work and on other sessions."
+    "note": "List-price dollars of usage per 1 weekly-limit point. 4 intervals gave $7 to $12.6, one more $24, and the 14-model evaluation gave at most $6.4 per point (it ran beside other busy sessions, so its true value is higher). What a point is worth depends on the work and on other sessions. CORRECTED 2026-12-11 (Update 1b item 3): on account A at least $18.1 a point; these low figures are kept only as the safe gate side. Ultra measured 7-8 Dec: about $20.8 (Sonnet) and $25.6 (Opus) a weekly point, possibly up to about half too high (item 6).",
+    "corrected_account_a_at_least": 18.1
   },
   "plan_reading": {
     "weekly_window_reported": true,
@@ -44,8 +45,8 @@
       5,
       10
     ],
-    "max_accuracy_gain": "none measured (n=1 per setting)",
-    "note": "Max cost 5 to 10 times Low and showed no accuracy gain; `prefs.py set x.eval.exclude_efforts max` leaves it out of every --efforts all run."
+    "max_accuracy_gain": "depends on the task: none on the easy suites (n=1 per setting); raised the hard-ladder horizons (3 of 20, then 7 of 12) but lowered baseline passes through timeouts and output-limit stops (corrected 2026-12-11, Update 1b item 11)",
+    "note": "Max cost 5 to 10 times Low; its accuracy gain depends on the task (see max_accuracy_gain). `prefs.py set x.eval.exclude_efforts max` leaves it out of every --efforts all run."
   },
   "context_and_cache": {
     "fresh_session_base_tokens": 22000,
@@ -55,5 +56,6 @@
   "sample_size": {
     "runs_per_setting": 1,
     "note": "At 6 of 6 passed the 95% range is 61% to 100%; at 5 of 5 it is 57% to 100%. Differences need n >= 5 per side (stats.py) before any routing change."
-  }
+  },
+  "corrections": "2026-12-11, from updates in repo/Update 1b/corrections.md (log: updates in repo/Update 3): item 2, the account measured on 6-7 Dec was account A, not Ultra; item 3, on account A a weekly point was worth at least $18.1 (the $6.4-12.6 here missed the Compiler sessions' spend in the same week); item 11, max effort's accuracy gain depends on the task. The gate figures below are kept on purpose: Update 1 open-items item 5 keeps the low $6.40 as the safe gate figure until the owner names the plans (Update 1b open-items items 1-2); a higher $ per point would make every gate predict less usage."
 }

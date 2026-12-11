@@ -736,10 +736,11 @@ def cmd_estimate(a):
     elif a.context is not None:
         context = amount(a.context)
     elif a.context_chars is not None or a.context_file:
-        # No logs (the Claude apps, a new project): the context from its text, at the measured characters per token.
+        # No logs (the Claude apps, a new project): the context from its text, at the measured characters per INPUT
+        # token (2.2; the 2.78 reply-text rate undercounts input, Update 1b corrections item 10).
         sys.path.insert(0, HERE)
         import token_counter as tc
-        cpt = (calibration_model() or {}).get("chars_per_token") or tc.chars_per_token()
+        cpt = (calibration_model() or {}).get("input_chars_per_token") or tc.BUILTIN_INPUT_CHARS_PER_TOKEN
         chars = 0.0
         if a.context_chars is not None:
             chars += amount(a.context_chars)

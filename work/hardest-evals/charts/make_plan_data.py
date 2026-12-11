@@ -16,7 +16,8 @@ Max and Ultra up to 50% of the weekly limit, on Pro billed as credits, not on Fr
   Max 5-hour: Sonnet $1.34, Opus $1.82; Max weekly: Opus $12.1, Sonnet $8.8 (= 5-hour x 6.6, the MEASURED ratio).
   Pro = Max / 5 (published rule; Pro was measured only in points per agent, which agree): 5-hour Sonnet $0.27,
     Opus $0.36; weekly Sonnet $1.77, Opus $2.42.
-  Haiku: never measured on any plan; Sonnet's rate is used (ESTIMATED: same weight per list-price dollar).
+  Haiku: never measured on any plan, so no Haiku % is shown (corrected 2026-12-11 at the owner's request: earlier
+    versions used Sonnet's rate; log in "updates in repo/Update 3").
   Fable in the weekly all-model limit: Ultra at least $4.85 a point ($315 of Fable bench runs moved the week 65 points,
     with other work also on the account), Max half that. Fable allowance (50% of weekly): Ultra at least $3.5 a point
     ($315 / 89 points of the Fable window), Max half. These are lower bounds, so those cells are UPPER bounds.
@@ -36,12 +37,12 @@ RATE = {"haiku": 300, "sonnet": 215, "opus": 150, "fable": 135}
 SHORT = {"haiku": "H", "sonnet": "S", "opus": "O", "fable": "F"}
 EFF = {"low": "low", "medium": "med", "high": "high", "xhigh": "xhigh", "max": "max"}
 PLANS = [  # key, title, {model: $ per point}, how to read the %
-    ("ultra-week", "Ultra, weekly limit, all models", {"haiku": 20.8, "sonnet": 20.8, "opus": 25.6, "fable": 4.85}, "DERIVED from MEASURED spans (Fable: at most)"),
-    ("ultra-session", "Ultra before verification, 5-hour limit", {"haiku": 5.31, "sonnet": 5.31, "opus": 7.50}, "DERIVED (verified Ultra has no 5-hour limit)"),
-    ("max-session", "Max, 5-hour session limit", {"haiku": 1.34, "sonnet": 1.34, "opus": 1.82}, "DERIVED from MEASURED spans"),
-    ("max-week", "Max, weekly limit, all models", {"haiku": 8.8, "sonnet": 8.8, "opus": 12.1, "fable": 2.42}, "DERIVED (Fable: at most)"),
-    ("pro-session", "Pro, 5-hour session limit", {"haiku": 0.27, "sonnet": 0.27, "opus": 0.36}, "ESTIMATED (Max / 5)"),
-    ("pro-week", "Pro, weekly limit, all models", {"haiku": 1.77, "sonnet": 1.77, "opus": 2.42}, "ESTIMATED (Max / 5)"),
+    ("ultra-week", "Ultra, weekly limit, all models", {"sonnet": 20.8, "opus": 25.6, "fable": 4.85}, "DERIVED from MEASURED spans (Fable: at most)"),
+    ("ultra-session", "Ultra before verification, 5-hour limit", {"sonnet": 5.31, "opus": 7.50}, "DERIVED (verified Ultra has no 5-hour limit)"),
+    ("max-session", "Max, 5-hour session limit", {"sonnet": 1.34, "opus": 1.82}, "DERIVED from MEASURED spans"),
+    ("max-week", "Max, weekly limit, all models", {"sonnet": 8.8, "opus": 12.1, "fable": 2.42}, "DERIVED (Fable: at most)"),
+    ("pro-session", "Pro, 5-hour session limit", {"sonnet": 0.27, "opus": 0.36}, "ESTIMATED (Max / 5)"),
+    ("pro-week", "Pro, weekly limit, all models", {"sonnet": 1.77, "opus": 2.42}, "ESTIMATED (Max / 5)"),
 ]
 FABLE_ONLY = [("ultra-fable", "Ultra, Fable allowance (50% of weekly)", 3.5, "at most (the rate is a lower bound: $315 of Fable used 89 points)"),
               ("max-fable", "Max, Fable allowance (50% of weekly)", 1.75, "at most (Ultra's rate / 2)")]
@@ -121,7 +122,7 @@ for key, title, usd, how in PLANS:
     json.dump({"rows": grid(hard, usd)}, open(os.path.join(HERE, "usage_%s.json" % key), "w"), indent=1)
     json.dump({"name": "usage-" + key, "kind": "heatmap", "title": "%s: %% used per task" % title,
                "unit": "% of the limit", "rows": "rows", "row": "task", "col": "setting", "value": "pct",
-               "takeaway": "Each cell: %% of the %s that one attempt at the task used, %s. List-price dollars a point: %s. The Sonnet and Opus rates may be up to 2x too high, so cells may be up to 2x higher. Nine hard tasks, failed attempts included (%s); a blank = not run (Fable 5.2 blocked by its usage limit) or not part of this limit. Columns: H = Haiku 5.5 (at Sonnet's rate, not measured), S = Sonnet 5.5, O = Opus 5.5, F = Fable 5.2, then the effort." % (
+               "takeaway": "Each cell: %% of the %s that one attempt at the task used, %s. List-price dollars a point: %s. Sonnet and Opus cells are lower bounds: their dollars a point may be up to about half too high (Update 1b corrections item 6), so the true %% may be up to 2x. Nine hard tasks, failed attempts included (%s); a blank = not run (Fable 5.2 blocked by its usage limit) or not part of this limit. Haiku 5.5 has no column: its plan rate was never measured. Columns: S = Sonnet 5.5, O = Opus 5.5, F = Fable 5.2, then the effort." % (
                    title, how, ", ".join("%s $%g" % (k.capitalize(), v) for k, v in usd.items()), "; ".join(fails))},
               open(os.path.join(HERE, "usage_%s_spec.json" % key), "w"), indent=1)
 
