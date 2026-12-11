@@ -67,3 +67,52 @@
   fable-high    spec    not run: top of the range (L9) already passed by opus-high
   opus-max      spec    not run: top of the range (L9) already passed by opus-high
   fable-max     spec    not run: top of the range (L9) already passed by fable-high
+
+--- chain restarted 2026-12-11T00:00:34Z after a container restart; finished calls are reused ---
+  haiku-low     trace   done: horizon L6 (start L1)
+  haiku-low     count   done: horizon L4 (start L1)
+  haiku-low     slide   done: horizon L4 (start L1)
+  haiku-low     order   done: horizon L4 (start L1)
+  haiku-low     logic   done: horizon L6 (start L1)
+  haiku-low     induce  done: horizon L8 (start L1)
+  haiku-low     join    done: horizon L2 (start L1)
+  haiku-low     spec    done: horizon L9 (start L1)
+  haiku-max     trace   done: horizon L6 (start L7)
+  haiku-max     count   done: horizon L4 (start L5)
+  haiku-max     slide   done: horizon L4 (start L5)
+  haiku-max     order   done: horizon L6 (start L5)
+  haiku-max     logic   done: horizon L6 (start L7)
+  haiku-max     induce  not run: top of the range (L8) already passed by haiku-low
+  haiku-max     join    done: horizon L2 (start L3)
+  haiku-max     spec    not run: top of the range (L9) already passed by haiku-low
+  sonnet-medium trace   done: horizon L4 (start L5)
+  sonnet-medium count   done: horizon L5 (start L3)
+  sonnet-medium slide   done: horizon L5 (start L3)
+  sonnet-medium order   done: horizon L10 (start L3)
+  sonnet-medium logic   start L5..L8
+  sonnet-medium induce  not run: top of the range (L8) already passed by haiku-low
+  sonnet-medium join    done: horizon L5 (start L1)
+  sonnet-medium spec    not run: top of the range (L9) already passed by haiku-low
+  opus-high     trace   done: horizon L8 (start L3)
+  opus-high     count   start L4..L12
+  opus-high     slide   start L4..L8
+  opus-high     order   not run: top of the range (L10) already passed by sonnet-medium
+  opus-high     induce  not run: top of the range (L8) already passed by sonnet-medium
+  opus-high     join    start L4..L8
+  opus-high     spec    not run: top of the range (L9) already passed by sonnet-medium
+  sonnet-max    trace   done: horizon L6 (start L5)
+  sonnet-max    count   start L6..L12
+  sonnet-max    slide   start L6..L8
+  sonnet-max    order   not run: top of the range (L10) already passed by sonnet-medium
+  sonnet-max    induce  not run: top of the range (L8) already passed by sonnet-medium
+  sonnet-max    spec    not run: top of the range (L9) already passed by sonnet-medium
+  fable-high    trace   done: horizon L9 (start L9)
+  fable-high    order   not run: top of the range (L10) already passed by opus-high
+  fable-high    induce  not run: top of the range (L8) already passed by opus-high
+  fable-high    spec    not run: top of the range (L9) already passed by opus-high
+  opus-max      order   not run: top of the range (L10) already passed by opus-high
+  opus-max      induce  not run: top of the range (L8) already passed by opus-high
+  opus-max      spec    not run: top of the range (L9) already passed by opus-high
+  fable-max     order   not run: top of the range (L10) already passed by fable-high
+  fable-max     induce  not run: top of the range (L8) already passed by fable-high
+  fable-max     spec    not run: top of the range (L9) already passed by fable-high

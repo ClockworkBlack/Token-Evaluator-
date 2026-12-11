@@ -52,7 +52,27 @@ BASE_TOP = ladder.LEVELS  # 8: the manifest-checked ladder
 # spec 9 = 1,342 rules. join stops at 8 (5,780 log lines, about 110k tokens), logic at 8 (10 x 9 grid, the next size
 # does not generate in 120 s), induce at 8 (deeper pipelines cannot be proven unique in 60 s), slide at 8 (31 moves is
 # the puzzle's maximum).
-MAXLEVEL = {"trace": 11, "count": 12, "order": 10, "spec": 9, "join": 8, "logic": 8, "induce": 8, "slide": 8}
+# EXT: the levels above 8, as the tops of one or more segments per family. Each segment has its own folder
+# (<family>-ext, then <family>-ext2, ...), so a top can be raised later without touching the runs already made.
+# order 11 and 12 (added 2026-12-11: Sonnet 5.5 medium passed order 10) are about 60k and 87k tokens (ESTIMATED);
+# 13 would be about 126k and leave too little of a 200k window for the answer.
+EXT = {"trace": [11], "count": [12], "order": [10, 12], "spec": [9]}
+# Tries per level that differ from the stage's own, per family: {family: {stage name: reps}}.
+REPS = {"induce": {"haiku-low": 3, "sonnet-medium": 3, "opus-high": 3, "fable-high": 2}}
+
+
+def segments(fam):
+    """[(lowest level, highest level)] of the base segment 1..8 and of each extension segment."""
+    out, lo = [(1, BASE_TOP)], BASE_TOP + 1
+    for top in EXT.get(fam) or []:
+        if top >= lo:
+            out.append((lo, top))
+            lo = top + 1
+    return out
+
+
+def maxlevel(fam):
+    return segments(fam)[-1][1]
 
 # name, model, effort, reps, kind, dep, back (levels of overlap with the weaker setting), stop rule, stage cap in usd
 STAGES = [
@@ -130,15 +150,19 @@ class Chain(object):
         self.log = log or (lambda s: (sys.stdout.write(s + "\n"), sys.stdout.flush()))
 
     # ------------------------------------------------------------ files
-    def folder(self, st, fam, ext=False):
-        return os.path.join(self.out, st["name"], fam + ("-ext" if ext else ""))
+    def folder(self, st, fam, seg=0):
+        """The folder of segment `seg` of a stage and family: 0 the levels up to 8, 1 `-ext`, 2 `-ext2`, ..."""
+        return os.path.join(self.out, st["name"], fam + ("" if not seg else "-ext" if seg == 1 else "-ext%d" % seg))
+
+    def reps(self, st, fam):
+        return int(REPS.get(fam, {}).get(st["name"], st["reps"]))
 
     def table(self, st, fam):
         """({level: {"k", "n", "why": [...], "skipped"}}, calls, measured usd, calls without a cost)."""
         levels, calls, cost, unknown = {}, 0, 0.0, 0
-        for ext in (False, True):
-            for rep, r in sorted(read_records(self.folder(st, fam, ext)).items()):
-                if rep > st["reps"]:
+        for seg in range(len(segments(fam))):
+            for rep, r in sorted(read_records(self.folder(st, fam, seg)).items()):
+                if rep > self.reps(st, fam):
                     continue
                 fails, skipped = r.get("task_fail") or {}, set(r.get("skipped") or [])
                 for tid, score in sorted((r.get("tasks") or {}).items()):
@@ -166,9 +190,9 @@ class Chain(object):
         """{model id: [levels]} for the calls of this stage and family that a model other than the one asked for
         answered (a fallback); {} when every call ran on the stage's own model. Such a result is not the setting's."""
         other = {}
-        for ext in (False, True):
-            folder = self.folder(st, fam, ext)
-            flagged = [r for rep, r in sorted(read_records(folder).items()) if rep <= st["reps"] and (
+        for seg in range(len(segments(fam))):
+            folder = self.folder(st, fam, seg)
+            flagged = [r for rep, r in sorted(read_records(folder).items()) if rep <= self.reps(st, fam) and (
                 r.get("model_mismatch") or r.get("actual_model") not in (None, st["model"]))]
             if not flagged:
                 continue
@@ -190,7 +214,7 @@ class Chain(object):
     # ------------------------------------------------------------ decisions
     def decide(self, st, fam):
         """{"action": "run", "start", "top"} | {"action": "skip", "code", "why"} | {"action": "wait"}."""
-        top = MAXLEVEL.get(fam, BASE_TOP)
+        top = maxlevel(fam)
         if st["dep"] is None:
             return {"action": "run", "start": 1, "top": top}
         dep = self.stages[st["dep"]]
@@ -211,11 +235,23 @@ class Chain(object):
         return {"action": "run", "start": start, "top": top}
 
     def _segments_done(self, st, fam, d):
-        if d["start"] <= BASE_TOP and not seg_done(self.folder(st, fam), st["reps"]):
-            return False
-        if d["top"] > BASE_TOP and (d["start"] > BASE_TOP or self._climb(st, fam, d) >= BASE_TOP):
-            ext = self.folder(st, fam, True)
-            return seg_done(ext, st["reps"]) or os.path.exists(os.path.join(ext, "SKIP"))
+        reps = self.reps(st, fam)
+        for i, (lo, hi) in enumerate(segments(fam)):
+            if d["top"] < lo:
+                break
+            if d["start"] > hi:
+                continue
+            folder = self.folder(st, fam, i)
+            if i == 0:
+                if not seg_done(folder, reps):
+                    return False
+                continue
+            if not (d["start"] >= lo or self._climb(st, fam, d) >= lo - 1):
+                break                      # the climb ended below this segment
+            if os.path.exists(os.path.join(folder, "SKIP")):
+                break                      # its first level did not verify offline: nothing above is used
+            if not seg_done(folder, reps):
+                return False
         return True
 
     def state(self, st, fam):
@@ -246,7 +282,7 @@ class Chain(object):
         the start are assumed. None when this setting has no result for the family."""
         state = self.state(st, fam)
         if state == "skipped":
-            return MAXLEVEL.get(fam, BASE_TOP)
+            return maxlevel(fam)
         if state != "done":
             return None
         return self._climb(st, fam, self.decide(st, fam))
@@ -266,19 +302,20 @@ class Chain(object):
                 guessed += unk * ceiling_usd(st["model"], self.timeout)
         return measured, guessed, calls
 
-    def reserve(self, st):
-        return ceiling_usd(st["model"], self.timeout) * (st["stop"] + 2) * st["reps"]
+    def reserve(self, st, fam=None):
+        return ceiling_usd(st["model"], self.timeout) * (st["stop"] + 2) * (self.reps(st, fam) if fam else st["reps"])
 
     # ------------------------------------------------------------ running
-    def _evaluate(self, st, fam, lo, hi, ext):
-        folder = self.folder(st, fam, ext)
+    def _evaluate(self, st, fam, lo, hi, seg):
+        folder = self.folder(st, fam, seg)
+        reps = self.reps(st, fam)
         os.makedirs(folder, exist_ok=True)
         if self.fake is not None:
             return self._fake_run(st, fam, lo, hi, folder)
         cmd = [sys.executable, os.path.join(SCRIPTS, "evaluate.py"), "run", "--suite", "tier4",
-               "--models", st["model"], "--efforts", st["effort"], "--reps", str(st["reps"]),
+               "--models", st["model"], "--efforts", st["effort"], "--reps", str(reps),
                "--families", fam, "--levels", "%d-%d" % (lo, hi), "--ladder-stop", str(st["stop"]),
-               "--parallel", str(st["reps"]), "--inner-parallel", "1", "--timeout", str(self.timeout),
+               "--parallel", str(reps), "--inner-parallel", "1", "--timeout", str(self.timeout),
                "--max-usd-per-run", "%.2f" % (1.5 * ceiling_usd(st["model"], self.timeout)), "--out", folder]
         with open(folder + ".log", "a", encoding="utf-8") as logf:
             logf.write("\n$ %s\n" % " ".join(cmd))
@@ -288,13 +325,13 @@ class Chain(object):
                                timeout=(hi - lo + 1) * (self.timeout + 120) * 2 + 600)
             except subprocess.TimeoutExpired:
                 logf.write("\nchain4: evaluate.py did not return in time\n")
-        return seg_done(folder, st["reps"])
+        return seg_done(folder, reps)
 
     def _fake_run(self, st, fam, lo, hi, folder):
         spec = (self.fake.get(st["name"]) or {}).get(fam, 0)
         with open(os.path.join(folder, "runs.jsonl"), "a", encoding="utf-8") as f:
-            for rep in range(1, st["reps"] + 1):
-                thr = spec[rep - 1] if isinstance(spec, list) else spec
+            for rep in range(1, self.reps(st, fam) + 1):
+                thr = spec[min(rep, len(spec)) - 1] if isinstance(spec, list) else spec
                 slow = (self.fake.get("_timeout") or {}).get(st["name"] + "/" + fam)
                 tasks, skipped, fails, calls, row, unknown = {}, [], {}, 0, 0, 0
                 for lv in range(lo, hi + 1):
@@ -358,27 +395,39 @@ class Chain(object):
         return good
 
     def run_job(self, st, fam, d):
-        """(ok, why). Runs the missing segments of one stage and family."""
+        """(ok, why). Runs the missing segments of one stage and family, lowest first."""
         start, top = d["start"], d["top"]
-        if start <= BASE_TOP and not seg_done(self.folder(st, fam), st["reps"]):
-            if not self._evaluate(st, fam, start, min(top, BASE_TOP), False):
-                return False, "evaluate.py left no complete record (see %s.log)" % self.folder(st, fam)
-        if top > BASE_TOP and (start > BASE_TOP or self._climb(st, fam, d) >= BASE_TOP):
-            ext = self.folder(st, fam, True)
-            if not (seg_done(ext, st["reps"]) or os.path.exists(os.path.join(ext, "SKIP"))):
-                lo = max(start, BASE_TOP + 1)
-                good = lo - 1
-                for lv in range(lo, top + 1):
-                    if all(self.verify(fam, lv, rep) for rep in range(1, st["reps"] + 1)):
-                        good = lv
-                    else:
-                        break
-                if good < lo:
-                    os.makedirs(ext, exist_ok=True)
-                    with open(os.path.join(ext, "SKIP"), "w", encoding="utf-8") as f:
-                        f.write("extension level L%d did not verify offline; not used\n" % lo)
-                elif not self._evaluate(st, fam, lo, good, True):
-                    return False, "evaluate.py left no complete record (see %s.log)" % ext
+        reps = self.reps(st, fam)
+        for i, (lo, hi) in enumerate(segments(fam)):
+            if top < lo:
+                break
+            if start > hi:
+                continue
+            folder = self.folder(st, fam, i)
+            if i == 0:
+                if not seg_done(folder, reps) and not self._evaluate(st, fam, start, min(top, hi), 0):
+                    return False, "evaluate.py left no complete record (see %s.log)" % folder
+                continue
+            if not (start >= lo or self._climb(st, fam, d) >= lo - 1):
+                break
+            if os.path.exists(os.path.join(folder, "SKIP")):
+                break
+            if seg_done(folder, reps):
+                continue
+            first = max(start, lo)
+            good = first - 1
+            for lv in range(first, min(top, hi) + 1):   # only levels whose instances verify offline are used
+                if all(self.verify(fam, lv, rep) for rep in range(1, reps + 1)):
+                    good = lv
+                else:
+                    break
+            if good < first:
+                os.makedirs(folder, exist_ok=True)
+                with open(os.path.join(folder, "SKIP"), "w", encoding="utf-8") as f:
+                    f.write("extension level L%d did not verify offline; not used\n" % first)
+                break
+            if not self._evaluate(st, fam, first, good, i):
+                return False, "evaluate.py left no complete record (see %s.log)" % folder
         return True, ""
 
     def run(self, budget, parallel=6):
@@ -410,7 +459,7 @@ class Chain(object):
                                 continue
                             m, g, _c = self.spent()
                             sm, sg, _sc = self.spent(name)
-                            need = self.reserve(st)
+                            need = self.reserve(st, fam)
                             in_flight = sum(running.values())
                             in_stage = sum(v for (n2, _f), v in running.items() if n2 == name)
                             over = ("budget" if m + g + in_flight + need > budget else
@@ -453,7 +502,8 @@ class Chain(object):
 
     # ------------------------------------------------------------ reports
     def data(self):
-        out = {"out": self.out, "timeout_s": self.timeout, "maxlevel": MAXLEVEL, "stages": [], "families": {}}
+        out = {"out": self.out, "timeout_s": self.timeout, "maxlevel": dict((f, maxlevel(f)) for f in self.fams),
+               "stages": [], "families": {}}
         for name in self.order:
             st = self.stages[name]
             m, g, c = self.spent(name)
@@ -467,7 +517,8 @@ class Chain(object):
                 d, state = self.decide(st, fam), self.state(st, fam)
                 levels, calls, usd, unk = self.table(st, fam)
                 cell = {"state": state, "calls": calls, "usd": round(usd, 4), "no_cost_calls": unk,
-                        "horizon": self.horizon(st, fam), "levels": {}, "other_models": self.served(st, fam)}
+                        "horizon": self.horizon(st, fam), "levels": {}, "other_models": self.served(st, fam),
+                        "reps": self.reps(st, fam)}
                 if d["action"] == "run":
                     cell["start"], cell["top"] = d["start"], d["top"]
                 elif d["action"] == "skip":
@@ -559,11 +610,12 @@ class Chain(object):
                 elif self._segments_done(st, fam, d):
                     self.log("  %-7s done: horizon L%d" % (fam, self._climb(st, fam, d)))
                 else:
-                    self.log("  %-7s L%d..L%d, at most %d calls" % (fam, d["start"], d["top"], (d["top"] - d["start"] + 1) * st["reps"]))
+                    self.log("  %-7s L%d..L%d, at most %d calls" % (fam, d["start"], d["top"], (d["top"] - d["start"] + 1) * self.reps(st, fam)))
 
 
 # ---------------------------------------------------------------- selftest
 def selftest():
+    global EXT
     bad, n = [], [0]
 
     def check(name, cond):
@@ -696,6 +748,61 @@ def selftest():
                 json.dump({"id": "trace-L%d" % lv, "level": lv, "rep": "1", "actual_model": mdl, "model_mismatch": mm}, f)
         check("another model: level named from the call files",
               c8.served(c8.stages["haiku-low"], "trace") == {"claude-other-1": [2]})
+        # several extension segments, and a top raised after the fact (order: 9-10, then 11-12)
+        keep_ext = EXT
+        try:
+            EXT = dict(keep_ext, order=[10])
+            fake9 = {"haiku-low": {"order": 4}, "haiku-max": {"order": 6}, "sonnet-medium": {"order": 11},
+                     "opus-high": {"order": 12}, "sonnet-max": {"order": 11}, "fable-high": {"order": 12},
+                     "opus-max": {"order": 12}, "fable-max": {"order": 12}}
+            c9 = Chain(os.path.join(tmp, "h"), fake=fake9, families=["order"], log=quiet)
+            c9.run(budget=1000.0, parallel=3)
+            d9 = c9.data()["families"]["order"]
+            check("one segment: sonnet reaches the old top, the stronger settings are not run",
+                  d9["sonnet-medium"]["horizon"] == 10 and d9["opus-high"]["state"] == "skipped"
+                  and d9["opus-high"]["calls"] == 0)
+            calls_before = c9.spent()[2]
+            EXT = dict(keep_ext, order=[10, 12])
+            c10 = Chain(os.path.join(tmp, "h"), fake=fake9, families=["order"], log=quiet)
+            c10.run(budget=1000.0, parallel=3)
+            d10 = c10.data()["families"]["order"]
+            check("raised top: sonnet goes on in a new folder, earlier runs untouched",
+                  d10["sonnet-medium"]["horizon"] == 11
+                  and os.path.isdir(os.path.join(tmp, "h", "sonnet-medium", "order-ext2"))
+                  and d10["sonnet-medium"]["levels"]["12"]["k"] == 0
+                  and d10["haiku-low"]["calls"] == d9["haiku-low"]["calls"])
+            check("raised top: opus starts above sonnet's horizon, in the second segment only",
+                  d10["opus-high"]["start"] == 12 and d10["opus-high"]["horizon"] == 12
+                  and not os.path.exists(os.path.join(tmp, "h", "opus-high", "order-ext"))
+                  and os.path.isdir(os.path.join(tmp, "h", "opus-high", "order-ext2")))
+            check("raised top: opus passes the new top so fable is assumed; sonnet-max fails its first level",
+                  d10["fable-high"]["state"] == "skipped" and d10["fable-high"]["horizon"] == 12
+                  and d10["sonnet-max"]["start"] == 12 and d10["sonnet-max"]["horizon"] == 11)
+            after = c10.spent()[2]
+            again = Chain(os.path.join(tmp, "h"), fake=fake9, families=["order"], log=quiet)
+            check("raised top: more calls were made, and a further run repeats none",
+                  after > calls_before and again.run(budget=1000.0, parallel=3) == 0 and again.spent()[2] == after)
+            check("segments", segments("order") == [(1, 8), (9, 10), (11, 12)] and segments("join") == [(1, 8)]
+                  and maxlevel("order") == 12 and maxlevel("join") == 8)
+        finally:
+            EXT = keep_ext
+        # tries per level that differ by family (induce: 3 for haiku-low, sonnet-medium and opus-high, 2 for fable-high)
+        fake11 = {"haiku-low": {"induce": [3, 4, 2]}, "sonnet-medium": {"induce": [5, 5, 4]}, "opus-high": {"induce": 6},
+                  "fable-high": {"induce": [7, 6]}, "haiku-max": {"induce": 3}, "sonnet-max": {"induce": 5},
+                  "opus-max": {"induce": 6}, "fable-max": {"induce": 7}}
+        c11 = Chain(os.path.join(tmp, "i"), fake=fake11, families=["induce"], log=quiet)
+        c11.run(budget=1000.0, parallel=3)
+        d11 = c11.data()["families"]["induce"]
+        check("three tries: a level counts with 2 of 3", d11["haiku-low"]["reps"] == 3
+              and d11["haiku-low"]["levels"]["3"]["n"] == 3 and d11["haiku-low"]["levels"]["3"]["k"] == 2
+              and d11["haiku-low"]["levels"]["4"]["k"] == 1 and d11["haiku-low"]["horizon"] == 3)
+        check("three tries: sonnet and opus horizons", d11["sonnet-medium"]["start"] == 2
+              and d11["sonnet-medium"]["horizon"] == 5 and d11["opus-high"]["horizon"] == 6)
+        check("two tries for fable-high, one for the max settings", d11["fable-high"]["reps"] == 2
+              and d11["haiku-max"]["reps"] == 1 and d11["fable-high"]["start"] == 6
+              and d11["fable-high"]["levels"]["6"]["n"] == 2 and d11["fable-high"]["horizon"] == 7)
+        check("the reserve counts the tries", abs(c11.reserve(c11.stages["haiku-low"], "induce")
+                                                   - 1.5 * c11.reserve(c11.stages["haiku-low"], "trace")) < 1e-9)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     for name in bad:

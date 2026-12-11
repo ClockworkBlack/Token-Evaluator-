@@ -1,0 +1,18 @@
+The arrangement satisfies all 69 clues; I checked each one against the grid below.
+
+| House | job | name | hobby | drink | fruit | instrument | flower | sport | food |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | pilot | Elena | birding | smoothie | pear | organ | tulip | judo | rice |
+| 2 | judge | Ines | karaoke | milk | mango | piano | peony | polo | cheese |
+| 3 | chemist | Boris | origami | soda | grape | oboe | poppy | fencing | bread |
+| 4 | nurse | Felix | juggling | broth | lime | banjo | crocus | rowing | cake |
+| 5 | sailor | Jonas | sketching | cider | peach | trumpet | aster | hockey | soup |
+| 6 | potter | Hugo | knitting | juice | melon | cello | iris | archery | salad |
+| 7 | dentist | Clara | gardening | coffee | kiwi | flute | dahlia | golf | pasta |
+| 8 | tailor | Dmitri | chess | lemonade | banana | tuba | daisy | tennis | noodles |
+| 9 | farmer | Ada | poetry | water | apple | guitar | lotus | cricket | taco |
+| 10 | plumber | Kira | painting | cocoa | fig | drum | orchid | skiing | curry |
+
+I found it by case analysis on the position of the tailor/banana block. I did not prove uniqueness myself, but the puzzle states the arrangement is unique.
+
+ANSWER: [["pilot","Elena","birding","smoothie","pear","organ","tulip","judo","rice"],["judge","Ines","karaoke","milk","mango","piano","peony","polo","cheese"],["chemist","Boris","origami","soda","grape","oboe","poppy","fencing","bread"],["nurse","Felix","juggling","broth","lime","banjo","crocus","rowing","cake"],["sailor","Jonas","sketching","cider","peach","trumpet","aster","hockey","soup"],["potter","Hugo","knitting","juice","melon","cello","iris","archery","salad"],["dentist","Clara","gardening","coffee","kiwi","flute","dahlia","golf","pasta"],["tailor","Dmitri","chess","lemonade","banana","tuba","daisy","tennis","noodles"],["farmer","Ada","poetry","water","apple","guitar","lotus","cricket","taco"],["plumber","Kira","painting","cocoa","fig","drum","orchid","skiing","curry"]]
