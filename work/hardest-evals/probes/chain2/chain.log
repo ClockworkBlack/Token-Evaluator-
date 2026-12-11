@@ -14,3 +14,7 @@
   sonnet-medium unlock  done: horizon L4 (start L2)
   opus-high     unlock  start L3..L9
   sonnet-max    unlock  start L5..L9
+  haiku-low     induce  done: horizon L4 (start L1)
+  haiku-max     induce  start L5..L11
+  sonnet-medium induce  start L3..L11
+  opus-high     game    done: horizon L7 (start L1)

@@ -9,3 +9,6 @@ At most 8 model call(s) = 1 family (game) x 8 level(s) x 1 run(s); the stop rule
     claude-opus-5-5        high    rep 1  game-L5    PASS
     claude-opus-5-5        high    rep 1  game-L6    PASS
     claude-opus-5-5        high    rep 1  game-L7    PASS
+    claude-opus-5-5        high    rep 1  game-L8    FAIL timeout
+  claude-opus-5-5        high    rep 1: 7/8 passed, 8 call(s), 0 skipped by the stop rule, 42.7 min wall, $3.970
+Records: /home/user/Token-Evaluator-/work/hardest-evals/probes/chain2/opus-high/game/runs.jsonl

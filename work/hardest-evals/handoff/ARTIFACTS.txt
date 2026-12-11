@@ -33,3 +33,6 @@ probes/p1-haiku-low/runs.jsonl
 /home/user/Token-Evaluator-/tests/tier4-ladder/fam_game.py
 /home/user/Token-Evaluator-/tests/tier4-ladder/verify/verify_unlock.py
 /home/user/Token-Evaluator-/tests/tier4-ladder/verify/verify_game.py
+probes/p3-tools-opus-max/runs.jsonl
+probes/p3-tools-fable-high/runs.jsonl
+probes/p3-tools-fable-max/runs.jsonl

@@ -4,3 +4,4 @@ Plan: 1 run(s) = 1 model(s) x their supported effort(s) x 1 rep(s), suite tier4
 At most 6 model call(s) = 1 family (game) x 6 level(s) x 1 run(s); the stop rule (1 failed levels in a row ends a family) usually makes it fewer.
     claude-haiku-5-5       max     rep 1  game-L3    PASS
     claude-haiku-5-5       max     rep 1  game-L4    PASS
+    claude-haiku-5-5       max     rep 1  game-L5    PASS

@@ -24,3 +24,4 @@ step | status | spend | files | time
 12 | done | MEASURED 0.70 usd list price for the three Haiku low calibrations; check4.py 0 failed on ten families (C0-C9, 1015 s) in the integration tree, merged unchanged | /home/user/Token-Evaluator-/tests/tier4-ladder/ladder.py, /home/user/Token-Evaluator-/tests/tier4-ladder/manifest.json, /home/user/Token-Evaluator-/tests/tier4-ladder/chain4.py, /home/user/Token-Evaluator-/tests/tier4-ladder/check4.py, design/BUILD-SPEC.md | 2026-12-11T02:37:04+00:00
 14 | started | - | - | 2026-12-11T02:39:47+00:00
 9 | started | - | - | 2026-12-11T02:39:55+00:00
+9 | done | MEASURED $25.75 list price for all tools runs (this session: Opus max $2.80, Fable high $2.60, Fable max $10.47) | probes/p3-tools-opus-max/runs.jsonl, probes/p3-tools-fable-high/runs.jsonl, probes/p3-tools-fable-max/runs.jsonl | 2026-12-11T03:34:23+00:00
