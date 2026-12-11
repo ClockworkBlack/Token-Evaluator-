@@ -1,8 +1,8 @@
 # Benchmark run `baseline-10x-2026-12`
 
-191 runs: 10 tasks x 4 models x 5 efforts, 1 to 1 repeats per setting. 172 passed. Total 254,449,439 tokens, list price $125.96 (MEASURED, Claude Code session logs). Claude Code 2.1.341, plan label `unlabelled`, 2026-12-10T22:01 to 2026-12-10T23:57.
+241 runs: 10 tasks x 4 models x 5 efforts, 1 to 2 repeats per setting. 212 passed. Total 300,015,888 tokens, list price $194.14 (MEASURED, Claude Code session logs). Claude Code 2.1.341, plan label `unlabelled`, 2026-12-10T22:01 to 2026-12-11T00:44.
 
-Tokens per run are the sum of four kinds, each counted exactly: fresh input, cache writes, cache reads and output (output includes thinking). In 191 of 191 runs the session log's total equals Claude Code's own total for the run.
+Tokens per run are the sum of four kinds, each counted exactly: fresh input, cache writes, cache reads and output (output includes thinking). In 241 of 241 runs the session log's total equals Claude Code's own total for the run.
 
 ## Median total tokens per run, by task and setting
 
@@ -10,16 +10,16 @@ Tokens per run are the sum of four kinds, each counted exactly: fresh input, cac
 
 | Level | Task | low | medium | high | xhigh | max |
 |---|---|---|---|---|---|---|
-| 1 | sum | 3,519 (1/1) | 3,520 (1/1) | 3,519 (1/1) | 3,522 (1/1) | 3,519 (1/1) |
-| 2 | sort-words | 3,598 (1/1) | 3,599 (1/1) | 3,598 (1/1) | 3,607 (0/1) | 3,598 (1/1) |
-| 3 | explain | 4,174 (1/1) | 4,212 (1/1) | 4,166 (1/1) | 8,307 (1/1) | 23,364 (1/1) |
-| 4 | definition | 199,831 (0/1) | 140,829 (0/1) | 145,734 (0/1) | 144,546 (1/1) | 189,820 (1/1) |
-| 5 | bugfix | 103,753 (1/1) | 104,621 (1/1) | 105,734 (1/1) | 331,615 (1/1) | 772,629 (1/1) |
-| 6 | csv-merge | 173,180 (1/1) | 181,112 (1/1) | 215,947 (1/1) | 435,862 (1/1) | 571,133 (1/1) |
-| 7 | ledger | 51,857 (1/1) | 70,544 (1/1) | 82,427 (1/1) | 96,292 (1/1) | 556,376 (0/1) |
-| 8 | longest-regex | 338,881 (1/1) | 1,316,315 (1/1) | 1,298,460 (1/1) | 2,920,146 (1/1) | 6,375,411 (1/1) |
-| 9 | inventory | 89,588 (0/1) | 71,244 (0/1) | 98,637 (0/1) | 276,016 (0/1) | 558,880 (0/1) |
-| 10 | sql-engine | 3,692,299 (1/1) | 11,190,029 (1/1) | 11,193,252 (1/1) | 20,508,105 (1/1) | 64,395,893 (0/1) |
+| 1 | sum | 3,520 (2/2) | 3,520 (2/2) | 3,520 (2/2) | 3,522 (2/2) | 3,524 (2/2) |
+| 2 | sort-words | 3,598 (2/2) | 3,600 (2/2) | 3,598 (2/2) | 3,604 (1/2) | 3,829 (2/2) |
+| 3 | explain | 4,224 (2/2) | 4,202 (2/2) | 4,653 (2/2) | 6,876 (2/2) | 22,558 (2/2) |
+| 4 | definition | 171,858 (0/2) | 156,029 (0/2) | 143,174 (0/2) | 175,840 (2/2) | 198,575 (2/2) |
+| 5 | bugfix | 118,192 (2/2) | 117,566 (2/2) | 120,596 (2/2) | 369,242 (2/2) | 674,041 (2/2) |
+| 6 | csv-merge | 188,212 (2/2) | 197,444 (2/2) | 232,894 (2/2) | 438,262 (2/2) | 622,480 (2/2) |
+| 7 | ledger | 48,200 (2/2) | 65,409 (1/2) | 70,916 (2/2) | 92,778 (2/2) | 556,376 (0/1) |
+| 8 | longest-regex | 539,632 (2/2) | 1,189,122 (2/2) | 1,158,490 (2/2) | 2,920,146 (1/1) | 6,375,411 (1/1) |
+| 9 | inventory | 81,306 (0/2) | 71,762 (0/2) | 99,139 (0/2) | 276,016 (0/1) | 558,880 (0/1) |
+| 10 | sql-engine | 6,280,139 (2/2) | 7,699,814 (2/2) | 11,193,252 (1/1) | 20,508,105 (1/1) | 64,395,893 (0/1) |
 
 Each cell: median tokens of the runs (passed/runs).
 
@@ -65,12 +65,12 @@ Each cell: median tokens of the runs (passed/runs).
 | 2 | sort-words | 4,202 (1/1) | 4,203 (1/1) | 4,202 (1/1) | 4,205 (1/1) | 4,290 (1/1) |
 | 3 | explain | 4,877 (1/1) | 4,860 (1/1) | 4,869 (1/1) | 4,903 (1/1) | 12,339 (1/1) |
 | 4 | definition | 176,177 (1/1) | 83,353 (1/1) | 83,830 (1/1) | 116,430 (1/1) | 220,422 (1/1) |
-| 5 | bugfix | 105,790 (1/1) | 105,841 (1/1) | 107,429 (1/1) | 80,983 (1/1) |  |
+| 5 | bugfix | 105,790 (1/1) | 105,841 (1/1) | 107,429 (1/1) | 80,983 (1/1) | 744,711 (1/1) |
 | 6 | csv-merge | 115,930 (1/1) | 89,310 (1/1) | 120,816 (1/1) | 253,479 (1/1) | 357,621 (1/1) |
-| 7 | ledger | 21,623 (1/1) | 21,729 (1/1) | 33,337 (1/1) | 49,459 (1/1) |  |
-| 8 | longest-regex | 961,352 (1/1) | 250,475 (1/1) | 909,243 (1/1) |  |  |
-| 9 | inventory | 50,163 (1/1) | 51,074 (1/1) | 71,863 (1/1) |  |  |
-| 10 | sql-engine | 1,736,815 (1/1) | 1,908,028 (1/1) |  |  |  |
+| 7 | ledger | 21,623 (1/1) | 21,729 (1/1) | 33,337 (1/1) | 49,459 (1/1) | 81,965 (1/1) |
+| 8 | longest-regex | 961,352 (1/1) | 250,475 (1/1) | 909,243 (1/1) | 3,596,483 (1/1) | 4,050,350 (0/1) |
+| 9 | inventory | 50,163 (1/1) | 51,074 (1/1) | 71,863 (1/1) | 120,485 (1/1) | 280,494 (0/1) |
+| 10 | sql-engine | 1,736,815 (1/1) | 1,908,028 (1/1) | 6,107,364 (1/1) | 10,078,410 (0/1) |  |
 
 Each cell: median tokens of the runs (passed/runs).
 
@@ -78,26 +78,26 @@ Each cell: median tokens of the runs (passed/runs).
 
 | Level | Task | haiku | sonnet | opus | fable |
 |---|---|---|---|---|---|
-| 1 | sum | 5/5 | 5/5 | 5/5 | 5/5 |
-| 2 | sort-words | 4/5 | 5/5 | 5/5 | 5/5 |
-| 3 | explain | 5/5 | 5/5 | 5/5 | 5/5 |
-| 4 | definition | 2/5 | 5/5 | 5/5 | 5/5 |
-| 5 | bugfix | 5/5 | 5/5 | 5/5 | 4/4 |
-| 6 | csv-merge | 5/5 | 5/5 | 5/5 | 5/5 |
-| 7 | ledger | 4/5 | 5/5 | 5/5 | 4/4 |
-| 8 | longest-regex | 5/5 | 4/5 | 4/5 | 3/3 |
-| 9 | inventory | 0/5 | 3/5 | 5/5 | 3/3 |
-| 10 | sql-engine | 4/5 | 3/5 | 3/5 | 2/2 |
+| 1 | sum | 10/10 | 5/5 | 5/5 | 5/5 |
+| 2 | sort-words | 9/10 | 5/5 | 5/5 | 5/5 |
+| 3 | explain | 10/10 | 5/5 | 5/5 | 5/5 |
+| 4 | definition | 4/10 | 5/5 | 5/5 | 5/5 |
+| 5 | bugfix | 10/10 | 5/5 | 5/5 | 5/5 |
+| 6 | csv-merge | 10/10 | 5/5 | 5/5 | 5/5 |
+| 7 | ledger | 7/9 | 5/5 | 5/5 | 5/5 |
+| 8 | longest-regex | 8/8 | 4/5 | 4/5 | 4/5 |
+| 9 | inventory | 0/8 | 3/5 | 5/5 | 4/5 |
+| 10 | sql-engine | 6/7 | 3/5 | 3/5 | 3/4 |
 
 ## Every setting
 
 | Level | Task | Model | Effort | Runs | Passed | Requests (median) | Tokens: lowest | median | highest | Output tokens (median) | List price (median) | Seconds (median) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | sum | haiku | low | 1 | 1 | 1 | 3,519 | 3,519 | 3,519 | 4 | $0.0002 | 2 |
-| 1 | sum | haiku | medium | 1 | 1 | 1 | 3,520 | 3,520 | 3,520 | 4 | $0.0002 | 2 |
-| 1 | sum | haiku | high | 1 | 1 | 1 | 3,519 | 3,519 | 3,519 | 4 | $0.0002 | 2 |
-| 1 | sum | haiku | xhigh | 1 | 1 | 1 | 3,522 | 3,522 | 3,522 | 4 | $0.0002 | 2 |
-| 1 | sum | haiku | max | 1 | 1 | 1 | 3,519 | 3,519 | 3,519 | 4 | $0.0002 | 2 |
+| 1 | sum | haiku | low | 2 | 2 | 1 | 3,519 | 3,520 | 3,520 | 4 | $0.0002 | 2 |
+| 1 | sum | haiku | medium | 2 | 2 | 1 | 3,520 | 3,520 | 3,521 | 4 | $0.0002 | 2 |
+| 1 | sum | haiku | high | 2 | 2 | 1 | 3,519 | 3,520 | 3,520 | 4 | $0.0002 | 2 |
+| 1 | sum | haiku | xhigh | 2 | 2 | 1 | 3,522 | 3,522 | 3,523 | 4 | $0.0002 | 2 |
+| 1 | sum | haiku | max | 2 | 2 | 1 | 3,519 | 3,524 | 3,530 | 9 | $0.0002 | 2 |
 | 1 | sum | sonnet | low | 1 | 1 | 1 | 2,697 | 2,697 | 2,697 | 4 | $0.0047 | 2 |
 | 1 | sum | sonnet | medium | 1 | 1 | 1 | 2,698 | 2,698 | 2,698 | 4 | $0.0028 | 2 |
 | 1 | sum | sonnet | high | 1 | 1 | 1 | 2,697 | 2,697 | 2,697 | 4 | $0.0028 | 2 |
@@ -113,11 +113,11 @@ Each cell: median tokens of the runs (passed/runs).
 | 1 | sum | fable | high | 1 | 1 | 1 | 4,123 | 4,123 | 4,123 | 4 | $0.0110 | 2 |
 | 1 | sum | fable | xhigh | 1 | 1 | 1 | 4,126 | 4,126 | 4,126 | 4 | $0.0110 | 2 |
 | 1 | sum | fable | max | 1 | 1 | 1 | 4,174 | 4,174 | 4,174 | 55 | $0.0130 | 2 |
-| 2 | sort-words | haiku | low | 1 | 1 | 1 | 3,598 | 3,598 | 3,598 | 38 | $0.0002 | 2 |
-| 2 | sort-words | haiku | medium | 1 | 1 | 1 | 3,599 | 3,599 | 3,599 | 38 | $0.0002 | 2 |
-| 2 | sort-words | haiku | high | 1 | 1 | 1 | 3,598 | 3,598 | 3,598 | 38 | $0.0002 | 2 |
-| 2 | sort-words | haiku | xhigh | 1 | 0 | 1 | 3,607 | 3,607 | 3,607 | 44 | $0.0002 | 2 |
-| 2 | sort-words | haiku | max | 1 | 1 | 1 | 3,598 | 3,598 | 3,598 | 38 | $0.0002 | 2 |
+| 2 | sort-words | haiku | low | 2 | 2 | 1 | 3,598 | 3,598 | 3,599 | 38 | $0.0002 | 2 |
+| 2 | sort-words | haiku | medium | 2 | 2 | 1 | 3,599 | 3,600 | 3,600 | 38 | $0.0002 | 2 |
+| 2 | sort-words | haiku | high | 2 | 2 | 1 | 3,598 | 3,598 | 3,599 | 38 | $0.0002 | 2 |
+| 2 | sort-words | haiku | xhigh | 2 | 1 | 1 | 3,602 | 3,604 | 3,607 | 41 | $0.0002 | 2 |
+| 2 | sort-words | haiku | max | 2 | 2 | 1 | 3,598 | 3,829 | 4,060 | 268 | $0.0003 | 3 |
 | 2 | sort-words | sonnet | low | 1 | 1 | 1 | 2,776 | 2,776 | 2,776 | 38 | $0.0052 | 2 |
 | 2 | sort-words | sonnet | medium | 1 | 1 | 1 | 2,777 | 2,777 | 2,777 | 38 | $0.0032 | 2 |
 | 2 | sort-words | sonnet | high | 1 | 1 | 1 | 2,776 | 2,776 | 2,776 | 38 | $0.0032 | 2 |
@@ -133,11 +133,11 @@ Each cell: median tokens of the runs (passed/runs).
 | 2 | sort-words | fable | high | 1 | 1 | 1 | 4,202 | 4,202 | 4,202 | 38 | $0.0124 | 2 |
 | 2 | sort-words | fable | xhigh | 1 | 1 | 1 | 4,205 | 4,205 | 4,205 | 38 | $0.0124 | 2 |
 | 2 | sort-words | fable | max | 1 | 1 | 1 | 4,290 | 4,290 | 4,290 | 126 | $0.0159 | 3 |
-| 3 | explain | haiku | low | 1 | 1 | 1 | 4,174 | 4,174 | 4,174 | 646 | $0.0005 | 5 |
-| 3 | explain | haiku | medium | 1 | 1 | 1 | 4,212 | 4,212 | 4,212 | 683 | $0.0005 | 5 |
-| 3 | explain | haiku | high | 1 | 1 | 1 | 4,166 | 4,166 | 4,166 | 638 | $0.0005 | 5 |
-| 3 | explain | haiku | xhigh | 1 | 1 | 1 | 8,307 | 8,307 | 8,307 | 4,776 | $0.0025 | 19 |
-| 3 | explain | haiku | max | 1 | 1 | 1 | 23,364 | 23,364 | 23,364 | 19,836 | $0.0101 | 74 |
+| 3 | explain | haiku | low | 2 | 2 | 1 | 4,174 | 4,224 | 4,275 | 696 | $0.0006 | 5 |
+| 3 | explain | haiku | medium | 2 | 2 | 1 | 4,192 | 4,202 | 4,212 | 672 | $0.0005 | 5 |
+| 3 | explain | haiku | high | 2 | 2 | 1 | 4,166 | 4,653 | 5,140 | 1,124 | $0.0007 | 7 |
+| 3 | explain | haiku | xhigh | 2 | 2 | 1 | 5,446 | 6,876 | 8,307 | 3,345 | $0.0018 | 14 |
+| 3 | explain | haiku | max | 2 | 2 | 1 | 21,753 | 22,558 | 23,364 | 19,030 | $0.0097 | 68 |
 | 3 | explain | sonnet | low | 1 | 1 | 1 | 3,428 | 3,428 | 3,428 | 722 | $0.0119 | 7 |
 | 3 | explain | sonnet | medium | 1 | 1 | 1 | 3,369 | 3,369 | 3,369 | 662 | $0.0094 | 7 |
 | 3 | explain | sonnet | high | 1 | 1 | 1 | 3,516 | 3,516 | 3,516 | 810 | $0.0109 | 8 |
@@ -153,11 +153,11 @@ Each cell: median tokens of the runs (passed/runs).
 | 3 | explain | fable | high | 1 | 1 | 1 | 4,869 | 4,869 | 4,869 | 737 | $0.0403 | 9 |
 | 3 | explain | fable | xhigh | 1 | 1 | 1 | 4,903 | 4,903 | 4,903 | 768 | $0.0416 | 10 |
 | 3 | explain | fable | max | 1 | 1 | 1 | 12,339 | 12,339 | 12,339 | 8,207 | $0.3391 | 67 |
-| 4 | definition | haiku | low | 1 | 0 | 7 | 199,831 | 199,831 | 199,831 | 1,973 | $0.0053 | 14 |
-| 4 | definition | haiku | medium | 1 | 0 | 5 | 140,829 | 140,829 | 140,829 | 1,039 | $0.0042 | 8 |
-| 4 | definition | haiku | high | 1 | 0 | 5 | 145,734 | 145,734 | 145,734 | 4,937 | $0.0063 | 23 |
-| 4 | definition | haiku | xhigh | 1 | 1 | 5 | 144,546 | 144,546 | 144,546 | 1,297 | $0.0045 | 9 |
-| 4 | definition | haiku | max | 1 | 1 | 6 | 189,820 | 189,820 | 189,820 | 6,356 | $0.0080 | 32 |
+| 4 | definition | haiku | low | 2 | 0 | 6 | 143,884 | 171,858 | 199,831 | 2,790 | $0.0056 | 15 |
+| 4 | definition | haiku | medium | 2 | 0 | 6 | 140,829 | 156,029 | 171,229 | 1,382 | $0.0046 | 10 |
+| 4 | definition | haiku | high | 2 | 0 | 5 | 140,615 | 143,174 | 145,734 | 3,065 | $0.0053 | 16 |
+| 4 | definition | haiku | xhigh | 2 | 2 | 6 | 144,546 | 175,840 | 207,135 | 1,940 | $0.0052 | 12 |
+| 4 | definition | haiku | max | 2 | 2 | 6 | 189,820 | 198,575 | 207,330 | 16,572 | $0.0144 | 66 |
 | 4 | definition | sonnet | low | 1 | 1 | 6 | 160,982 | 160,982 | 160,982 | 1,655 | $0.0807 | 16 |
 | 4 | definition | sonnet | medium | 1 | 1 | 6 | 158,665 | 158,665 | 158,665 | 868 | $0.0629 | 10 |
 | 4 | definition | sonnet | high | 1 | 1 | 6 | 158,664 | 158,664 | 158,664 | 904 | $0.0633 | 9 |
@@ -173,11 +173,11 @@ Each cell: median tokens of the runs (passed/runs).
 | 4 | definition | fable | high | 1 | 1 | 3 | 83,830 | 83,830 | 83,830 | 559 | $0.1956 | 7 |
 | 4 | definition | fable | xhigh | 1 | 1 | 4 | 116,430 | 116,430 | 116,430 | 811 | $0.2474 | 9 |
 | 4 | definition | fable | max | 1 | 1 | 7 | 220,422 | 220,422 | 220,422 | 3,723 | $0.4384 | 33 |
-| 5 | bugfix | haiku | low | 1 | 1 | 4 | 103,753 | 103,753 | 103,753 | 1,289 | $0.0036 | 8 |
-| 5 | bugfix | haiku | medium | 1 | 1 | 4 | 104,621 | 104,621 | 104,621 | 1,815 | $0.0040 | 11 |
-| 5 | bugfix | haiku | high | 1 | 1 | 4 | 105,734 | 105,734 | 105,734 | 2,554 | $0.0044 | 14 |
-| 5 | bugfix | haiku | xhigh | 1 | 1 | 10 | 331,615 | 331,615 | 331,615 | 10,022 | $0.0119 | 50 |
-| 5 | bugfix | haiku | max | 1 | 1 | 11 | 772,629 | 772,629 | 772,629 | 58,730 | $0.0491 | 246 |
+| 5 | bugfix | haiku | low | 2 | 2 | 4 | 103,753 | 118,192 | 132,631 | 1,645 | $0.0042 | 9 |
+| 5 | bugfix | haiku | medium | 2 | 2 | 4 | 104,621 | 117,566 | 130,510 | 1,706 | $0.0040 | 11 |
+| 5 | bugfix | haiku | high | 2 | 2 | 4 | 105,734 | 120,596 | 135,458 | 2,718 | $0.0047 | 15 |
+| 5 | bugfix | haiku | xhigh | 2 | 2 | 10 | 331,615 | 369,242 | 406,868 | 13,268 | $0.0145 | 64 |
+| 5 | bugfix | haiku | max | 2 | 2 | 10 | 575,453 | 674,041 | 772,629 | 52,242 | $0.0435 | 220 |
 | 5 | bugfix | sonnet | low | 1 | 1 | 3 | 74,403 | 74,403 | 74,403 | 792 | $0.0588 | 7 |
 | 5 | bugfix | sonnet | medium | 1 | 1 | 4 | 99,922 | 99,922 | 99,922 | 920 | $0.0568 | 8 |
 | 5 | bugfix | sonnet | high | 1 | 1 | 3 | 74,632 | 74,632 | 74,632 | 921 | $0.0539 | 8 |
@@ -192,11 +192,12 @@ Each cell: median tokens of the runs (passed/runs).
 | 5 | bugfix | fable | medium | 1 | 1 | 4 | 105,841 | 105,841 | 105,841 | 1,206 | $0.2271 | 12 |
 | 5 | bugfix | fable | high | 1 | 1 | 4 | 107,429 | 107,429 | 107,429 | 1,774 | $0.2578 | 18 |
 | 5 | bugfix | fable | xhigh | 1 | 1 | 3 | 80,983 | 80,983 | 80,983 | 1,993 | $0.2623 | 20 |
-| 6 | csv-merge | haiku | low | 1 | 1 | 6 | 173,180 | 173,180 | 173,180 | 2,500 | $0.0053 | 14 |
-| 6 | csv-merge | haiku | medium | 1 | 1 | 6 | 181,112 | 181,112 | 181,112 | 2,808 | $0.0059 | 14 |
-| 6 | csv-merge | haiku | high | 1 | 1 | 7 | 215,947 | 215,947 | 215,947 | 3,521 | $0.0070 | 20 |
-| 6 | csv-merge | haiku | xhigh | 1 | 1 | 13 | 435,862 | 435,862 | 435,862 | 7,164 | $0.0118 | 38 |
-| 6 | csv-merge | haiku | max | 1 | 1 | 14 | 571,133 | 571,133 | 571,133 | 19,773 | $0.0221 | 92 |
+| 5 | bugfix | fable | max | 1 | 1 | 11 | 744,711 | 744,711 | 744,711 | 48,747 | $3.10 | 484 |
+| 6 | csv-merge | haiku | low | 2 | 2 | 6 | 173,180 | 188,212 | 203,244 | 2,530 | $0.0056 | 13 |
+| 6 | csv-merge | haiku | medium | 2 | 2 | 6 | 181,112 | 197,444 | 213,775 | 2,872 | $0.0061 | 15 |
+| 6 | csv-merge | haiku | high | 2 | 2 | 8 | 215,947 | 232,894 | 249,842 | 3,584 | $0.0072 | 19 |
+| 6 | csv-merge | haiku | xhigh | 2 | 2 | 13 | 435,862 | 438,262 | 440,663 | 7,042 | $0.0118 | 38 |
+| 6 | csv-merge | haiku | max | 2 | 2 | 15 | 571,133 | 622,480 | 673,826 | 19,780 | $0.0225 | 91 |
 | 6 | csv-merge | sonnet | low | 1 | 1 | 5 | 134,042 | 134,042 | 134,042 | 1,566 | $0.0717 | 13 |
 | 6 | csv-merge | sonnet | medium | 1 | 1 | 5 | 134,789 | 134,789 | 134,789 | 1,800 | $0.0725 | 13 |
 | 6 | csv-merge | sonnet | high | 1 | 1 | 4 | 106,168 | 106,168 | 106,168 | 966 | $0.0583 | 9 |
@@ -212,10 +213,10 @@ Each cell: median tokens of the runs (passed/runs).
 | 6 | csv-merge | fable | high | 1 | 1 | 4 | 120,816 | 120,816 | 120,816 | 1,941 | $0.3294 | 21 |
 | 6 | csv-merge | fable | xhigh | 1 | 1 | 8 | 253,479 | 253,479 | 253,479 | 3,827 | $0.4642 | 38 |
 | 6 | csv-merge | fable | max | 1 | 1 | 9 | 357,621 | 357,621 | 357,621 | 17,274 | $1.28 | 164 |
-| 7 | ledger | haiku | low | 1 | 1 | 1 | 51,857 | 51,857 | 51,857 | 40,880 | $0.0207 | 138 |
-| 7 | ledger | haiku | medium | 1 | 1 | 1 | 70,544 | 70,544 | 70,544 | 59,566 | $0.0300 | 198 |
-| 7 | ledger | haiku | high | 1 | 1 | 1 | 82,427 | 82,427 | 82,427 | 71,450 | $0.0360 | 231 |
-| 7 | ledger | haiku | xhigh | 1 | 1 | 1 | 96,292 | 96,292 | 96,292 | 85,312 | $0.0429 | 271 |
+| 7 | ledger | haiku | low | 2 | 2 | 1 | 44,544 | 48,200 | 51,857 | 37,223 | $0.0196 | 127 |
+| 7 | ledger | haiku | medium | 2 | 1 | 1 | 60,274 | 65,409 | 70,544 | 54,430 | $0.0275 | 183 |
+| 7 | ledger | haiku | high | 2 | 2 | 1 | 59,406 | 70,916 | 82,427 | 59,939 | $0.0302 | 195 |
+| 7 | ledger | haiku | xhigh | 2 | 2 | 1 | 89,264 | 92,778 | 96,292 | 81,798 | $0.0411 | 263 |
 | 7 | ledger | haiku | max | 1 | 0 | 4 | 556,376 | 556,376 | 556,376 | 512,000 | $0.2616 | 1,569 |
 | 7 | ledger | sonnet | low | 1 | 1 | 1 | 20,361 | 20,361 | 20,361 | 10,206 | $0.1056 | 60 |
 | 7 | ledger | sonnet | medium | 1 | 1 | 1 | 20,907 | 20,907 | 20,907 | 10,751 | $0.1110 | 61 |
@@ -231,9 +232,10 @@ Each cell: median tokens of the runs (passed/runs).
 | 7 | ledger | fable | medium | 1 | 1 | 1 | 21,729 | 21,729 | 21,729 | 10,147 | $0.4182 | 77 |
 | 7 | ledger | fable | high | 1 | 1 | 1 | 33,337 | 33,337 | 33,337 | 21,756 | $0.8826 | 159 |
 | 7 | ledger | fable | xhigh | 1 | 1 | 1 | 49,459 | 49,459 | 49,459 | 37,875 | $1.53 | 273 |
-| 8 | longest-regex | haiku | low | 1 | 1 | 8 | 338,881 | 338,881 | 338,881 | 18,764 | $0.0184 | 83 |
-| 8 | longest-regex | haiku | medium | 1 | 1 | 19 | 1,316,315 | 1,316,315 | 1,316,315 | 49,398 | $0.0494 | 221 |
-| 8 | longest-regex | haiku | high | 1 | 1 | 18 | 1,298,460 | 1,298,460 | 1,298,460 | 51,839 | $0.0509 | 235 |
+| 7 | ledger | fable | max | 1 | 1 | 1 | 81,965 | 81,965 | 81,965 | 70,383 | $2.83 | 506 |
+| 8 | longest-regex | haiku | low | 2 | 2 | 12 | 338,881 | 539,632 | 740,383 | 22,206 | $0.0228 | 100 |
+| 8 | longest-regex | haiku | medium | 2 | 2 | 18 | 1,061,929 | 1,189,122 | 1,316,315 | 48,618 | $0.0474 | 216 |
+| 8 | longest-regex | haiku | high | 2 | 2 | 16 | 1,018,519 | 1,158,490 | 1,298,460 | 58,329 | $0.0539 | 258 |
 | 8 | longest-regex | haiku | xhigh | 1 | 1 | 25 | 2,920,146 | 2,920,146 | 2,920,146 | 111,216 | $0.1077 | 490 |
 | 8 | longest-regex | haiku | max | 1 | 1 | 38 | 6,375,411 | 6,375,411 | 6,375,411 | 172,926 | $0.1864 | 775 |
 | 8 | longest-regex | sonnet | low | 1 | 1 | 8 | 283,004 | 283,004 | 283,004 | 10,553 | $0.2183 | 62 |
@@ -249,9 +251,11 @@ Each cell: median tokens of the runs (passed/runs).
 | 8 | longest-regex | fable | low | 1 | 1 | 19 | 961,352 | 961,352 | 961,352 | 21,981 | $1.72 | 889 |
 | 8 | longest-regex | fable | medium | 1 | 1 | 6 | 250,475 | 250,475 | 250,475 | 16,884 | $1.19 | 147 |
 | 8 | longest-regex | fable | high | 1 | 1 | 14 | 909,243 | 909,243 | 909,243 | 51,148 | $3.26 | 1,079 |
-| 9 | inventory | haiku | low | 1 | 0 | 1 | 89,588 | 89,588 | 89,588 | 77,985 | $0.0409 | 280 |
-| 9 | inventory | haiku | medium | 1 | 0 | 1 | 71,244 | 71,244 | 71,244 | 59,640 | $0.0301 | 193 |
-| 9 | inventory | haiku | high | 1 | 0 | 1 | 98,637 | 98,637 | 98,637 | 87,034 | $0.0438 | 291 |
+| 8 | longest-regex | fable | xhigh | 1 | 1 | 40 | 3,596,483 | 3,596,483 | 3,596,483 | 142,297 | $9.13 | 1,280 |
+| 8 | longest-regex | fable | max | 1 | 0 | 25 | 4,050,350 | 4,050,350 | 4,050,350 | 165,080 | $10.48 | 2,400 |
+| 9 | inventory | haiku | low | 2 | 0 | 1 | 73,025 | 81,306 | 89,588 | 69,703 | $0.0367 | 242 |
+| 9 | inventory | haiku | medium | 2 | 0 | 1 | 71,244 | 71,762 | 72,281 | 60,158 | $0.0303 | 203 |
+| 9 | inventory | haiku | high | 2 | 0 | 1 | 98,637 | 99,139 | 99,641 | 87,536 | $0.0440 | 288 |
 | 9 | inventory | haiku | xhigh | 1 | 0 | 2 | 276,016 | 276,016 | 276,016 | 252,726 | $0.1285 | 817 |
 | 9 | inventory | haiku | max | 1 | 0 | 4 | 558,880 | 558,880 | 558,880 | 512,000 | $0.2603 | 1,535 |
 | 9 | inventory | sonnet | low | 1 | 1 | 1 | 54,087 | 54,087 | 54,087 | 43,306 | $0.4366 | 220 |
@@ -267,8 +271,10 @@ Each cell: median tokens of the runs (passed/runs).
 | 9 | inventory | fable | low | 1 | 1 | 1 | 50,163 | 50,163 | 50,163 | 37,956 | $1.67 | 279 |
 | 9 | inventory | fable | medium | 1 | 1 | 1 | 51,074 | 51,074 | 51,074 | 38,866 | $1.57 | 284 |
 | 9 | inventory | fable | high | 1 | 1 | 1 | 71,863 | 71,863 | 71,863 | 59,656 | $2.40 | 433 |
-| 10 | sql-engine | haiku | low | 1 | 1 | 31 | 3,692,299 | 3,692,299 | 3,692,299 | 103,252 | $0.1120 | 445 |
-| 10 | sql-engine | haiku | medium | 1 | 1 | 67 | 11,190,029 | 11,190,029 | 11,190,029 | 156,290 | $0.2287 | 732 |
+| 9 | inventory | fable | xhigh | 1 | 1 | 1 | 120,485 | 120,485 | 120,485 | 108,274 | $4.34 | 781 |
+| 9 | inventory | fable | max | 1 | 0 | 2 | 280,494 | 280,494 | 280,494 | 256,000 | $10.40 | 2,400 |
+| 10 | sql-engine | haiku | low | 2 | 2 | 47 | 3,692,299 | 6,280,139 | 8,867,979 | 113,122 | $0.1467 | 1,005 |
+| 10 | sql-engine | haiku | medium | 2 | 2 | 49 | 4,209,599 | 7,699,814 | 11,190,029 | 148,674 | $0.1863 | 698 |
 | 10 | sql-engine | haiku | high | 1 | 1 | 66 | 11,193,252 | 11,193,252 | 11,193,252 | 174,915 | $0.2391 | 984 |
 | 10 | sql-engine | haiku | xhigh | 1 | 1 | 77 | 20,508,105 | 20,508,105 | 20,508,105 | 281,135 | $0.4070 | 1,385 |
 | 10 | sql-engine | haiku | max | 1 | 0 | 158 | 64,395,893 | 64,395,893 | 64,395,893 | 444,801 | $0.9638 | 2,400 |
@@ -284,25 +290,30 @@ Each cell: median tokens of the runs (passed/runs).
 | 10 | sql-engine | opus | max | 1 | 0 | 21 | 2,477,164 | 2,477,164 | 2,477,164 | 242,460 | $6.38 | 2,400 |
 | 10 | sql-engine | fable | low | 1 | 1 | 24 | 1,736,815 | 1,736,815 | 1,736,815 | 51,294 | $3.59 | 750 |
 | 10 | sql-engine | fable | medium | 1 | 1 | 22 | 1,908,028 | 1,908,028 | 1,908,028 | 67,920 | $4.72 | 906 |
+| 10 | sql-engine | fable | high | 1 | 1 | 39 | 6,107,364 | 6,107,364 | 6,107,364 | 169,213 | $11.51 | 2,143 |
+| 10 | sql-engine | fable | xhigh | 1 | 0 | 48 | 10,078,410 | 10,078,410 | 10,078,410 | 231,838 | $15.53 | 2,400 |
 
 ## Totals by model
 
 | Model | Runs | Passed | Total tokens | Fresh input | Cache writes | Cache reads | Output | List price |
 |---|---|---|---|---|---|---|---|---|
-| haiku | 50 | 39 | 129,076,820 | 1,292 | 2,279,029 | 123,320,797 | 3,475,702 | $3.43 |
+| haiku | 92 | 74 | 149,583,007 | 1,842 | 3,126,082 | 141,992,992 | 4,462,091 | $4.28 |
 | sonnet | 50 | 45 | 64,243,638 | 1,036 | 1,683,074 | 60,464,131 | 2,095,397 | $33.48 |
 | opus | 50 | 47 | 52,972,789 | 908 | 1,526,154 | 49,568,695 | 1,877,032 | $59.67 |
-| fable | 41 | 41 | 8,156,192 | 346 | 559,123 | 7,121,248 | 475,475 | $29.39 |
+| fable | 49 | 46 | 33,216,454 | 680 | 1,527,447 | 30,021,020 | 1,667,307 | $96.72 |
 
 ## Runs to read with care
 
 - L7 ledger, haiku max, repeat 1: stopped: output limit
 - L8 longest-regex, sonnet max, repeat 1: stopped: timeout
 - L8 longest-regex, opus max, repeat 1: stopped: timeout
+- L8 longest-regex, fable max, repeat 1: stopped: timeout
 - L9 inventory, haiku max, repeat 1: stopped: output limit
 - L9 inventory, sonnet max, repeat 1: stopped: output limit
+- L9 inventory, fable max, repeat 1: stopped: timeout
 - L10 sql-engine, haiku max, repeat 1: stopped: timeout
 - L10 sql-engine, sonnet xhigh, repeat 1: stopped: timeout
 - L10 sql-engine, sonnet max, repeat 1: stopped: timeout
 - L10 sql-engine, opus xhigh, repeat 1: stopped: timeout
 - L10 sql-engine, opus max, repeat 1: stopped: timeout
+- L10 sql-engine, fable xhigh, repeat 1: stopped: timeout
