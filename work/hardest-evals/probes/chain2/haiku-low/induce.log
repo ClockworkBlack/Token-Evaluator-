@@ -12,3 +12,14 @@ At most 24 model call(s) = 1 family (induce) x 8 level(s) x 3 run(s); the stop r
     claude-haiku-5-5       low     rep 2  induce-L3  PASS
     claude-haiku-5-5       low     rep 3  induce-L3  PASS
     claude-haiku-5-5       low     rep 3  induce-L4  PASS
+    claude-haiku-5-5       low     rep 2  induce-L4  PASS
+    claude-haiku-5-5       low     rep 1  induce-L4  PASS
+    claude-haiku-5-5       low     rep 3  induce-L5  FAIL both outputs are wrong
+    claude-haiku-5-5       low     rep 3  induce-L6  PASS
+    claude-haiku-5-5       low     rep 1  induce-L5  FAIL both outputs are wrong
+    claude-haiku-5-5       low     rep 2  induce-L5  FAIL the output for A is wrong
+    claude-haiku-5-5       low     rep 1  induce-L6  FAIL both outputs are wrong
+  claude-haiku-5-5       low     rep 1: 4/8 passed, 6 call(s), 2 skipped by the stop rule, 32.1 min wall, $0.237
+    claude-haiku-5-5       low     rep 2  induce-L6  FAIL the output for A is wrong
+  claude-haiku-5-5       low     rep 2: 4/8 passed, 6 call(s), 2 skipped by the stop rule, 36.7 min wall, $0.269
+    claude-haiku-5-5       low     rep 3  induce-L7  FAIL no ANSWER line

@@ -1,0 +1,21 @@
+Taking 4 stones from H3 (87 → 83) wins. I computed Grundy values by hand for heap sizes up to 92 and checked them in a second pass.
+
+The relevant values are:
+
+| Heap | Size | Grundy value |
+|---|---|---|
+| H1 | 50 | 8 |
+| H2 | 92 | 1 |
+| H3 | 87 | 16 |
+| H4 | 59 | 4 |
+| H5 | 90 | 3 |
+| H6 | 60 | 7 |
+| H7 | 91 | 0 |
+
+The XOR of these is 25, which is non-zero, so the position is winning for the player to move.
+
+To reach XOR 0, one heap's value must change by XOR 25. Only H3 can do this: it needs to go from 16 to 9. Taking 4 leaves 83, and g(83) = 9. No move on any other heap reaches its required value.
+
+The XOR of the other six heaps is 9, which equals g(83), so the total after the move is 0.
+
+ANSWER: H3 -> 83

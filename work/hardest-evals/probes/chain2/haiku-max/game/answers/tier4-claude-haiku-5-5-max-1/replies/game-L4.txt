@@ -1,0 +1,15 @@
+Using Sprague-Grundy values: a heap of n has value g(n) = mex of {g(n-3), g(n-4), g(n-5)} together with g(a) XOR g(n-a) for each split a < n-a. The position is lost for the player to move exactly when the XOR of all heap values is 0.
+
+I computed the values by hand, without code, and rechecked each step. The relevant ones are g(50)=8, g(92)=1, g(87)=16, g(59)=4, g(90)=3, g(60)=7, g(91)=0. Their XOR is 25, so I need a move that changes one heap so the XOR becomes 0. For each heap, the needed new value is its current value XOR 25:
+
+- H1 (50): needs 17. No option reaches it.
+- H2 (92): needs 24. No option reaches it.
+- H3 (87): needs 9. Taking 4 leaves 83, and g(83)=9. This works.
+- H4 (59): needs 29. No option reaches it.
+- H5 (90): needs 26. No option reaches it.
+- H6 (60): needs 30. No option reaches it.
+- H7 (91): needs 25. No option reaches it.
+
+After 87 → 83 the values are 8, 1, 9, 4, 3, 7, 0, and their XOR is 0. So the winning move is to take 4 stones from H3.
+
+ANSWER: H3 -> 83

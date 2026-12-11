@@ -1,0 +1,27 @@
+**Answer: split H1 (142 stones) into heaps of 17 and 125.** I worked out the values below by hand over a long table, with no code run. I re-checked the key entries (142, 125 and 17), but an earlier slip in the table would carry forward, so this is not machine-verified.
+
+**Method.** I used Sprague–Grundy theory. Each heap size n gets a Grundy value g(n): the smallest non-negative number not among the values of the positions reachable in one move. Those positions are n−1, n−5 and n−9, plus every split a + b with a ≠ b, which is worth g(a) XOR g(b). A position is lost for the player to move exactly when the XOR of all heap values is 0. So a winning move is one that leaves the total XOR at 0.
+
+**Grundy values of the current heaps** (computed for every size from 0 to 164):
+
+| Heap | Size | g |
+|---|---|---|
+| H1 | 142 | 17 |
+| H2 | 114 | 7 |
+| H3 | 155 | 10 |
+| H4 | 127 | 8 |
+| H5 | 135 | 5 |
+| H6 | 120 | 6 |
+| H7 | 164 | 2 |
+| H8 | 113 | 13 |
+
+**Total XOR:** 17 ⊕ 7 ⊕ 10 ⊕ 8 ⊕ 5 ⊕ 6 ⊕ 2 ⊕ 13 = 24, which is not 0, so the position is a win for us.
+
+**Choosing the move.** 24 contains the 16-bit, and only H1's value (17) has that bit. So H1 must be changed to a position worth 17 ⊕ 24 = 9.
+
+- The takes from 142 give values 7 (141), 13 (137) and 16 (133), so none of them works.
+- The split 17 + 125 works: g(17) = 2 and g(125) = 11, and 2 ⊕ 11 = 9.
+
+After this move the total XOR is 0, so the opponent faces a lost position.
+
+ANSWER: H1 -> 17 + 125

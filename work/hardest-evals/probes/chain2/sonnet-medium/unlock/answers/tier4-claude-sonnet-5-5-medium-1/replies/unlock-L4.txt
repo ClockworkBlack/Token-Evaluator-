@@ -1,0 +1,13 @@
+I did not find an input that makes `check` return True, and the answer line below is a placeholder that fails the function.
+
+I had no way to run code, so I searched by hand. Steps 1 and 2 were solved exactly, which leaves about 150 valid (a, b) pairs and roughly 750 valid (a, b, c) triples to test over d. That is too many to finish by hand.
+
+- **Searched exhaustively (both branches):** (a, b) = (0,7), (0,8), (0,9), (0,10), all c and d.
+- **Searched, odd branch only:** (a, b) = (14,14) and (15,15).
+- **Not searched:** every other pair.
+
+Every candidate I traced failed. The closest was (0, 8, 6, 7). It passed every check up to the final loop, where `t` came out as 31 instead of 47.
+
+The placeholder below is that near miss. Don't trust it, and run a short brute-force loop over the 25⁴ inputs to get a real answer.
+
+ANSWER: [0, 8, 6, 7]

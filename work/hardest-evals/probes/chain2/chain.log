@@ -11,3 +11,6 @@
   sonnet-medium game    done: horizon L0 (start L1)
   opus-high     game    start L1..L12
   sonnet-max    game    start L1..L12
+  sonnet-medium unlock  done: horizon L4 (start L2)
+  opus-high     unlock  start L3..L9
+  sonnet-max    unlock  start L5..L9

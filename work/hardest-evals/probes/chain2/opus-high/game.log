@@ -4,3 +4,8 @@ Plan: 1 run(s) = 1 model(s) x their supported effort(s) x 1 rep(s), suite tier4
 At most 8 model call(s) = 1 family (game) x 8 level(s) x 1 run(s); the stop rule (1 failed levels in a row ends a family) usually makes it fewer.
     claude-opus-5-5        high    rep 1  game-L1    PASS
     claude-opus-5-5        high    rep 1  game-L2    PASS
+    claude-opus-5-5        high    rep 1  game-L3    PASS
+    claude-opus-5-5        high    rep 1  game-L4    PASS
+    claude-opus-5-5        high    rep 1  game-L5    PASS
+    claude-opus-5-5        high    rep 1  game-L6    PASS
+    claude-opus-5-5        high    rep 1  game-L7    PASS

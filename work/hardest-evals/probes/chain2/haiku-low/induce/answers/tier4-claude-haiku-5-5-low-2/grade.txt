@@ -1,0 +1,7 @@
+tier4-claude-haiku-5-5-low-2 4/8  induce-L1 ok  induce-L2 ok  induce-L3 ok  induce-L4 ok  induce-L5 FAIL  induce-L6 FAIL  induce-L7 FAIL  induce-L8 FAIL
+TASKS {"induce-L1": 1.0, "induce-L2": 1.0, "induce-L3": 1.0, "induce-L4": 1.0, "induce-L5": 0.0, "induce-L6": 0.0, "induce-L7": 0.0, "induce-L8": 0.0}
+SCORE 4/8
+induce-L5: the output for A is wrong
+induce-L6: the output for A is wrong
+induce-L7: not attempted
+induce-L8: not attempted

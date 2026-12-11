@@ -1,0 +1,10 @@
+I could not determine the hidden pipeline, so I can't give a verified answer for A or B.
+
+**What I established:**
+- Output lengths can only shrink, and the output length is value-dependent, so RISES must be in the pipeline. Examples 2 and 4 both have length-5 inputs to RISES at the start but end at different lengths, so RISES cannot be the first operation alone.
+- Every example output is even and, in examples 2–6, the first output element equals 4·(first + last input element). Example 1 gives −8 where 8 is expected, so an ABS seems to be involved.
+- That suggests FOLD, two DBLs, and an ABS, which together account for six operations. But every ordering I tried of those plus two or three of {MAXS, RISES, LAST3, TAIL, ABS} fails at least four of the six examples. Examples 3–6 come out one element short or with the wrong middle values. So this family is probably wrong, or the first-element match is coincidental.
+
+**Unverified fallback:** Applying FOLD, DBL, DBL, MAXS, ABS, RISES gives [52, 40] for A and [72] for B. That pipeline reproduces examples 1 and 2 but fails examples 3–6, so I don't believe it is the hidden rule. Treat this as a placeholder, not an answer.
+
+ANSWER: [[52, 40], [72]]

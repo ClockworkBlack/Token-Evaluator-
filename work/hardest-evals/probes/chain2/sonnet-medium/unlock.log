@@ -5,3 +5,10 @@ At most 14 model call(s) = 1 family (unlock) x 7 level(s) x 2 run(s); the stop r
     claude-sonnet-5-5      medium  rep 1  unlock-L2  PASS
     claude-sonnet-5-5      medium  rep 2  unlock-L2  PASS
     claude-sonnet-5-5      medium  rep 2  unlock-L3  PASS
+    claude-sonnet-5-5      medium  rep 2  unlock-L4  PASS
+    claude-sonnet-5-5      medium  rep 1  unlock-L3  PASS
+    claude-sonnet-5-5      medium  rep 1  unlock-L4  FAIL the function returns False for this input
+  claude-sonnet-5-5      medium  rep 1: 2/7 passed, 3 call(s), 4 skipped by the stop rule, 25.5 min wall, $2.462
+    claude-sonnet-5-5      medium  rep 2  unlock-L5  FAIL timeout
+  claude-sonnet-5-5      medium  rep 2: 3/7 passed, 4 call(s), 3 skipped by the stop rule, 30.3 min wall, $0.985
+Records: /home/user/Token-Evaluator-/work/hardest-evals/probes/chain2/sonnet-medium/unlock/runs.jsonl

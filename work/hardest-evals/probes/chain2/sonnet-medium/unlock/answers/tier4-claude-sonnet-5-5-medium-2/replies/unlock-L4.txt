@@ -1,0 +1,15 @@
+Input `(a, b, c, d) = (1, 23, 2, 9)` makes `check` return True. I found it by hand search and then re-traced the function step by step.
+
+| Step | s | t | Check |
+|---|---|---|---|
+| first s | 50 | 33 | 38 ≤ s ≤ 63 passes |
+| after second block | 2 | 6 | none |
+| branch: t + c = 8 > s = 2, so the first branch runs | 26 | 6 | s + a = 27, within 23..33 |
+| after the d step | 25 | 29 | t + a = 30, within 30..32 |
+| next t | 25 | 18 | s + b = 48, within 45..51 |
+| t, s update | 64 | 25 | t + d = 34, within 33..35 |
+| loop, i = 0 | 24 | 11 | none |
+| loop, i = 1 | 17 | 32 | none |
+| loop, i = 2 | 15 | 13 | s + b = 38, within 38..39 |
+
+ANSWER: [1, 23, 2, 9]

@@ -1,0 +1,12 @@
+I could not find a pipeline that fits all six examples, so the answer below is an unverified guess.
+
+The examples show that every operation in the hidden rule keeps the list length, since all six outputs have the same length as their inputs. That rules out POS, FIRST3, PAIRS, RISES, DROPMAX and LAST3. The output values also include 5, which only INC, ADDIDX, COUNT or HALFSWAP can produce as a final step.
+
+The best partial lead was the pipeline [MOD5, HALFSWAP, MAXS, COUNT, HALFSWAP]. It reproduces examples 5 and 3, but it gives [5,5,5,5,1,1,1,5] only by accident for example 3 and fails example 1, where it gives [8,8,8,8,8,8,8,8]. Other 3-operation prefixes I tried before the MAXS/COUNT/HALFSWAP tail also failed on examples 1, 4 and 6. I did not find a fitting pipeline, so the uniqueness guarantee cannot be used to confirm the answer.
+
+Applying that rejected pipeline to the test inputs gives the values below. Treat them as a guess, not a result:
+
+- A: [5, 5, 5, 2, 2, 5, 5]
+- B: [5, 5, 5, 1, 5, 5]
+
+ANSWER: [[5, 5, 5, 2, 2, 5, 5], [5, 5, 5, 1, 5, 5]]

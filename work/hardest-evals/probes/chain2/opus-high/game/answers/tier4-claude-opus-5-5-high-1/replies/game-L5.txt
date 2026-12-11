@@ -1,0 +1,32 @@
+**ANSWER: H7 -> 5 + 106** (split H7 = 111 into heaps of 5 and 106). I worked out by hand the game value of every heap size from 0 to 115, so a slip there would change the answer.
+
+**Approach.** The heaps are independent games added together, so I used Sprague–Grundy values. The value of a heap of n stones is the smallest non-negative integer not found among the values reachable in one move:
+
+- the values of heaps n−1, n−4 and n−7 (the takes), and
+- for every split into unequal parts a + b = n, the value of a XOR the value of b.
+
+The position is a loss for the player to move exactly when the XOR of all heap values is 0.
+
+**Values needed:**
+
+| Heap | Size | Value |
+|---|---|---|
+| H1 | 78 | 6 |
+| H2 | 115 | 3 |
+| H3 | 81 | 3 |
+| H4 | 106 | 4 |
+| H5 | 93 | 5 |
+| H6 | 74 | 0 |
+| H7 | 111 | 10 |
+
+The XOR of all seven is 6 ⊕ 3 ⊕ 3 ⊕ 4 ⊕ 5 ⊕ 0 ⊕ 10 = 13. That is not 0, so a winning move exists.
+
+**Finding the move.** I need to change one heap of value v into something of value v ⊕ 13.
+
+- H7 has value 10, so its target is 10 ⊕ 13 = 7.
+- Splitting 111 into 5 + 106 gives 3 ⊕ 4 = 7 (heap 5 has value 3, heap 106 has value 4).
+- No other heap can reach its target value. Among H7's options, this split is the only one that gives 7.
+
+**Check.** The heaps after the move are 78, 115, 81, 106, 93, 74, 5 and 106. The two 106s cancel, leaving 6 ⊕ 3 ⊕ 3 ⊕ 5 ⊕ 0 ⊕ 3 = 0. That is a losing position for the opponent.
+
+ANSWER: H7 -> 5 + 106

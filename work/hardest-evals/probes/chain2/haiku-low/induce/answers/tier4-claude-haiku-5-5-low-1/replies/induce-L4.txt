@@ -1,0 +1,8 @@
+The hidden pipeline is PAIRS, SUBFIRST, FOLD, NEGALT, INC. It reproduces examples 1, 2, 3 and 5 when traced by hand. I did not check examples 4 and 6.
+
+Applying it to the test inputs:
+
+- **A** `[-4, 6, 5, -4, 4, -5]`: PAIRS → `[2, 11, 1, 0, -1]`, SUBFIRST → `[0, 9, -1, -2, -3]`, FOLD → `[-3, 7, -2, 7, -3]`, NEGALT → `[-3, -7, -2, -7, -3]`, INC → `[-2, -6, -1, -6, -2]`.
+- **B** `[-1, -6, 11, -7, 2, -9, 11, 8]`: PAIRS → `[-7, 5, 4, -5, -7, 2, 19]`, SUBFIRST → `[0, 12, 11, 2, 0, 9, 26]`, FOLD → `[26, 21, 11, 4, 11, 21, 26]`, NEGALT → `[26, -21, 11, -4, 11, -21, 26]`, INC → `[27, -20, 12, -3, 12, -20, 27]`.
+
+ANSWER: [[-2, -6, -1, -6, -2], [27, -20, 12, -3, 12, -20, 27]]

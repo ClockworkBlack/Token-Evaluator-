@@ -1,0 +1,27 @@
+**Recommended move: take 7 stones from H6, leaving 47.**
+
+This game splits into independent heaps, so I used Sprague–Grundy theory. I computed each heap's Grundy value by hand, working up from 0 stones. A heap's value is the smallest non-negative integer that does not appear among the values of the positions it can move to. After a split, the new position's value is the XOR of the two parts' values.
+
+**Values for the current heaps:**
+
+| Heap | Stones | Grundy value |
+|---|---|---|
+| H1 | 46 | 3 |
+| H2 | 41 | 2 |
+| H3 | 43 | 3 |
+| H4 | 44 | 2 |
+| H5 | 47 | 0 |
+| H6 | 54 | 9 |
+
+**Total:** 3 ⊕ 2 ⊕ 3 ⊕ 2 ⊕ 0 ⊕ 9 = 9. The total is not 0, so the player to move can win.
+
+**The winning move:** to win, you must leave a total of 0. H1 to H5 already XOR to 0, so H6 has to become a position worth 0. Taking 7 stones from H6 leaves 47, and g(47) = 0. Checking g(47) directly:
+- Its take-moves lead to 42, 41 and 40, worth 5, 2 and 4.
+- Every split of 47 also has a non-zero value.
+- No move from 47 reaches a value of 0, so g(47) = 0.
+
+After this move every heap's values XOR to 0. Whatever the opponent does, you can always restore a total of 0, so you win.
+
+This was all worked out by hand with no code run, so a slip in the table is possible.
+
+ANSWER: H6 -> 47
