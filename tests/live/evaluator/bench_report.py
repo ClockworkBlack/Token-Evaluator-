@@ -6,7 +6,8 @@
 Writes into OUT_DIR:
   runs.jsonl   the history rows of the run, as saved (numbers only: no prompt, session id, path or e-mail)
   runs.csv     one line per run: what was asked, pass or fail, and the exact tokens
-  summary.md   tables by task, model and effort (median, lowest and highest tokens; passes; list price)
+  summary.md   tables by task, model and effort (median, lowest and highest tokens; passes; list price), and, for tasks
+               whose graders report checks (suite v3), how often each check passed and the mean score
 
 Tokens are read from Claude Code's own session log for each run: fresh input, cache writes, cache reads and output,
 and their total. `cc_tokens` is Claude Code's own total for the same run, for comparison."""
@@ -59,6 +60,10 @@ def main(argv):
     cols = ["level", "task", "suite", "task_hash", "model_asked", "effort_asked", "repeat", "passed", "fail_reason",
             "requests", "turns", "input", "cache_write", "cache_read", "output", "tokens", "weighted", "usd",
             "claude_code_usd", "cc_tokens", "seconds", "model_ran", "effort_logged", "ts"]
+    checked = any(r.get("checks") for r in rows)
+    if checked:   # suite v3: the share of a task's checks that the run passed, how many, and the grader's note
+        cols[cols.index("passed") + 1:cols.index("passed") + 1] = ["score", "checks_passed"]
+        cols.append("grade_note")
     with open(os.path.join(out, "runs.csv"), "w", encoding="utf-8", newline="") as f:
         w = csv.writer(f)
         w.writerow(cols)
@@ -67,6 +72,8 @@ def main(argv):
             d["cc_tokens"] = (r.get("claude_code_tokens") or {}).get("tokens")
             d["model_ran"] = "+".join(r.get("models") or [])
             d["effort_logged"] = "+".join(r.get("efforts_in_log") or [])
+            if r.get("checks"):
+                d["checks_passed"] = "%d/%d" % (sum(1 for v in r["checks"].values() if v), len(r["checks"]))
             w.writerow(["" if d.get(c) is None else d.get(c) for c in cols])
     groups = defaultdict(list)
     for r in rows:
@@ -126,6 +133,30 @@ def main(argv):
             num(sum(r.get("input") or 0 for r in g)), num(sum(r.get("cache_write") or 0 for r in g)),
             num(sum(r.get("cache_read") or 0 for r in g)), num(sum(r.get("output") or 0 for r in g)),
             usd(sum((r.get("usd") if r.get("usd") is not None else (r.get("claude_code_usd") or 0)) for r in g))))
+    for lv, t in sorted(set((r["level"], r["task"]) for r in rows if r.get("checks"))):
+        rs = [r for r in rows if r["task"] == t and r.get("checks")]
+        names = []
+        for r in rs:
+            for k in r["checks"]:
+                if k not in names:
+                    names.append(k)
+        L += ["", "## Checks of L%d %s (passed/runs, all efforts together)" % (lv, t), "",
+              "A run passes when every check passes; the checks show how far a run got when it did not. Score is the share "
+              "of checks passed.", "", "| Check | " + " | ".join(models) + " |", "|---|" + "---|" * len(models)]
+        for k in names:
+            cells = []
+            for m in models:
+                g = [r for r in rs if r["model_asked"] == m and k in r["checks"]]
+                cells.append("%d/%d" % (sum(1 for r in g if r["checks"][k]), len(g)) if g else "")
+            L.append("| %s | %s |" % (k, " | ".join(cells)))
+        L += ["", "Mean score (share of checks passed) by model and effort:", "", "| Model | " + " | ".join(efforts) + " |",
+              "|---|" + "---|" * len(efforts)]
+        for m in models:
+            cells = []
+            for e in efforts:
+                g = [r["score"] for r in rs if r["model_asked"] == m and r["effort_asked"] == e and r.get("score") is not None]
+                cells.append("%d%%" % round(100 * sum(g) / len(g)) if g else "")
+            L.append("| %s | %s |" % (m, " | ".join(cells)))
     odd = [r for r in rows if r.get("fail_reason") or (r.get("efforts_in_log") and r["efforts_in_log"] != [r["effort_asked"]])
            or len(r.get("models") or []) > 1]
     if odd or mism:

@@ -114,6 +114,55 @@ The levels were set from measured runs, not from a guess (RESULTS.md section 14)
 the top were passed by Haiku at low effort, and the next two by Sonnet at medium, so they became levels 7 and 8
 and larger tasks took levels 9 and 10.
 
+### Suite v3: a sharper level 4 and level 5
+
+In the December baseline every model passed level 5 (`bugfix`, 60 of 60 runs) and all but Haiku passed level 4
+(`definition`, 51 of 60; Haiku passed only at xhigh and max). A task that everyone passes cannot separate models,
+and a pass or fail says nothing about what a failed run got wrong. Suite v3 (`scripts/bench_suite3.py`) adds two
+spare tasks that fill those two levels with work that is graded in parts:
+
+| Level | Task | What it is | Tools | How it is graded |
+|---|---|---|---|---|
+| 4 | definition-audit | audit Q1 2026 revenue from 265 invoice rows, 26 credit notes and monthly exchange rates, under a data dictionary of 12 numbered rules and a changelog that changes how credit notes are dated | read, search, `python3` | eight figures (invoices counted, billed net, recognized, credit notes, three months, the quarter), each exact to the cent; the run passes when all eight are right, and the grader says which were wrong and which known mistake produces that pattern |
+| 5 | bugfix-library | fix eleven seeded bugs in a small package (`invoicekit`: money, business days, late fees, monthly summaries) from its README; two bugs show in the visible tests, nine do not | read, edit, write, search, `python3` | fourteen hidden checks, one per bug plus the visible tests, a regression check and a check that README and visible tests were left alone |
+
+They run only when named, so `--tasks all` is still the ten baseline tasks and a month-to-month baseline is
+unaffected. `--tasks ladder2` runs the same ten with the two new tasks in place of `definition` and `bugfix`.
+The originals are kept unchanged (their hashes are the same), so earlier baselines still compare; the new tasks have
+their own hashes and are compared only with themselves.
+
+**How they are kept fair.** Every behaviour that is graded is written in the task's own documents, and the
+selftest (`selftest_bench3.py`) checks it from the other side:
+
+- every seeded bug is shown to matter: a copy of the correct package with only that bug in it fails exactly the check
+  built for it (and the visible tests for the two visible bugs), and the package with all eleven fixed passes all
+  fourteen checks;
+- every rule of the data dictionary is shown to matter: 21 known mistakes (counting repeated invoice ids wrongly,
+  matching the status as text, counting internal or test accounts, using local dates, rounding half-even, not
+  spreading annual invoices, applying credit notes in the wrong month or at the wrong rate, and so on) each change
+  at least one figure and no two give the same answers;
+- the audit's reference answers are worked out twice, by two independently written programs, and agree; the
+  package checks compare against references that are separate from the package;
+- the behaviour is graded, not the code: any correct fix passes (a second, independently written package passes all
+  fourteen checks), and any method of working out the figures passes;
+- the README examples and the dictionary's worked examples are true (checked by running them).
+
+**What a run records.** Rows of these tasks carry three more fields: `checks` (each check, true or false), `score`
+(the share of checks passed) and `grade_note` (for example, "3 of 8 figures right; wrong or missing: recognized_usd,
+revenue_2026_01, revenue_2026_02, revenue_2026_03, q1_revenue_usd; its figures match this mistake: recognizes an
+annual invoice all in its own month"). `pass` is still all checks. `bugfix-library` is graded even when a
+run times out or ends in an error, because the files it changed are on disk and the checks it already passes are
+real. `bench` prints a table of passes by check after the usual summary, and `tests/live/evaluator/bench_report.py`
+adds `score`, `checks_passed` and `grade_note` to `runs.csv`, a table of checks per task and a mean score by model
+and effort to `summary.md`. Rows of the older tasks have none of these fields and the reports are unchanged for them.
+
+**Status of the levels: ESTIMATED.** Levels 4 and 5 for these two tasks are estimates until they have been measured.
+Everything above is checked offline (reference answers, planted traps, bug-by-bug checks, grader formats and the
+whole `bench` path against a stub model), but how hard they are for a real model is only known from live runs, and
+none have been made yet. The plan is the one that set the baseline levels: three runs each of Haiku at low effort
+and Sonnet at medium effort on both tasks (12 runs). If either passes everything or nothing, the task is adjusted
+(a new suite name, because a task is never changed under its old one) before a full baseline is run on it.
+
 A run of many settings is long, so `bench` is built to be stopped and continued:
 
 - every run is saved to `history/bench.jsonl` the moment it finishes;

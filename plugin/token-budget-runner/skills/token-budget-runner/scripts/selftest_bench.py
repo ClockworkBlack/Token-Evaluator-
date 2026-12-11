@@ -329,8 +329,9 @@ def main():
         tasks = ev.bench_tasks()
         ladder = [n for n in tasks if not tasks[n].get("spare")]
         levels = [tasks[n]["level"] for n in ladder]
-        check("ten tasks, levels 1 to 10 in order, two very simple and two extreme; two spares outside the ladder",
-              len(ladder) == 10 and levels == list(range(1, 11)) and len(tasks) == 12
+        check("ten tasks, levels 1 to 10 in order, two very simple and two extreme; four spares outside the ladder "
+              "(two v2 spares and the two v3 tasks that replace levels 4 and 5 in `--tasks ladder2`)",
+              len(ladder) == 10 and levels == list(range(1, 11)) and len(tasks) == 14
               and all(tasks[n]["allow"] is None and not tasks[n]["files"] for n in ("sum", "sort-words"))
               and [n for n in ladder if "EXTREME" in tasks[n]["kind"]] == ["inventory", "sql-engine"]
               and list(tasks)[:10] == ladder, levels)

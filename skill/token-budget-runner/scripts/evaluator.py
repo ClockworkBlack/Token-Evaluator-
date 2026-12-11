@@ -53,6 +53,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import token_counter as tc  # noqa: E402
 import bench_suite2  # noqa: E402
+import bench_suite3  # noqa: E402
 
 SUITE = "v1"
 LOCK = threading.Lock()
@@ -1059,9 +1060,10 @@ print("HIDDEN OK")
 
 def bench_tasks():
     """The fixed benchmark tasks, ordered by level (1 very simple to 10 extremely hard). Each task: prompt, files,
-    allowlist, grader, level, suite. The four v1 tasks are defined here; the six v2 tasks are in bench_suite2.py.
-    Change no task without a new suite name for it: comparisons are only made between runs of the same task text
-    (its hash), and the v1 hashes are the December 2026 baseline."""
+    allowlist, grader, level, suite. The four v1 tasks are defined here; the six v2 tasks are in bench_suite2.py; the
+    two v3 tasks (`spare`, each `replaces` a v1 task) are in bench_suite3.py. Change no task without a new suite name
+    for it: comparisons are only made between runs of the same task text (its hash), and the v1 hashes are the
+    December 2026 baseline."""
     tasks = {}
     files, truth = csv_task(random.Random(11))
 
@@ -1118,6 +1120,7 @@ def bench_tasks():
     for t in tasks.values():
         t["suite"] = SUITE
     tasks.update(bench_suite2.tasks())
+    tasks.update(bench_suite3.tasks())
     tasks = dict(sorted(tasks.items(), key=lambda kv: (bool(kv[1].get("spare")), kv[1]["level"])))
     for name, t in tasks.items():
         h = hashlib.sha256()
@@ -1324,7 +1327,26 @@ def bench_stop_reason(readings, stop_at):
     return None
 
 
-def bench_row(job, r, passed, t, tasks, plan, ver, run):
+def grade_result(g):
+    """A grader's answer as (passed, checks, note). A grader returns a bool, or (bool, {check: bool}) or
+    (bool, {check: bool}, note): the checks say what a run got right, the note why not."""
+    if isinstance(g, tuple):
+        checks = g[1] if len(g) > 1 and isinstance(g[1], dict) and g[1] else None
+        note = g[2] if len(g) > 2 and g[2] else None
+        return bool(g[0]), (dict((str(k), bool(v)) for k, v in checks.items()) if checks else None), note
+    return bool(g), None, None
+
+
+def ladder_names(tasks, ladder2=False):
+    """The ten ladder tasks, in order. With ladder2, each task that a spare task `replaces` is swapped for it."""
+    names = [n for n in tasks if not tasks[n].get("spare")]
+    if ladder2:
+        swap = dict((t["replaces"], n) for n, t in tasks.items() if t.get("replaces"))
+        names = [swap.get(n, n) for n in names]
+    return names
+
+
+def bench_row(job, r, passed, t, tasks, plan, ver, run, checks=None, note=None):
     """The history row of one benchmark run: what was asked, what ran, and its tokens (session log first)."""
     name, model, effort, i = job
     recs = session_records(r["session"])
@@ -1356,6 +1378,11 @@ def bench_row(job, r, passed, t, tasks, plan, ver, run):
                                   "tokens": sum(cc)} if r["usage"] else None}
     if reason:
         row["fail_reason"] = reason
+    if checks:   # what the run got right, check by check, even when it did not pass
+        row["checks"] = checks
+        row["score"] = round(sum(1 for v in checks.values() if v) / float(len(checks)), 4)
+    if note:
+        row["grade_note"] = str(note)[:500]
     if r.get("subtype"):
         row["subtype"] = r["subtype"]
     row.update(dict((k, tot[k]) for k in ("requests", "input", "cache_write", "cache_read", "output", "tokens", "weighted", "usd")))
@@ -1366,11 +1393,13 @@ def bench_row(job, r, passed, t, tasks, plan, ver, run):
 def cmd_bench(a):
     tasks = bench_tasks()
     if a.list:
-        print("%-5s %-13s %-5s %-6s %s" % ("level", "task", "suite", "tools", "what it is"))
+        print("%-5s %-17s %-5s %-6s %s" % ("level", "task", "suite", "tools", "what it is"))
         for n, t in tasks.items():
-            print("%-5d %-13s %-5s %-6s %s" % (t["level"], n, t["suite"], "yes" if t["allow"] else "no", t["kind"]))
+            where = ("  [spare" + ("; replaces %s in --tasks ladder2" % t["replaces"] if t.get("replaces") else "") + "]") \
+                if t.get("spare") else ""
+            print("%-5d %-17s %-5s %-6s %s%s" % (t["level"], n, t["suite"], "yes" if t["allow"] else "no", t["kind"], where))
         return 0
-    names = [n for n in tasks if not tasks[n].get("spare")] if a.tasks == "all" else [t.strip() for t in a.tasks.split(",")]
+    names = ladder_names(tasks, a.tasks == "ladder2") if a.tasks in ("all", "ladder2") else [t.strip() for t in a.tasks.split(",")]
     for n in names:
         if n not in tasks:
             die("Unknown task %s. Tasks: %s." % (n, ", ".join(tasks)))
@@ -1406,11 +1435,15 @@ def cmd_bench(a):
         write_files(root, t["files"])
         r = run_claude(t["prompt"], root, model, effort, t["allow"], timeout=a.timeout, source="bench",
                        max_usd=a.max_usd_per_run)
-        try:
-            passed = False if (r["is_error"] or r["timed_out"]) else bool(t["grade"](root, r["text"]))
-        except Exception:   # a grader must never take the run's measurements down with it
-            passed = False
-        row = bench_row(job, r, passed, t, tasks, plan, ver, run)
+        passed, checks, note = False, None, None
+        if not (r["is_error"] or r["timed_out"]) or t.get("checks_on_error"):
+            try:
+                passed, checks, note = grade_result(t["grade"](root, r["text"]))
+            except Exception:   # a grader must never take the run's measurements down with it
+                passed, checks, note = False, None, None
+        if r["is_error"] or r["timed_out"]:
+            passed = False   # a run that ended in an error never passes; its checks (if the task grades them) still show how far it got
+        row = bench_row(job, r, passed, t, tasks, plan, ver, run, checks=checks, note=note)
         shutil.rmtree(base, ignore_errors=True)
         return job, r, row
 
@@ -1443,6 +1476,7 @@ def cmd_bench(a):
                 fmt(row.get("output")), money(row.get("usd") if row.get("usd") is not None else r["cost_usd"]), r["seconds"]), flush=True)
     shutil.rmtree(work, ignore_errors=True)
     summarize_bench(before + out)
+    summarize_checks(before + out)
     left = len(todo) - len(out)
     print("Saved %d runs to %s%s." % (len(out), tc.show_path(hpath("bench.jsonl")),
                                       " (%d in this run name so far)" % len(before + out) if before else ""))
@@ -1470,13 +1504,42 @@ def summarize_bench(rows):
     for r in rows:
         groups[(r["task"], r["model_asked"], r.get("effort_asked") or "default")].append(r)
     order = dict((n, i) for i, n in enumerate(bench_tasks()))
-    print("%-13s %-8s %-8s %4s %6s %9s %11s %10s %10s" % ("task", "model", "effort", "runs", "passed", "requests",
-                                                         "tokens", "weighted", "list $"))
+    scored = any(r.get("score") is not None for r in rows)
+    print("%-17s %-8s %-8s %4s %6s %9s %11s %10s %10s%s" % ("task", "model", "effort", "runs", "passed", "requests",
+                                                         "tokens", "weighted", "list $", " %6s" % "score" if scored else ""))
     for (task, m, e), rs in sorted(groups.items(), key=lambda kv: (order.get(kv[0][0], 99), kv[0])):
-        print("%-13s %-8s %-8s %4d %6s %9s %11s %10s %10s" % (
+        sc = [r["score"] for r in rs if r.get("score") is not None]
+        print("%-17s %-8s %-8s %4d %6s %9s %11s %10s %10s%s" % (
             task, m, e, len(rs), "%d/%d" % (sum(1 for r in rs if r["passed"]), len(rs)),
             fmt(median([r.get("requests") for r in rs])), fmt(median([r.get("tokens") for r in rs])),
-            fmt(median([r.get("weighted") for r in rs])), money(median([r.get("usd") or r.get("claude_code_usd") for r in rs]))))
+            fmt(median([r.get("weighted") for r in rs])), money(median([r.get("usd") or r.get("claude_code_usd") for r in rs])),
+            (" %6s" % ("%d%%" % round(100 * sum(sc) / len(sc)) if sc else "")) if scored else ""))
+
+
+def summarize_checks(rows):
+    """For tasks whose graders report checks: how often each check passed, for each model. Nothing is printed for
+    runs of other tasks."""
+    by_task = defaultdict(list)
+    for r in rows:
+        if r.get("checks"):
+            by_task[r["task"]].append(r)
+    order = dict((n, i) for i, n in enumerate(bench_tasks()))
+    for task in sorted(by_task, key=lambda n: order.get(n, 99)):
+        rs = by_task[task]
+        models = sorted(set(r["model_asked"] for r in rs))
+        names = []
+        for r in rs:
+            for k in r["checks"]:
+                if k not in names:
+                    names.append(k)
+        print("\nChecks of %s (passed/runs, for each model; a run's checks are saved even when it fails):" % task)
+        print("  %-28s %s" % ("check", " ".join("%9s" % m for m in models)))
+        for k in names:
+            cells = []
+            for m in models:
+                sub = [r for r in rs if r["model_asked"] == m and k in r["checks"]]
+                cells.append("%9s" % ("%d/%d" % (sum(1 for r in sub if r["checks"][k]), len(sub)) if sub else "-"))
+            print("  %-28s %s" % (k, " ".join(cells)))
 
 
 # ------------------------------------------------------------------ compare
@@ -1825,7 +1888,8 @@ def main(argv=None):
     p.add_argument("--whole", action="store_true", help="one stretch per reset period, first tick to last: for "
                    "other sources whose running totals are minutes or hours apart")
     p = sub.add_parser("bench")
-    p.add_argument("--tasks", default="all")
+    p.add_argument("--tasks", default="all", help="all (the ten ladder tasks), ladder2 (the ladder with the two v3 tasks "
+                   "in place of the level 4 and 5 tasks they replace) or task names separated by commas (see --list)")
     p.add_argument("--models", default="haiku,sonnet")
     p.add_argument("--efforts", default="")
     p.add_argument("--repeat", type=int, default=3)
