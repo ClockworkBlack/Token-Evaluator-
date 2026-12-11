@@ -581,6 +581,16 @@ def test_audit(tmp):
             reply = "Working it out...\n\nHere is the result:\n```json\n" + reply + "\n```\nDone."
         check("definition-audit: the right figures pass written as %s" % ("a fenced block among text" if style == "fenced" else "strings with $ and commas"),
               g(None, reply)[0] is True, g(None, reply))
+    inner = json.loads(render(truth))
+    check("definition-audit: an answer a model wrapped in another object (and a list, and prose around it) is still graded",
+          all(g(None, t)[0] is True for t in (json.dumps({"answer": inner}), "Done. " + json.dumps({"result": inner, "notes": "ok"}),
+                                              json.dumps({"a": {"b": [{"c": inner}]}}), json.dumps([inner]))))
+    decoy = dict(json.loads(render(truth)), q1_revenue_usd=1.0)
+    ok, checks, note = g(None, json.dumps({"scratch": decoy}) + "\n" + render(truth))
+    check("definition-audit: a top-level answer is graded in preference to one nested in a scratch object, whatever the order",
+          ok is True, (checks, note))
+    ok, checks, note = g(None, render(truth) + "\n" + json.dumps({"scratch": decoy}))
+    check("definition-audit: ... and the same when the scratch object comes last", ok is True, (checks, note))
     wrong = json.loads(render(truth))
     wrong["billed_net_usd"] += 0.5
     ok, checks, note = g(None, "draft: " + render(truth) + "\n\nFinal: " + json.dumps(wrong))

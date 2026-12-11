@@ -1495,10 +1495,23 @@ def _num(v):
     return d if d.is_finite() else None
 
 
+def _inside(o):
+    """The objects nested in a JSON value, outer ones first (an answer a model wrapped in another object)."""
+    for v in (o.values() if isinstance(o, dict) else o if isinstance(o, list) else ()):
+        if isinstance(v, dict):
+            yield v
+        for x in _inside(v):
+            yield x
+
+
 def au_parse(text):
     """The answer in a reply as eight Decimals in AU_FIELDS order (None for a figure that is missing or is not a
-    number), or None if the reply holds no answer. The last JSON object that has an answer's fields is the answer."""
-    found = [o for o in s2.json_objects(text) if any(k in o for k in ("q1_revenue_usd", "monthly_revenue_usd", "recognized_usd"))]
+    number), or None if the reply holds no answer. The last JSON object that has an answer's fields is the answer;
+    if no top-level object has them, the last one nested inside another object (`{"answer": {...}}`) is."""
+    def has_answer(o):
+        return any(k in o for k in ("q1_revenue_usd", "monthly_revenue_usd", "recognized_usd"))
+    objs = list(s2.json_objects(text))
+    found = [o for o in objs if has_answer(o)] or [n for o in objs for n in _inside(o) if has_answer(n)]
     if not found:
         return None
     o = found[-1]
