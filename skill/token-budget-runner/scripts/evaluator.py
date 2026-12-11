@@ -1061,7 +1061,8 @@ print("HIDDEN OK")
 def bench_tasks():
     """The fixed benchmark tasks, ordered by level (1 very simple to 10 extremely hard). Each task: prompt, files,
     allowlist, grader, level, suite. The four v1 tasks are defined here; the six v2 tasks are in bench_suite2.py; the
-    two v3 tasks (`spare`, each `replaces` a v1 task) are in bench_suite3.py. Change no task without a new suite name
+    v3 tasks (`spare`) are in bench_suite3.py: two that each `replace` a v1 task, and three that are the version
+    without tools (`notools_of`) of the level 4, 5 and 6 tasks. Change no task without a new suite name
     for it: comparisons are only made between runs of the same task text (its hash), and the v1 hashes are the
     December 2026 baseline."""
     tasks = {}
@@ -1120,7 +1121,7 @@ def bench_tasks():
     for t in tasks.values():
         t["suite"] = SUITE
     tasks.update(bench_suite2.tasks())
-    tasks.update(bench_suite3.tasks())
+    tasks.update(bench_suite3.tasks(csv_files=tasks["csv-merge"]["files"]))
     tasks = dict(sorted(tasks.items(), key=lambda kv: (bool(kv[1].get("spare")), kv[1]["level"])))
     for name, t in tasks.items():
         h = hashlib.sha256()
@@ -1337,6 +1338,17 @@ def grade_result(g):
     return bool(g), None, None
 
 
+def task_names(tasks, spec):
+    """The task names a `--tasks` value stands for, in order and without repeats: `all` (the ten ladder tasks), `ladder2`
+    (the ladder with the two v3 tasks in place of the level 4 and 5 tasks they replace), `notools` (the three tasks that
+    are the version without tools of levels 4, 5 and 6), or task names; separated by commas, any mix of these."""
+    names = []
+    for part in [x.strip() for x in str(spec).split(",") if x.strip()]:
+        names += (ladder_names(tasks) if part == "all" else ladder_names(tasks, True) if part == "ladder2" else
+                  [n for n, t in tasks.items() if t.get("notools_of")] if part == "notools" else [part])
+    return list(dict.fromkeys(names))
+
+
 def ladder_names(tasks, ladder2=False):
     """The ten ladder tasks, in order. With ladder2, each task that a spare task `replaces` is swapped for it."""
     names = [n for n in tasks if not tasks[n].get("spare")]
@@ -1393,13 +1405,14 @@ def bench_row(job, r, passed, t, tasks, plan, ver, run, checks=None, note=None):
 def cmd_bench(a):
     tasks = bench_tasks()
     if a.list:
-        print("%-5s %-17s %-5s %-6s %s" % ("level", "task", "suite", "tools", "what it is"))
+        print("%-5s %-24s %-5s %-6s %s" % ("level", "task", "suite", "tools", "what it is"))
         for n, t in tasks.items():
-            where = ("  [spare" + ("; replaces %s in --tasks ladder2" % t["replaces"] if t.get("replaces") else "") + "]") \
-                if t.get("spare") else ""
-            print("%-5d %-17s %-5s %-6s %s%s" % (t["level"], n, t["suite"], "yes" if t["allow"] else "no", t["kind"], where))
+            where = ("  [spare" + ("; replaces %s in --tasks ladder2" % t["replaces"] if t.get("replaces") else "") +
+                     ("; the version of %s without tools, in --tasks notools" % t["notools_of"] if t.get("notools_of") else "") +
+                     "]") if t.get("spare") else ""
+            print("%-5d %-24s %-5s %-6s %s%s" % (t["level"], n, t["suite"], "yes" if t["allow"] else "no", t["kind"], where))
         return 0
-    names = ladder_names(tasks, a.tasks == "ladder2") if a.tasks in ("all", "ladder2") else [t.strip() for t in a.tasks.split(",")]
+    names = task_names(tasks, a.tasks)
     for n in names:
         if n not in tasks:
             die("Unknown task %s. Tasks: %s." % (n, ", ".join(tasks)))
@@ -1505,11 +1518,11 @@ def summarize_bench(rows):
         groups[(r["task"], r["model_asked"], r.get("effort_asked") or "default")].append(r)
     order = dict((n, i) for i, n in enumerate(bench_tasks()))
     scored = any(r.get("score") is not None for r in rows)
-    print("%-17s %-8s %-8s %4s %6s %9s %11s %10s %10s%s" % ("task", "model", "effort", "runs", "passed", "requests",
+    print("%-24s %-8s %-8s %4s %6s %9s %11s %10s %10s%s" % ("task", "model", "effort", "runs", "passed", "requests",
                                                          "tokens", "weighted", "list $", " %6s" % "score" if scored else ""))
     for (task, m, e), rs in sorted(groups.items(), key=lambda kv: (order.get(kv[0][0], 99), kv[0])):
         sc = [r["score"] for r in rs if r.get("score") is not None]
-        print("%-17s %-8s %-8s %4d %6s %9s %11s %10s %10s%s" % (
+        print("%-24s %-8s %-8s %4d %6s %9s %11s %10s %10s%s" % (
             task, m, e, len(rs), "%d/%d" % (sum(1 for r in rs if r["passed"]), len(rs)),
             fmt(median([r.get("requests") for r in rs])), fmt(median([r.get("tokens") for r in rs])),
             fmt(median([r.get("weighted") for r in rs])), money(median([r.get("usd") or r.get("claude_code_usd") for r in rs])),
@@ -1889,7 +1902,8 @@ def main(argv=None):
                    "other sources whose running totals are minutes or hours apart")
     p = sub.add_parser("bench")
     p.add_argument("--tasks", default="all", help="all (the ten ladder tasks), ladder2 (the ladder with the two v3 tasks "
-                   "in place of the level 4 and 5 tasks they replace) or task names separated by commas (see --list)")
+                   "in place of the level 4 and 5 tasks they replace), notools (the levels 4, 5 and 6 tasks without "
+                   "tools) or task names; separated by commas, any mix of these (see --list)")
     p.add_argument("--models", default="haiku,sonnet")
     p.add_argument("--efforts", default="")
     p.add_argument("--repeat", type=int, default=3)

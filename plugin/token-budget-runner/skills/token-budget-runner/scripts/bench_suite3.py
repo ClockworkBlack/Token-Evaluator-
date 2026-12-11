@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Benchmark suite v3 for `evaluator.py bench`: two checked replacements for the level 4 and level 5 tasks, built to
-show more than pass or fail. Python 3.8+, stdlib only.
+show more than pass or fail, and the same three levels (4, 5 and 6) without tools. Python 3.8+, stdlib only.
 
   level 4  definition-audit   replaces `definition`: audit the revenue of one quarter from invoices, credit notes
                               and exchange rates under a data dictionary and a changelog; eight figures, each exact
@@ -29,7 +29,21 @@ The difficulty of both tasks is ESTIMATED until they have been run live on a che
 covers its prompt, files and permissions, as for every task; a change needs a new suite name.
 
 Both tasks are `spare` (not part of `--tasks all`, which stays the ten v1/v2 tasks of the December baseline) and say
-which task they `replaces`; `--tasks ladder2` is the same ladder with them in place of the two they replace."""
+which task they `replaces`; `--tasks ladder2` is the same ladder with them in place of the two they replace.
+
+Without tools (`--tasks notools`, three more spare tasks, each naming the task it is the version of):
+
+  level 4  definition-audit-notools   the audit on its planted cases only (66 invoice rows, 17 credit notes), every
+                                      file pasted into the prompt; the same eight figures in a JSON reply
+  level 5  bugfix-library-notools     the same package and the same fourteen checks; the buggy files are pasted into the
+                                      prompt and the reply gives the corrected files in fenced blocks
+  level 6  csv-merge-notools          csv-merge's own three files pasted into the prompt; each region's revenue in a JSON
+                                      reply (three checks)
+
+They run with no tools at all, so the model works the answer out by reasoning, as in the baseline's ledger and inventory
+tasks. The data, the documents, the hidden checks and the tolerances are those of the tool versions, so what separates a
+task from its no-tools version is the tools. (The audit is the one exception: a hand-worked audit of 265 invoice rows is
+not in the same class, so it is the planted cases only, with the same rules and the same twenty-one known mistakes.)"""
 import csv
 import hashlib
 import io
@@ -37,8 +51,10 @@ import json
 import os
 import random
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation, ROUND_HALF_EVEN, ROUND_HALF_UP
@@ -1260,8 +1276,10 @@ def _find_tie(rate, cur, rng, lo, hi, even=None):
     raise RuntimeError("no tie found")
 
 
-def audit_files(seed=41):
-    """(files, info): the audit task's data and documents. `info` names the planted cases, for the selftest."""
+def audit_files(seed=41, bulk=True):
+    """(files, info): the audit task's data and documents. `info` names the planted cases, for the selftest.
+    bulk=False leaves out the random filler (invoices drawn at random, and credit notes on random invoices): only the
+    planted cases remain, a file set small enough to be worked out by hand (the no-tools task)."""
     rng = random.Random(seed)
     # exchange rates: a drifting rate for each month. A rate in units of 0.0001 (0.000001 for yen) that is a multiple of
     # 16 can never make an exact half cent, so those are nudged.
@@ -1325,7 +1343,7 @@ def audit_files(seed=41):
     for lo, hi, n in [(datetime(2025, 1, 6, tzinfo=UTC), datetime(2025, 12, 31, tzinfo=UTC), 80),
                       (datetime(2026, 1, 1, tzinfo=UTC), datetime(2026, 3, 31, 23, 0, tzinfo=UTC), 105),
                       (datetime(2026, 4, 2, tzinfo=UTC), datetime(2026, 4, 24, tzinfo=UTC), 14)]:
-        for _ in range(n):
+        for _ in range(n if bulk else 0):
             c = rng.choice(custs)
             zone = timezone(timedelta(minutes=c["off"] if rng.random() < 0.85 else rng.choice([0, -300, 60, 540])))
             dt = (lo + timedelta(seconds=rng.randint(0, int((hi - lo).total_seconds())))).astimezone(zone)
@@ -1451,7 +1469,7 @@ def audit_files(seed=41):
     credit("s-Paid", "2026-01-20T10:00:00+00:00", 0.1)
     pool = [i for i in invoices if i["tag"] == "bulk" and i["status"] in ("paid", "Paid") and i["cust"]["kind"] == "normal"
             and "2025-11" <= month_of(i["dt"]) <= "2026-03"]
-    for i in rng.sample(pool, 9):   # and a few more, on invoices picked at random
+    for i in rng.sample(pool, 9 if bulk else 0):   # and a few more, on invoices picked at random
         later = i["dt"].astimezone(UTC) + timedelta(days=rng.randint(1, 70), hours=rng.randint(0, 20))
         frac = Decimal("0.15") + Decimal("0.05") * rng.randint(0, 6)
         credits.append({"dt": later.astimezone(i["dt"].tzinfo), "inv": i["id"], "cur": i["cur"], "tag": None,
@@ -1504,17 +1522,21 @@ def _inside(o):
             yield x
 
 
+def _answer_object(text, has):
+    """The last JSON object of a reply for which has(object) is true; if no top-level object is, the last one nested
+    inside another (`{"answer": {...}}`); None if there is none."""
+    objs = list(s2.json_objects(text))
+    found = [o for o in objs if has(o)] or [n for o in objs for n in _inside(o) if has(n)]
+    return found[-1] if found else None
+
+
 def au_parse(text):
     """The answer in a reply as eight Decimals in AU_FIELDS order (None for a figure that is missing or is not a
     number), or None if the reply holds no answer. The last JSON object that has an answer's fields is the answer;
     if no top-level object has them, the last one nested inside another object (`{"answer": {...}}`) is."""
-    def has_answer(o):
-        return any(k in o for k in ("q1_revenue_usd", "monthly_revenue_usd", "recognized_usd"))
-    objs = list(s2.json_objects(text))
-    found = [o for o in objs if has_answer(o)] or [n for o in objs for n in _inside(o) if has_answer(n)]
-    if not found:
+    o = _answer_object(text, lambda o: any(k in o for k in ("q1_revenue_usd", "monthly_revenue_usd", "recognized_usd")))
+    if o is None:
         return None
-    o = found[-1]
     m = o.get("monthly_revenue_usd") if isinstance(o.get("monthly_revenue_usd"), dict) else {}
     return [_num(v) for v in (o.get("invoices_issued_counted"), o.get("billed_net_usd"), o.get("recognized_usd"),
                               o.get("credit_notes_usd"), m.get("2026-01"), m.get("2026-02"), m.get("2026-03"),
@@ -1577,11 +1599,219 @@ def make_grade_audit(files):
     return grade
 
 
+# ================================================================== the same three levels without tools
+#
+# Levels 4, 5 and 6 with every file pasted into the prompt and no tools at all: the model works the answer out by
+# reasoning (levels 4 and 6) or returns the corrected files in its reply (level 5). The data, the documents, the hidden
+# checks and the way the answer is graded are those of the tool versions (level 4 on its planted cases only, so that it
+# can be done by hand), so a difference between a task and its no-tools version is the tools.
+
+def pasted(files, order):
+    """Files as text for a prompt, each under a line `===== path =====`, in the order given."""
+    return "\n".join("===== %s =====\n%s" % (path, files[path] if files[path].endswith("\n") else files[path] + "\n")
+                     for path in order)
+
+
+AU_NT_PROMPT = ("Audit the revenue of Q1 2026 (January to March 2026, UTC) from the finance team's definitions and the "
+                "data below. You have no tools: do it by reasoning. Work out the figures below exactly, to the cent, "
+                "applying every rule the documents give. Reply with one JSON object, and nothing else that looks like "
+                "JSON, with these fields: invoices_issued_counted (an integer), billed_net_usd, recognized_usd, "
+                "credit_notes_usd, monthly_revenue_usd (an object with the keys \"2026-01\", \"2026-02\" and "
+                "\"2026-03\") and q1_revenue_usd. Money figures are US dollars, as numbers.\n\n"
+                "Each file below starts with a line giving its path; the documents name the data files by these "
+                "paths.\n\n")
+AU_NT_ORDER = ["docs/DATA_DICTIONARY.md", "docs/CHANGELOG.md", "data/invoices.csv", "data/credit_notes.csv",
+               "data/customers.csv", "data/test_accounts.txt", "data/fx_rates.csv"]
+
+
+def audit_prompt_notools(files):
+    return AU_NT_PROMPT + pasted(files, AU_NT_ORDER) + "\nNow work out the figures and reply with the JSON object."
+
+
+BL_NT_ORDER = ["README.md", "invoicekit/__init__.py", "invoicekit/money.py", "invoicekit/dates.py", "invoicekit/fees.py",
+               "invoicekit/report.py", "test_visible.py"]
+BL_NT_PROMPT = ("The Python package invoicekit has bugs. README.md, below, is its specification: make every function "
+                "behave as the README says for every valid input, not only for the inputs in test_visible.py (also "
+                "below; it does not cover everything). Hidden checks test each documented behaviour. You have no tools "
+                "and cannot run anything: find the bugs by reading the code against the README, and check your fixes by "
+                "reasoning. Do not change README.md or test_visible.py, and keep the function names and parameters. "
+                "Reply with the complete new contents of every source file you change, and of no other, each in its own "
+                "fenced code block whose first line is a comment naming the file, for example `# file: "
+                "invoicekit/money.py`.\n\nEach file below starts with a line giving its path.\n\n")
+
+
+def bl_prompt_notools(files):
+    return BL_NT_PROMPT + pasted(files, BL_NT_ORDER) + "\nNow find the bugs and reply with the corrected files."
+
+
+_BL_NAMES = {"__init__.py": "invoicekit/__init__.py", "money.py": "invoicekit/money.py", "dates.py": "invoicekit/dates.py",
+             "fees.py": "invoicekit/fees.py", "report.py": "invoicekit/report.py", "README.md": "README.md",
+             "test_visible.py": "test_visible.py"}
+_BL_NAME = re.compile(r"(?<![A-Za-z0-9_])(__init__\.py|money\.py|dates\.py|fees\.py|report\.py|README\.md|test_visible\.py)")
+_BL_LABEL = re.compile(r"^#+\s*[-=*`'\"\s]*(?:(?:file|path|filename)\s*[:=]\s*)?[`'\"]?([\w./\\-]+)[`'\"]?[-=*`'\"\s]*(?:\(.*\))?\s*$",
+                       re.I)
+_BL_FENCE = re.compile(r"^\s*(`{3,}|~{3,})[^`]*$")
+
+
+def _bl_path(text):
+    """The task file a piece of text names (by path or file name); the last one named, or None."""
+    hits = _BL_NAME.findall(text)
+    return _BL_NAMES[hits[-1]] if hits else None
+
+
+def bl_blocks(text):
+    """The fenced code blocks of a reply: [(path or None, code)]. A block belongs to the file named on its first line
+    (a comment such as `# file: invoicekit/money.py`, which is dropped from the code) or else to the file named in the
+    lines of text just before it."""
+    lines = (text or "").splitlines()
+    blocks, before, i = [], [], 0
+    while i < len(lines):
+        m = _BL_FENCE.match(lines[i])
+        if not m:
+            if lines[i].strip():
+                before.append(lines[i])
+            i += 1
+            continue
+        fence, body, i = m.group(1), [], i + 1
+        close = re.compile(r"^\s*%s{%d,}\s*$" % (re.escape(fence[0]), len(fence)))
+        while i < len(lines) and not close.match(lines[i]):
+            body.append(lines[i])
+            i += 1
+        i += 1   # past the closing fence (or the end of a reply that stopped inside a block)
+        path = None
+        first = next((k for k, ln in enumerate(body) if ln.strip()), None)
+        if first is not None:
+            lab = _BL_LABEL.match(body[first].strip())
+            if lab and body[first].lstrip().startswith("#") and _bl_path(lab.group(1)):
+                path = _bl_path(lab.group(1))
+                del body[first]
+        if path is None:
+            for ln in reversed(before[-3:]):
+                path = _bl_path(ln)
+                if path:
+                    break
+        blocks.append((path, "\n".join(body) + "\n"))
+        before = []
+    return blocks
+
+
+def grade_bugfix_library_notools(root, text):
+    """(passed, checks, note): the reply's files are put over the task's buggy package, and the package is graded by the
+    checks of bugfix-library. Blocks for README.md and test_visible.py are ignored (the grader keeps its own copies)."""
+    work = tempfile.mkdtemp(prefix="tbr-nt-")
+    try:
+        task = os.path.join(work, "task")
+        files = bl_files()
+        blocks = bl_blocks(text)
+        put, ignored, unnamed = {}, [], 0
+        for path, code in blocks:
+            if path is None:
+                unnamed += 1
+            elif path in ("README.md", "test_visible.py"):
+                ignored.append(path)
+            else:
+                put[path] = code
+        notes = []
+        for path, code in put.items():
+            had = re.findall(r"^(?:def|class)\s+(\w+)", files[path], re.M)
+            has = set(re.findall(r"^(?:def|class)\s+(\w+)", code, re.M))
+            lack = [n for n in had if n not in has]
+            if lack:
+                notes.append("the reply's %s lacks %s" % (path, ", ".join(lack[:4])))
+        files.update(put)
+        for rel, body in files.items():
+            fp = os.path.join(task, rel)
+            os.makedirs(os.path.dirname(fp), exist_ok=True)
+            with open(fp, "w", encoding="utf-8") as f:
+                f.write(body)
+        passed, checks, note = grade_bugfix_library(task, text)
+        if not put:
+            notes.insert(0, "the reply holds no file block that names a source file, so the package is unchanged")
+        if unnamed:
+            notes.append("%d code block(s) without a file name were ignored" % unnamed)
+        if ignored:
+            notes.append("a block for %s was ignored" % " and ".join(sorted(set(ignored))))
+        return passed, checks, "; ".join(x for x in notes + [note] if x)[:500]
+    except Exception as e:   # a grader never takes the run's measurements down with it
+        return False, dict((k, False) for k in BL_CHECKS), "grader error: %s: %s" % (type(e).__name__, e)
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
+CM_REGIONS = ["north", "south", "west"]
+CM_CHECKS = ["answer_found"] + CM_REGIONS
+CM_NT_PROMPT = ("Below are the three CSV files that were in data/ (north.csv, south.csv and west.csv; columns "
+                "date,sku,units,price). Clean them: drop rows whose units field is empty; some prices have spaces "
+                "around them. Then work out each region's revenue (units times price, summed over the rows that "
+                "remain). You have no tools: do it by reasoning. Reply with one JSON object, and nothing else that "
+                "looks like JSON, that maps each region (the file name without .csv) to its revenue, rounded to "
+                "cents.\n\nEach file below starts with a line giving its path.\n\n")
+CM_NT_ORDER = ["data/north.csv", "data/south.csv", "data/west.csv"]
+
+
+def csv_prompt_notools(files):
+    return CM_NT_PROMPT + pasted(files, CM_NT_ORDER) + "\nNow work out the revenue of each region and reply with the JSON object."
+
+
+def cm_truth(files):
+    """Each region's revenue in dollars, worked out from the text of its CSV file (not from the generator's own sums)."""
+    out = {}
+    for reg in CM_REGIONS:
+        cents = 0
+        for r in csv.DictReader(io.StringIO(files["data/%s.csv" % reg])):
+            if (r["units"] or "").strip() == "":
+                continue
+            cents += int(r["units"]) * int(Decimal(r["price"].strip()) * 100)
+        out[reg] = Decimal(cents) / 100
+    return out
+
+
+def _region(key):
+    """A key of the answer as a region name: lower case, without a folder or a .csv."""
+    k = str(key).strip().lower().replace("\\", "/").split("/")[-1]
+    return k[:-4] if k.endswith(".csv") else k
+
+
+def cm_parse(text):
+    """{region: Decimal or None} from the last JSON object that names a region, or None if the reply has no such object."""
+    o = _answer_object(text, lambda o: any(_region(k) in CM_REGIONS for k in o))
+    if o is None:
+        return None
+    return dict((_region(k), _num(v)) for k, v in o.items() if _region(k) in CM_REGIONS)
+
+
+def make_grade_csv(files):
+    """The grader of the no-tools csv task: (passed, checks, note), the checks being CM_CHECKS."""
+    want = cm_truth(files)
+
+    def grade(root, text):
+        checks = dict((k, False) for k in CM_CHECKS)
+        try:
+            got = cm_parse(text)
+            if got is None:
+                return False, checks, "the reply holds no JSON answer"
+            checks["answer_found"] = True
+            bad = []
+            for reg in CM_REGIONS:
+                g = got.get(reg)
+                checks[reg] = g is not None and abs(g - want[reg]) < Decimal("0.005")
+                if not checks[reg]:
+                    bad.append("%s (missing)" % reg if g is None else "%s (%s%s)" % (reg, "+" if g > want[reg] else "-", abs(g - want[reg])))
+            if not bad:
+                return True, checks, ""
+            return False, checks, "%d of %d regions right; wrong or missing: %s" % (len(CM_REGIONS) - len(bad), len(CM_REGIONS), ", ".join(bad))
+        except Exception as e:   # a grader never takes the run's measurements down with it
+            return False, checks, "grader error: %s: %s" % (type(e).__name__, e)
+    return grade
+
+
 # ================================================================== the two tasks
 
-def tasks():
-    """name -> task, in the shape evaluator.bench_tasks() uses. Both are `spare` (not in `--tasks all`) and name the task
-    they `replaces` in the ladder (`--tasks ladder2`). A grader returns (passed, checks, note)."""
+def tasks(csv_files=None):
+    """name -> task, in the shape evaluator.bench_tasks() uses. All are `spare` (not in `--tasks all`). The two tool
+    tasks name the task they `replaces` in the ladder (`--tasks ladder2`); the no-tools tasks name the task they are the
+    version of (`notools_of`, `--tasks notools`). The no-tools version of csv-merge needs that task's files
+    (`csv_files`, from evaluator.py). A grader returns (passed, checks, note)."""
     files, _info = audit_files()
     out = {}
     out["definition-audit"] = {
@@ -1594,6 +1824,23 @@ def tasks():
         "grade": grade_bugfix_library, "checks_on_error": True,
         "kind": "checked: fix eleven seeded bugs in a small package from its README (two show in the visible tests); "
                 "fourteen hidden checks"}
+    small, _info = audit_files(bulk=False)
+    out["definition-audit-notools"] = {
+        "level": 4, "spare": True, "notools_of": "definition-audit", "prompt": audit_prompt_notools(small), "files": {},
+        "allow": None, "grade": make_grade_audit(small),
+        "kind": "checked, no tools: the audit of definition-audit on its planted cases only (66 invoice rows, 17 credit "
+                "notes), all pasted into the prompt; eight figures exact to the cent"}
+    out["bugfix-library-notools"] = {
+        "level": 5, "spare": True, "notools_of": "bugfix-library", "prompt": bl_prompt_notools(bl_files()), "files": {},
+        "allow": None, "grade": grade_bugfix_library_notools,
+        "kind": "checked, no tools: the package of bugfix-library pasted into the prompt, the fixed files returned in the "
+                "reply; the same fourteen hidden checks"}
+    if csv_files:
+        out["csv-merge-notools"] = {
+            "level": 6, "spare": True, "notools_of": "csv-merge", "prompt": csv_prompt_notools(csv_files), "files": {},
+            "allow": None, "grade": make_grade_csv(csv_files),
+            "kind": "checked, no tools: the three csv-merge files pasted into the prompt, each region's revenue worked "
+                    "out by hand; three figures exact to the cent"}
     for t in out.values():
         t["suite"] = SUITE
     return out

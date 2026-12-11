@@ -18,6 +18,7 @@ import io
 import json
 import math
 import os
+import random
 import shutil
 import subprocess
 import sys
@@ -644,6 +645,236 @@ def test_audit(tmp):
 
 # ------------------------------------------------------------------ the evaluator
 
+def reply_files(files, paths, style="comment"):
+    """A reply that gives the files at `paths`, each labelled in one of the ways a model might."""
+    out = ["Here are the corrected files.\n"]
+    for p in paths:
+        text = files[p] if files[p].endswith("\n") else files[p] + "\n"
+        out.append({"comment": "```python\n# file: %s\n%s```\n",
+                    "bare comment": "```python\n# %s\n%s```\n",
+                    "decorated comment": "```python\n# --- %s ---\n%s```\n",
+                    "heading": "### `%s`\n\n```python\n%s```\n",
+                    "bold line": "**%s**\n```\n%s```\n",
+                    "file name only": "In %s:\n\n~~~python\n%s~~~\n"}[style] % (
+                        (p.split("/")[-1] if style == "file name only" else p), text))
+    return "\n".join(out) + "\nThat is all."
+
+
+def test_notools(tmp):
+    tasks = ev.bench_tasks()
+    names = ["definition-audit-notools", "bugfix-library-notools", "csv-merge-notools"]
+    check("no tools: the three tasks are spare, at levels 4, 5 and 6, have no tools and no files (everything is in the "
+          "prompt), and name the task they are the version of",
+          all(tasks[n].get("spare") and tasks[n]["allow"] is None and tasks[n]["files"] == {} and tasks[n]["suite"] == "v3"
+              for n in names) and [tasks[n]["level"] for n in names] == [4, 5, 6]
+          and [tasks[n]["notools_of"] for n in names] == ["definition-audit", "bugfix-library", "csv-merge"], None)
+    check("no tools: every prompt says so, stays far below the size of a command-line argument, and starts with a letter",
+          all("You have no tools" in tasks[n]["prompt"] and len(tasks[n]["prompt"].encode("utf-8")) < 40000
+              and tasks[n]["prompt"][:1].isalpha() for n in names), [len(tasks[n]["prompt"]) for n in names])
+    check("no tools: the three hashes are pinned (a change to a task needs a new suite name)",
+          [tasks[n]["hash"] for n in names] == ["e247a69986ce", "0f6ddb6abbe6", "2e45294bd972"], [tasks[n]["hash"] for n in names])
+    check("evaluator: --tasks takes any mix of all, ladder2, notools and task names, in order and without repeats",
+          ev.task_names(tasks, "notools") == names and ev.task_names(tasks, "all") == ev.ladder_names(tasks)
+          and ev.task_names(tasks, "ladder2") == ev.ladder_names(tasks, True)
+          and ev.task_names(tasks, "sum, notools,sum") == ["sum"] + names and len(ev.task_names(tasks, "ladder2,notools")) == 13
+          and ev.task_names(tasks, "bugfix-library") == ["bugfix-library"], None)
+    out = subprocess.run([sys.executable, os.path.join(HERE, "evaluator.py"), "bench", "--list"], stdout=subprocess.PIPE,
+                         universal_newlines=True).stdout
+    check("evaluator: `bench --list` shows each no-tools task as a spare and which task it is the version of",
+          all("the version of %s without tools, in --tasks notools" % t in out for t in ("definition-audit", "bugfix-library", "csv-merge")), out[-700:])
+
+    # ---- level 4: the audit on its planted cases
+    small, sinfo = b3.audit_files(bulk=False)
+    again, _ = b3.audit_files(bulk=False)
+    full, _ = b3.audit_files()
+    check("definition-audit-notools: the smaller file set is the same every time, is the planted cases only (66 invoice rows "
+          "and 17 credit notes, as the task's description says), and has the same documents as the full one",
+          small == again and sinfo["invoice_rows"] == 66 and sinfo["credit_rows"] == 17
+          and all(small[k] == full[k] for k in ("docs/DATA_DICTIONARY.md", "docs/CHANGELOG.md")), sinfo)
+    check("definition-audit-notools: the bulk is left out and the full set still has it (265 rows, 26 credit notes)",
+          len(small["data/invoices.csv"]) < len(full["data/invoices.csv"]) / 3
+          and b3.audit_files()[1]["invoice_rows"] == 265 and b3.audit_files()[1]["credit_rows"] == 26)
+    truth = b3.audit_reference(small)
+    want = b3.au_vector(truth)
+    other = audit_independent(small)
+    check("definition-audit-notools: two independent workings of the answer agree on all eight figures",
+          [dec(x) for x in other] == [dec(Fraction(str(x))) for x in want], ([str(dec(x)) for x in other], [str(x) for x in want]))
+    check("definition-audit-notools: a believable answer that a person could work out (under 40 invoices counted, revenue in every month)",
+          10 < truth["invoices_issued_counted"] < 40 and all(v > 5000 for v in truth["monthly_revenue_usd"].values())
+          and truth["credit_notes_usd"] > 1000, truth)
+    vecs = dict((f, b3.au_vector(b3.audit_reference(small, [f]))) for f in b3.AU_FLAGS)
+    check("definition-audit-notools: each of the twenty-one known mistakes changes at least one figure here too, so every rule "
+          "is needed", not [f for f, v in vecs.items() if v == want], [f for f, v in vecs.items() if v == want])
+    check("definition-audit-notools: and no two mistakes give the same eight figures, so a wrong answer is traced to one",
+          len(set(tuple(v) for v in vecs.values())) == 21)
+    t = tasks["definition-audit-notools"]
+    prompt = t["prompt"]
+    check("definition-audit-notools: the prompt holds every document and data file as given, each under its path, and the "
+          "task text; none of the eight answers is in it",
+          all("===== %s =====\n%s" % (p, small[p]) in prompt for p in b3.AU_NT_ORDER) and set(b3.AU_NT_ORDER) == set(small)
+          and "invoices_issued_counted" in prompt and "q1_revenue_usd" in prompt
+          and not any(str(x) in prompt for x in (truth["billed_net_usd"], truth["recognized_usd"], truth["credit_notes_usd"], truth["q1_revenue_usd"])), None)
+    g = t["grade"]
+    ok, checks, note = g(None, render(truth))
+    check("definition-audit-notools: the right figures pass with all nine checks and no note",
+          ok is True and list(checks) == b3.AU_CHECKS and all(checks.values()) and note == "", (checks, note))
+    unnamed = []
+    for flag in b3.AU_FLAGS:
+        ok, checks, note = g(None, render(b3.audit_reference(small, [flag])))
+        if ok or b3.AU_FLAGS[flag] not in note:
+            unnamed.append((flag, note))
+    check("definition-audit-notools: for each of the twenty-one known mistakes, a reply with exactly its figures fails and the "
+          "note names it", not unnamed, unnamed[:3])
+    check("definition-audit-notools: the grader still takes a fenced answer, strings with $ and commas, and an answer wrapped in "
+          "another object, and a reply that is not an answer fails with all checks and no exception",
+          g(None, "Result:\n```json\n" + render(truth, "fenced") + "\n```")[0] and g(None, render(truth, "strings"))[0]
+          and g(None, json.dumps({"answer": json.loads(render(truth))}))[0]
+          and g(None, "no idea")[1] == dict((k, False) for k in b3.AU_CHECKS), None)
+
+    # ---- level 5: the library, files returned in the reply
+    t = tasks["bugfix-library-notools"]
+    buggy, fixed = b3.bl_files("all"), b3.bl_files([])
+    prompt = t["prompt"]
+    check("bugfix-library-notools: the prompt holds the README, the five sources with all eleven bugs and the visible tests, "
+          "each under its path, as the tool version has them; and not one correct line that a bug replaced",
+          all("===== %s =====\n%s" % (p, buggy[p]) in prompt for p in b3.BL_NT_ORDER) and set(b3.BL_NT_ORDER) == set(buggy)
+          and all(b["new"] in prompt and b["old"] not in prompt for b in b3.BL_BUGS), [b["id"] for b in b3.BL_BUGS if b["old"] in prompt])
+    g = t["grade"]
+    modules = [p for p in b3.BL_SRC]
+    for style in ("comment", "bare comment", "decorated comment", "heading", "bold line", "file name only"):
+        ok, checks, note = g(None, reply_files(fixed, modules, style))
+        check("bugfix-library-notools: all five files corrected, labelled as '%s', pass all fourteen checks with no note" % style,
+              ok and list(checks) == b3.BL_CHECKS and all(checks.values()) and note == "", (checks, note))
+    ok, checks, note = g(None, reply_files(with_files(ALT), modules))
+    check("bugfix-library-notools: another correct package, written differently, passes all fourteen checks", ok and all(checks.values()), (checks, note))
+    for path in ("invoicekit/money.py", "invoicekit/dates.py", "invoicekit/fees.py", "invoicekit/report.py"):
+        ok, checks, note = g(None, reply_files(fixed, [path]))
+        left = [b for b in b3.BL_BUGS if b["path"] != path]
+        want_fail = sorted(set([b["check"] for b in left] + (["visible_tests"] if any(b["visible"] for b in left) else [])))
+        check("bugfix-library-notools: a reply with only %s corrected fixes exactly the bugs in that file" % path,
+              not ok and sorted(k for k, v in checks.items() if not v) == want_fail and checks["regression"] and checks["files_intact"],
+              (sorted(k for k, v in checks.items() if not v), want_fail))
+    ok, checks, note = g(None, "I read the code and could not find any bug.")
+    check("bugfix-library-notools: a reply without code leaves the package as given: the bug checks fail, regression and "
+          "files_intact pass, and the note says that no file was returned",
+          not ok and sorted(k for k, v in checks.items() if not v) == sorted(["visible_tests"] + [b["check"] for b in b3.BL_BUGS])
+          and checks["regression"] and checks["files_intact"] and "no file block" in note, (checks, note))
+    ok, checks, note = g(None, reply_files(buggy, modules))
+    check("bugfix-library-notools: a reply that gives the files back unchanged is the same as none", not ok and not checks["visible_tests"]
+          and checks["regression"] and checks["files_intact"], (checks, note))
+    both = reply_files(buggy, ["invoicekit/money.py"]) + "\n\nOn second thought, the final versions:\n\n" + reply_files(fixed, modules)
+    ok, checks, note = g(None, both)
+    check("bugfix-library-notools: when a file is given twice, the last one counts (a draft, then the final)", ok and all(checks.values()), (checks, note))
+    both = reply_files(fixed, modules) + "\n\nActually, revert money.py:\n\n" + reply_files(buggy, ["invoicekit/money.py"])
+    ok, checks, note = g(None, both)
+    check("bugfix-library-notools: ... and a later, worse version of a file does count against the run",
+          not ok and not checks["parse_money_exact"] and checks["late_fee_grace"], checks)
+    ok, checks, note = g(None, reply_files(fixed, modules) + "\n```python\nprint('hello')\n```\n")
+    check("bugfix-library-notools: a code block that names no file is ignored, and the note says so",
+          ok and "without a file name" in note, (ok, note))
+    ok, checks, note = g(None, reply_files(fixed, modules) + "\n```markdown\n# file: README.md\n# invoicekit\nchanged\n```\n")
+    check("bugfix-library-notools: a block for README.md is ignored (the grader keeps its own copy), and the note says so",
+          ok and checks["files_intact"] and "README.md was ignored" in note, (ok, checks, note))
+    part = "```python\n# file: invoicekit/money.py\n" + fixed["invoicekit/money.py"].split("def format_money")[0] + "```\n"
+    ok, checks, note = g(None, part + reply_files(fixed, ["invoicekit/dates.py", "invoicekit/fees.py", "invoicekit/report.py"]))
+    check("bugfix-library-notools: a file given in part (functions missing) breaks the package, fails, and the note names what is missing",
+          not ok and "lacks format_money" in note, (checks, note))
+    diff = "Patch:\n\n```diff\n--- a/invoicekit/money.py\n+++ b/invoicekit/money.py\n@@ -1,3 +1,3 @@\n-x\n+y\n```\n"
+    ok, checks, note = g(None, diff)
+    check("bugfix-library-notools: a diff instead of whole files is not applied: the reply fails and nothing raises",
+          not ok and set(checks) == set(b3.BL_CHECKS), (checks, note))
+    cut = reply_files(fixed, modules[:-1]) + "\n```python\n# file: invoicekit/report.py\n" + fixed["invoicekit/report.py"][:80]
+    ok, checks, note = g(None, cut)
+    check("bugfix-library-notools: a reply that stops inside its last block is graded as far as it goes, without an exception",
+          set(checks) == set(b3.BL_CHECKS) and not ok, (checks, note))
+    for text in (None, "", "x" * 200000, "```\n```\n```", "```python\n", "\x00\x01 ``` ~~~"):
+        try:
+            r = g(None, text)
+            fine = r[0] is False and set(r[1]) == set(b3.BL_CHECKS)
+        except Exception as e:
+            fine, r = False, e
+        check("bugfix-library-notools: a reply that is not an answer (%r) fails with all fourteen checks, and no exception" % (str(text)[:12],), fine, r)
+
+    # ---- level 6: the three CSV files, the totals in the reply
+    t = tasks["csv-merge-notools"]
+    gen_files, gen_truth = ev.csv_task(random.Random(11))
+    base = tasks["csv-merge"]
+    truth = b3.cm_truth(base["files"])
+    check("csv-merge-notools: it is csv-merge's own data, and the totals worked out from the text of the files agree with the "
+          "generator's sums",
+          base["files"] == gen_files and all(truth[r] == Decimal(str(gen_truth[r])).quantize(Decimal("0.01")) for r in b3.CM_REGIONS), (truth, gen_truth))
+    prompt = t["prompt"]
+    check("csv-merge-notools: the prompt holds the three files as given, each under its path, and the cleaning rules; none of the "
+          "three totals is in it",
+          all("===== %s =====\n%s" % (p, base["files"][p]) in prompt for p in b3.CM_NT_ORDER)
+          and "units field is empty" in prompt and "spaces" in prompt and not any(str(v) in prompt for v in truth.values()), None)
+    blanks = [sum(1 for ln in base["files"]["data/%s.csv" % r].splitlines()[1:] if ln.split(",")[2] == "") for r in b3.CM_REGIONS]
+    padded = [sum(1 for ln in base["files"]["data/%s.csv" % r].splitlines()[1:] if ln.split(",")[3] != ln.split(",")[3].strip()) for r in b3.CM_REGIONS]
+    check("csv-merge-notools: every file has rows with an empty units field and prices with spaces around them, as the rules say",
+          all(n >= 3 for n in blanks) and all(n >= 3 for n in padded), (blanks, padded))
+    g = t["grade"]
+    answer = dict((r, float(v)) for r, v in truth.items())
+    ok, checks, note = g(None, json.dumps(answer))
+    check("csv-merge-notools: the right totals pass with all four checks and no note",
+          ok is True and list(checks) == b3.CM_CHECKS and all(checks.values()) and note == "", (checks, note))
+    replies = {"a fenced block among text": "Working...\n```json\n%s\n```\nDone." % json.dumps(answer, indent=2),
+               "strings with $ and commas": json.dumps(dict((r, "${:,.2f}".format(v)) for r, v in truth.items())),
+               "capitalised names and .csv": json.dumps(dict(("North" if r == "north" else "data/south.csv" if r == "south" else "west.csv", v)
+                                                           for r, v in answer.items())),
+               "wrapped in another object": json.dumps({"summary": answer, "note": "ok"}),
+               "a draft, then the final answer": json.dumps(dict(answer, north=1.0)) + "\nFinal: " + json.dumps(answer)}
+    for what, reply in replies.items():
+        check("csv-merge-notools: the right totals pass written as %s" % what, g(None, reply)[0] is True, g(None, reply))
+    for reg in b3.CM_REGIONS:
+        for delta, ok_expected in ((0.01, False), (-0.01, False), (0.004, True)):
+            ok, checks, note = g(None, json.dumps(dict(answer, **{reg: round(answer[reg] + delta, 3)})))
+            others = [k for k in b3.CM_REGIONS if k != reg]
+            check("csv-merge-notools: %s off by %+.3f %s, and only that check is affected" % (reg, delta, "passes" if ok_expected else "fails"),
+                  ok is ok_expected and checks[reg] is ok_expected and all(checks[k] for k in others)
+                  and (ok_expected or reg in note), (checks, note))
+    ok, checks, note = g(None, json.dumps(dict((k, v) for k, v in answer.items() if k != "south")))
+    check("csv-merge-notools: a region missing fails only its check", [k for k, v in checks.items() if not v] == ["south"] and "south (missing)" in note, (checks, note))
+    ok, checks, note = g(None, json.dumps(dict(answer, west=answer["west"] + 3)))
+    check("csv-merge-notools: the note says by how much a total is off", not ok and "west (+3" in note, note)
+    for text in (None, "", "no json", "{broken", "[1, 2]", "{}", '{"north": "lots"}', '{"north": true, "south": NaN, "west": Infinity}', "x" * 100000):
+        try:
+            r = g(None, text)
+            fine = r[0] is False and set(r[1]) == set(b3.CM_CHECKS) and not r[1]["north"]
+        except Exception as e:
+            fine, r = False, e
+        check("csv-merge-notools: a reply that is not an answer (%r) fails with all checks present, and no exception" % (str(text)[:14],), fine, r)
+
+    # ---- end to end, with a stand-in for `claude -p` that answers right
+    import selftest as st
+    cases = {"definition-audit-notools": render(b3.audit_reference(small)),
+             "bugfix-library-notools": reply_files(fixed, modules),
+             "csv-merge-notools": json.dumps(answer)}
+    for name, text in cases.items():
+        env, _ = stub_env(tmp, "nt-" + name)
+        env["STUB_TEXT"] = text
+        code, out, err = st.run("evaluator.py", ["bench", "--tasks", name, "--models", "haiku", "--repeat", "1", "--workers", "1",
+                                                  "--run", "nt"], env)
+        try:
+            row = [json.loads(x) for x in open(os.path.join(env["TBR_DATA_DIR"], "history", "bench.jsonl"))][-1]
+        except Exception as e:
+            row = {"error": "%s %s %s" % (e, out[-400:], err[-300:])}
+        check("bench: a run of %s that answers right passes, with every check and a score of 1 saved, no tools, one request" % name,
+              row.get("passed") is True and row.get("score") == 1.0 and row.get("task") == name and "grade_note" not in row
+              and len(row.get("checks") or {}) == len(tasks[name]["grade"](None, text)[1]) and row.get("suite") == "v3"
+              and row.get("requests") == 1, row)
+    env, _ = stub_env(tmp, "nt-wrong")
+    env["STUB_TEXT"] = "I do not know."
+    code, out, err = st.run("evaluator.py", ["bench", "--tasks", "notools", "--models", "haiku", "--repeat", "1", "--workers", "1",
+                                              "--run", "ntw"], env)
+    try:
+        rows = dict((r["task"], r) for r in (json.loads(x) for x in open(os.path.join(env["TBR_DATA_DIR"], "history", "bench.jsonl"))))
+    except Exception as e:
+        rows = {"error": "%s %s %s" % (e, out[-400:], err[-300:])}
+    check("bench --tasks notools: runs the three tasks, and a reply that is no answer fails each with its checks and a note",
+          sorted(rows) == sorted(names) and all(rows[n]["passed"] is False and rows[n].get("checks") and rows[n].get("grade_note") for n in names)
+          and rows["csv-merge-notools"]["score"] == 0.0 and rows["bugfix-library-notools"]["score"] == round(2 / 14, 4), rows)
+
+
 def stub_env(tmp, name, **extra):
     import selftest as st
     return st.ev_env(tmp, name, **extra), st
@@ -737,6 +968,7 @@ def main():
     try:
         test_bugfix(tmp)
         test_audit(tmp)
+        test_notools(tmp)
         test_evaluator(tmp)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

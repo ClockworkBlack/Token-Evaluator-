@@ -114,7 +114,7 @@ The levels were set from measured runs, not from a guess (RESULTS.md section 14)
 the top were passed by Haiku at low effort, and the next two by Sonnet at medium, so they became levels 7 and 8
 and larger tasks took levels 9 and 10.
 
-### Suite v3: a sharper level 4 and level 5
+### Suite v3: a sharper level 4 and level 5, and levels 4 to 6 without tools
 
 In the December baseline every model passed level 5 (`bugfix`, 60 of 60 runs) and all but Haiku passed level 4
 (`definition`, 51 of 60; Haiku passed only at xhigh and max). A task that everyone passes cannot separate models,
@@ -130,6 +130,26 @@ They run only when named, so `--tasks all` is still the ten baseline tasks and a
 unaffected. `--tasks ladder2` runs the same ten with the two new tasks in place of `definition` and `bugfix`.
 The originals are kept unchanged (their hashes are the same), so earlier baselines still compare; the new tasks have
 their own hashes and are compared only with themselves.
+
+**The same levels without tools.** Levels 4, 5 and 6 are the three middle tasks that use tools. Each has a spare
+version with no tools at all (`--tasks notools`): every file is pasted into the prompt and the model works the answer
+out by reasoning, as in the baseline's ledger and inventory tasks.
+
+| Level | Task | What it is | How the answer comes back | How it is graded |
+|---|---|---|---|---|
+| 4 | definition-audit-notools | the audit of `definition-audit` on its planted cases only: 66 invoice rows and 17 credit notes, with the same dictionary, changelog and rules | one JSON object in the reply | the same eight figures, each exact to the cent, and the same diagnosis of known mistakes |
+| 5 | bugfix-library-notools | the package of `bugfix-library`, pasted in with its README and visible tests; the bugs are found by reading | the complete corrected source files, each in a fenced block whose first line is `# file: path` | the same fourteen hidden checks, run on the package with the reply's files over the buggy one |
+| 6 | csv-merge-notools | `csv-merge`'s own three files (60 rows each, some with no units and some with padded prices) | one JSON object in the reply, a revenue per region | three figures, each exact to the cent (`csv-merge` accepts a cent of error) |
+
+The data, the documents, the checks and the tolerances are those of the tool versions, so a difference between a task
+and its no-tools version is the tools. The audit is the one exception: a hand-worked audit of 265 invoice rows is a
+different class of task (the baseline's no-tools ledger, 286 rows, took a median of 25,000 output tokens a run), so
+the no-tools audit keeps the planted cases, with every rule and all 21 known mistakes still
+mattering (checked by the selftest). A reply is read leniently where the task does not depend on form: the answer may
+be fenced, inside another JSON object or have its numbers as text, and a file block may be named by a first-line
+comment, a heading or the text before it; blocks for `README.md` and `test_visible.py` are ignored (the grader keeps
+its own copies), a block that names no file is ignored, and the last block for a file counts. A file given in part
+(some functions missing) breaks the package, and the note names what is missing; a diff is not applied.
 
 **How they are kept fair.** Every behaviour that is graded is written in the task's own documents, and the
 selftest (`selftest_bench3.py`) checks it from the other side:
@@ -156,12 +176,16 @@ real. `bench` prints a table of passes by check after the usual summary, and `te
 adds `score`, `checks_passed` and `grade_note` to `runs.csv`, a table of checks per task and a mean score by model
 and effort to `summary.md`. Rows of the older tasks have none of these fields and the reports are unchanged for them.
 
-**Status of the levels: ESTIMATED.** Levels 4 and 5 for these two tasks are estimates until they have been measured.
+**Status of the levels: ESTIMATED.** The levels of these five tasks are estimates until they have been measured.
 Everything above is checked offline (reference answers, planted traps, bug-by-bug checks, grader formats and the
 whole `bench` path against a stub model), but how hard they are for a real model is only known from live runs, and
 none have been made yet. The plan is the one that set the baseline levels: three runs each of Haiku at low effort
-and Sonnet at medium effort on both tasks (12 runs). If either passes everything or nothing, the task is adjusted
-(a new suite name, because a task is never changed under its old one) before a full baseline is run on it.
+and Sonnet at medium effort on the five tasks (30 runs; estimated at a few dollars of list price, from the baseline's
+medians for the tasks they resemble, and the no-tools ones are output-heavy, one request and many reasoning tokens).
+If a task is passed by everything or by nothing, it is adjusted (a new suite name, because a task is never changed
+under its old one) before a full baseline is run on it. Without tools, expect a different shape of tokens from the tool
+versions: in the baseline the no-tools tasks took one request and 25,000 (ledger) to 67,000 (inventory) output tokens
+at the median, and the tool tasks (csv-merge, definition, bugfix) four to seven requests and 1,100 to 2,800.
 
 A run of many settings is long, so `bench` is built to be stopped and continued:
 
