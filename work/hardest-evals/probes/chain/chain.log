@@ -149,3 +149,6 @@
   fable-max     join    start L8..L8
   fable-high    slide   done: horizon L6 (start L5)
   fable-max     slide   start L7..L8
+  fable-max     join    done: horizon L7 (start L8)
+  fable-max     slide   done: horizon L8 (start L7)
+chain: 207 calls, MEASURED $75.54, ESTIMATED +$69.78 for timed-out calls
