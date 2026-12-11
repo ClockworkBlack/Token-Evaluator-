@@ -162,3 +162,11 @@ Make It Go choices (resume 2, recommended option taken, no card):
 - Advertised price from models.json (Opus 4.5 deprecated: no list price, no dot). Ultra % only for Sonnet 5.5, Opus 5.5, Fable 5.2 (the measured rates); every other version "not measured".
 - Sonnet 4.6 tier2 max timed out (no total, no cost): counted as 5 tasks failed, shown as "timed out".
 - charts.py line_dot cap raised to 40 rows (Opus has 27 settings).
+
+--- 2026-12-11T23:05:00+00:00 ---
+User, 2026-12-11 (verbatim, message cut off): "Also add charts that show raw number of tokens spent per task by each model at each effort. Chart per task as well as a chart showing"
+Make It Go choices (resume 2, recommended option taken, no card):
+- Raw tokens = input + cache writes + cache reads + output (RESULTS.md's meaning); output tokens shown beside as the dot.
+- The cut-off "a chart showing" read as an overall summary: average raw tokens per task by effort, for the easy suites (four current models, lines) and the nine shared hard tasks (line-dot rows, since each model ran only two efforts there). Asked the user to say if they meant something else.
+- Charts per task: the nine shared hard tasks (tokens per attempt), each easy suite per family (all 14 versions, whole-suite tokens), the tools suite (per run; older records marked), each ladder family by level.
+- New page ultra-usage/tokens-per-task.html (make_token_charts.py).
