@@ -1,0 +1,11 @@
+Taking 1 stone from H4 (12 → 11) wins. I computed Grundy values for heap sizes 0 to 15 by hand, with g(0)=0 and g(1..15) = 1, 0, 2, 0, 3, 1, 4, 0, 2, 5, 1, 3, 0, 2, 5. The current heaps have Grundy values 5 (H1=15), 5 (H2=10), 1 (H3=11), and 3 (H4=12), so their XOR is 2, which is nonzero.
+
+A winning move must bring the XOR to 0. Checking each heap:
+- H1 (15) would need an option with Grundy value 7. Its options are {2, 3, 0, 1, 6, 4}, so none works.
+- H2 (10) would need 7. Its options are {2, 4, 3, 0, 6, 1}, so none works.
+- H3 (11) would need 3. Its options are {5, 0, 4, 2}, so none works.
+- H4 (12) would need 1. Its options include 11 (Grundy 1), reached by taking 1 stone.
+
+After the move the heaps are 15, 10, 11, 11 with Grundy values 5, 5, 1, 1, whose XOR is 0. This is a position where the player to move loses, so the opponent is in a losing position regardless of their reply.
+
+ANSWER: H4 -> 11

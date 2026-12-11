@@ -1,0 +1,7 @@
+The winning move is to split H5 (44 stones) into 21 + 23.
+
+I computed Grundy values for heap sizes up to 70 by hand, with no code run. The XOR of the current heaps is g(36)⊕g(70)⊕g(43)⊕g(38)⊕g(44)⊕g(63) = 6⊕4⊕7⊕7⊕8⊕1 = 11, which is nonzero, so a winning move exists. Among the heaps, only H5 (g=8) has a move to a position with Grundy value 8⊕11 = 3. The split 21 + 23 gives g(21)⊕g(23) = 1⊕2 = 3. After the move the XOR is 6⊕4⊕7⊕7⊕1⊕2⊕1 = 0.
+
+The long chain of hand computation is error-prone, so the values for heaps 21, 23 and the others are the parts most worth checking.
+
+ANSWER: H5 -> 21 + 23

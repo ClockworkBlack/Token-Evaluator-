@@ -1,0 +1,5 @@
+Each heap's Grundy value under the take set {1, 4, 7} is: 12 → 2, 11 → 1, 20 → 2. Their XOR is 1, which is nonzero, so the position is a win for the player to move.
+
+The winning move is to take 1 from H2, leaving 10 (Grundy value 0). The heaps then have values 2, 0, 2, and the XOR is 0, so the opponent is in a losing position.
+
+ANSWER: H2 -> 10

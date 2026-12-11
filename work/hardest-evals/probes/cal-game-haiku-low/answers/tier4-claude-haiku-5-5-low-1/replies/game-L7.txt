@@ -1,0 +1,9 @@
+**Move: split H2 (20 stones) into 3 + 17.**
+
+I computed Grundy values g(n) by hand, since no tools were available. From n = 9 onward they repeat with period 5 (checked through n = 21). Relevant values: g(3) = 4, g(17) = 2, g(20) = 3, g(27) = 2, g(28) = 0, g(33) = 0, g(34) = 4.
+
+The heap values are therefore 2, 3, 0, 4, 0, and their XOR is 5, so the position is a first-player win. To reach XOR 0, H2 must move to a heap of Grundy value 3 ⊕ 5 = 6. Splitting 20 into 3 + 17 gives g(3) ⊕ g(17) = 4 ⊕ 2 = 6. The resulting heaps have values 2, 6, 0, 4, 0, with XOR 0.
+
+The period-5 pattern is an inference from n ≤ 21, not a full proof, so the result depends on it holding for n = 27, 28, 33 and 34.
+
+ANSWER: H2 -> 3 + 17

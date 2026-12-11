@@ -1,0 +1,5 @@
+Split H1 into 4 + 15.
+
+Grundy values for heaps 0 to 22 give H1=19 → 5, H2=22 → 2, H3=15 → 4, H4=12 → 0, H5=21 → 1. The XOR of all five is 2, so the position is a first-player win. Splitting 19 into 4 + 15 gives those heaps Grundy values 3 and 4, so the new total is 2 ^ 5 ^ 3 ^ 4 = 0. Those values come from hand computation without running code, so the check was by reading, not by execution.
+
+ANSWER: H1 -> 4 + 15
