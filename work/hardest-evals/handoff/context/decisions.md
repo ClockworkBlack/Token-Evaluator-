@@ -143,3 +143,13 @@ Make It Go choices (resume 2, recommended option taken, no card):
 - Price per token = all cost of the attempts / output tokens written (thinking included), shown per 1M tokens with "$10 per 1M = $0.00001 a token". Tools suite: / every token read and written (tool logs carry too few output tokens).
 - Tools Haiku low and Sonnet medium are older records (no result_events; tokens cover the last loop only): no price per token for them, said in the chart.
 - charts.py line_dot: up to 24 rows; a row without a value shows a red square only when flagged as a failure.
+
+--- 2026-12-11T22:10:00+00:00 ---
+User, 2026-12-11 (verbatim): "Make chart that shows overall average price per token of each model for most basic task. Make chart that shows overall average price per token of each model for hardest task recorded, even if model didnt pass. Show medium hard and extreme tier difficulties as well similar to charts You made for easy tier" and "On price per token charts also use dot to show where advertised price for model lists".
+Make It Go choices (resume 2, recommended option taken, no card):
+- Most basic task = Easy tier 1 (simplest suite every model ran at all five efforts; priced per suite). Average = token-weighted over efforts.
+- Hardest task recorded = the lowest pass rate among tasks all four models attempted AND recorded tokens on: JOIN L6 (3 of 7). COUNT L6 (1 of 9) was harder, but Sonnet, Opus and Fable only timed out there (no tokens, no price); the chart says so.
+- Tiers MEASURED by each ladder task's pass rate over all attempts: Medium >= 75% (60 tasks), Hard 25-75% (30), Extreme < 25% (15); Easy = the two easy suites. Tools suite left out (different token logs).
+- Advertised list output price drawn as a hollow dot on every price-per-token chart (new charts.py line_dot "ref" field and multi_line "hollow" series); the C charts' dashed advertised lines became hollow dots.
+- Extreme-tier prices run 13-65% above list on 1-2 priced calls per model with large prompts: stated as such (INFERRED reason), not smoothed.
+- New page: work/hardest-evals/charts/ultra-usage/price-per-token-by-tier.html.

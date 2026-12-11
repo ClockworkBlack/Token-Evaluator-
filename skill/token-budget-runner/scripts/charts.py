@@ -73,11 +73,13 @@ CUSTOM CHART (charts.py custom): spec JSON
     line/area: x, y, [series]      bar: x, y             hbar: label, value
     grouped_bar/stacked_bar: x, y, series                scatter: x, y, [label]
     dot: label, value, [low, high] heatmap: row, col, value
-    line_dot: label, value, value2, [text, text2, flag, slot, low2, high2]; spec "unit2", "log": true
+    line_dot: label, value, value2, [text, text2, flag, slot, low2, high2, ref]; spec "unit2", "log": true
       (value null = no line, the row's text only, red with a square when flag is true; low2-high2 = a range
-      behind the dot; value2 null with text2 = the text alone, e.g. "not measured")
-    multi_line: x, y, series, [flag, dash, slot, tip]; spec "log": true (y null = gap,
-      flag true = red square at that point, dash true = dashed series, slot 0-7 = color)
+      behind the dot; value2 null with text2 = the text alone, e.g. "not measured"; ref = a hollow
+      dot on the line's scale, e.g. an advertised price)
+    multi_line: x, y, series, [flag, dash, hollow, slot, tip]; spec "log": true (y null = gap,
+      flag true = red square at that point, dash true = dashed series, hollow true = hollow dots
+      and no line, e.g. an advertised price; slot 0-7 = color)
     donut/treemap: label, value    bullet: label, value, target
 """
 import argparse
@@ -1142,7 +1144,7 @@ def log_bounds(lo, hi):
     seq = lambda k: [m * 10 ** k for m in (1, 2, 5)]
     k0, k1 = math.floor(math.log10(lo)), math.ceil(math.log10(hi))
     cand = [t for k in range(k0 - 1, k1 + 1) for t in seq(k)]
-    a = max(t for t in cand if t <= lo * 1.0001)
+    a = max(t for t in cand if t <= lo * 0.6)  # one step below the lowest value, so it still draws a visible line
     b = min(t for t in cand if t >= hi * 0.9999)
     ticks = [t for t in cand if a * 0.9999 <= t <= b * 1.0001]
     if len(ticks) > 7:
@@ -1187,14 +1189,19 @@ def line_dot_chart(rows, unit, unit2, log=False):
     g1 = int(max(txt_w(t, 14) for t in t1) + 30)
     g2 = int(max([txt_w(t, 14) for t in t2] + [40]) + 16)
     rest = WIDE - L - g1 - g2
-    p1 = int(rest * 0.55)
+    p1 = max(int(rest * 0.55), 280)
+    p2 = max(rest - p1, 150)
+    Wd = L + p1 + g1 + p2 + g2
     X1a, X1b = L, L + p1
-    X2a, X2b = X1b + g1, WIDE - g2
+    X2a, X2b = X1b + g1, Wd - g2
     rowh, Tp = 40, 46
     H = Tp + rowh * n + 30
-    xo1, tk1 = scale([r["v"] for r in rows], log, X1a, X1b)
+    xo1, tk1 = scale([r["v"] for r in rows] + [r.get("ref") for r in rows], log, X1a, X1b)
     xo2, tk2 = scale([r["v2"] for r in rows] + [r.get("lo2") for r in rows] + [r.get("hi2") for r in rows], log, X2a, X2b)
     p = [T(X1a, 16, unit, "ts"), T(X2a, 16, unit2, "ts")]
+    if any(r.get("ref") is not None for r in rows):
+        p.append('<circle cx="%.1f" cy="30" r="5" class="refdot"/>' % (X1a + 5))
+        p.append(T(X1a + 14, 34, "advertised list price", "ts"))
     for xo, tk, u in ((xo1, tk1, unit), (xo2, tk2, unit2)):
         last = -1e9
         for v in tk:
@@ -1222,6 +1229,9 @@ def line_dot_chart(rows, unit, unit2, log=False):
             if r.get("flag"):
                 p.append(badsq(x + 12, yc, tip + " (some attempts failed)"))
                 ex = x + 22
+            if r.get("ref") is not None:
+                p.append('<circle cx="%.1f" cy="%.1f" r="6" class="refdot"><title>%s</title></circle>' % (xo1(r["ref"]), yc, esc("%s: advertised list price %s" % (r["label"], fmt_val(r["ref"], unit)))))
+                ex = max(ex, xo1(r["ref"]) + 10)
             p.append(T(ex, yc + 5, t1[i], "tv"))
         if r.get("lo2") is not None and r.get("hi2") is not None and r["hi2"] > r["lo2"]:
             p.append('<line x1="%.1f" x2="%.1f" y1="%.1f" y2="%.1f" class="k%d rng"><title>%s</title></line>' % (xo2(r["lo2"]), xo2(r["hi2"]), yc, yc, k, esc(tip)))
@@ -1232,7 +1242,7 @@ def line_dot_chart(rows, unit, unit2, log=False):
         elif t2[i]:
             p.append(T(X2a, yc + 5, t2[i], "ts"))
     table = (["", unit or "value", unit2 or "value 2"], [[r["label"], t1[i] + (" (some failed)" if r.get("flag") else ""), t2[i]] for i, r in enumerate(rows)])
-    return Prim("".join(p), H, table, WIDE)
+    return Prim("".join(p), H, table, Wd)
 
 
 def multi_line_chart(cats, series, unit, log=False):
@@ -1243,7 +1253,10 @@ def multi_line_chart(cats, series, unit, log=False):
         w = 34 + txt_w(s["name"], 14) + 14
         if x + w > WIDE - 8 and x > 4:
             x, y = 4, y + 22
-        leg.append('<line x1="%.1f" x2="%.1f" y1="%.1f" y2="%.1f" class="k%d ln%s"/>' % (x, x + 24, y - 5, y - 5, sc(s["slot"]), " dash" if s.get("dash") else ""))
+        if s.get("hollow"):
+            leg.append('<circle cx="%.1f" cy="%.1f" r="5" class="k%d refdot2"/>' % (x + 12, y - 5, sc(s["slot"])))
+        else:
+            leg.append('<line x1="%.1f" x2="%.1f" y1="%.1f" y2="%.1f" class="k%d ln%s"/>' % (x, x + 24, y - 5, y - 5, sc(s["slot"]), " dash" if s.get("dash") else ""))
         leg.append(T(x + 30, y, s["name"], "tx"))
         x += w
     leg, lh = "".join(leg), y - 18 + 22
@@ -1280,14 +1293,16 @@ def multi_line_chart(cats, series, unit, log=False):
             if v is not None:
                 seg.append("%.1f,%.1f" % (xo(i), yo(v)))
             elif seg:
-                if len(seg) > 1:
+                if len(seg) > 1 and not s.get("hollow"):
                     p.append('<polyline points="%s" fill="none" class="k%d ln%s"/>' % (" ".join(seg), k, " dash" if s.get("dash") else ""))
                 seg = []
         for i, v in enumerate(s["vals"]):
             if v is None:
                 continue
             tip = s["tips"][i] or "%s, %s: %s" % (s["name"], cats[i], fmt_val(v, unit))
-            if s["flags"][i]:
+            if s.get("hollow"):
+                p.append('<circle cx="%.1f" cy="%.1f" r="5.5" class="k%d refdot2"><title>%s</title></circle>' % (xo(i), yo(v), k, esc(tip)))
+            elif s["flags"][i]:
                 marks.append(badsq(xo(i), yo(v), tip + " (not passed)", 10))
             else:
                 p.append('<circle cx="%.1f" cy="%.1f" r="4.5" class="f%d ring"><title>%s</title></circle>' % (xo(i), yo(v), k, esc(tip)))
@@ -1336,7 +1351,7 @@ def build_custom(spec, data):
         opt = lambda r, k: None if g(r, k, False) is None else num(g(r, k), spec.get(k))
         rs = [{"label": str(g(r, "label")), "v": opt(r, "value"), "v2": opt(r, "value2"),
                "text": g(r, "text", False), "text2": g(r, "text2", False), "flag": bool(g(r, "flag", False)),
-               "lo2": opt(r, "low2"), "hi2": opt(r, "high2"),
+               "lo2": opt(r, "low2"), "hi2": opt(r, "high2"), "ref": opt(r, "ref"),
                "slot": int(g(r, "slot", False) or 0) if g(r, "slot", False) is not None else i} for i, r in enumerate(rows)][:24]
         prim = line_dot_chart(rs, unit, spec.get("unit2") or "", bool(spec.get("log")))
         have = [r for r in rs if r["v"] is not None]
@@ -1351,11 +1366,11 @@ def build_custom(spec, data):
             name = str(g(r, "series"))
             if name not in ser:
                 sl = g(r, "slot", False)
-                ser[name] = {"name": name, "pts": {}, "dash": bool(g(r, "dash", False)), "slot": len(ser) if sl is None else int(sl)}
+                ser[name] = {"name": name, "pts": {}, "dash": bool(g(r, "dash", False)), "hollow": bool(g(r, "hollow", False)), "slot": len(ser) if sl is None else int(sl)}
             y = g(r, "y", False)
             ser[name]["pts"][str(g(r, "x"))] = (None if y is None else num(y, spec.get("y")), bool(g(r, "flag", False)), g(r, "tip", False))
         series = []
-        for s in list(ser.values())[:8]:
+        for s in list(ser.values())[:12]:
             pts = [s["pts"].get(c, (None, False, None)) for c in cats]
             series.append(dict(s, vals=[q[0] for q in pts], flags=[q[1] for q in pts], tips=[q[2] for q in pts]))
         prim = multi_line_chart(cats, series, unit, bool(spec.get("log")))
@@ -1436,7 +1451,7 @@ svg text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .trk{stroke:var(--track)}.trkf{fill:var(--track)}.band0{fill:var(--track)}.band1{fill:var(--band1)}.empty{fill:none;stroke:var(--grid);stroke-dasharray:3 3}
 .hc0{fill:var(--q0)}.hc1{fill:var(--q1)}.hc2{fill:var(--q2)}.hc3{fill:var(--q3)}.hc4{fill:var(--q4)}.hc5{fill:var(--q5)}.hc6{fill:var(--q6)}
 .ht0{fill:var(--qt0)}.ht1{fill:var(--qt1)}.ht2{fill:var(--qt2)}.ht3{fill:var(--qt3)}.ht4{fill:var(--qt4)}.ht5{fill:var(--qt5)}.ht6{fill:var(--qt6)}.ts2{fill:var(--ink2)}
-.badsq{fill:var(--bad)}.stem{stroke-width:5;stroke-linecap:round}.tb{fill:var(--bad)}
+.badsq{fill:var(--bad)}.refdot{fill:var(--surface);stroke:var(--ink);stroke-width:2}.refdot2{fill:var(--surface);stroke-width:2.5}.stem{stroke-width:5;stroke-linecap:round}.tb{fill:var(--bad)}
 @media (forced-colors:active){.f1,.f2,.f3,.f4,.f5,.f6,.f7,.f8{fill:CanvasText}}
 @media print{body{background:#fff}}
 """
