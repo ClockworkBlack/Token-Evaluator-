@@ -124,7 +124,8 @@ A run of many settings is long, so `bench` is built to be stopped and continued:
 - `--stop-at PCT` (default: the `stop_at_plan_pct` standard, 90) starts no new run once any plan window reads that
   percent or the account goes onto extra usage;
 - `--timeout S` stops a run after S seconds and `--max-usd-per-run X` passes Claude Code's own budget cap; either
-  counts as a failed run, with the tokens it spent.
+  counts as a failed run, with the tokens it spent. So does a reply that runs past the model's largest reply
+  (`fail_reason: output limit`): that is the run's own ending, not an error to retry.
 
 Each run records whether it passed, plus its requests, its tokens (fresh input, cache writes, cache reads and output, each counted separately, and their total), weighted tokens and list price, all read from Claude Code's own session log. Claude Code's own totals for the run are stored beside them (`claude_code_tokens`), so the two can be compared. It also records the model, the effort Claude Code actually logged, the context and output capacities, the plan label and the Claude Code version.
 

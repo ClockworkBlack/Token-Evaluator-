@@ -1344,6 +1344,8 @@ def bench_row(job, r, passed, t, tasks, plan, ver, run):
         reason = "budget cut-off"
     elif r["is_error"] and "max_turns" in str(r.get("subtype") or ""):
         reason = "max turns"
+    elif r["is_error"] and "output token maximum" in (str(r.get("text") or "") + str(r.get("error") or "")):
+        reason = "output limit"   # the reply ran past the model's largest reply: the run's own failure, not retried
     row = {"ts": iso(), "kind": "bench", "suite": t["suite"], "task": name, "level": t["level"], "task_hash": t["hash"],
            "model_asked": model, "effort_asked": effort, "models": sorted(r["usage"]) or sorted(tot["models"]),
            "efforts_in_log": logged, "repeat": i, "passed": bool(passed), "is_error": r["is_error"], "seconds": r["seconds"],

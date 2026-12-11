@@ -1032,7 +1032,7 @@ for w in ("five_hour", "seven_day"):
 print(json.dumps({"type": "system", "subtype": "init", "session_id": sid, "model": "claude-haiku-5-5"}), flush=True)
 if n < int(os.environ.get("STUB_FAIL_FIRST", "0")):
     print(json.dumps({"type": "result", "subtype": "error_during_execution", "is_error": True, "session_id": sid,
-                      "result": "API Error: 529 overloaded"}), flush=True)
+                      "result": os.environ.get("STUB_FAIL_TEXT", "API Error: 529 overloaded")}), flush=True)
     sys.exit(1)
 print(json.dumps({"type": "rate_limit_event", "rate_limit_info": {"status": "allowed", "unifiedWindows": windows,
                   "overageStatus": "rejected", "isUsingOverage": False}}), flush=True)
@@ -1249,6 +1249,15 @@ def test_evaluator(tmp):
     ok("bench: a run that ends in an error is filed apart, not counted as a result, and tried again by the same --run",
        code == 4 and n_ok == 1 and n_err == 2 and code2 == 0 and "1 already saved and skipped" in out2
        and len(open(os.path.join(hist4, "bench.jsonl")).readlines()) == 3, (out[-400:], out2[-400:], err2[-300:]))
+    env5 = ev_env(tmp, "ev-bench-outlimit", STUB_TEXT="7182", STUB_FAIL_FIRST="1",
+                  STUB_FAIL_TEXT="API Error: Claude's response exceeded the 128000 output token maximum.")
+    code, out, err = run("evaluator.py", ["bench", "--tasks", "sum", "--models", "haiku", "--repeat", "2", "--workers", "1", "--run", "r4"], env5)
+    hist5 = os.path.join(env5["TBR_DATA_DIR"], "history")
+    rows5 = [json.loads(l) for l in open(os.path.join(hist5, "bench.jsonl"))]
+    ok("bench: a reply that runs past the model's output limit is the run's own failure: saved as a failed result, not retried",
+       code == 0 and len(rows5) == 2 and not os.path.exists(os.path.join(hist5, "bench_errors.jsonl"))
+       and [r.get("fail_reason") for r in rows5] == ["output limit", None] and [r["passed"] for r in rows5] == [False, True],
+       (out[-400:], err[-300:]))
     # compare: four runs a month; a 30% rise is flagged, a steady task is not.
     hist = os.path.join(tmp, "ev-cmp")
     os.makedirs(hist)
