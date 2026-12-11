@@ -154,6 +154,7 @@ Evaluation results are in [RESULTS.md](RESULTS.md).
 - [Platforms: step by step for desktop, web, phone and IDE](docs/platforms.md)
 - [Nifty ideas](docs/ideas.md)
 - [Privacy: where your data lives](docs/privacy.md)
+- [Updates in repo: calibration by plan (Pro, Max, Ultra...), session and platform findings, open items](updates%20in%20repo/README.md)
 
 
 ## Getting the prompt hook with the skill

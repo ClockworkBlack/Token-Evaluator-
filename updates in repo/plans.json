@@ -1,0 +1,26 @@
+{
+  "about": "Status of every account type. Measured Ultra numbers live in skill/token-budget-runner/defaults/measured.json and RESULTS.md (referenced, not repeated). Only fields new to the repository are given values here. No plan is scaled from another.",
+  "compiled": "2026-12-11",
+  "plans": {
+    "free":    {"label": "free",    "card_value": null,    "status": "not measured"},
+    "pro":     {"label": "pro",     "card_value": "pro",   "status": "not measured"},
+    "max-5x":  {"label": "max-5x",  "card_value": "max5",  "status": "not measured"},
+    "max-20x": {"label": "max-20x", "card_value": "max20", "status": "not measured"},
+    "team":    {"label": "team",    "card_value": "team",  "status": "not measured"},
+    "api":     {"label": null,      "card_value": "unknown", "status": "no plan window", "note": "gate in dollars or tokens"},
+    "ultra": {
+      "label": "ultra", "card_value": null, "status": "measured", "accounts": 1, "dates": ["2026-12-06", "2026-12-07"],
+      "measured_figures": {"usd_per_weekly_point": "skill/token-budget-runner/defaults/measured.json#weekly_usd_per_point",
+                           "points_table": "RESULTS.md sections 8, 9, 12", "raw": "tests/live/evaluator/ultra-cloud-2026-12/"},
+      "new": {
+        "weekly_reset": {"value": "Sunday 11:00 UTC", "epoch": 1797159600, "kind": "MEASURED", "readings": 1009},
+        "windows_seen": ["seven_day", "seven_day_overage_included"],
+        "five_hour_window": {"seen": false, "readings": 1009},
+        "seven_day_overage_included": {"kind": "MEASURED", "pairs": [[12, 5], [21, 8], [21, 9]], "ratio_to_seven_day": [0.33, 0.44],
+                                       "ratio_kind": "DERIVED, n=3, whole percents", "meaning": "unknown; overage itself was rejected and unused"},
+        "whole_week_usd_list_price": {"kind": "DERIVED (100 x per-point figure), lower bounds",
+                                      "at_lowest_point": 640, "at_median_point": 1217, "sonnet_low_agentic_corrected": [2575, 2588]}
+      }
+    }
+  }
+}
