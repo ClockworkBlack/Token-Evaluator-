@@ -16,7 +16,9 @@ All **600 runs** (10 tasks x 4 models x 5 efforts x 3 repeats) are saved. Run na
 | Tables: median tokens by task and setting, passes by task and model, every setting, totals by model, runs to read with care | `summary.md`, in this folder |
 | The same rows as the bench wrote them | `~/.claude/token-budget-runner/history/bench.jsonl` (this machine only; the copy here is the durable one) |
 
-Charts (`charts/`): `tokens_per_task.html` (interactive, light and dark, table views), `tokens_per_task_by_model.png` and `tokens_by_effort_per_task.png`. Regenerate the page with `python3 tests/live/evaluator/token_charts.py tests/live/evaluator/baseline-10x-2026-12/runs.jsonl tests/live/evaluator/baseline-10x-2026-12/charts/tokens_per_task.html`.
+Charts (`charts/`): `tokens_per_task.html` (interactive; light and dark; table views) holds five sections, also saved as PNGs: `task_glossary.png` (what each task is, with per-model pass bars), `tokens_per_task_by_model.png` (median tokens per task plus a pass column), `pass_map.png` (task x model x effort: runs passed and tokens), `tokens_by_effort_per_task.png` (effort lines with pass strips) and `sources_and_open_work.png` (data cited, related chats and branches, open items). Regenerate the page with `python3 tests/live/evaluator/token_charts.py tests/live/evaluator/baseline-10x-2026-12/runs.jsonl tests/live/evaluator/baseline-10x-2026-12/charts/tokens_per_task.html`.
+
+Numbering note: branch `claude/tender-brahmagupta-vrjbk7` already holds `RESULTS.md` section 14 (tier4 ladders). Write this baseline as section 15 and update the "section 14" references in `EVALUATOR.md` and `bench_suite2.py`; the "What is left" list above says section 14, read it as 15.
 
 Regenerate the three files with: `python3 tests/live/evaluator/bench_report.py baseline-10x-2026-12 tests/live/evaluator/baseline-10x-2026-12`
 

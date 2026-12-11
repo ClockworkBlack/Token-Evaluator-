@@ -20,6 +20,36 @@ MODELS = [("haiku", "Haiku 5.5"), ("sonnet", "Sonnet 5.5"), ("opus", "Opus 5.5")
 EFFORTS = ["low", "medium", "high", "xhigh", "max"]
 
 
+TASK_INFO = {
+    "sum": ("One addition (4817 + 2365).", "no", "the number",
+            "Nothing to trip on: every model passes at every effort."),
+    "sort-words": ("Sort ten words alphabetically and reply with the words only.", "no", "the exact order, nothing else",
+                   "Format is strict: one Haiku run (xhigh) added a lead-in word and failed."),
+    "explain": ("Write a roughly 400-word explanation.", "no", "length between 250 and 650 words",
+                "Every run passes, but max effort costs 2.6x to 10x the tokens of low."),
+    "definition": ("Work out revenue from a data file, following the data dictionary beside it.", "yes",
+                   "the answer must follow the dictionary",
+                   "The dictionary has to be read first: Haiku passed only at xhigh and max."),
+    "bugfix": ("Fix two bugs in a small module.", "yes", "hidden tests",
+               "The hidden tests catch the second bug; every model found both."),
+    "csv-merge": ("Merge three seeded CSV files and total them.", "yes", "totals to the cent",
+                  "Every run passes; tokens grow 3x to 4x from low to max."),
+    "ledger": ("Final balances from 286 ledger rows under seven rules, three of them order-dependent; no tools.", "no",
+               "every balance to the cent, and both counts",
+               "Sonnet at low passed 1 of 3; Haiku slipped at medium and ran past the reply limit at max."),
+    "longest-regex": ("Write a regular-expression engine for a rule book of its own (leftmost, longest, a fixed way to "
+                      "divide the match); no library does this.", "yes",
+                      "about 700 hidden cases, plus 14 patterns with a time limit",
+                      "Every failure is a 40-minute timeout at xhigh or max."),
+    "inventory": ("Stock kept in lots, first in first out, over 480 events: partial lots, returns, scrapping, repricing, "
+                  "rejected sales, fees; no tools.", "no", "units and value per product, profit and rejections, all exact",
+                  "Haiku 0 of 15. The stronger models mostly pass; at max they run out of time or reply length."),
+    "sql-engine": ("Write an in-memory SQL engine that gives what SQLite gives (joins, grouping, NULL logic, ordering, "
+                   "limits) without using SQLite.", "yes", "520 hidden queries: every row, value and type",
+                   "The largest job: 1.2M to 64M tokens a run. Sonnet, Opus and Fable fail at xhigh and max, by timeout."),
+}
+
+
 def build(rows):
     tasks = sorted(set((r["level"], r["task"]) for r in rows))
     agg, cells = {}, {}
@@ -40,7 +70,19 @@ def build(rows):
                         fr[k] = fr.get(k, 0) + 1
                 cells[t][m][e] = {"median": statistics.median(r["tokens"] for r in cs),
                                   "passed": sum(1 for r in cs if r["passed"]), "n": len(cs), "fails": fr}
-    return {"tasks": [{"level": lv, "name": t} for lv, t in tasks],
+    gloss = []
+    for lv, t in tasks:
+        rs = [r for r in rows if r["task"] == t]
+        info = TASK_INFO[t]
+        ended = {"passed": sum(1 for r in rs if r["passed"]),
+                 "wrong answer": sum(1 for r in rs if not r["passed"] and not r.get("fail_reason")),
+                 "timeout": sum(1 for r in rs if r.get("fail_reason") == "timeout"),
+                 "output limit": sum(1 for r in rs if r.get("fail_reason") == "output limit")}
+        gloss.append({"level": lv, "name": t, "what": info[0], "tools": info[1], "graded": info[2], "note": info[3],
+                      "ended": ended, "n": len(rs),
+                      "median": statistics.median(r["tokens"] for r in rs),
+                      "lo": min(r["tokens"] for r in rs), "hi": max(r["tokens"] for r in rs)})
+    return {"gloss": gloss, "tasks": [{"level": lv, "name": t} for lv, t in tasks],
             "models": [{"key": k, "name": n} for k, n in MODELS], "efforts": EFFORTS, "agg": agg, "cells": cells,
             "runs": len(rows), "run": rows[0].get("run", "")}
 
@@ -110,6 +152,25 @@ td.num { font-variant-numeric: tabular-nums; }
 .tip .sec { color: var(--text-secondary); }
 .tip .extra { grid-column: 2 / 4; color: var(--text-secondary); font-size: 11.5px; margin: -1px 0 2px; }
 .tip .row.on { background: var(--hover); }
+.gtable td, .gtable th { white-space: normal; text-align: left; vertical-align: top; padding: 7px 10px; }
+.gtable td.c, .gtable th.c { text-align: center; }
+.gtable .lv { color: var(--text-secondary); white-space: nowrap; }
+.gtable .nm { font-weight: 600; white-space: nowrap; }
+.gtable .sub { color: var(--text-secondary); margin: 0; font-size: 12px; max-width: none; }
+.mini { display: flex; flex-direction: column; gap: 3px; min-width: 84px; }
+.mini div { display: flex; align-items: center; gap: 6px; }
+.mini .tr { flex: 1; height: 8px; background: var(--grid); border-radius: 3px; overflow: hidden; }
+.mini .fl { height: 100%; border-radius: 3px; }
+.mini span { font-size: 11px; color: var(--text-secondary); width: 34px; font-variant-numeric: tabular-nums; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+@media (max-width: 820px) { .two { grid-template-columns: 1fr; } }
+.src .two { margin-top: 14px; }
+.src h3 { font-size: 13.5px; margin: 14px 0 4px; }
+.src h3:first-child { margin-top: 0; }
+.src ul { margin: 0; padding-left: 18px; font-size: 13px; }
+.src li { margin: 0 0 5px; }
+.src code { font-size: 12px; background: var(--hover); padding: 1px 4px; border-radius: 4px; }
+.scroll { overflow-x: auto; }
 rect.hit { fill: transparent; }
 rect.hit:focus { outline: none; }
 rect.hit:focus-visible { stroke: var(--text-secondary); stroke-width: 1.5; }
@@ -121,21 +182,77 @@ rect.hit:focus-visible { stroke: var(--text-secondary); stroke-width: 1.5; }
   <h1>Tokens per run, by model and task</h1>
   <p class="sub" id="sub"></p>
 
+  <section class="card" id="fig0">
+    <h2>What each task is</h2>
+    <p class="cap">Ten tasks from a one-line sum to two extreme jobs, run on every model at every effort, 3 times each (60 runs per task). The bars show how many of a model's 15 runs on the task passed; the light bar is the full 15.</p>
+    <div class="legend" id="leg0"></div>
+    <div class="scroll"><table class="gtable" id="tg"></table></div>
+  </section>
+
   <section class="card" id="fig1">
-    <h2>Median tokens per run on each task</h2>
-    <p class="cap">One bar per model, taken over all 15 runs of that model on the task (5 efforts × 3 repeats). Log scale: every gridline is ten times the one before it, so a bar twice as long is not twice the tokens.</p>
+    <h2>Median tokens per run on each task, and where each model passed</h2>
+    <p class="cap">Bars: the median over all 15 runs of that model on the task (5 efforts × 3 repeats), log scale, so a bar twice as long is far more than twice the tokens. Light bars on the right: how many of those 15 runs passed.</p>
     <div class="legend" id="leg1"></div>
     <div class="chart" id="c1"></div>
     <details><summary>Table view</summary><div class="tablewrap" id="t1"></div></details>
   </section>
 
+  <section class="card" id="fig3">
+    <h2>Pass map: task × model × effort, with the tokens spent</h2>
+    <p class="cap">One cell per setting. Top row of blocks: one block per run, filled when that run passed (3 blocks = 3 runs). Number: median tokens. Light bar under it: the same tokens on a log scale from 1K (empty) to 10M (full).</p>
+    <div class="scroll"><div class="chart" id="c3"></div></div>
+    <details><summary>Table view</summary><div class="tablewrap" id="t2"></div></details>
+  </section>
+
   <section class="card" id="fig2">
     <h2>How effort changes tokens, task by task</h2>
-    <p class="cap">Median of the 3 repeats at each effort. Every panel has its own log scale, so compare the shape of the lines, not the heights between panels. A hollow marker means at least one of those 3 runs failed.</p>
+    <p class="cap">Lines: median of the 3 repeats at each effort; every panel has its own log scale, so compare the shape of the lines, not heights between panels. A hollow marker means at least one of those 3 runs failed. The light bars under each panel repeat the pass blocks of the pass map for each model (same order as the legend).</p>
     <div class="legend" id="leg2"></div>
     <div class="chart" id="c2"></div>
-    <p class="note">Runs that timed out (40 minutes) or ran past the model's output limit are counted with the tokens spent up to the stop, so their figures are a floor.</p>
-    <details><summary>Table view</summary><div class="tablewrap" id="t2"></div></details>
+    <p class="note">Runs that timed out (40 minutes) or ran past the model's output limit are counted with the tokens spent up to the stop, so their figures are a floor. All numbers are in the table view under the pass map.</p>
+  </section>
+
+  <section class="card src" id="fig4">
+    <h2>Sources, related work and what is still open</h2>
+    <div class="two">
+      <div>
+        <h3>Data behind these charts (MEASURED)</h3>
+        <ul>
+          <li>Run <code>baseline-10x-2026-12</code>: 600 runs, 10 tasks × 4 models × 5 efforts × 3 repeats, 2026-12-10 22:01Z to 2026-12-11 05:37Z. Tokens are the Claude Code session-log totals of each run (fresh input, cache write, cache read, output).</li>
+          <li>Per-run rows: <code>tests/live/evaluator/baseline-10x-2026-12/runs.csv</code> and <code>runs.jsonl</code>; tables in <code>summary.md</code>; open items in <code>HANDOFF.md</code>. Branch <code>claude/eager-galileo-9g5zpo</code>.</li>
+          <li>Task definitions and graders: <code>skill/token-budget-runner/scripts/bench_suite2.py</code> and <code>evaluator.py</code>; the task table is in <code>skill/token-budget-runner/EVALUATOR.md</code> section 3.</li>
+          <li>Limits: one account, 3 repeats per setting, a 40-minute cap per run that shapes the xhigh and max results, prices at list price.</li>
+        </ul>
+        <h3>Related work in other chats and branches (cited, not merged into these charts)</h3>
+        <ul>
+          <li><b>Hardest evaluation suites (tier4 ladders)</b>, branch <code>claude/tender-brahmagupta-vrjbk7</code> (last commit c5c0b13; <code>RESULTS.md</code> section 14, <code>tests/tier4-ladder/</code>, <code>tests/tier4-tools/</code>). Ten task families with levels, one instance per level, a 20-minute call limit; it reports the highest level each setting passed. Its scorecard page ranks Fable 5.2 at max first and Haiku 5.5 at low last under that chat's own scoring rule. Different protocol, so not plotted here; not re-checked by me.</li>
+          <li><b>tier3 suites</b> (<code>tests/tier3-hard</code>, <code>tests/tier3-tools</code>, section 13 of this branch's <code>RESULTS.md</code>): 14 tasks, only Haiku and Sonnet piloted there; the full model × effort run is not recorded on this branch.</li>
+          <li><b>Token count accuracy</b> chat: estimates match 47 samples (JSON about 3%, prose 8 to 11%, code 12 to 15%); live Anthropic counting and special pricing remain unverified.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Open for this baseline</h3>
+        <ul>
+          <li>Write the baseline's section in <code>RESULTS.md</code>. The tier4 branch already took section 14, so this one should be section 15, and the references to "section 14" in <code>EVALUATOR.md</code> and <code>bench_suite2.py</code> need updating when it is written.</li>
+          <li>Rebuild the package (<code>python3 tools/build_dist.py</code>), rerun the selftests, then commit and push.</li>
+          <li>Final report to the user (headline table, floors, plan reading).</li>
+          <li>The Fable usage window was at 101% (rejected, extra usage active) on 2026-12-11 05:36Z: new live runs need the user's go-ahead.</li>
+          <li>Possible follow-up, not agreed: rerun L8 and L10 at xhigh and max with a longer cap, to separate speed from capability.</li>
+          <li>Next month: the same command with a new run name, then <code>evaluator.py compare</code>.</li>
+        </ul>
+        <h3>Open in other chats</h3>
+        <ul>
+          <li>tier4: whether COUNT, LOGIC, SPEC, INDUCE and UNLOCK should get harder levels; whether UNLOCK and GAME are the two extra categories wanted; keep the warning-only rule for reading <code>/proc/meminfo</code>; whether <code>.claude/settings.json</code> should ever be committed; a budget cap other than $706.67; archiving the resume 1 chat despite unpushed work.</li>
+          <li>tier3: close it out as the easy tier or retune it.</li>
+        </ul>
+        <h3>Not yet measured anywhere (<code>RESULTS.md</code>, "What is still untested")</h3>
+        <ul>
+          <li>A real plan-limit error mid-step and the 5-hour window; the dollar value of 1% on other plans (Free is unmeasured).</li>
+          <li>Tasks of hours, context near the model's limit, long design work and person-judged writing.</li>
+          <li>Other Claude Code versions, Windows and macOS; Haiku's separate price for prompts above 100K tokens.</li>
+        </ul>
+      </div>
+    </div>
   </section>
 </div>
 <div class="tip" id="tip" role="status"></div>
@@ -185,6 +302,7 @@ function legend(id, kind, hollow) {
     s.appendChild(document.createTextNode("at least one of 3 runs failed"));
   }
 }
+legend("leg0", "bar", false);
 legend("leg1", "bar", false);
 legend("leg2", "line", true);
 
@@ -213,7 +331,8 @@ function chart1() {
   const host = document.getElementById("c1");
   host.textContent = "";
   const W = Math.max(300, host.clientWidth);
-  const M = {l: W < 560 ? 112 : 128, r: W < 560 ? 52 : 76, t: 6, b: 40};
+  const passW = W < 560 ? 40 : 72;
+  const M = {l: W < 560 ? 112 : 128, r: (W < 560 ? 52 : 76) + passW + 18, t: 24, b: 40};
   const lane = 12, gap = 2, group = 4 * lane + 3 * gap, rowH = 70, padY = (rowH - group) / 2;
   const H = M.t + TASKS.length * rowH + M.b;
   const lo = 3, hi = 7; // log10 of 1K .. 10M
@@ -226,6 +345,7 @@ function chart1() {
     svgEl("text", {x: gx, y: H - M.b + 16, "text-anchor": "middle", "font-size": 11, fill: "var(--text-secondary)"}, svg, tick(Math.pow(10, p)));
   }
   svgEl("line", {x1: M.l, x2: M.l, y1: M.t, y2: H - M.b, stroke: "var(--axis)", "stroke-width": 1}, svg);
+  svgEl("text", {x: W - 6, y: M.t - 9, "text-anchor": "end", "font-size": 10.5, fill: "var(--text-secondary)"}, svg, W < 560 ? "passed" : "runs passed (of 15)");
   svgEl("text", {x: (M.l + W - M.r) / 2, y: H - 6, "text-anchor": "middle", "font-size": 11, fill: "var(--text-secondary)"}, svg, "tokens per run (log scale)");
 
   TASKS.forEach((t, ti) => {
@@ -241,6 +361,9 @@ function chart1() {
       const bar = svgEl("path", {d: "M" + x0 + "," + y + "H" + (x0 + w - r) + "a" + r + "," + r + " 0 0 1 " + r + "," + r +
         "V" + (y + lane - r) + "a" + r + "," + r + " 0 0 1 " + (-r) + "," + r + "H" + x0 + "Z", fill: colorOf(mi)}, g);
       lanes.push(bar);
+      const a = D.agg[t.name][m.key], px = W - passW - 6;
+      svgEl("rect", {x: px, y: y + 2, width: passW, height: lane - 4, rx: 3, fill: "var(--grid)"}, g);
+      if (a.passed) svgEl("rect", {x: px, y: y + 2, width: passW * a.passed / a.n, height: lane - 4, rx: 3, fill: colorOf(mi)}, g);
       const first = ti === 0;
       if (first || v === mx || v === mn)
         svgEl("text", {x: x0 + w + 7, y: y + lane / 2 + 3.5, "font-size": 10.5, fill: "var(--text-secondary)"}, g,
@@ -288,9 +411,9 @@ function chart2() {
   host.textContent = "";
   const W = Math.max(320, host.clientWidth);
   const cols = W >= 980 ? 5 : W >= 520 ? 2 : 1, gapX = 16, gapY = 12;
-  const pw = (W - (cols - 1) * gapX) / cols, ph = 196, rows = Math.ceil(TASKS.length / cols);
+  const pw = (W - (cols - 1) * gapX) / cols, ph = 244, rows = Math.ceil(TASKS.length / cols);
   const H = rows * ph + (rows - 1) * gapY;
-  const P = {l: 40, r: 8, t: 26, b: 24};
+  const P = {l: 40, r: 8, t: 26, b: 70};
   const svg = svgEl("svg", {width: W, height: H, viewBox: "0 0 " + W + " " + H, role: "group",
     "aria-label": "Median tokens against effort for each model, one panel per task"}, host);
   TASKS.forEach((t, ti) => {
@@ -308,7 +431,18 @@ function chart2() {
       svgEl("text", {x: P.l - 6, y: yy(v) + 3.5, "text-anchor": "end", "font-size": 10, fill: "var(--text-secondary)"}, g, tick(v));
     });
     svgEl("line", {x1: P.l, x2: pw - P.r, y1: ph - P.b, y2: ph - P.b, stroke: "var(--axis)", "stroke-width": 1}, g);
-    EFF.forEach((e, k) => svgEl("text", {x: xx(k), y: ph - 8, "text-anchor": "middle", "font-size": 10, fill: "var(--text-secondary)"}, g, SHORT[e]));
+    EFF.forEach((e, k) => svgEl("text", {x: xx(k), y: ph - 6, "text-anchor": "middle", "font-size": 10, fill: "var(--text-secondary)"}, g, SHORT[e]));
+    // light bars: one block per run, filled when the run passed
+    const sw = (pw - P.l - P.r) / EFF.length, cw = sw - 8, bw = (cw - 3) / 3, sy = ph - P.b + 8;
+    MODELS.forEach((m, mi) => {
+      svgEl("text", {x: P.l - 6, y: sy + mi * 9 + 6, "text-anchor": "end", "font-size": 8.5, fill: "var(--text-secondary)"}, g, m.name.split(" ")[0].slice(0, 3));
+      EFF.forEach((e, k) => {
+        const c = D.cells[t.name][m.key][e];
+        for (let i = 0; i < 3; i++)
+          svgEl("rect", {x: xx(k) - cw / 2 + i * (bw + 1.5), y: sy + mi * 9, width: bw, height: 6, rx: 2,
+            fill: i < c.passed ? colorOf(mi) : "var(--grid)"}, g);
+      });
+    });
     const cross = svgEl("line", {y1: P.t, y2: ph - P.b, stroke: "var(--axis)", "stroke-width": 1, opacity: 0}, g);
     MODELS.forEach((m, mi) => {
       const pts = EFF.map((e, k) => [xx(k), yy(D.cells[t.name][m.key][e].median), D.cells[t.name][m.key][e]]);
@@ -352,6 +486,81 @@ function chart2() {
   });
 }
 
+// ---- pass map: rows are tasks, columns are model x effort; blocks = runs passed, bar = tokens
+function chart3() {
+  const host = document.getElementById("c3");
+  host.textContent = "";
+  const W = Math.max(860, host.parentElement.clientWidth);
+  const L = 128, gapG = 14, cellH = 40, pitch = 46, top = 58;
+  const cw = (W - L - 6 - 3 * gapG) / 20 - 4;
+  const H = top + TASKS.length * pitch + 4;
+  const svg = svgEl("svg", {width: W, height: H, viewBox: "0 0 " + W + " " + H, role: "group",
+    "aria-label": "Runs passed and median tokens for every task, model and effort; the same numbers are in the table view"}, host);
+  const gx = mi => L + mi * (5 * (cw + 4) + gapG);
+  const cx = (mi, k) => gx(mi) + k * (cw + 4);
+  MODELS.forEach((m, mi) => {
+    svgEl("rect", {x: gx(mi), y: 4, width: 5 * (cw + 4) - 4, height: 3, rx: 1.5, fill: colorOf(mi)}, svg);
+    svgEl("text", {x: gx(mi), y: 24, "font-size": 12.5, "font-weight": 600, fill: "var(--text-primary)"}, svg, m.name);
+    EFF.forEach((e, k) => svgEl("text", {x: cx(mi, k) + cw / 2, y: 46, "text-anchor": "middle", "font-size": 10, fill: "var(--text-secondary)"}, svg, SHORT[e]));
+  });
+  TASKS.forEach((t, ti) => {
+    const y0 = top + ti * pitch;
+    svgEl("text", {x: L - 10, y: y0 + cellH / 2 + 4, "text-anchor": "end", "font-size": 12.5, fill: "var(--text-primary)"}, svg, "L" + t.level + " " + t.name);
+    MODELS.forEach((m, mi) => EFF.forEach((e, k) => {
+      const c = D.cells[t.name][m.key][e], x0 = cx(mi, k), bw = (cw - 3) / 3;
+      const g = svgEl("g", {}, svg);
+      for (let i = 0; i < 3; i++)
+        svgEl("rect", {x: x0 + i * (bw + 1.5), y: y0 + 1, width: bw, height: 9, rx: 2, fill: i < c.passed ? colorOf(mi) : "var(--grid)"}, g);
+      svgEl("text", {x: x0 + cw / 2, y: y0 + 24, "text-anchor": "middle", "font-size": 9.5, fill: "var(--text-secondary)"}, g, fmt(c.median));
+      svgEl("rect", {x: x0, y: y0 + 31, width: cw, height: 4, rx: 2, fill: "var(--grid)"}, g);
+      const f = Math.max(0.02, Math.min(1, (Math.log10(c.median) - 3) / 4));
+      svgEl("rect", {x: x0, y: y0 + 31, width: cw * f, height: 4, rx: 2, fill: "var(--text-secondary)", opacity: 0.75}, g);
+      const hit = svgEl("rect", {x: x0 - 2, y: y0 - 2, width: cw + 4, height: cellH + 4, class: "hit"}, g);
+      hit.addEventListener("pointermove", ev => {
+        tip.textContent = "";
+        htmlEl("h3", "", tip, "L" + t.level + " " + t.name + " · " + m.name + " · " + e);
+        tipRow(tip, mi, "median tokens", full(c.median), false);
+        const fl = Object.keys(c.fails).map(r => c.fails[r] + " " + r).join(", ");
+        htmlEl("div", "extra", tip, "passed " + c.passed + "/" + c.n + (fl ? " · " + fl : ""));
+        showTip(ev.clientX, ev.clientY);
+      });
+      hit.addEventListener("pointerleave", hideTip);
+    }));
+  });
+}
+
+// ---- task glossary
+function glossary() {
+  const tb = document.getElementById("tg");
+  const hd = htmlEl("tr", "", htmlEl("thead", "", tb));
+  ["Level", "Task", "What the model does", "Tools", "Graded by", "Runs passed, of 15 each", "How its 60 runs ended", "Tokens per run (median, range)", "What the runs showed"]
+    .forEach((h, i) => htmlEl("th", i === 3 ? "c" : "", hd, h));
+  const body = htmlEl("tbody", "", tb);
+  D.gloss.forEach(t => {
+    const r = htmlEl("tr", "", body);
+    htmlEl("td", "lv", r, "L" + t.level);
+    htmlEl("td", "nm", r, t.name);
+    htmlEl("td", "", r, t.what);
+    htmlEl("td", "c", r, t.tools);
+    htmlEl("td", "", r, t.graded);
+    const mc = htmlEl("td", "", r), mini = htmlEl("div", "mini", mc);
+    MODELS.forEach((m, mi) => {
+      const a = D.agg[t.name][m.key], row = htmlEl("div", "", mini);
+      row.title = m.name + ": " + a.passed + " of " + a.n + " runs passed";
+      const tr = htmlEl("div", "tr", row), fl = htmlEl("div", "fl", tr);
+      fl.style.width = (100 * a.passed / a.n) + "%"; fl.style.background = colorOf(mi);
+      htmlEl("span", "", row, a.passed + "/" + a.n);
+    });
+    const e = t.ended, parts = [e.passed + " passed"];
+    if (e["wrong answer"]) parts.push(e["wrong answer"] + " wrong");
+    if (e.timeout) parts.push(e.timeout + " timeout");
+    if (e["output limit"]) parts.push(e["output limit"] + " over reply limit");
+    htmlEl("td", "", r, parts.join(" · "));
+    htmlEl("td", "", r, fmt(t.median) + " (" + fmt(t.lo) + " to " + fmt(t.hi) + ")");
+    htmlEl("td", "", r, t.note);
+  });
+}
+
 // ---- table views (the same numbers, readable without hover)
 function tables() {
   const t1 = document.getElementById("t1"), t2 = document.getElementById("t2");
@@ -375,7 +584,8 @@ function tables() {
   }));
 }
 
-function draw() { chart1(); chart2(); }
+function draw() { chart1(); chart2(); chart3(); }
+glossary();
 tables();
 draw();
 let rt = null;

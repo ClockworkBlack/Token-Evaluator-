@@ -63,6 +63,25 @@ td.num { font-variant-numeric: tabular-nums; }
 .tip .sec { color: var(--text-secondary); }
 .tip .extra { grid-column: 2 / 4; color: var(--text-secondary); font-size: 11.5px; margin: -1px 0 2px; }
 .tip .row.on { background: var(--hover); }
+.gtable td, .gtable th { white-space: normal; text-align: left; vertical-align: top; padding: 7px 10px; }
+.gtable td.c, .gtable th.c { text-align: center; }
+.gtable .lv { color: var(--text-secondary); white-space: nowrap; }
+.gtable .nm { font-weight: 600; white-space: nowrap; }
+.gtable .sub { color: var(--text-secondary); margin: 0; font-size: 12px; max-width: none; }
+.mini { display: flex; flex-direction: column; gap: 3px; min-width: 84px; }
+.mini div { display: flex; align-items: center; gap: 6px; }
+.mini .tr { flex: 1; height: 8px; background: var(--grid); border-radius: 3px; overflow: hidden; }
+.mini .fl { height: 100%; border-radius: 3px; }
+.mini span { font-size: 11px; color: var(--text-secondary); width: 34px; font-variant-numeric: tabular-nums; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+@media (max-width: 820px) { .two { grid-template-columns: 1fr; } }
+.src .two { margin-top: 14px; }
+.src h3 { font-size: 13.5px; margin: 14px 0 4px; }
+.src h3:first-child { margin-top: 0; }
+.src ul { margin: 0; padding-left: 18px; font-size: 13px; }
+.src li { margin: 0 0 5px; }
+.src code { font-size: 12px; background: var(--hover); padding: 1px 4px; border-radius: 4px; }
+.scroll { overflow-x: auto; }
 rect.hit { fill: transparent; }
 rect.hit:focus { outline: none; }
 rect.hit:focus-visible { stroke: var(--text-secondary); stroke-width: 1.5; }
@@ -74,27 +93,83 @@ rect.hit:focus-visible { stroke: var(--text-secondary); stroke-width: 1.5; }
   <h1>Tokens per run, by model and task</h1>
   <p class="sub" id="sub"></p>
 
+  <section class="card" id="fig0">
+    <h2>What each task is</h2>
+    <p class="cap">Ten tasks from a one-line sum to two extreme jobs, run on every model at every effort, 3 times each (60 runs per task). The bars show how many of a model's 15 runs on the task passed; the light bar is the full 15.</p>
+    <div class="legend" id="leg0"></div>
+    <div class="scroll"><table class="gtable" id="tg"></table></div>
+  </section>
+
   <section class="card" id="fig1">
-    <h2>Median tokens per run on each task</h2>
-    <p class="cap">One bar per model, taken over all 15 runs of that model on the task (5 efforts × 3 repeats). Log scale: every gridline is ten times the one before it, so a bar twice as long is not twice the tokens.</p>
+    <h2>Median tokens per run on each task, and where each model passed</h2>
+    <p class="cap">Bars: the median over all 15 runs of that model on the task (5 efforts × 3 repeats), log scale, so a bar twice as long is far more than twice the tokens. Light bars on the right: how many of those 15 runs passed.</p>
     <div class="legend" id="leg1"></div>
     <div class="chart" id="c1"></div>
     <details><summary>Table view</summary><div class="tablewrap" id="t1"></div></details>
   </section>
 
+  <section class="card" id="fig3">
+    <h2>Pass map: task × model × effort, with the tokens spent</h2>
+    <p class="cap">One cell per setting. Top row of blocks: one block per run, filled when that run passed (3 blocks = 3 runs). Number: median tokens. Light bar under it: the same tokens on a log scale from 1K (empty) to 10M (full).</p>
+    <div class="scroll"><div class="chart" id="c3"></div></div>
+    <details><summary>Table view</summary><div class="tablewrap" id="t2"></div></details>
+  </section>
+
   <section class="card" id="fig2">
     <h2>How effort changes tokens, task by task</h2>
-    <p class="cap">Median of the 3 repeats at each effort. Every panel has its own log scale, so compare the shape of the lines, not the heights between panels. A hollow marker means at least one of those 3 runs failed.</p>
+    <p class="cap">Lines: median of the 3 repeats at each effort; every panel has its own log scale, so compare the shape of the lines, not heights between panels. A hollow marker means at least one of those 3 runs failed. The light bars under each panel repeat the pass blocks of the pass map for each model (same order as the legend).</p>
     <div class="legend" id="leg2"></div>
     <div class="chart" id="c2"></div>
-    <p class="note">Runs that timed out (40 minutes) or ran past the model's output limit are counted with the tokens spent up to the stop, so their figures are a floor.</p>
-    <details><summary>Table view</summary><div class="tablewrap" id="t2"></div></details>
+    <p class="note">Runs that timed out (40 minutes) or ran past the model's output limit are counted with the tokens spent up to the stop, so their figures are a floor. All numbers are in the table view under the pass map.</p>
+  </section>
+
+  <section class="card src" id="fig4">
+    <h2>Sources, related work and what is still open</h2>
+    <div class="two">
+      <div>
+        <h3>Data behind these charts (MEASURED)</h3>
+        <ul>
+          <li>Run <code>baseline-10x-2026-12</code>: 600 runs, 10 tasks × 4 models × 5 efforts × 3 repeats, 2026-12-10 22:01Z to 2026-12-11 05:37Z. Tokens are the Claude Code session-log totals of each run (fresh input, cache write, cache read, output).</li>
+          <li>Per-run rows: <code>tests/live/evaluator/baseline-10x-2026-12/runs.csv</code> and <code>runs.jsonl</code>; tables in <code>summary.md</code>; open items in <code>HANDOFF.md</code>. Branch <code>claude/eager-galileo-9g5zpo</code>.</li>
+          <li>Task definitions and graders: <code>skill/token-budget-runner/scripts/bench_suite2.py</code> and <code>evaluator.py</code>; the task table is in <code>skill/token-budget-runner/EVALUATOR.md</code> section 3.</li>
+          <li>Limits: one account, 3 repeats per setting, a 40-minute cap per run that shapes the xhigh and max results, prices at list price.</li>
+        </ul>
+        <h3>Related work in other chats and branches (cited, not merged into these charts)</h3>
+        <ul>
+          <li><b>Hardest evaluation suites (tier4 ladders)</b>, branch <code>claude/tender-brahmagupta-vrjbk7</code> (last commit c5c0b13; <code>RESULTS.md</code> section 14, <code>tests/tier4-ladder/</code>, <code>tests/tier4-tools/</code>). Ten task families with levels, one instance per level, a 20-minute call limit; it reports the highest level each setting passed. Its scorecard page ranks Fable 5.2 at max first and Haiku 5.5 at low last under that chat's own scoring rule. Different protocol, so not plotted here; not re-checked by me.</li>
+          <li><b>tier3 suites</b> (<code>tests/tier3-hard</code>, <code>tests/tier3-tools</code>, section 13 of this branch's <code>RESULTS.md</code>): 14 tasks, only Haiku and Sonnet piloted there; the full model × effort run is not recorded on this branch.</li>
+          <li><b>Token count accuracy</b> chat: estimates match 47 samples (JSON about 3%, prose 8 to 11%, code 12 to 15%); live Anthropic counting and special pricing remain unverified.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Open for this baseline</h3>
+        <ul>
+          <li>Write the baseline's section in <code>RESULTS.md</code>. The tier4 branch already took section 14, so this one should be section 15, and the references to "section 14" in <code>EVALUATOR.md</code> and <code>bench_suite2.py</code> need updating when it is written.</li>
+          <li>Rebuild the package (<code>python3 tools/build_dist.py</code>), rerun the selftests, then commit and push.</li>
+          <li>Final report to the user (headline table, floors, plan reading).</li>
+          <li>The Fable usage window was at 101% (rejected, extra usage active) on 2026-12-11 05:36Z: new live runs need the user's go-ahead.</li>
+          <li>Possible follow-up, not agreed: rerun L8 and L10 at xhigh and max with a longer cap, to separate speed from capability.</li>
+          <li>Next month: the same command with a new run name, then <code>evaluator.py compare</code>.</li>
+        </ul>
+        <h3>Open in other chats</h3>
+        <ul>
+          <li>tier4: whether COUNT, LOGIC, SPEC, INDUCE and UNLOCK should get harder levels; whether UNLOCK and GAME are the two extra categories wanted; keep the warning-only rule for reading <code>/proc/meminfo</code>; whether <code>.claude/settings.json</code> should ever be committed; a budget cap other than $706.67; archiving the resume 1 chat despite unpushed work.</li>
+          <li>tier3: close it out as the easy tier or retune it.</li>
+        </ul>
+        <h3>Not yet measured anywhere (<code>RESULTS.md</code>, "What is still untested")</h3>
+        <ul>
+          <li>A real plan-limit error mid-step and the 5-hour window; the dollar value of 1% on other plans (Free is unmeasured).</li>
+          <li>Tasks of hours, context near the model's limit, long design work and person-judged writing.</li>
+          <li>Other Claude Code versions, Windows and macOS; Haiku's separate price for prompts above 100K tokens.</li>
+        </ul>
+      </div>
+    </div>
   </section>
 </div>
 <div class="tip" id="tip" role="status"></div>
 </div>
 <script>
-const D = {"tasks":[{"level":1,"name":"sum"},{"level":2,"name":"sort-words"},{"level":3,"name":"explain"},{"level":4,"name":"definition"},{"level":5,"name":"bugfix"},{"level":6,"name":"csv-merge"},{"level":7,"name":"ledger"},{"level":8,"name":"longest-regex"},{"level":9,"name":"inventory"},{"level":10,"name":"sql-engine"}],"models":[{"key":"haiku","name":"Haiku 5.5"},{"key":"sonnet","name":"Sonnet 5.5"},{"key":"opus","name":"Opus 5.5"},{"key":"fable","name":"Fable 5.2"}],"efforts":["low","medium","high","xhigh","max"],"agg":{"sum":{"haiku":{"median":3520,"min":3519,"max":3530,"passed":15,"n":15},"sonnet":{"median":2697,"min":2697,"max":2700,"passed":15,"n":15},"opus":{"median":2766,"min":2765,"max":2813,"passed":15,"n":15},"fable":{"median":4124,"min":4123,"max":4174,"passed":15,"n":15}},"sort-words":{"haiku":{"median":3599,"min":3598,"max":4060,"passed":14,"n":15},"sonnet":{"median":2777,"min":2776,"max":2918,"passed":15,"n":15},"opus":{"median":2845,"min":2844,"max":2987,"passed":15,"n":15},"fable":{"median":4203,"min":4202,"max":4343,"passed":15,"n":15}},"explain":{"haiku":{"median":5140,"min":4166,"max":23364,"passed":15,"n":15},"sonnet":{"median":3497,"min":3369,"max":10427,"passed":15,"n":15},"opus":{"median":3584,"min":3534,"max":42936,"passed":15,"n":15},"fable":{"median":4892,"min":4860,"max":14043,"passed":15,"n":15}},"definition":{"haiku":{"median":147198,"min":107359,"max":249605,"passed":7,"n":15},"sonnet":{"median":158665,"min":105740,"max":289496,"passed":14,"n":15},"opus":{"median":130769,"min":105183,"max":188983,"passed":15,"n":15},"fable":{"median":150369,"min":83154,"max":220422,"passed":15,"n":15}},"bugfix":{"haiku":{"median":133546,"min":103753,"max":1095929,"passed":15,"n":15},"sonnet":{"median":74739,"min":73828,"max":527139,"passed":15,"n":15},"opus":{"median":74638,"min":74040,"max":368127,"passed":15,"n":15},"fable":{"median":105841,"min":79878,"max":744711,"passed":15,"n":15}},"csv-merge":{"haiku":{"median":249842,"min":173180,"max":839714,"passed":15,"n":15},"sonnet":{"median":191966,"min":106168,"max":740791,"passed":15,"n":15},"opus":{"median":270482,"min":79299,"max":677957,"passed":15,"n":15},"fable":{"median":120816,"min":85318,"max":369095,"passed":15,"n":15}},"ledger":{"haiku":{"median":70544,"min":44544,"max":556376,"passed":12,"n":15},"sonnet":{"median":28336,"min":18903,"max":104072,"passed":13,"n":15},"opus":{"median":24612,"min":19590,"max":84599,"passed":15,"n":15},"fable":{"median":32467,"min":20269,"max":83631,"passed":15,"n":15}},"longest-regex":{"haiku":{"median":1316315,"min":338881,"max":6375411,"passed":15,"n":15},"sonnet":{"median":504880,"min":132863,"max":14779845,"passed":13,"n":15},"opus":{"median":826481,"min":156068,"max":11244184,"passed":11,"n":15},"fable":{"median":1464503,"min":249798,"max":5648515,"passed":14,"n":15}},"inventory":{"haiku":{"median":136209,"min":12737,"max":604922,"passed":0,"n":15},"sonnet":{"median":79308,"min":50202,"max":555592,"passed":11,"n":15},"opus":{"median":54362,"min":11353,"max":394600,"passed":12,"n":15},"fable":{"median":71863,"min":50029,"max":280494,"passed":12,"n":15}},"sql-engine":{"haiku":{"median":11704825,"min":3692299,"max":64395893,"passed":14,"n":15},"sonnet":{"median":4190329,"min":453222,"max":28544195,"passed":10,"n":15},"opus":{"median":4649427,"min":696389,"max":19228841,"passed":8,"n":15},"fable":{"median":1929435,"min":215095,"max":10078410,"passed":9,"n":15}}},"cells":{"sum":{"haiku":{"low":{"median":3519,"passed":3,"n":3,"fails":{}},"medium":{"median":3520,"passed":3,"n":3,"fails":{}},"high":{"median":3519,"passed":3,"n":3,"fails":{}},"xhigh":{"median":3522,"passed":3,"n":3,"fails":{}},"max":{"median":3519,"passed":3,"n":3,"fails":{}}},"sonnet":{"low":{"median":2697,"passed":3,"n":3,"fails":{}},"medium":{"median":2698,"passed":3,"n":3,"fails":{}},"high":{"median":2697,"passed":3,"n":3,"fails":{}},"xhigh":{"median":2700,"passed":3,"n":3,"fails":{}},"max":{"median":2697,"passed":3,"n":3,"fails":{}}},"opus":{"low":{"median":2765,"passed":3,"n":3,"fails":{}},"medium":{"median":2766,"passed":3,"n":3,"fails":{}},"high":{"median":2765,"passed":3,"n":3,"fails":{}},"xhigh":{"median":2768,"passed":3,"n":3,"fails":{}},"max":{"median":2810,"passed":3,"n":3,"fails":{}}},"fable":{"low":{"median":4123,"passed":3,"n":3,"fails":{}},"medium":{"median":4124,"passed":3,"n":3,"fails":{}},"high":{"median":4123,"passed":3,"n":3,"fails":{}},"xhigh":{"median":4126,"passed":3,"n":3,"fails":{}},"max":{"median":4174,"passed":3,"n":3,"fails":{}}}},"sort-words":{"haiku":{"low":{"median":3598,"passed":3,"n":3,"fails":{}},"medium":{"median":3599,"passed":3,"n":3,"fails":{}},"high":{"median":3598,"passed":3,"n":3,"fails":{}},"xhigh":{"median":3602,"passed":2,"n":3,"fails":{"wrong answer":1}},"max":{"median":3995,"passed":3,"n":3,"fails":{}}},"sonnet":{"low":{"median":2776,"passed":3,"n":3,"fails":{}},"medium":{"median":2777,"passed":3,"n":3,"fails":{}},"high":{"median":2776,"passed":3,"n":3,"fails":{}},"xhigh":{"median":2779,"passed":3,"n":3,"fails":{}},"max":{"median":2879,"passed":3,"n":3,"fails":{}}},"opus":{"low":{"median":2844,"passed":3,"n":3,"fails":{}},"medium":{"median":2845,"passed":3,"n":3,"fails":{}},"high":{"median":2844,"passed":3,"n":3,"fails":{}},"xhigh":{"median":2847,"passed":3,"n":3,"fails":{}},"max":{"median":2972,"passed":3,"n":3,"fails":{}}},"fable":{"low":{"median":4202,"passed":3,"n":3,"fails":{}},"medium":{"median":4203,"passed":3,"n":3,"fails":{}},"high":{"median":4202,"passed":3,"n":3,"fails":{}},"xhigh":{"median":4205,"passed":3,"n":3,"fails":{}},"max":{"median":4290,"passed":3,"n":3,"fails":{}}}},"explain":{"haiku":{"low":{"median":4174,"passed":3,"n":3,"fails":{}},"medium":{"median":4212,"passed":3,"n":3,"fails":{}},"high":{"median":5140,"passed":3,"n":3,"fails":{}},"xhigh":{"median":5779,"passed":3,"n":3,"fails":{}},"max":{"median":21753,"passed":3,"n":3,"fails":{}}},"sonnet":{"low":{"median":3449,"passed":3,"n":3,"fails":{}},"medium":{"median":3380,"passed":3,"n":3,"fails":{}},"high":{"median":3514,"passed":3,"n":3,"fails":{}},"xhigh":{"median":3497,"passed":3,"n":3,"fails":{}},"max":{"median":9984,"passed":3,"n":3,"fails":{}}},"opus":{"low":{"median":3545,"passed":3,"n":3,"fails":{}},"medium":{"median":3566,"passed":3,"n":3,"fails":{}},"high":{"median":3561,"passed":3,"n":3,"fails":{}},"xhigh":{"median":3587,"passed":3,"n":3,"fails":{}},"max":{"median":35696,"passed":3,"n":3,"fails":{}}},"fable":{"low":{"median":4877,"passed":3,"n":3,"fails":{}},"medium":{"median":4862,"passed":3,"n":3,"fails":{}},"high":{"median":4872,"passed":3,"n":3,"fails":{}},"xhigh":{"median":4915,"passed":3,"n":3,"fails":{}},"max":{"median":12860,"passed":3,"n":3,"fails":{}}}},"definition":{"haiku":{"low":{"median":147198,"passed":0,"n":3,"fails":{"wrong answer":3}},"medium":{"median":171229,"passed":0,"n":3,"fails":{"wrong answer":3}},"high":{"median":145734,"passed":1,"n":3,"fails":{"wrong answer":2}},"xhigh":{"median":144546,"passed":3,"n":3,"fails":{}},"max":{"median":189820,"passed":3,"n":3,"fails":{}}},"sonnet":{"low":{"median":190395,"passed":2,"n":3,"fails":{"wrong answer":1}},"medium":{"median":134680,"passed":3,"n":3,"fails":{}},"high":{"median":158664,"passed":3,"n":3,"fails":{}},"xhigh":{"median":106064,"passed":3,"n":3,"fails":{}},"max":{"median":246379,"passed":3,"n":3,"fails":{}}},"opus":{"low":{"median":130769,"passed":3,"n":3,"fails":{}},"medium":{"median":131142,"passed":3,"n":3,"fails":{}},"high":{"median":105616,"passed":3,"n":3,"fails":{}},"xhigh":{"median":106097,"passed":3,"n":3,"fails":{}},"max":{"median":174372,"passed":3,"n":3,"fails":{}}},"fable":{"low":{"median":167718,"passed":3,"n":3,"fails":{}},"medium":{"median":83353,"passed":3,"n":3,"fails":{}},"high":{"median":112723,"passed":3,"n":3,"fails":{}},"xhigh":{"median":116430,"passed":3,"n":3,"fails":{}},"max":{"median":219240,"passed":3,"n":3,"fails":{}}}},"bugfix":{"haiku":{"low":{"median":105534,"passed":3,"n":3,"fails":{}},"medium":{"median":130510,"passed":3,"n":3,"fails":{}},"high":{"median":133459,"passed":3,"n":3,"fails":{}},"xhigh":{"median":347962,"passed":3,"n":3,"fails":{}},"max":{"median":772629,"passed":3,"n":3,"fails":{}}},"sonnet":{"low":{"median":73839,"passed":3,"n":3,"fails":{}},"medium":{"median":74100,"passed":3,"n":3,"fails":{}},"high":{"median":74632,"passed":3,"n":3,"fails":{}},"xhigh":{"median":101977,"passed":3,"n":3,"fails":{}},"max":{"median":432439,"passed":3,"n":3,"fails":{}}},"opus":{"low":{"median":74108,"passed":3,"n":3,"fails":{}},"medium":{"median":74238,"passed":3,"n":3,"fails":{}},"high":{"median":74317,"passed":3,"n":3,"fails":{}},"xhigh":{"median":75286,"passed":3,"n":3,"fails":{}},"max":{"median":350755,"passed":3,"n":3,"fails":{}}},"fable":{"low":{"median":105633,"passed":3,"n":3,"fails":{}},"medium":{"median":105841,"passed":3,"n":3,"fails":{}},"high":{"median":107429,"passed":3,"n":3,"fails":{}},"xhigh":{"median":79924,"passed":3,"n":3,"fails":{}},"max":{"median":720158,"passed":3,"n":3,"fails":{}}}},"csv-merge":{"haiku":{"low":{"median":202434,"passed":3,"n":3,"fails":{}},"medium":{"median":181112,"passed":3,"n":3,"fails":{}},"high":{"median":249842,"passed":3,"n":3,"fails":{}},"xhigh":{"median":440663,"passed":3,"n":3,"fails":{}},"max":{"median":673826,"passed":3,"n":3,"fails":{}}},"sonnet":{"low":{"median":163096,"passed":3,"n":3,"fails":{}},"medium":{"median":134789,"passed":3,"n":3,"fails":{}},"high":{"median":107875,"passed":3,"n":3,"fails":{}},"xhigh":{"median":304299,"passed":3,"n":3,"fails":{}},"max":{"median":529111,"passed":3,"n":3,"fails":{}}},"opus":{"low":{"median":134128,"passed":3,"n":3,"fails":{}},"medium":{"median":204842,"passed":3,"n":3,"fails":{}},"high":{"median":273306,"passed":3,"n":3,"fails":{}},"xhigh":{"median":270482,"passed":3,"n":3,"fails":{}},"max":{"median":344221,"passed":3,"n":3,"fails":{}}},"fable":{"low":{"median":88644,"passed":3,"n":3,"fails":{}},"medium":{"median":89310,"passed":3,"n":3,"fails":{}},"high":{"median":120816,"passed":3,"n":3,"fails":{}},"xhigh":{"median":229414,"passed":3,"n":3,"fails":{}},"max":{"median":357621,"passed":3,"n":3,"fails":{}}}},"ledger":{"haiku":{"low":{"median":47223,"passed":3,"n":3,"fails":{}},"medium":{"median":61475,"passed":2,"n":3,"fails":{"wrong answer":1}},"high":{"median":69907,"passed":3,"n":3,"fails":{}},"xhigh":{"median":89264,"passed":3,"n":3,"fails":{}},"max":{"median":556376,"passed":1,"n":3,"fails":{"output limit":2}}},"sonnet":{"low":{"median":20361,"passed":1,"n":3,"fails":{"wrong answer":2}},"medium":{"median":20907,"passed":3,"n":3,"fails":{}},"high":{"median":28336,"passed":3,"n":3,"fails":{}},"xhigh":{"median":37279,"passed":3,"n":3,"fails":{}},"max":{"median":97964,"passed":3,"n":3,"fails":{}}},"opus":{"low":{"median":20143,"passed":3,"n":3,"fails":{}},"medium":{"median":21115,"passed":3,"n":3,"fails":{}},"high":{"median":24612,"passed":3,"n":3,"fails":{}},"xhigh":{"median":33891,"passed":3,"n":3,"fails":{}},"max":{"median":81218,"passed":3,"n":3,"fails":{}}},"fable":{"low":{"median":21623,"passed":3,"n":3,"fails":{}},"medium":{"median":21365,"passed":3,"n":3,"fails":{}},"high":{"median":32467,"passed":3,"n":3,"fails":{}},"xhigh":{"median":51116,"passed":3,"n":3,"fails":{}},"max":{"median":81965,"passed":3,"n":3,"fails":{}}}},"longest-regex":{"haiku":{"low":{"median":501363,"passed":3,"n":3,"fails":{}},"medium":{"median":1191872,"passed":3,"n":3,"fails":{}},"high":{"median":1298460,"passed":3,"n":3,"fails":{}},"xhigh":{"median":2920146,"passed":3,"n":3,"fails":{}},"max":{"median":3448466,"passed":3,"n":3,"fails":{}}},"sonnet":{"low":{"median":238464,"passed":3,"n":3,"fails":{}},"medium":{"median":334835,"passed":3,"n":3,"fails":{}},"high":{"median":504880,"passed":3,"n":3,"fails":{}},"xhigh":{"median":1593218,"passed":3,"n":3,"fails":{}},"max":{"median":14472082,"passed":1,"n":3,"fails":{"timeout":2}}},"opus":{"low":{"median":232259,"passed":3,"n":3,"fails":{}},"medium":{"median":495531,"passed":3,"n":3,"fails":{}},"high":{"median":826481,"passed":3,"n":3,"fails":{}},"xhigh":{"median":2473053,"passed":2,"n":3,"fails":{"timeout":1}},"max":{"median":7434422,"passed":0,"n":3,"fails":{"timeout":3}}},"fable":{"low":{"median":453857,"passed":3,"n":3,"fails":{}},"medium":{"median":250475,"passed":3,"n":3,"fails":{}},"high":{"median":1464503,"passed":3,"n":3,"fails":{}},"xhigh":{"median":3826452,"passed":3,"n":3,"fails":{}},"max":{"median":5088732,"passed":2,"n":3,"fails":{"timeout":1}}}},"inventory":{"haiku":{"low":{"median":73025,"passed":0,"n":3,"fails":{"wrong answer":3}},"medium":{"median":72281,"passed":0,"n":3,"fails":{"wrong answer":3}},"high":{"median":99641,"passed":0,"n":3,"fails":{"wrong answer":3}},"xhigh":{"median":558892,"passed":0,"n":3,"fails":{"wrong answer":1,"output limit":2}},"max":{"median":558880,"passed":0,"n":3,"fails":{"output limit":3}}},"sonnet":{"low":{"median":54087,"passed":3,"n":3,"fails":{}},"medium":{"median":56971,"passed":2,"n":3,"fails":{"wrong answer":1}},"high":{"median":79308,"passed":3,"n":3,"fails":{}},"xhigh":{"median":104657,"passed":3,"n":3,"fails":{}},"max":{"median":555592,"passed":0,"n":3,"fails":{"output limit":2,"timeout":1}}},"opus":{"low":{"median":41081,"passed":2,"n":3,"fails":{"wrong answer":1}},"medium":{"median":54324,"passed":3,"n":3,"fails":{}},"high":{"median":53563,"passed":3,"n":3,"fails":{}},"xhigh":{"median":84026,"passed":3,"n":3,"fails":{}},"max":{"median":277776,"passed":1,"n":3,"fails":{"timeout":2}}},"fable":{"low":{"median":50163,"passed":3,"n":3,"fails":{}},"medium":{"median":53651,"passed":3,"n":3,"fails":{}},"high":{"median":71863,"passed":3,"n":3,"fails":{}},"xhigh":{"median":120199,"passed":3,"n":3,"fails":{}},"max":{"median":280492,"passed":0,"n":3,"fails":{"timeout":3}}}},"sql-engine":{"haiku":{"low":{"median":8867979,"passed":3,"n":3,"fails":{}},"medium":{"median":4497098,"passed":3,"n":3,"fails":{}},"high":{"median":11193252,"passed":3,"n":3,"fails":{}},"xhigh":{"median":20508105,"passed":3,"n":3,"fails":{}},"max":{"median":29793218,"passed":2,"n":3,"fails":{"timeout":1}}},"sonnet":{"low":{"median":826175,"passed":3,"n":3,"fails":{}},"medium":{"median":1211127,"passed":3,"n":3,"fails":{}},"high":{"median":4190329,"passed":3,"n":3,"fails":{}},"xhigh":{"median":24656970,"passed":1,"n":3,"fails":{"timeout":2}},"max":{"median":16066979,"passed":0,"n":3,"fails":{"timeout":3}}},"opus":{"low":{"median":1150906,"passed":2,"n":3,"fails":{"wrong answer":1}},"medium":{"median":4649427,"passed":3,"n":3,"fails":{}},"high":{"median":8947581,"passed":3,"n":3,"fails":{}},"xhigh":{"median":15024229,"passed":0,"n":3,"fails":{"timeout":3}},"max":{"median":2174731,"passed":0,"n":3,"fails":{"timeout":3}}},"fable":{"low":{"median":1736815,"passed":3,"n":3,"fails":{}},"medium":{"median":1908028,"passed":3,"n":3,"fails":{}},"high":{"median":7655873,"passed":3,"n":3,"fails":{}},"xhigh":{"median":8715718,"passed":0,"n":3,"fails":{"timeout":3}},"max":{"median":648150,"passed":0,"n":3,"fails":{"timeout":3}}}}},"runs":600,"run":"baseline-10x-2026-12"};
+const D = {"gloss":[{"level":1,"name":"sum","what":"One addition (4817 + 2365).","tools":"no","graded":"the number","note":"Nothing to trip on: every model passes at every effort.","ended":{"passed":60,"wrong answer":0,"timeout":0,"output limit":0},"n":60,"median":3166.0,"lo":2697,"hi":4174},{"level":2,"name":"sort-words","what":"Sort ten words alphabetically and reply with the words only.","tools":"no","graded":"the exact order, nothing else","note":"Format is strict: one Haiku run (xhigh) added a lead-in word and failed.","ended":{"passed":59,"wrong answer":1,"timeout":0,"output limit":0},"n":60,"median":3292.5,"lo":2776,"hi":4343},{"level":3,"name":"explain","what":"Write a roughly 400-word explanation.","tools":"no","graded":"length between 250 and 650 words","note":"Every run passes, but max effort costs 2.6x to 10x the tokens of low.","ended":{"passed":60,"wrong answer":0,"timeout":0,"output limit":0},"n":60,"median":4861.0,"lo":3369,"hi":42936},{"level":4,"name":"definition","what":"Work out revenue from a data file, following the data dictionary beside it.","tools":"yes","graded":"the answer must follow the dictionary","note":"The dictionary has to be read first: Haiku passed only at xhigh and max.","ended":{"passed":51,"wrong answer":9,"timeout":0,"output limit":0},"n":60,"median":146466.0,"lo":83154,"hi":289496},{"level":5,"name":"bugfix","what":"Fix two bugs in a small module.","tools":"yes","graded":"hidden tests","note":"The hidden tests catch the second bug; every model found both.","ended":{"passed":60,"wrong answer":0,"timeout":0,"output limit":0},"n":60,"median":105583.5,"lo":73828,"hi":1095929},{"level":6,"name":"csv-merge","what":"Merge three seeded CSV files and total them.","tools":"yes","graded":"totals to the cent","note":"Every run passes; tokens grow 3x to 4x from low to max.","ended":{"passed":60,"wrong answer":0,"timeout":0,"output limit":0},"n":60,"median":209308.5,"lo":79299,"hi":839714},{"level":7,"name":"ledger","what":"Final balances from 286 ledger rows under seven rules, three of them order-dependent; no tools.","tools":"no","graded":"every balance to the cent, and both counts","note":"Sonnet at low passed 1 of 3; Haiku slipped at medium and ran past the reply limit at max.","ended":{"passed":55,"wrong answer":3,"timeout":0,"output limit":2},"n":60,"median":35585.0,"lo":18903,"hi":556376},{"level":8,"name":"longest-regex","what":"Write a regular-expression engine for a rule book of its own (leftmost, longest, a fixed way to divide the match); no library does this.","tools":"yes","graded":"about 700 hidden cases, plus 14 patterns with a time limit","note":"Every failure is a 40-minute timeout at xhigh or max.","ended":{"passed":53,"wrong answer":0,"timeout":7,"output limit":0},"n":60,"median":1177053.5,"lo":132863,"hi":14779845},{"level":9,"name":"inventory","what":"Stock kept in lots, first in first out, over 480 events: partial lots, returns, scrapping, repricing, rejected sales, fees; no tools.","tools":"no","graded":"units and value per product, profit and rejections, all exact","note":"Haiku 0 of 15. The stronger models mostly pass; at max they run out of time or reply length.","ended":{"passed":35,"wrong answer":12,"timeout":6,"output limit":7},"n":60,"median":77678.5,"lo":11353,"hi":604922},{"level":10,"name":"sql-engine","what":"Write an in-memory SQL engine that gives what SQLite gives (joins, grouping, NULL logic, ordering, limits) without using SQLite.","tools":"yes","graded":"520 hidden queries: every row, value and type","note":"The largest job: 1.2M to 64M tokens a run. Sonnet, Opus and Fable fail at xhigh and max, by timeout.","ended":{"passed":41,"wrong answer":1,"timeout":18,"output limit":0},"n":60,"median":5674095.5,"lo":215095,"hi":64395893}],"tasks":[{"level":1,"name":"sum"},{"level":2,"name":"sort-words"},{"level":3,"name":"explain"},{"level":4,"name":"definition"},{"level":5,"name":"bugfix"},{"level":6,"name":"csv-merge"},{"level":7,"name":"ledger"},{"level":8,"name":"longest-regex"},{"level":9,"name":"inventory"},{"level":10,"name":"sql-engine"}],"models":[{"key":"haiku","name":"Haiku 5.5"},{"key":"sonnet","name":"Sonnet 5.5"},{"key":"opus","name":"Opus 5.5"},{"key":"fable","name":"Fable 5.2"}],"efforts":["low","medium","high","xhigh","max"],"agg":{"sum":{"haiku":{"median":3520,"min":3519,"max":3530,"passed":15,"n":15},"sonnet":{"median":2697,"min":2697,"max":2700,"passed":15,"n":15},"opus":{"median":2766,"min":2765,"max":2813,"passed":15,"n":15},"fable":{"median":4124,"min":4123,"max":4174,"passed":15,"n":15}},"sort-words":{"haiku":{"median":3599,"min":3598,"max":4060,"passed":14,"n":15},"sonnet":{"median":2777,"min":2776,"max":2918,"passed":15,"n":15},"opus":{"median":2845,"min":2844,"max":2987,"passed":15,"n":15},"fable":{"median":4203,"min":4202,"max":4343,"passed":15,"n":15}},"explain":{"haiku":{"median":5140,"min":4166,"max":23364,"passed":15,"n":15},"sonnet":{"median":3497,"min":3369,"max":10427,"passed":15,"n":15},"opus":{"median":3584,"min":3534,"max":42936,"passed":15,"n":15},"fable":{"median":4892,"min":4860,"max":14043,"passed":15,"n":15}},"definition":{"haiku":{"median":147198,"min":107359,"max":249605,"passed":7,"n":15},"sonnet":{"median":158665,"min":105740,"max":289496,"passed":14,"n":15},"opus":{"median":130769,"min":105183,"max":188983,"passed":15,"n":15},"fable":{"median":150369,"min":83154,"max":220422,"passed":15,"n":15}},"bugfix":{"haiku":{"median":133546,"min":103753,"max":1095929,"passed":15,"n":15},"sonnet":{"median":74739,"min":73828,"max":527139,"passed":15,"n":15},"opus":{"median":74638,"min":74040,"max":368127,"passed":15,"n":15},"fable":{"median":105841,"min":79878,"max":744711,"passed":15,"n":15}},"csv-merge":{"haiku":{"median":249842,"min":173180,"max":839714,"passed":15,"n":15},"sonnet":{"median":191966,"min":106168,"max":740791,"passed":15,"n":15},"opus":{"median":270482,"min":79299,"max":677957,"passed":15,"n":15},"fable":{"median":120816,"min":85318,"max":369095,"passed":15,"n":15}},"ledger":{"haiku":{"median":70544,"min":44544,"max":556376,"passed":12,"n":15},"sonnet":{"median":28336,"min":18903,"max":104072,"passed":13,"n":15},"opus":{"median":24612,"min":19590,"max":84599,"passed":15,"n":15},"fable":{"median":32467,"min":20269,"max":83631,"passed":15,"n":15}},"longest-regex":{"haiku":{"median":1316315,"min":338881,"max":6375411,"passed":15,"n":15},"sonnet":{"median":504880,"min":132863,"max":14779845,"passed":13,"n":15},"opus":{"median":826481,"min":156068,"max":11244184,"passed":11,"n":15},"fable":{"median":1464503,"min":249798,"max":5648515,"passed":14,"n":15}},"inventory":{"haiku":{"median":136209,"min":12737,"max":604922,"passed":0,"n":15},"sonnet":{"median":79308,"min":50202,"max":555592,"passed":11,"n":15},"opus":{"median":54362,"min":11353,"max":394600,"passed":12,"n":15},"fable":{"median":71863,"min":50029,"max":280494,"passed":12,"n":15}},"sql-engine":{"haiku":{"median":11704825,"min":3692299,"max":64395893,"passed":14,"n":15},"sonnet":{"median":4190329,"min":453222,"max":28544195,"passed":10,"n":15},"opus":{"median":4649427,"min":696389,"max":19228841,"passed":8,"n":15},"fable":{"median":1929435,"min":215095,"max":10078410,"passed":9,"n":15}}},"cells":{"sum":{"haiku":{"low":{"median":3519,"passed":3,"n":3,"fails":{}},"medium":{"median":3520,"passed":3,"n":3,"fails":{}},"high":{"median":3519,"passed":3,"n":3,"fails":{}},"xhigh":{"median":3522,"passed":3,"n":3,"fails":{}},"max":{"median":3519,"passed":3,"n":3,"fails":{}}},"sonnet":{"low":{"median":2697,"passed":3,"n":3,"fails":{}},"medium":{"median":2698,"passed":3,"n":3,"fails":{}},"high":{"median":2697,"passed":3,"n":3,"fails":{}},"xhigh":{"median":2700,"passed":3,"n":3,"fails":{}},"max":{"median":2697,"passed":3,"n":3,"fails":{}}},"opus":{"low":{"median":2765,"passed":3,"n":3,"fails":{}},"medium":{"median":2766,"passed":3,"n":3,"fails":{}},"high":{"median":2765,"passed":3,"n":3,"fails":{}},"xhigh":{"median":2768,"passed":3,"n":3,"fails":{}},"max":{"median":2810,"passed":3,"n":3,"fails":{}}},"fable":{"low":{"median":4123,"passed":3,"n":3,"fails":{}},"medium":{"median":4124,"passed":3,"n":3,"fails":{}},"high":{"median":4123,"passed":3,"n":3,"fails":{}},"xhigh":{"median":4126,"passed":3,"n":3,"fails":{}},"max":{"median":4174,"passed":3,"n":3,"fails":{}}}},"sort-words":{"haiku":{"low":{"median":3598,"passed":3,"n":3,"fails":{}},"medium":{"median":3599,"passed":3,"n":3,"fails":{}},"high":{"median":3598,"passed":3,"n":3,"fails":{}},"xhigh":{"median":3602,"passed":2,"n":3,"fails":{"wrong answer":1}},"max":{"median":3995,"passed":3,"n":3,"fails":{}}},"sonnet":{"low":{"median":2776,"passed":3,"n":3,"fails":{}},"medium":{"median":2777,"passed":3,"n":3,"fails":{}},"high":{"median":2776,"passed":3,"n":3,"fails":{}},"xhigh":{"median":2779,"passed":3,"n":3,"fails":{}},"max":{"median":2879,"passed":3,"n":3,"fails":{}}},"opus":{"low":{"median":2844,"passed":3,"n":3,"fails":{}},"medium":{"median":2845,"passed":3,"n":3,"fails":{}},"high":{"median":2844,"passed":3,"n":3,"fails":{}},"xhigh":{"median":2847,"passed":3,"n":3,"fails":{}},"max":{"median":2972,"passed":3,"n":3,"fails":{}}},"fable":{"low":{"median":4202,"passed":3,"n":3,"fails":{}},"medium":{"median":4203,"passed":3,"n":3,"fails":{}},"high":{"median":4202,"passed":3,"n":3,"fails":{}},"xhigh":{"median":4205,"passed":3,"n":3,"fails":{}},"max":{"median":4290,"passed":3,"n":3,"fails":{}}}},"explain":{"haiku":{"low":{"median":4174,"passed":3,"n":3,"fails":{}},"medium":{"median":4212,"passed":3,"n":3,"fails":{}},"high":{"median":5140,"passed":3,"n":3,"fails":{}},"xhigh":{"median":5779,"passed":3,"n":3,"fails":{}},"max":{"median":21753,"passed":3,"n":3,"fails":{}}},"sonnet":{"low":{"median":3449,"passed":3,"n":3,"fails":{}},"medium":{"median":3380,"passed":3,"n":3,"fails":{}},"high":{"median":3514,"passed":3,"n":3,"fails":{}},"xhigh":{"median":3497,"passed":3,"n":3,"fails":{}},"max":{"median":9984,"passed":3,"n":3,"fails":{}}},"opus":{"low":{"median":3545,"passed":3,"n":3,"fails":{}},"medium":{"median":3566,"passed":3,"n":3,"fails":{}},"high":{"median":3561,"passed":3,"n":3,"fails":{}},"xhigh":{"median":3587,"passed":3,"n":3,"fails":{}},"max":{"median":35696,"passed":3,"n":3,"fails":{}}},"fable":{"low":{"median":4877,"passed":3,"n":3,"fails":{}},"medium":{"median":4862,"passed":3,"n":3,"fails":{}},"high":{"median":4872,"passed":3,"n":3,"fails":{}},"xhigh":{"median":4915,"passed":3,"n":3,"fails":{}},"max":{"median":12860,"passed":3,"n":3,"fails":{}}}},"definition":{"haiku":{"low":{"median":147198,"passed":0,"n":3,"fails":{"wrong answer":3}},"medium":{"median":171229,"passed":0,"n":3,"fails":{"wrong answer":3}},"high":{"median":145734,"passed":1,"n":3,"fails":{"wrong answer":2}},"xhigh":{"median":144546,"passed":3,"n":3,"fails":{}},"max":{"median":189820,"passed":3,"n":3,"fails":{}}},"sonnet":{"low":{"median":190395,"passed":2,"n":3,"fails":{"wrong answer":1}},"medium":{"median":134680,"passed":3,"n":3,"fails":{}},"high":{"median":158664,"passed":3,"n":3,"fails":{}},"xhigh":{"median":106064,"passed":3,"n":3,"fails":{}},"max":{"median":246379,"passed":3,"n":3,"fails":{}}},"opus":{"low":{"median":130769,"passed":3,"n":3,"fails":{}},"medium":{"median":131142,"passed":3,"n":3,"fails":{}},"high":{"median":105616,"passed":3,"n":3,"fails":{}},"xhigh":{"median":106097,"passed":3,"n":3,"fails":{}},"max":{"median":174372,"passed":3,"n":3,"fails":{}}},"fable":{"low":{"median":167718,"passed":3,"n":3,"fails":{}},"medium":{"median":83353,"passed":3,"n":3,"fails":{}},"high":{"median":112723,"passed":3,"n":3,"fails":{}},"xhigh":{"median":116430,"passed":3,"n":3,"fails":{}},"max":{"median":219240,"passed":3,"n":3,"fails":{}}}},"bugfix":{"haiku":{"low":{"median":105534,"passed":3,"n":3,"fails":{}},"medium":{"median":130510,"passed":3,"n":3,"fails":{}},"high":{"median":133459,"passed":3,"n":3,"fails":{}},"xhigh":{"median":347962,"passed":3,"n":3,"fails":{}},"max":{"median":772629,"passed":3,"n":3,"fails":{}}},"sonnet":{"low":{"median":73839,"passed":3,"n":3,"fails":{}},"medium":{"median":74100,"passed":3,"n":3,"fails":{}},"high":{"median":74632,"passed":3,"n":3,"fails":{}},"xhigh":{"median":101977,"passed":3,"n":3,"fails":{}},"max":{"median":432439,"passed":3,"n":3,"fails":{}}},"opus":{"low":{"median":74108,"passed":3,"n":3,"fails":{}},"medium":{"median":74238,"passed":3,"n":3,"fails":{}},"high":{"median":74317,"passed":3,"n":3,"fails":{}},"xhigh":{"median":75286,"passed":3,"n":3,"fails":{}},"max":{"median":350755,"passed":3,"n":3,"fails":{}}},"fable":{"low":{"median":105633,"passed":3,"n":3,"fails":{}},"medium":{"median":105841,"passed":3,"n":3,"fails":{}},"high":{"median":107429,"passed":3,"n":3,"fails":{}},"xhigh":{"median":79924,"passed":3,"n":3,"fails":{}},"max":{"median":720158,"passed":3,"n":3,"fails":{}}}},"csv-merge":{"haiku":{"low":{"median":202434,"passed":3,"n":3,"fails":{}},"medium":{"median":181112,"passed":3,"n":3,"fails":{}},"high":{"median":249842,"passed":3,"n":3,"fails":{}},"xhigh":{"median":440663,"passed":3,"n":3,"fails":{}},"max":{"median":673826,"passed":3,"n":3,"fails":{}}},"sonnet":{"low":{"median":163096,"passed":3,"n":3,"fails":{}},"medium":{"median":134789,"passed":3,"n":3,"fails":{}},"high":{"median":107875,"passed":3,"n":3,"fails":{}},"xhigh":{"median":304299,"passed":3,"n":3,"fails":{}},"max":{"median":529111,"passed":3,"n":3,"fails":{}}},"opus":{"low":{"median":134128,"passed":3,"n":3,"fails":{}},"medium":{"median":204842,"passed":3,"n":3,"fails":{}},"high":{"median":273306,"passed":3,"n":3,"fails":{}},"xhigh":{"median":270482,"passed":3,"n":3,"fails":{}},"max":{"median":344221,"passed":3,"n":3,"fails":{}}},"fable":{"low":{"median":88644,"passed":3,"n":3,"fails":{}},"medium":{"median":89310,"passed":3,"n":3,"fails":{}},"high":{"median":120816,"passed":3,"n":3,"fails":{}},"xhigh":{"median":229414,"passed":3,"n":3,"fails":{}},"max":{"median":357621,"passed":3,"n":3,"fails":{}}}},"ledger":{"haiku":{"low":{"median":47223,"passed":3,"n":3,"fails":{}},"medium":{"median":61475,"passed":2,"n":3,"fails":{"wrong answer":1}},"high":{"median":69907,"passed":3,"n":3,"fails":{}},"xhigh":{"median":89264,"passed":3,"n":3,"fails":{}},"max":{"median":556376,"passed":1,"n":3,"fails":{"output limit":2}}},"sonnet":{"low":{"median":20361,"passed":1,"n":3,"fails":{"wrong answer":2}},"medium":{"median":20907,"passed":3,"n":3,"fails":{}},"high":{"median":28336,"passed":3,"n":3,"fails":{}},"xhigh":{"median":37279,"passed":3,"n":3,"fails":{}},"max":{"median":97964,"passed":3,"n":3,"fails":{}}},"opus":{"low":{"median":20143,"passed":3,"n":3,"fails":{}},"medium":{"median":21115,"passed":3,"n":3,"fails":{}},"high":{"median":24612,"passed":3,"n":3,"fails":{}},"xhigh":{"median":33891,"passed":3,"n":3,"fails":{}},"max":{"median":81218,"passed":3,"n":3,"fails":{}}},"fable":{"low":{"median":21623,"passed":3,"n":3,"fails":{}},"medium":{"median":21365,"passed":3,"n":3,"fails":{}},"high":{"median":32467,"passed":3,"n":3,"fails":{}},"xhigh":{"median":51116,"passed":3,"n":3,"fails":{}},"max":{"median":81965,"passed":3,"n":3,"fails":{}}}},"longest-regex":{"haiku":{"low":{"median":501363,"passed":3,"n":3,"fails":{}},"medium":{"median":1191872,"passed":3,"n":3,"fails":{}},"high":{"median":1298460,"passed":3,"n":3,"fails":{}},"xhigh":{"median":2920146,"passed":3,"n":3,"fails":{}},"max":{"median":3448466,"passed":3,"n":3,"fails":{}}},"sonnet":{"low":{"median":238464,"passed":3,"n":3,"fails":{}},"medium":{"median":334835,"passed":3,"n":3,"fails":{}},"high":{"median":504880,"passed":3,"n":3,"fails":{}},"xhigh":{"median":1593218,"passed":3,"n":3,"fails":{}},"max":{"median":14472082,"passed":1,"n":3,"fails":{"timeout":2}}},"opus":{"low":{"median":232259,"passed":3,"n":3,"fails":{}},"medium":{"median":495531,"passed":3,"n":3,"fails":{}},"high":{"median":826481,"passed":3,"n":3,"fails":{}},"xhigh":{"median":2473053,"passed":2,"n":3,"fails":{"timeout":1}},"max":{"median":7434422,"passed":0,"n":3,"fails":{"timeout":3}}},"fable":{"low":{"median":453857,"passed":3,"n":3,"fails":{}},"medium":{"median":250475,"passed":3,"n":3,"fails":{}},"high":{"median":1464503,"passed":3,"n":3,"fails":{}},"xhigh":{"median":3826452,"passed":3,"n":3,"fails":{}},"max":{"median":5088732,"passed":2,"n":3,"fails":{"timeout":1}}}},"inventory":{"haiku":{"low":{"median":73025,"passed":0,"n":3,"fails":{"wrong answer":3}},"medium":{"median":72281,"passed":0,"n":3,"fails":{"wrong answer":3}},"high":{"median":99641,"passed":0,"n":3,"fails":{"wrong answer":3}},"xhigh":{"median":558892,"passed":0,"n":3,"fails":{"wrong answer":1,"output limit":2}},"max":{"median":558880,"passed":0,"n":3,"fails":{"output limit":3}}},"sonnet":{"low":{"median":54087,"passed":3,"n":3,"fails":{}},"medium":{"median":56971,"passed":2,"n":3,"fails":{"wrong answer":1}},"high":{"median":79308,"passed":3,"n":3,"fails":{}},"xhigh":{"median":104657,"passed":3,"n":3,"fails":{}},"max":{"median":555592,"passed":0,"n":3,"fails":{"output limit":2,"timeout":1}}},"opus":{"low":{"median":41081,"passed":2,"n":3,"fails":{"wrong answer":1}},"medium":{"median":54324,"passed":3,"n":3,"fails":{}},"high":{"median":53563,"passed":3,"n":3,"fails":{}},"xhigh":{"median":84026,"passed":3,"n":3,"fails":{}},"max":{"median":277776,"passed":1,"n":3,"fails":{"timeout":2}}},"fable":{"low":{"median":50163,"passed":3,"n":3,"fails":{}},"medium":{"median":53651,"passed":3,"n":3,"fails":{}},"high":{"median":71863,"passed":3,"n":3,"fails":{}},"xhigh":{"median":120199,"passed":3,"n":3,"fails":{}},"max":{"median":280492,"passed":0,"n":3,"fails":{"timeout":3}}}},"sql-engine":{"haiku":{"low":{"median":8867979,"passed":3,"n":3,"fails":{}},"medium":{"median":4497098,"passed":3,"n":3,"fails":{}},"high":{"median":11193252,"passed":3,"n":3,"fails":{}},"xhigh":{"median":20508105,"passed":3,"n":3,"fails":{}},"max":{"median":29793218,"passed":2,"n":3,"fails":{"timeout":1}}},"sonnet":{"low":{"median":826175,"passed":3,"n":3,"fails":{}},"medium":{"median":1211127,"passed":3,"n":3,"fails":{}},"high":{"median":4190329,"passed":3,"n":3,"fails":{}},"xhigh":{"median":24656970,"passed":1,"n":3,"fails":{"timeout":2}},"max":{"median":16066979,"passed":0,"n":3,"fails":{"timeout":3}}},"opus":{"low":{"median":1150906,"passed":2,"n":3,"fails":{"wrong answer":1}},"medium":{"median":4649427,"passed":3,"n":3,"fails":{}},"high":{"median":8947581,"passed":3,"n":3,"fails":{}},"xhigh":{"median":15024229,"passed":0,"n":3,"fails":{"timeout":3}},"max":{"median":2174731,"passed":0,"n":3,"fails":{"timeout":3}}},"fable":{"low":{"median":1736815,"passed":3,"n":3,"fails":{}},"medium":{"median":1908028,"passed":3,"n":3,"fails":{}},"high":{"median":7655873,"passed":3,"n":3,"fails":{}},"xhigh":{"median":8715718,"passed":0,"n":3,"fails":{"timeout":3}},"max":{"median":648150,"passed":0,"n":3,"fails":{"timeout":3}}}}},"runs":600,"run":"baseline-10x-2026-12"};
 const NS = "http://www.w3.org/2000/svg";
 const root = document.querySelector(".viz-root");
 const MODELS = D.models, EFF = D.efforts, TASKS = D.tasks;
@@ -138,6 +213,7 @@ function legend(id, kind, hollow) {
     s.appendChild(document.createTextNode("at least one of 3 runs failed"));
   }
 }
+legend("leg0", "bar", false);
 legend("leg1", "bar", false);
 legend("leg2", "line", true);
 
@@ -166,7 +242,8 @@ function chart1() {
   const host = document.getElementById("c1");
   host.textContent = "";
   const W = Math.max(300, host.clientWidth);
-  const M = {l: W < 560 ? 112 : 128, r: W < 560 ? 52 : 76, t: 6, b: 40};
+  const passW = W < 560 ? 40 : 72;
+  const M = {l: W < 560 ? 112 : 128, r: (W < 560 ? 52 : 76) + passW + 18, t: 24, b: 40};
   const lane = 12, gap = 2, group = 4 * lane + 3 * gap, rowH = 70, padY = (rowH - group) / 2;
   const H = M.t + TASKS.length * rowH + M.b;
   const lo = 3, hi = 7; // log10 of 1K .. 10M
@@ -179,6 +256,7 @@ function chart1() {
     svgEl("text", {x: gx, y: H - M.b + 16, "text-anchor": "middle", "font-size": 11, fill: "var(--text-secondary)"}, svg, tick(Math.pow(10, p)));
   }
   svgEl("line", {x1: M.l, x2: M.l, y1: M.t, y2: H - M.b, stroke: "var(--axis)", "stroke-width": 1}, svg);
+  svgEl("text", {x: W - 6, y: M.t - 9, "text-anchor": "end", "font-size": 10.5, fill: "var(--text-secondary)"}, svg, W < 560 ? "passed" : "runs passed (of 15)");
   svgEl("text", {x: (M.l + W - M.r) / 2, y: H - 6, "text-anchor": "middle", "font-size": 11, fill: "var(--text-secondary)"}, svg, "tokens per run (log scale)");
 
   TASKS.forEach((t, ti) => {
@@ -194,6 +272,9 @@ function chart1() {
       const bar = svgEl("path", {d: "M" + x0 + "," + y + "H" + (x0 + w - r) + "a" + r + "," + r + " 0 0 1 " + r + "," + r +
         "V" + (y + lane - r) + "a" + r + "," + r + " 0 0 1 " + (-r) + "," + r + "H" + x0 + "Z", fill: colorOf(mi)}, g);
       lanes.push(bar);
+      const a = D.agg[t.name][m.key], px = W - passW - 6;
+      svgEl("rect", {x: px, y: y + 2, width: passW, height: lane - 4, rx: 3, fill: "var(--grid)"}, g);
+      if (a.passed) svgEl("rect", {x: px, y: y + 2, width: passW * a.passed / a.n, height: lane - 4, rx: 3, fill: colorOf(mi)}, g);
       const first = ti === 0;
       if (first || v === mx || v === mn)
         svgEl("text", {x: x0 + w + 7, y: y + lane / 2 + 3.5, "font-size": 10.5, fill: "var(--text-secondary)"}, g,
@@ -241,9 +322,9 @@ function chart2() {
   host.textContent = "";
   const W = Math.max(320, host.clientWidth);
   const cols = W >= 980 ? 5 : W >= 520 ? 2 : 1, gapX = 16, gapY = 12;
-  const pw = (W - (cols - 1) * gapX) / cols, ph = 196, rows = Math.ceil(TASKS.length / cols);
+  const pw = (W - (cols - 1) * gapX) / cols, ph = 244, rows = Math.ceil(TASKS.length / cols);
   const H = rows * ph + (rows - 1) * gapY;
-  const P = {l: 40, r: 8, t: 26, b: 24};
+  const P = {l: 40, r: 8, t: 26, b: 70};
   const svg = svgEl("svg", {width: W, height: H, viewBox: "0 0 " + W + " " + H, role: "group",
     "aria-label": "Median tokens against effort for each model, one panel per task"}, host);
   TASKS.forEach((t, ti) => {
@@ -261,7 +342,18 @@ function chart2() {
       svgEl("text", {x: P.l - 6, y: yy(v) + 3.5, "text-anchor": "end", "font-size": 10, fill: "var(--text-secondary)"}, g, tick(v));
     });
     svgEl("line", {x1: P.l, x2: pw - P.r, y1: ph - P.b, y2: ph - P.b, stroke: "var(--axis)", "stroke-width": 1}, g);
-    EFF.forEach((e, k) => svgEl("text", {x: xx(k), y: ph - 8, "text-anchor": "middle", "font-size": 10, fill: "var(--text-secondary)"}, g, SHORT[e]));
+    EFF.forEach((e, k) => svgEl("text", {x: xx(k), y: ph - 6, "text-anchor": "middle", "font-size": 10, fill: "var(--text-secondary)"}, g, SHORT[e]));
+    // light bars: one block per run, filled when the run passed
+    const sw = (pw - P.l - P.r) / EFF.length, cw = sw - 8, bw = (cw - 3) / 3, sy = ph - P.b + 8;
+    MODELS.forEach((m, mi) => {
+      svgEl("text", {x: P.l - 6, y: sy + mi * 9 + 6, "text-anchor": "end", "font-size": 8.5, fill: "var(--text-secondary)"}, g, m.name.split(" ")[0].slice(0, 3));
+      EFF.forEach((e, k) => {
+        const c = D.cells[t.name][m.key][e];
+        for (let i = 0; i < 3; i++)
+          svgEl("rect", {x: xx(k) - cw / 2 + i * (bw + 1.5), y: sy + mi * 9, width: bw, height: 6, rx: 2,
+            fill: i < c.passed ? colorOf(mi) : "var(--grid)"}, g);
+      });
+    });
     const cross = svgEl("line", {y1: P.t, y2: ph - P.b, stroke: "var(--axis)", "stroke-width": 1, opacity: 0}, g);
     MODELS.forEach((m, mi) => {
       const pts = EFF.map((e, k) => [xx(k), yy(D.cells[t.name][m.key][e].median), D.cells[t.name][m.key][e]]);
@@ -305,6 +397,81 @@ function chart2() {
   });
 }
 
+// ---- pass map: rows are tasks, columns are model x effort; blocks = runs passed, bar = tokens
+function chart3() {
+  const host = document.getElementById("c3");
+  host.textContent = "";
+  const W = Math.max(860, host.parentElement.clientWidth);
+  const L = 128, gapG = 14, cellH = 40, pitch = 46, top = 58;
+  const cw = (W - L - 6 - 3 * gapG) / 20 - 4;
+  const H = top + TASKS.length * pitch + 4;
+  const svg = svgEl("svg", {width: W, height: H, viewBox: "0 0 " + W + " " + H, role: "group",
+    "aria-label": "Runs passed and median tokens for every task, model and effort; the same numbers are in the table view"}, host);
+  const gx = mi => L + mi * (5 * (cw + 4) + gapG);
+  const cx = (mi, k) => gx(mi) + k * (cw + 4);
+  MODELS.forEach((m, mi) => {
+    svgEl("rect", {x: gx(mi), y: 4, width: 5 * (cw + 4) - 4, height: 3, rx: 1.5, fill: colorOf(mi)}, svg);
+    svgEl("text", {x: gx(mi), y: 24, "font-size": 12.5, "font-weight": 600, fill: "var(--text-primary)"}, svg, m.name);
+    EFF.forEach((e, k) => svgEl("text", {x: cx(mi, k) + cw / 2, y: 46, "text-anchor": "middle", "font-size": 10, fill: "var(--text-secondary)"}, svg, SHORT[e]));
+  });
+  TASKS.forEach((t, ti) => {
+    const y0 = top + ti * pitch;
+    svgEl("text", {x: L - 10, y: y0 + cellH / 2 + 4, "text-anchor": "end", "font-size": 12.5, fill: "var(--text-primary)"}, svg, "L" + t.level + " " + t.name);
+    MODELS.forEach((m, mi) => EFF.forEach((e, k) => {
+      const c = D.cells[t.name][m.key][e], x0 = cx(mi, k), bw = (cw - 3) / 3;
+      const g = svgEl("g", {}, svg);
+      for (let i = 0; i < 3; i++)
+        svgEl("rect", {x: x0 + i * (bw + 1.5), y: y0 + 1, width: bw, height: 9, rx: 2, fill: i < c.passed ? colorOf(mi) : "var(--grid)"}, g);
+      svgEl("text", {x: x0 + cw / 2, y: y0 + 24, "text-anchor": "middle", "font-size": 9.5, fill: "var(--text-secondary)"}, g, fmt(c.median));
+      svgEl("rect", {x: x0, y: y0 + 31, width: cw, height: 4, rx: 2, fill: "var(--grid)"}, g);
+      const f = Math.max(0.02, Math.min(1, (Math.log10(c.median) - 3) / 4));
+      svgEl("rect", {x: x0, y: y0 + 31, width: cw * f, height: 4, rx: 2, fill: "var(--text-secondary)", opacity: 0.75}, g);
+      const hit = svgEl("rect", {x: x0 - 2, y: y0 - 2, width: cw + 4, height: cellH + 4, class: "hit"}, g);
+      hit.addEventListener("pointermove", ev => {
+        tip.textContent = "";
+        htmlEl("h3", "", tip, "L" + t.level + " " + t.name + " · " + m.name + " · " + e);
+        tipRow(tip, mi, "median tokens", full(c.median), false);
+        const fl = Object.keys(c.fails).map(r => c.fails[r] + " " + r).join(", ");
+        htmlEl("div", "extra", tip, "passed " + c.passed + "/" + c.n + (fl ? " · " + fl : ""));
+        showTip(ev.clientX, ev.clientY);
+      });
+      hit.addEventListener("pointerleave", hideTip);
+    }));
+  });
+}
+
+// ---- task glossary
+function glossary() {
+  const tb = document.getElementById("tg");
+  const hd = htmlEl("tr", "", htmlEl("thead", "", tb));
+  ["Level", "Task", "What the model does", "Tools", "Graded by", "Runs passed, of 15 each", "How its 60 runs ended", "Tokens per run (median, range)", "What the runs showed"]
+    .forEach((h, i) => htmlEl("th", i === 3 ? "c" : "", hd, h));
+  const body = htmlEl("tbody", "", tb);
+  D.gloss.forEach(t => {
+    const r = htmlEl("tr", "", body);
+    htmlEl("td", "lv", r, "L" + t.level);
+    htmlEl("td", "nm", r, t.name);
+    htmlEl("td", "", r, t.what);
+    htmlEl("td", "c", r, t.tools);
+    htmlEl("td", "", r, t.graded);
+    const mc = htmlEl("td", "", r), mini = htmlEl("div", "mini", mc);
+    MODELS.forEach((m, mi) => {
+      const a = D.agg[t.name][m.key], row = htmlEl("div", "", mini);
+      row.title = m.name + ": " + a.passed + " of " + a.n + " runs passed";
+      const tr = htmlEl("div", "tr", row), fl = htmlEl("div", "fl", tr);
+      fl.style.width = (100 * a.passed / a.n) + "%"; fl.style.background = colorOf(mi);
+      htmlEl("span", "", row, a.passed + "/" + a.n);
+    });
+    const e = t.ended, parts = [e.passed + " passed"];
+    if (e["wrong answer"]) parts.push(e["wrong answer"] + " wrong");
+    if (e.timeout) parts.push(e.timeout + " timeout");
+    if (e["output limit"]) parts.push(e["output limit"] + " over reply limit");
+    htmlEl("td", "", r, parts.join(" · "));
+    htmlEl("td", "", r, fmt(t.median) + " (" + fmt(t.lo) + " to " + fmt(t.hi) + ")");
+    htmlEl("td", "", r, t.note);
+  });
+}
+
 // ---- table views (the same numbers, readable without hover)
 function tables() {
   const t1 = document.getElementById("t1"), t2 = document.getElementById("t2");
@@ -328,7 +495,8 @@ function tables() {
   }));
 }
 
-function draw() { chart1(); chart2(); }
+function draw() { chart1(); chart2(); chart3(); }
+glossary();
 tables();
 draw();
 let rt = null;
