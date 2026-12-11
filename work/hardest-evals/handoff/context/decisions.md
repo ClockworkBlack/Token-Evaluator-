@@ -104,3 +104,11 @@ Make It Go (resume 2, 03:36 UTC): step 9 finished, so the two tools-run slots ar
 
 --- 2026-12-11T05:37:56+00:00 ---
 Step 10 (resume 2, 05:50 UTC): no agent worktrees exist under .claude/worktrees (git worktree list shows only the main one), so nothing to remove. selftest_setup.py failed 1 check on its first run in a sequence, then passed 50/50 three times in a row: recorded as a flaky check, not investigated further in this task.
+
+--- 2026-12-11T18:27:50+00:00 ---
+Chart request (user, 2026-12-11, verbatim): "Use our budget skill.chart function. Do a chart where we can see how many tokens each model and effort takes to fully complete and pass same tasks".
+Make It Go choices (resume 2, recommended option taken, no card):
+- Data: tests/eval-mass (tier1 = 6 tasks, tier2 = 5 tasks, every model x effort, 1 rep, MEASURED). These are the only runs where every setting did the SAME tasks. The tier4 ladders cannot answer it: the chain starts each setting where a weaker one broke, so no ladder task was run by all eight settings (the most any task has is 7). A shared-task ladder run (about 51 calls, ESTIMATED $35 to $100) was designed and gated but NOT run: the existing data answers the question with no new spend.
+- "Fully complete and pass" = all 11 tasks passed (tier1 6/6 and tier2 5/5). Tokens = output tokens of the call, thinking included (the prompt is the same for every setting). 15 of 20 current-model settings passed all 11.
+- Charts by charts.py: model_whatif / hbar_sorted (full-pass settings only, tokens for all 11 tasks) and model_effort_eval / heatmap (all 20 settings, pass rate and tokens per task). The grouped-by-effort alternate was left out: it drew 0 for settings that missed a task, which reads as zero tokens.
+- Files: work/hardest-evals/charts/ (inputs, make_token_data.py, two HTML charts). Four current models only (Haiku 5.5, Sonnet 5.5, Opus 5.5, Fable 5.2); the older versions in the same runs are not charted.
