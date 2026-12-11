@@ -456,9 +456,21 @@ First-regime INDUCE (MEASURED, `probes/chain`, Haiku 5.5 low, 2 tries per level,
 
 ### Second chain: INDUCE second regime, UNLOCK, GAME
 
-Folder `work/hardest-evals/probes/chain2`, same eight settings and rules as the first chain. INDUCE runs 3 tries per level for Haiku 5.5 low, Sonnet 5.5 medium and Opus 5.5 high, and 2 for Fable 5.2 high (1 for the Max settings); a level counts as passed when at least half its tries pass. UNLOCK and GAME use the usual reps (2 for Haiku low and Sonnet medium, 1 for the rest). The offsets were set from Haiku low calibrations alone (`probes/cal-*`, MEASURED $0.70 for all three). This chain was still running when this section was written.
+Folder `work/hardest-evals/probes/chain2`, same eight settings and rules as the first chain. INDUCE runs 3 tries per level for Haiku 5.5 low, Sonnet 5.5 medium and Opus 5.5 high, and 2 for Fable 5.2 high (1 for the Max settings); a level counts as passed when at least half its tries pass. UNLOCK and GAME use the usual reps (2 for Haiku low and Sonnet medium, 1 for the rest). The offsets were set from Haiku low calibrations alone (`probes/cal-*`, MEASURED $0.70 for all three).
 
-<!-- CHAIN2-TABLE -->
+Horizon (highest ladder level passed), MEASURED, `chain4.py report --out work/hardest-evals/probes/chain2 --families induce,unlock,game`. 117 calls. No level here is assumed: no setting reached the top of a family.
+
+| Family | Haiku low | Haiku max | Sonnet medium | Opus high | Sonnet max | Fable high | Opus max | Fable max |
+|---|---|---|---|---|---|---|---|---|
+| INDUCE (second regime) | L4 | L8 | L6 | L6 | L8 | L6 | L8 | L8 |
+| UNLOCK | L3 | L3 | L4 | L3 | L5 | L5 | L3 | L5 |
+| GAME | L2 | L5 | L0 | L7 | L4 | L7 | L7 | L7 |
+
+Max effort raised the horizon in 7 of 12 family runs (MEASURED, one instance per level): Haiku 2 of 3 (INDUCE, GAME), Sonnet 3 of 3, Opus 1 of 3 (INDUCE), Fable 1 of 3 (INDUCE). On INDUCE every Max setting reached L8 and failed L9 by timeout; every base setting above Haiku stopped at L6.
+
+Tries per level on INDUCE (MEASURED): Haiku low 3/3 at L1-L4, then 0/3, 1/3, 0/3, 1/3 at L5-L8; Sonnet medium 3/3 at L3-L5, 2/3 at L6, 1/3 at L7 and L8; Opus high 2/3 at L5 and L6, 1/3 at L7, 0/3 at L8; Fable high 2/2 at L6, 0/2 at L7 (one timeout, one wrong answer).
+
+Timeouts: 19 of the 117 calls (every setting above Haiku low has at least one); every failed call of a Max setting except Haiku max on UNLOCK L4 and GAME L6 was a timeout. As in the first chain, the horizons of the stronger settings are partly a measure of speed under the 1200 s limit.
 
 ### tier4tools: one run per setting (MEASURED)
 
@@ -505,7 +517,9 @@ Folder `work/hardest-evals/probes/chain2`, same eight settings and rules as the 
 - First-regime INDUCE was topped out by Haiku 5.5 low (every level 1 to 8). That caused the second regime (above).
 - Sonnet 5.5 max on ORDER L11 timed out, so its horizon is L10, the same as Sonnet medium.
 - Skill defects found: `tbr.py gate --spent auto` misses earlier sessions and `evaluate.py`'s own calls; the handover alert prices a fresh session without the cost of restarting work that is still running; `check4.py`'s token estimate (2.78 characters per token) is wrong by 2x on JOIN (MEASURED 1.45 on JOIN L7); the handover tool copies the plan cell into the effort field and its resume counter restarts in a new container; `tbr.py decision "text"` fails without a clear sign, because the text must go on standard input.
-<!-- CHAIN2-FINDINGS -->
+- Second chain (MEASURED, one instance per level unless stated): INDUCE's second regime now separates Haiku low (L4) from the rest, but not the stronger base settings from each other (Sonnet medium, Opus high and Fable high all L6, with 3, 3 and 2 tries per level). Max effort lifts every model to L8 on INDUCE.
+- GAME: Sonnet 5.5 medium failed L1 on both tries (horizon L0) while Haiku 5.5 low passed L1 and L2 once each; Opus high, Fable high and both of their Max settings stop at L7 (L8 timed out). One instance per level: an indication, not a ranking.
+- UNLOCK: Opus 5.5 (high and max) stops at L3, below Sonnet medium (L4), Sonnet max and Fable (L5); Opus max and Fable max each made one call and timed out. UNLOCK does not separate the top settings: the ladder stops between L5 and L6 for all of them, mostly by timeout.
 
 ### Cost of the task (list price)
 
@@ -524,7 +538,13 @@ Together about $361 of the $706.67 budget, before the second chain and the resum
 
 Second chain, `probes/chain2` (`chain4.py spent`):
 
-<!-- CHAIN2-SPEND -->
+| Part | MEASURED | ESTIMATED |
+|---|---|---|
+| Second chain, 117 calls | $35.28 | $76.14 (19 timed-out calls at the ceiling) |
+| Resumed orchestrator session (resume 2, Claude Code log) | $6.83 | $3 (its two writer subagents) |
+| Whole task, all parts above | $281.47 | $201.26 |
+
+Whole task about $483 list price of the $706.67 budget (MEASURED $281 plus ESTIMATED $201). The ESTIMATED share is mostly timed-out calls charged at the per-call ceiling, so the true figure is likely lower.
 
 ## What is still untested
 
