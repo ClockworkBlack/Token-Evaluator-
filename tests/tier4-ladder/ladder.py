@@ -25,13 +25,18 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 import rng  # noqa: E402
 
-FAMILIES = ["trace", "count", "slide", "order", "logic", "induce", "join", "spec"]
+FAMILIES = ["trace", "count", "slide", "order", "logic", "induce", "join", "spec", "unlock", "game"]
 # Re-base (step 6, BUILD-SPEC section 7.2), by size only: ladder level L is family level L + OFFSET[family]. The family
 # modules keep their own level tables (see each docstring); the offsets come from the MEASURED Haiku 5.5 low probe of
 # 2026-12-10 (work/hardest-evals/probes/p1*), chosen so that Haiku low breaks near ladder level 3 to 5 where the family
 # can be generated that large. Instances are a function of the FAMILY level, so ladder level L reuses the verified
 # instance of family level L + OFFSET.
-OFFSET = {"trace": 2, "count": 4, "slide": 3, "order": 4, "logic": 7, "induce": 3, "join": 2, "spec": 4}
+OFFSET = {"trace": 2, "count": 4, "slide": 3, "order": 4, "logic": 7, "induce": 18, "join": 2, "spec": 4,
+          "unlock": 1, "game": 6}
+# 2026-12-11: INDUCE moved from offset 3 (first regime, family levels 4-11: Haiku 5.5 low passed all eight) to offset 18
+# (second regime with 20 more operations, family levels 19-26 = 4 to 7 steps; MEASURED calibration, probes/
+# cal-induce2-haiku-low: Haiku low passes family 12-21, 1 of 2 at 22, fails 23 and 24). UNLOCK and GAME are new
+# (calibrations cal-unlock-haiku-low and cal-game-haiku-low: Haiku low breaks at UNLOCK family 5 and near GAME family 12).
 LEVELS = 8   # default levels per family (generators accept any level >= 1)
 REPS = 3     # default reps frozen in the manifest
 MAX_REPLY = 2000000
