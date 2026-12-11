@@ -135,3 +135,11 @@ Make It Go choices (resume 2, recommended option taken, no card):
 - Item 6: Sonnet/Opus Ultra % shown as a range (derived figure to 2x) via a new low2/high2 range on charts.py line_dot.
 - Item 10: input chars per token 2.2 in token_counter.py / tbr.py / handover.py; old suite-builder scripts keep 2.78 as historical records.
 - Permanent log: "updates in repo/Update 3/README.md"; corrections.md carries a status line pointing to it; each corrected place carries a dated note.
+
+--- 2026-12-11T21:45:00+00:00 ---
+User, 2026-12-11 (verbatim): "Make sure these charts clearly illustrate and say They're illustrating and explain models price per TOKEN for each given task as well along with usage. Also give us charts that show price per token per effort level of each model on each given task. Each task with a chart"
+Make It Go choices (resume 2, recommended option taken, no card):
+- Page section A is now one block per task (12: the nine shared hard tasks, easy tier 1 and 2, tools), each with a heading and a sentence saying what the two charts illustrate: left = price per task (best passing effort) with Ultra usage; right = price per token at every effort each model ran, with Ultra usage per 1M tokens.
+- Price per token = all cost of the attempts / output tokens written (thinking included), shown per 1M tokens with "$10 per 1M = $0.00001 a token". Tools suite: / every token read and written (tool logs carry too few output tokens).
+- Tools Haiku low and Sonnet medium are older records (no result_events; tokens cover the last loop only): no price per token for them, said in the chart.
+- charts.py line_dot: up to 24 rows; a row without a value shows a red square only when flagged as a failure.

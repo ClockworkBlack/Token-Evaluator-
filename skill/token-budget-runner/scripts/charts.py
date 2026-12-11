@@ -74,7 +74,7 @@ CUSTOM CHART (charts.py custom): spec JSON
     grouped_bar/stacked_bar: x, y, series                scatter: x, y, [label]
     dot: label, value, [low, high] heatmap: row, col, value
     line_dot: label, value, value2, [text, text2, flag, slot, low2, high2]; spec "unit2", "log": true
-      (value null = no line: the row says "none"; flag true = red square; low2-high2 = a range
+      (value null = no line, the row's text only, red with a square when flag is true; low2-high2 = a range
       behind the dot; value2 null with text2 = the text alone, e.g. "not measured")
     multi_line: x, y, series, [flag, dash, slot, tip]; spec "log": true (y null = gap,
       flag true = red square at that point, dash true = dashed series, slot 0-7 = color)
@@ -1210,8 +1210,11 @@ def line_dot_chart(rows, unit, unit2, log=False):
         p.append(T(L - 10, yc + 5, ls[i], "tx", "end"))
         tip = "%s: %s; %s" % (r["label"], t1[i], t2[i])
         if r["v"] is None:
-            p.append(badsq(X1a + 6, yc, tip))
-            p.append(T(X1a + 18, yc + 5, t1[i], "tv tb"))
+            if r.get("flag"):
+                p.append(badsq(X1a + 6, yc, tip))
+                p.append(T(X1a + 18, yc + 5, t1[i], "tv tb"))
+            else:
+                p.append(T(X1a, yc + 5, t1[i], "ts"))
         else:
             x = xo1(r["v"])
             p.append('<line x1="%.1f" x2="%.1f" y1="%.1f" y2="%.1f" class="k%d stem"><title>%s</title></line>' % (X1a, max(x, X1a + 2), yc, yc, k, esc(tip)))
@@ -1334,7 +1337,7 @@ def build_custom(spec, data):
         rs = [{"label": str(g(r, "label")), "v": opt(r, "value"), "v2": opt(r, "value2"),
                "text": g(r, "text", False), "text2": g(r, "text2", False), "flag": bool(g(r, "flag", False)),
                "lo2": opt(r, "low2"), "hi2": opt(r, "high2"),
-               "slot": int(g(r, "slot", False) or 0) if g(r, "slot", False) is not None else i} for i, r in enumerate(rows)][:15]
+               "slot": int(g(r, "slot", False) or 0) if g(r, "slot", False) is not None else i} for i, r in enumerate(rows)][:24]
         prim = line_dot_chart(rs, unit, spec.get("unit2") or "", bool(spec.get("log")))
         have = [r for r in rs if r["v"] is not None]
         take = ("%s is lowest at %s." % (min(have, key=lambda r: r["v"])["label"], fmt_val(min(r["v"] for r in have), unit))) if have else "No values."

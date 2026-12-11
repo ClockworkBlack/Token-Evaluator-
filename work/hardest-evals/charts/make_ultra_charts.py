@@ -100,7 +100,7 @@ for fam, lvl in tasks:
                 notes.append("%s %s did not pass (%s)" % (NAME[m], f["effort"], "timed out" if not f["output_tokens"] else "wrong answer"))
         elif mine:
             spent = sum(float(r["cost_usd"]) if r["cost_usd"] else CEIL[m] for r in mine)
-            items.append({"label": NAME[m] + " · no effort passed", "value": None, "value2": None, "slot": SLOT[m],
+            items.append({"label": NAME[m] + " · no effort passed", "value": None, "value2": None, "slot": SLOT[m], "flag": True,
                           "text": "none passed (%s spent)" % usd(spent)})
             notes.append("%s: no effort passed" % NAME[m])
         else:
@@ -118,7 +118,7 @@ for fam, lvl in tasks:
             "label": "label", "value": "value", "value2": "value2", "text": "text", "text2": "text2", "flag": "flag", "slot": "slot", "low2": "low2", "high2": "high2",
             "takeaway": "%s level %d. Ultra account: the dot and the %% beside each price are the share of an Ultra plan's weekly limit that one passed task used. Haiku: not measured on any plan. Sonnet and Opus: a range, as their rates may be up to about half too high. Fable: an upper bound." % (fam, lvl)}
     prim, tk, _ = charts.build_custom(spec, {"rows": items})
-    cards_a.append(charts.card("custom:ultra-%s-%d" % (fam.lower(), lvl), "%s L%d: price of the best passing effort, and Ultra usage" % (fam, lvl),
+    cards_a.append(charts.card("custom:ultra-%s-%d" % (fam.lower(), lvl), "%s L%d: price per task (best passing effort), and Ultra usage" % (fam, lvl),
                                prim, tk, "%s L%d" % (fam, lvl), tk, "Ultra account", "; ".join(notes) or "Every run setting passed."))
 
 # suites: easy tier 1, easy tier 2 (cost per suite), tools (24 subtasks)
@@ -131,7 +131,7 @@ def suite_card(title, cid, runs, n_tasks, what):
         best = max(mine, key=lambda r: (r["pass"], -r["cost_usd"] / max(r["pass"], 1)))
         c = best["cost_usd"] / best["pass"] if best["pass"] else None
         if c is None:
-            items.append({"label": NAME[m] + " · none", "value": None, "value2": None, "slot": SLOT[m], "text": "no passes"})
+            items.append({"label": NAME[m] + " · none", "value": None, "value2": None, "slot": SLOT[m], "flag": True, "text": "no passes"})
             continue
         fl = best["pass"] < best["total"]
         items.append(dict({"label": "%s · %s" % (NAME[m], best["effort"]), "value": c, "slot": SLOT[m], "flag": fl}, **ultra(m, c)))
@@ -220,6 +220,87 @@ prim, _, _ = charts.build_custom({"kind": "multi_line", "unit": "$ per 1M output
 tk = "Across all ladder and easy tasks, effort barely moves the price per token; the model sets it. Red square = that effort failed at least one task."
 cards_b.insert(0, charts.card("custom:ppt-effort", "All tasks: price per output token by effort", prim, tk, "by effort", tk, "MEASURED", ""))
 
+# ---------------------------------------------------------------- T: price per token at every effort run, one chart per task
+def ultra_tok(m, v):
+    """Ultra fields for a price per 1M tokens v."""
+    if m not in ULTRA:
+        return {"value2": None, "text2": "not measured", "u": "Ultra %: not measured"}
+    x = v / ULTRA[m]
+    if m == "fable":
+        return {"value2": x, "text2": "up to %s%%" % ptxt(x), "u": "up to %s%% of Ultra week" % ptxt(x)}
+    return {"value2": x, "low2": x, "high2": 2 * x, "text2": "%s-%s%%" % (ptxt(x), ptxt(2 * x)), "u": "%s-%s%% of Ultra week" % (ptxt(x), ptxt(2 * x))}
+
+
+def tok_rows(entries):
+    """entries: (model, effort, cost, tokens, tries, failed, note) -> line_dot rows, one per model and effort."""
+    out = []
+    for m, e, cost, tok, n, f, note in entries:
+        lab = "%s · %s" % (NAME[m], e)
+        if not tok:
+            out.append({"label": lab, "value": None, "slot": SLOT[m], "text": note or "no tokens recorded", "flag": f > 0})
+            continue
+        v = cost / tok * 1e6
+        u = ultra_tok(m, v)
+        out.append({"label": lab, "value": v, "slot": SLOT[m], "flag": f > 0, "value2": u["value2"], "low2": u.get("low2"), "high2": u.get("high2"),
+                    "text": "$%s per 1M tokens%s" % (ptxt(v), "" if not f else " (%d of %d failed)" % (f, n)), "text2": u["text2"]})
+    return out
+
+
+TOK_SPEC = {"kind": "line_dot", "log": True, "label": "label", "value": "value", "value2": "value2", "text": "text", "text2": "text2",
+            "flag": "flag", "slot": "slot", "low2": "low2", "high2": "high2"}
+cards_t = []
+for fam, lvl in tasks:
+    ent = []
+    for m, e in SET_ORDER:
+        k = (fam, lvl, m, e)
+        if k not in tries:
+            continue
+        a = agg.get(k)
+        ent.append((m, e, a[0] if a else 0, a[1] if a else 0, tries[k], fails[k], None if a else "timed out: no tokens recorded"))
+    for m in MODELS:
+        if not any(x[0] == m for x in ent):
+            ent.append((m, "not run", 0, 0, 0, 0, "not run on this task (Fable usage limit)" if m == "fable" else "not run on this task"))
+    ent.sort(key=lambda x: MODELS.index(x[0]))
+    prim, _, _ = charts.build_custom(dict(TOK_SPEC, unit="price per token: $ per 1M output tokens (line)", unit2="Ultra % per 1M tokens (dot)"), {"rows": tok_rows(ent)})
+    tk = ("Price per token on %s level %d, for every model and effort that ran it: all the cost of its attempts divided by the output tokens it wrote "
+          "(thinking included). $10 per 1M tokens = $0.00001 a token. The dot is what 1M of those tokens uses of an Ultra account's weekly limit." % (fam, lvl))
+    cards_t.append(charts.card("custom:tok-%s-%d" % (fam.lower(), lvl), "%s L%d: price per token at each effort, and Ultra usage" % (fam, lvl), prim, tk, "%s L%d per token" % (fam, lvl), tk,
+                               "MEASURED · Ultra account", "Ladder tasks ran at two efforts per model (Haiku low and max, Sonnet medium and max, Opus high and max, Fable high and max). Red square = that effort failed at least one attempt here. Sonnet and Opus Ultra % is a range (their rates may be up to about half too high); Fable's is an upper bound; Haiku's plan rate was never measured."))
+
+
+def suite_tok(runs, title, cid, all_tokens, how, need=None):
+    per = collections.OrderedDict()
+    for m, e in SET_ORDER:
+        mine = [r for r in runs if r["model"].split("-")[1] == m and r["effort"] == e and r.get("cost_usd") is not None]
+        if not mine:
+            continue
+        if need and not any(k in r for r in mine for k in [need]):
+            per[(m, e)] = (m, e, 0, 0, 0, 0, "older record: tokens cover the last loop only")
+            continue
+        mine = [r for r in mine if not need or need in r]
+        cost = sum(r["cost_usd"] for r in mine)
+        u = [r["usage"] for r in mine]
+        tok = sum(sum((x.get(k) or 0) for k in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens")) if all_tokens else x["output_tokens"] for x in u)
+        n = sum(r["total"] for r in mine)
+        f = n - sum(r["pass"] for r in mine)
+        per[(m, e)] = (m, e, cost, tok, n, f, None)
+    unit = "price per token: $ per 1M tokens read and written (line)" if all_tokens else "price per token: $ per 1M output tokens (line)"
+    prim, _, _ = charts.build_custom(dict(TOK_SPEC, unit=unit, unit2="Ultra % per 1M tokens (dot)"), {"rows": tok_rows(list(per.values()))})
+    tk = how + " $10 per 1M tokens = $0.00001 a token. The dot is what 1M of those tokens uses of an Ultra account's weekly limit."
+    return charts.card(cid, title, prim, tk, title, tk, "MEASURED · Ultra account",
+                       "Red square = that effort failed at least one task (count beside the price). Sonnet and Opus Ultra % is a range (rates may be up to about half too high); Fable's is an upper bound; Haiku's plan rate was never measured.")
+
+
+easy_runs = {}
+for suite in ("tier1", "tier2"):
+    rr = [json.loads(l) for l in open(os.path.join(ROOT, "tests", "eval-mass", suite, "runs.jsonl")) if l.strip()]
+    easy_runs[suite] = [r for r in rr if r["model"] in ("claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5", "claude-fable-5-2") and r["effort"] in EFFS]
+for suite, title in (("tier1", "Easy tier 1 (6 tasks)"), ("tier2", "Easy tier 2 (5 tasks)")):
+    cards_t.append(suite_tok(easy_runs[suite], title + ": price per token at each effort, and Ultra usage", "custom:tok-" + suite, False,
+                             "Price per token on the suite, for all 20 model and effort settings (one call answers the whole suite): its cost divided by the output tokens it wrote, thinking included."))
+cards_t.append(suite_tok(truns, "Tools suite (24 subtasks): price per token at each effort, and Ultra usage", "custom:tok-tools", True,
+                         "Price per token on the tools suite: the run's cost divided by every token it read and wrote (input, cache and output). Tool runs log too few output tokens for a per-output price, and most of their tokens are cheap cache reads, so this price sits far below the list output price. Haiku low and Sonnet medium are older records whose tokens cover only the last loop (RESULTS.md section 14), so no price per token is given for them.", need="result_events"))
+
 # ---------------------------------------------------------------- C: measured vs advertised
 lab = lambda m, e: "%s %s" % (m[0].upper(), {"medium": "med"}.get(e, e))
 c1, c2 = [], []
@@ -263,15 +344,26 @@ cards_c.append(charts.card("custom:plan-mult", "How much usage each plan gives: 
                            "Measured: Opus high agent = 2 Pro weekly points vs 0.37-0.4 Max vs 0.14 Ultra (Update 1, ESTIMATED per agent); Ultra vs Max from $ per point (Opus 25.6/12.1, Sonnet 20.8/8.8)."))
 
 # ---------------------------------------------------------------- page
-def section(title, sub, cards):
-    return '<h2 style="margin:28px 0 4px;font-size:21px">%s</h2><p class="sub">%s</p><div class="grid3" style="grid-template-columns:repeat(auto-fit,minmax(min(100%%,640px),1fr))">%s</div>' % (
-        charts.esc(title), charts.esc(sub), "".join(cards))
+def section(title, sub, cards, cols=640):
+    return '<h2 style="margin:28px 0 4px;font-size:21px">%s</h2><p class="sub">%s</p><div class="grid3" style="grid-template-columns:repeat(auto-fit,minmax(min(100%%,%dpx),1fr))">%s</div>' % (
+        charts.esc(title), charts.esc(sub), cols, "".join(cards))
 
 
-body = (section("A. Price per task of each model's best passing effort, with Ultra usage", "One chart per task. Line = $ per task passed (failed tries included); dot = % of an Ultra account's weekly limit (Sonnet and Opus as a range up to 2x, Fable an upper bound, Haiku not measured on any plan); the label beside the line gives both. Red square = that effort also had a failed attempt on the task. Log scales.", cards_a)
-        + section("B. Price per token vs success, effort and difficulty", "One chart per ladder task, plus a summary by effort. Watch how little the price per token moves with level and effort, while red squares (failures) gather at the higher levels and lower efforts.", cards_b)
-        + section("C. Measured vs advertised", "Measured $ per output token and Ultra usage against the published list price and plan multipliers.", cards_c))
+names = ["%s level %d" % t for t in tasks] + ["Easy tier 1 (6 tasks)", "Easy tier 2 (5 tasks)", "Tools suite (24 subtasks)"]
+blocks = []
+for i, nm in enumerate(names):
+    blocks.append('<h3 style="margin:22px 0 2px;font-size:19px">Task %d of %d: %s</h3><p class="sub">These two charts illustrate, for this one task: '
+                  '<b>left</b>, the price of one finished task for each model at its best passing effort; <b>right</b>, the <b>price per token</b> '
+                  'at every effort each model ran here. Next to each price, the dot and its label give the <b>usage</b>: the share of an '
+                  '<b>Ultra account\'s</b> weekly limit that the task (left) or 1M tokens (right) uses.</p><div class="grid3" style="grid-template-columns:'
+                  'repeat(auto-fit,minmax(min(100%%,640px),1fr))">%s%s</div>' % (i + 1, len(names), charts.esc(nm), cards_a[i], cards_t[i]))
+body = ('<h2 style="margin:28px 0 4px;font-size:21px">A. Each task: price per task, price per token, and Ultra usage</h2><p class="sub">'
+        'Two charts per task (%d tasks). Price per token is shown per 1M tokens: $10 per 1M tokens = $0.00001 a token. Usage is for an Ultra account '
+        '(weekly limit, all models): Sonnet and Opus as a range up to 2x (their rates may be up to about half too high), Fable as an upper bound, '
+        'Haiku not measured on any plan. Red square = failed attempts. Log scales.</p>' % len(names) + "".join(blocks)
+        + section("B. Price per token vs success, effort and difficulty", "One chart per ladder task family across its levels, plus a summary by effort. Watch how little the price per token moves with level and effort, while red squares (failures) gather at the higher levels and lower efforts.", cards_b)
+        + section("C. Measured vs advertised", "Measured price per output token and Ultra usage against the published list price and plan multipliers.", cards_c))
 os.makedirs(OUT, exist_ok=True)
-charts.write_out(os.path.join(OUT, "price-and-ultra-usage.html"), charts.page("Price per task and Ultra usage", body,
-                 "Four models, every effort run, over the repo's MEASURED runs. Usage % is for an Ultra account (weekly limit, all models) unless a chart says otherwise. Labels: MEASURED, DERIVED, ESTIMATED."))
-print(len(cards_a), len(cards_b), len(cards_c), "charts;", len(calls), "calls")
+charts.write_out(os.path.join(OUT, "price-and-ultra-usage.html"), charts.page("Price per task, price per token and Ultra usage", body,
+                 "Four models (Haiku 5.5, Sonnet 5.5, Opus 5.5, Fable 5.2), every effort run, over the repo's MEASURED runs. Each task has its own pair of charts: price per task and price per token, each with the Ultra usage it takes. Labels: MEASURED, DERIVED, ESTIMATED."))
+print(len(cards_a), len(cards_t), len(cards_b), len(cards_c), "charts;", len(calls), "calls")
