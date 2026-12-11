@@ -16,6 +16,7 @@ Change a model or effort choice only when `stats.py compare` finds a significant
 ## Evaluating models and efforts
 
 - All models and efforts on the standard suites: `evaluate.py run --suite tier1 --models all --efforts all --reps 1 --parallel 4`. `--models current` for the newest of each family.
+- Harder ladders: `--suite tier4` (no tools, ten families, climbed until a stop rule; staged with `tests/tier4-ladder/chain4.py`) and `--suite tier4tools` (with tools, certificate ladders). Results: RESULTS.md section 14.
 - A custom task: `evaluate.py run --suite custom --task "<text>"` (or `--task-file F`), graded by `--check "<shell command reading answer.txt>"`, `--expect "<exact text>"` or `--judge <id:effort> --rubric "<text>"`.
 - Future or unlisted models: pass the id (`--models claude-new-model-1`); it goes straight through.
 - Older models run on the subscription through `claude -p --model <id> --effort <level>`; `--runner api` uses an API key instead. A requested id that runs a different model is flagged (opus-4-1 silently runs opus-5-5; sonnet-4-5 errors).
