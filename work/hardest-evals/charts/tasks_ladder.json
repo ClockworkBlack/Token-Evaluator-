@@ -1,0 +1,175 @@
+{
+ "tasks": [
+  {
+   "id": "trace-L6",
+   "family": "TRACE",
+   "ladder_level": 6,
+   "family_level": 8,
+   "title": "Trace a Python program by hand",
+   "what_it_is": "The model is given a short Python program with five starting values and a list of 340 input numbers, and a loop that picks one of five update rules for each number. It must run the program in its head, step by step, and work out what the program prints at the end.",
+   "answer_form": "One line giving the five numbers the program prints, separated by spaces.",
+   "how_graded": "A script compares the five numbers with the key.",
+   "size": {
+    "prompt_chars": 2469,
+    "prompt_tokens_estimate": 705,
+    "token_note": "ESTIMATED from characters",
+    "key_numbers": "340 input numbers in the data list; 4 variables and a 5-cell list; 5 branches inside one loop; all values kept between 0 and 999"
+   },
+   "excerpt_start": "You have no tools in this conversation and cannot run code: work everything out yourself, as carefully as the task needs.\nA script grades the reply. It reads only the LAST line that starts with `ANSWER:` (for a coding task: the last ```python block instead). Everything else is ignored, and an answer in any other place or form counts as wrong.\n\n# Task\n\nRun this Python 3 program by hand and report exactly what it prints. `i` counts from 0, and every value stays between 0 and 999.\n\n```python\nx, y, ",
+   "excerpt_end": "1000\n        y = (y + m[z % 5] + i) % 1000\n    elif i % 4 == 1:\n        y = (w * 6 + i) % 1000\n    elif (x + v) % 4 == 3:\n        z, x = x, z\n    else:\n        y = (y + w * 2) % 1000\nprint(x, y, z, w, sum(m) % 1000)\n```\n\nIt prints five numbers. Finish with one line that holds those five numbers separated by spaces, for example: `ANSWER: 1 2 3 4 5`\n",
+   "why_it_takes_tokens": "Every one of the 340 loop steps needs a branch test and an update, and one slip changes every later step, so the model writes out a long running tally."
+  },
+  {
+   "id": "count-L3",
+   "family": "COUNT",
+   "ladder_level": 3,
+   "family_level": 7,
+   "title": "Count strings that avoid forbidden blocks",
+   "what_it_is": "The model is given strings of length 30 over the letters A, B, C, D, with 5 forbidden blocks (AAAC, BD, BB, BCAC, CAAD), plus a rule that the first and last letters must differ. It must work out how many strings are allowed.",
+   "answer_form": "One exact whole number.",
+   "how_graded": "A script compares the number with the key.",
+   "size": {
+    "prompt_chars": 872,
+    "prompt_tokens_estimate": 249,
+    "token_note": "ESTIMATED from characters",
+    "key_numbers": "string length 30; 4 letters; 5 forbidden blocks of length 2 to 4; one first-and-last-letter rule; the answer is a big exact integer"
+   },
+   "excerpt_start": "You have no tools in this conversation and cannot run code: work everything out yourself, as carefully as the task needs.\nA script grades the reply. It reads only the LAST line that starts with `ANSWER:` (for a coding task: the last ```python block instead). Everything else is ignored, and an answer in any other place or form counts as wrong.\n\n# Task\n\nConsider strings of length 30 written with the letters A, B, C, D (each position holds one of them, and a letter may repeat).\nA string is allowed ",
+   "excerpt_end": "bidden blocks occurs in it as consecutive letters, overlapping occurrences included: AAAC, BD, BB, BCAC, CAAD.\nIn addition, an allowed string must not have the same letter at its first and its last position.\n\nHow many allowed strings are there? Give the exact number.\nFinish with one line holding just that whole number, for example: `ANSWER: 12345`\n",
+   "why_it_takes_tokens": "The model has to invent a counting method, such as tracking the last few letters, and then do 30 rounds of exact big-number arithmetic without a calculator."
+  },
+  {
+   "id": "slide-L4",
+   "family": "SLIDE",
+   "ladder_level": 4,
+   "family_level": 7,
+   "title": "Solve a 3x3 sliding puzzle",
+   "what_it_is": "The model is given a 3x3 sliding puzzle with tiles 1 to 8 and one empty cell, a start layout and a goal layout. It is told the shortest solution has exactly 22 moves, and it must find a sequence of exactly 22 moves, each named by the direction the empty cell travels.",
+   "answer_form": "A string of 22 letters from U, D, L, R.",
+   "how_graded": "A script plays the moves on the board and checks every move is legal, the count is exactly 22, and the goal is reached.",
+   "size": {
+    "prompt_chars": 1083,
+    "prompt_tokens_estimate": 309,
+    "token_note": "ESTIMATED from characters",
+    "key_numbers": "3x3 board, 8 tiles; shortest solution is exactly 22 moves"
+   },
+   "excerpt_start": "You have no tools in this conversation and cannot run code: work everything out yourself, as carefully as the task needs.\nA script grades the reply. It reads only the LAST line that starts with `ANSWER:` (for a coding task: the last ```python block instead). Everything else is ignored, and an answer in any other place or form counts as wrong.\n\n# Task\n\nA 3x3 sliding puzzle holds the tiles 1 to 8 and one empty cell, shown as `_`. A move slides one neighbouring tile into the empty cell. A move is n",
+   "excerpt_end": "ve that would take the empty cell off the board is not allowed.\n\nStart:\n3 4 2\n8 1 6\n5 7 _\n\nGoal:\n1 2 3\n4 5 6\n7 8 _\n\nThe shortest possible solution has exactly 22 moves. Give one sequence of exactly 22 moves that turns the start into the goal, as the letters U, D, L, R written one after another. Finish with one line, for example: `ANSWER: UDLRUDLR`\n",
+   "why_it_takes_tokens": "The model must search many possible move sequences and keep track of the board after each move, and it has to undo wrong branches and try again."
+  },
+  {
+   "id": "order-L4",
+   "family": "ORDER",
+   "ladder_level": 4,
+   "family_level": 8,
+   "title": "Find the one false race statement",
+   "what_it_is": "The model is given 120 runner names and 260 statements of the form 'A finished before B'. The statements cannot all be true, but removing exactly one makes the rest consistent, and the model must find which one.",
+   "answer_form": "The label of one statement, such as S267.",
+   "how_graded": "A script compares the label with the key.",
+   "size": {
+    "prompt_chars": 10713,
+    "prompt_tokens_estimate": 3061,
+    "token_note": "ESTIMATED from characters",
+    "key_numbers": "120 people; 260 statements labelled S1 to S260; no ties"
+   },
+   "excerpt_start": "You have no tools in this conversation and cannot run code: work everything out yourself, as carefully as the task needs.\nA script grades the reply. It reads only the LAST line that starts with `ANSWER:` (for a coding task: the last ```python block instead). Everything else is ignored, and an answer in any other place or form counts as wrong.\n\n# Task\n\n120 people ran a race: Sotim, Vusem, Kabam, Guvan, Leves, Ramul, Volus, Kukil, Kiger, Fogur, Luson, Gukas, Sozuk, Tetum, Kudik, Fafek, Desak, Zeso",
+   "excerpt_end": "efore Muluk.\nS255: Nifu finished before Tefol.\nS256: Ravem finished before Momem.\nS257: Dobex finished before Mezek.\nS258: Zosur finished before Vusem.\nS259: Rukes finished before Dabu.\nS260: Gusix finished before Tudil.\n\nWhich statement is the one to remove? Give its label.\nFinish with one line holding just that label, for example: `ANSWER: S267`\n",
+   "why_it_takes_tokens": "The model has to follow long chains of 'before' statements to find a loop, then work out which statement in it is the one that can be dropped, across a very long list."
+  },
+  {
+   "id": "logic-L6",
+   "family": "LOGIC",
+   "ladder_level": 6,
+   "family_level": 13,
+   "title": "Solve a 9 by 9 house puzzle",
+   "what_it_is": "The model is given 9 houses in a row and 9 categories (flower, fruit, vehicle and so on) with 9 values each, plus 59 clues such as 'X is directly left of Y'. The clues fix exactly one arrangement, and the model must work out which value of each category sits in each house.",
+   "answer_form": "A JSON list of 9 lists, one per house, each holding that house's 9 values in the stated category order.",
+   "how_graded": "A script compares the arrangement with the key.",
+   "size": {
+    "prompt_chars": 5239,
+    "prompt_tokens_estimate": 1497,
+    "token_note": "ESTIMATED from characters",
+    "key_numbers": "9 houses; 9 categories; 81 values; 59 clues"
+   },
+   "excerpt_start": "You have no tools in this conversation and cannot run code: work everything out yourself, as carefully as the task needs.\nA script grades the reply. It reads only the LAST line that starts with `ANSWER:` (for a coding task: the last ```python block instead). Everything else is ignored, and an answer in any other place or form counts as wrong.\n\n# Task\n\nThere are 9 houses in a row, numbered 1 to 9 from left to right. There are 9 categories with 9 values each. Every house has exactly one value of e",
+   "excerpt_end": "nswer with a JSON list of 9 lists, one per house from house 1 to house 9; each inner list holds that house's 9 values in the category order flower, fruit, vehicle, hobby, sport, job, pet, drink, food.\nFinish with one line in that form; with 2 houses and 3 categories it would look like this, for example: `ANSWER: [[\"a\", \"b\", \"c\"], [\"d\", \"e\", \"f\"]]`\n",
+   "why_it_takes_tokens": "The model must try guesses, follow what each guess forces, and back up when a clue is broken, over a large grid of possibilities."
+  },
+  {
+   "id": "join-L2",
+   "family": "JOIN",
+   "ladder_level": 2,
+   "family_level": 4,
+   "title": "Total warehouse stock at a cutoff",
+   "what_it_is": "The model is given a table of 16 products (SKUs) with case sizes and reorder levels and a log of 200 stock events across 4 warehouses, with times in different time zones. It must apply the stated rules (order by real time, only events before the cutoff, voided events removed, counts that reset stock, cases turned into units) and say which products are below their reorder level.",
+   "answer_form": "A comma-separated list of SKU codes, in any order.",
+   "how_graded": "A script compares the set of SKUs with the key.",
+   "size": {
+    "prompt_chars": 13343,
+    "prompt_tokens_estimate": 3812,
+    "token_note": "ESTIMATED from characters",
+    "key_numbers": "200 log lines; 16 SKUs; 4 warehouses; 5 event types (RECV, SHIP, MOVE, COUNT, VOID); one UTC cutoff"
+   },
+   "excerpt_start": "You have no tools in this conversation and cannot run code: work everything out yourself, as carefully as the task needs.\nA script grades the reply. It reads only the LAST line that starts with `ANSWER:` (for a coding task: the last ```python block instead). Everything else is ignored, and an answer in any other place or form counts as wrong.\n\n# Task\n\nA warehouse system logs stock events for 16 SKUs in 4 warehouses (VALLEY, RIVER, WEST, NORTH). Work out the stock position at a cutoff time.\n\nSKU ",
+   "excerpt_end": "12T14:50:26-07:00 SHIP K-954 VALLEY 20\nE1160 2026-11-12T15:13:58-07:00 SHIP K-996 VALLEY 17\nE1161 2026-11-12T21:25:12-03:00 VOID E1129\nE1162 2026-11-12T14:35:12-07:00 RECV K-954 VALLEY 68\nE1163 2026-11-13T00:53:28-07:00 VOID E1159\n```\n\nFinish with one line that lists those SKUs separated by commas, in any order, for example: `ANSWER: K-012, K-034`\n",
+   "why_it_takes_tokens": "The model has to convert every timestamp to a common time, sort the events, and keep a running stock for each product in each warehouse, with exact arithmetic on every line."
+  },
+  {
+   "id": "spec-L5",
+   "family": "SPEC",
+   "ladder_level": 5,
+   "family_level": 9,
+   "title": "Write code for 205 ordered rules",
+   "what_it_is": "The model is given a record with eight fields and a numbered list of 205 rules, each with an optional condition and an action, some of which skip or stop later rules. It must write a Python function transform(rec) that applies all the rules in order. It cannot run its code.",
+   "answer_form": "A single Python code block defining transform(rec).",
+   "how_graded": "The model's code is run by a script on hundreds of hidden records and every output is compared exactly with the correct output.",
+   "size": {
+    "prompt_chars": 17518,
+    "prompt_tokens_estimate": 5005,
+    "token_note": "ESTIMATED from characters",
+    "key_numbers": "205 numbered rules; 8 record fields; rules include skip-ahead and stop controls; hidden tests on several hundred records"
+   },
+   "excerpt_start": "You have no tools in this conversation and cannot run code: work everything out yourself, as carefully as the task needs.\nA script grades the reply. It reads only the LAST line that starts with `ANSWER:` (for a coding task: the last ```python block instead). Everything else is ignored, and an answer in any other place or form counts as wrong.\n\n# Task\n\nWrite a Python 3 function `transform(rec)` that applies the numbered rules below, in order, to one record and returns the result. You cannot run c",
+   "excerpt_end": "add the length of name to qty.\nRule 204: if the number of tags is less than 2 then subtract 15 from score.\nRule 205: if not (code contains \"C\") then append \"Q\" to name.\n\nFinish with one ```python code block that defines `transform(rec)` (standard library only; helper functions are fine). The grader runs only the last ```python block in your reply.\n",
+   "why_it_takes_tokens": "The model must read and translate 205 rules into code without a slip, since any one rule translated wrongly makes the hidden tests fail."
+  },
+  {
+   "id": "induce-L4",
+   "family": "INDUCE",
+   "ladder_level": 4,
+   "family_level": 22,
+   "title": "Discover a hidden list-editing rule",
+   "what_it_is": "The model is shown a table of 20 named list operations and six example inputs with their outputs. A hidden rule is a pipeline of exactly 5 of these operations, and the model must work out what it does and apply it to two new test lists.",
+   "answer_form": "A list of two lists: the output for test input A, then for test input B.",
+   "how_graded": "A script compares the two output lists with the key.",
+   "size": {
+    "prompt_chars": 4517,
+    "prompt_tokens_estimate": 1291,
+    "token_note": "ESTIMATED from characters",
+    "key_numbers": "20 operations; hidden pipeline of exactly 5 steps; 6 examples; 2 test inputs; the prompt guarantees the answer is unique"
+   },
+   "excerpt_start": "You have no tools in this conversation and cannot run code: work everything out yourself, as carefully as the task needs.\nA script grades the reply. It reads only the LAST line that starts with `ANSWER:` (for a coding task: the last ```python block instead). Everything else is ignored, and an answer in any other place or form counts as wrong.\n\n# Task\n\nA hidden rule turns a list of integers into a list of integers. The rule is a pipeline of exactly 5 operations taken from the table below: the fir",
+   "excerpt_end": "e same output for A and the same output for B. So the answer is unique.\n\nFind the hidden rule's output for A and for B. Give them as a list of two lists, the output for A first. Finish with one line in this form (the numbers here only show the format; no real output has nine elements), for example: `ANSWER: [[1, 2, 3, 4, 5, 6, 7, 8, 9], [10, 11]]`\n",
+   "why_it_takes_tokens": "The model must guess pipelines and test each against six examples by hand, and the number of possible 5-step pipelines is very large."
+  },
+  {
+   "id": "unlock-L3",
+   "family": "UNLOCK",
+   "ladder_level": 3,
+   "family_level": 4,
+   "title": "Find the input that unlocks code",
+   "what_it_is": "The model is given a Python function check(a, b, c, d) with 5 stages that each can return False, and each input is a whole number from 0 to 14. It must find an input that makes the function return True. It is told that between one and three inputs do.",
+   "answer_form": "A list of 4 numbers, one input that returns True.",
+   "how_graded": "The model's input is run through the function by a script; any input that returns True is accepted.",
+   "size": {
+    "prompt_chars": 1647,
+    "prompt_tokens_estimate": 471,
+    "token_note": "ESTIMATED from characters",
+    "key_numbers": "4 inputs, each 0 to 14; 5 pass-or-fail checks; at most 3 inputs return True"
+   },
+   "excerpt_start": "You have no tools in this conversation and cannot run code: work everything out yourself, as carefully as the task needs.\nA script grades the reply. It reads only the LAST line that starts with `ANSWER:` (for a coding task: the last ```python block instead). Everything else is ignored, and an answer in any other place or form counts as wrong.\n\n# Task\n\nFind an input for which this Python 3 function returns True.\n\n```python\ndef check(a, b, c, d):\n    s = (a + (b * a) // 3 + 17) % 43\n    t = (s * 5",
+   "excerpt_end": "umbers; `%` and `//` are only ever applied to numbers that are 0 or more.\n\nGive one input that makes the function return True, as a list of the 4 numbers in the order of the parameters (a, b, c, d). Any such input is accepted.\nFinish with one line in this form (the example has 5 numbers, so it is only a format example): `ANSWER: [5, 14, 11, 5, 3]`\n",
+   "why_it_takes_tokens": "The model must reason backward from the final check to find which values could pass, or else try many inputs and compute each by hand."
+  }
+ ]
+}
