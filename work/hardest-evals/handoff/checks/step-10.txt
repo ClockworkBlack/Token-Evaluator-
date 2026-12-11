@@ -1,0 +1,3 @@
+$ bash -c cd /home/user/Token-Evaluator- && python3 skill/token-budget-runner/scripts/selftest.py | tail -1 | grep -q ' 0 failed' && python3 skill/token-budget-runner/scripts/selftest_eval.py | tail -1 | grep -q ' 0 failed'
+[exit 0] 2026-12-11T05:38:54+00:00
+

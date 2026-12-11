@@ -28,3 +28,4 @@ step | status | spend | files | time
 7 | started | - | - | 2026-12-11T03:34:32+00:00
 7 | done | MEASURED $82.65 + ESTIMATED $96.12 (timed-out calls) list price, 214 calls | probes/chain/chain.log | 2026-12-11T03:55:06+00:00
 14 | done | MEASURED $35.28 + ESTIMATED $76.14 (timed-out calls) list price, 117 calls; calibrations $0.70 MEASURED | probes/chain2/chain.log | 2026-12-11T05:34:01+00:00
+10 | done | MEASURED $6.83 this session (Claude Code log) + ESTIMATED $3 writer subagents | /home/user/Token-Evaluator-/RESULTS.md | 2026-12-11T05:38:54+00:00

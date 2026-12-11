@@ -329,11 +329,58 @@ def depth_info(sid=None, a=None):
     return info
 
 
+def unwrap_ccr(obj):
+    """The real get_session / list_sessions results nest the record under a top-level "ccr" key ({"ccr": {...}, "lineage": {...}}, or
+    {"ccr": {"data": [...]}} for rows). Return the record (keeping "lineage" readable) or the rows list; anything else comes back as it is."""
+    if isinstance(obj, dict) and isinstance(obj.get("ccr"), (dict, list)):
+        inner = obj["ccr"]
+        if isinstance(inner, list):
+            return inner
+        for k in ("data", "sessions"):
+            if isinstance(inner.get(k), list) and not inner.get("id") and not inner.get("session_id"):
+                return inner[k]
+        out = dict(inner)
+        for k, v in obj.items():
+            if k != "ccr" and k not in out:
+                out[k] = v
+        return out
+    return obj
+
+
+def strip_status(v):
+    """Lower-case a status or bucket and drop the platform prefix: SESSION_STATUS_RUNNING -> running, SESSION_STATUS_BUCKET_FAILED -> failed."""
+    t = str(v or "").strip().lower()
+    for pre in ("session_status_bucket_", "session_status_"):
+        if t.startswith(pre):
+            return t[len(pre):]
+    return t
+
+
+def norm_row(r):
+    """A session record (get_session or a list_sessions row) unwrapped from "ccr", with status and status_bucket normalised."""
+    r = unwrap_ccr(r)
+    if not isinstance(r, dict):
+        return r
+    r = dict(r)
+    r["status"] = strip_status(r.get("session_status") or r.get("status"))
+    r["status_bucket"] = strip_status(r.get("status_bucket"))
+    return r
+
+
+def session_rows(data):
+    """The list of session rows in a list_sessions result: a bare list, {"sessions": [...]}, {"data": [...]}, or any of them under "ccr"."""
+    data = unwrap_ccr(data)
+    if isinstance(data, dict):
+        data = data.get("sessions") if isinstance(data.get("sessions"), list) else data.get("data")
+    return [norm_row(r) for r in data if isinstance(r, dict)] if isinstance(data, list) else []
+
+
 def depth_from_json(obj, own_id=None):
     """Find a session's depth in whatever get_session (or list_sessions) returned, so a renamed or moved field does not break the skill.
     1. any integer field whose name holds 'depth' (depth, session_depth, spawn_depth, nesting_depth, ...), at any level, the shallowest first;
     2. else the length of the parent chain, following parent_session_id through a list of sessions (list_sessions rows);
     else None (unknown)."""
+    obj = unwrap_ccr(obj)
     best = None
 
     def walk(o, level):
@@ -351,7 +398,7 @@ def depth_from_json(obj, own_id=None):
     walk(obj, 0)
     if best is not None:
         return best[1]
-    rows = obj if isinstance(obj, list) else (obj.get("sessions") if isinstance(obj, dict) and isinstance(obj.get("sessions"), list) else None)
+    rows = session_rows(obj) if (isinstance(obj, list) or (isinstance(obj, dict) and isinstance(obj.get("sessions"), list))) else None
     if rows:
         parent = {str(r.get("session_id") or r.get("id")): r.get("parent_session_id") for r in rows if isinstance(r, dict)}
         cur = own_id or (obj.get("session_id") if isinstance(obj, dict) else None)
@@ -369,6 +416,7 @@ def depth_from_json(obj, own_id=None):
 
 def limit_from_json(obj):
     """The platform's real depth limit, as get_session reports it: lineage.limit, else any integer field named like depth_limit / max_depth."""
+    obj = unwrap_ccr(obj)
     if isinstance(obj, dict):
         lin = obj.get("lineage")
         if isinstance(lin, dict) and isinstance(lin.get("limit"), int) and not isinstance(lin.get("limit"), bool) and lin["limit"] >= 1:
@@ -1038,7 +1086,32 @@ def next_model(root, a):
 
 
 def handovers_log(root_or_dir):
-    return os.path.join(root_or_dir, "handovers.json")
+    """The handovers log. It lives in <dir>/handovers/ beside a .gitignore of `*` (handover documents are never committed); an older log at
+    <dir>/handovers.json is still read, and `write` moves it into the folder."""
+    new = os.path.join(root_or_dir, "handovers", "handovers.json")
+    old = os.path.join(root_or_dir, "handovers.json")
+    return old if (not os.path.exists(new) and os.path.exists(old)) else new
+
+
+def protect_handovers_dir(path):
+    """Make the folder of a log path exist with its own .gitignore of `*` (the way .tbr/ protects itself)."""
+    d = os.path.dirname(path)
+    os.makedirs(d, exist_ok=True)
+    gi = os.path.join(d, ".gitignore")
+    if os.path.basename(d) == "handovers" and not os.path.exists(gi):
+        with open(gi, "w") as f:
+            f.write("*\n")
+
+
+def migrate_log(path):
+    """If path is an old-style <dir>/handovers.json, return the new path in <dir>/handovers/ and move the old file there."""
+    if os.path.basename(os.path.dirname(path)) == "handovers":
+        return path
+    new = os.path.join(os.path.dirname(path), "handovers", "handovers.json")
+    protect_handovers_dir(new)
+    if os.path.exists(path) and not os.path.exists(new):
+        os.replace(path, new)
+    return new
 
 
 def load_log(path):
@@ -1113,8 +1186,8 @@ def cmd_write(a):
     folder = resolve_where(where, root, cwd)
     warn = ensure_private(folder)
     log_path = handovers_log(os.path.join(root, "handoff")) if root else handovers_log(os.path.join(prefs.project_dir(cwd), ".tbr"))
-    if not root:
-        os.makedirs(os.path.dirname(log_path), exist_ok=True)
+    log_path = migrate_log(log_path)
+    protect_handovers_dir(log_path)
     log = load_log(log_path)
     n = len(log) + 1
     model, effort = next_model(root, a)
@@ -1312,16 +1385,18 @@ STALE_MIN = 30.0
 
 def session_status(obj):
     """(status, bucket) of one get_session / list_sessions row, whatever the field names. Lower case, '' when absent."""
+    obj = unwrap_ccr(obj)
     if not isinstance(obj, dict):
         return "", ""
     st = obj.get("session_status") or obj.get("status") or ""
     bucket = obj.get("status_bucket") or ""
-    return str(st).strip().lower(), str(bucket).strip().lower()
+    return strip_status(st), strip_status(bucket)
 
 
 def judge_open(obj):
     """OPEN, NOT_OPEN or UNKNOWN for a get_session result of a session that was just created. A session that is running, idle or completed
     with no error is open; pending, failed (also status_bucket failed) or an empty / error result is not."""
+    obj = unwrap_ccr(obj)
     if not isinstance(obj, dict) or not obj or obj.get("error"):
         return "NOT_OPEN", "no session came back from get_session"
     st, bucket = session_status(obj)
@@ -1427,8 +1502,7 @@ def cmd_track(a):
         try:
             with open(a.from_json, encoding="utf-8") if a.from_json != "-" else sys.stdin as f:
                 data = json.load(f)
-            lst = data if isinstance(data, list) else (data.get("sessions") if isinstance(data, dict) else None) or []
-            rows = {str(r.get("session_id") or r.get("id")): r for r in lst if isinstance(r, dict)}
+            rows = {str(r.get("session_id") or r.get("id")): r for r in session_rows(data) if r.get("session_id") or r.get("id")}
         except (OSError, ValueError) as e:
             die("Could not read the list_sessions rows (%s)." % e)
     now = datetime.datetime.now(datetime.timezone.utc)
@@ -1545,21 +1619,21 @@ def last_active(r):
     return best[1] if best else None
 
 
-def archive_safe(data, idle_min=10.0, now=None):
+def archive_safe(data, idle_min=10.0, now=None, accept_unpushed=False):
     """(safe, reason): may this chat be archived? Only when nothing is still running in it or under it: the session itself is idle
     (not working, not blocked, no foreground work), it has no task, agent, subagent or background job running, none of its child
     sessions is working, its last turn finished with no tool call left unanswered, and it has been quiet for idle_min minutes.
     data = {"session": get_session result, "children": [session rows whose parent is it], "events": [list_events data],
     "this_session": id of the session asking}. Anything unknown or missing counts as NOT idle."""
     now = now or datetime.datetime.now(datetime.timezone.utc)
-    s = data.get("session") or {}
+    s = norm_row(data.get("session") or {})
     sid = s.get("id") or s.get("session_id") or ""
     if not s:
         return False, "no get_session result for it, so it cannot be confirmed idle"
     if data.get("this_session") and data["this_session"] in (sid, s.get("session_id"), s.get("id")):
         return False, "it is the session doing the archiving"
-    status = str(s.get("status") or "").lower()
-    bucket = str(s.get("status_bucket") or "").lower()
+    status = s.get("status") or ""
+    bucket = s.get("status_bucket") or ""
     superseded = bool(data.get("superseded"))     # a newer session took over its work from a handover
     t0 = _parse_time(last_active(s))
     quiet0 = None if t0 is None else (now - t0).total_seconds() / 60.0
@@ -1584,10 +1658,10 @@ def archive_safe(data, idle_min=10.0, now=None):
     if isinstance(pts, dict) and pts.get("needs_action") and not (superseded and long_idle):
         return False, "it is waiting on something (needs_action)"
     me = data.get("this_session")
-    for c in data.get("children") or []:
+    for c in session_rows(data.get("children") or []):
         if me and me in (c.get("id"), c.get("session_id")):
             continue      # the session asking is the handover's successor, opened from this chat: its own work does not keep the old chat busy
-        cs, cb = str(c.get("status") or "").lower(), str(c.get("status_bucket") or "").lower()
+        cs, cb = c.get("status") or "", c.get("status_bucket") or ""
         if cs in BUSY_STATUS or cb in ("working", "blocked") or c.get("foreground_active"):
             return False, "its child session %s is still working" % str(c.get("id") or c.get("session_id") or "?")[-8:]
     events = data.get("events") or []
@@ -1603,6 +1677,15 @@ def archive_safe(data, idle_min=10.0, now=None):
                 closed.add(b["tool_use_id"])
     if opened - closed and not (blocked and superseded and long_idle):
         return False, "%d tool call(s), such as an agent or task, have not returned yet" % len(opened - closed)
+    meta = s.get("external_metadata") if isinstance(s.get("external_metadata"), dict) else {}
+    unpushed = bool(meta.get("unpushed_work") or s.get("unpushed_work"))
+    unpushed_note = ""
+    if unpushed:
+        if superseded and accept_unpushed:
+            unpushed_note = "; it has unpushed work (external_metadata.unpushed_work), archived anyway because it is superseded and --accept-unpushed was given"
+        else:
+            return False, ("it has unpushed work (external_metadata.unpushed_work is true): archiving could lose it. Push it first; only a "
+                           "superseded chat whose unpushed work the user accepts losing may go, with \"superseded\": true and --accept-unpushed")
     t = _parse_time(last_active(s))
     if t is None:
         return False, "no updated_at, so it cannot be confirmed idle"
@@ -1614,13 +1697,14 @@ def archive_safe(data, idle_min=10.0, now=None):
         note = "; it was blocked on a prompt, but a newer session superseded it"
     elif s.get("connection_status") == "disconnected":
         note = "; its worker was disconnected after going idle"
-    return True, "idle for %.0f minutes, nothing running in it or under it%s" % (quiet, note)
+    return True, "idle for %.0f minutes, nothing running in it or under it%s%s" % (quiet, note, unpushed_note)
 
 
 def related_sessions(rows, this_id, repo=None):
     """Sessions related to this one, from list_sessions rows: its parent and ancestors, its children and their children,
     its siblings (same parent), and sessions on the same repository. [(row, relation)], this session and archived ones left out."""
     by_id = {}
+    rows = session_rows(rows)
     for r in rows:
         rid = r.get("id") or r.get("session_id")
         if rid:
@@ -1667,7 +1751,7 @@ def related_idle(rows, this_id, repo, idle_min, now=None):
     ok, skip = [], []
     for r, how in related_sessions(rows, this_id, repo):
         rid = r.get("id") or r.get("session_id")
-        st, bk = str(r.get("status") or "").lower(), str(r.get("status_bucket") or "").lower()
+        st, bk = strip_status(r.get("status")), strip_status(r.get("status_bucket"))
         t = _parse_time(last_active(r))
         quiet = None if t is None else (now - t).total_seconds() / 60.0
         sup = how in ("parent", "ancestor")           # the chain this session continues: their work moved here
@@ -1712,7 +1796,7 @@ def cmd_cleanup(a):
             print("SKIP: could not read the facts (%s), so it cannot be confirmed idle." % e)
             return 5
         idle = a.idle_min if a.idle_min is not None else float(pref("handover.auto_archive_idle_min", root) or 10)
-        ok, why = archive_safe(data, idle)
+        ok, why = archive_safe(data, idle, accept_unpushed=bool(getattr(a, "accept_unpushed", False)))
         print("%s: %s" % ("SAFE" if ok else "SKIP", why))
         return 0 if ok else 5
     try:
@@ -1726,7 +1810,8 @@ def cmd_cleanup(a):
         except (OSError, ValueError) as e:
             print("SKIP: could not read the list_sessions rows (%s)." % e)
             return 5
-        rows = data.get("sessions") if isinstance(data, dict) else data
+        rows = session_rows(data)
+        data = unwrap_ccr(data)
         this_id = (data.get("this_session") if isinstance(data, dict) else None) or a.this_session or os.environ.get("CLAUDE_CODE_SESSION_ID")
         if not this_id:
             print("SKIP: give this session's id (get_session with no id) as this_session or --this-session.")
@@ -2189,6 +2274,7 @@ def main(argv=None):
     p.add_argument("--old-session", help="with --auto: the old chat named in this session's starting prompt")
     p.add_argument("--auto", action="store_true", help="archive without a card when the user turned on handover.auto_archive in setup")
     p.add_argument("--safe-check", metavar="FILE", help="FILE (or - for stdin) holds {session, children, events, this_session}: prints SAFE or SKIP with the reason, exit 5 on SKIP")
+    p.add_argument("--accept-unpushed", action="store_true", help="with --safe-check: a chat marked \"superseded\": true may be archived even though it has unpushed work (default: SKIP)")
     p.add_argument("--idle-min", type=float, help="with --safe-check: minutes the chat must have been quiet (default handover.auto_archive_idle_min, 10)")
     p.add_argument("--related", metavar="FILE", help="FILE (or - for stdin) holds list_sessions rows, or {sessions, this_session, repo}: lists related "
                    "idle sessions (parent, ancestors, children, siblings, same repository) to archive, each still behind --safe-check")

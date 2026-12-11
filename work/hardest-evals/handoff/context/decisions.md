@@ -101,3 +101,6 @@ Make It Go choices (orchestrator, resume 2, 2026-12-11; recommended option taken
 
 --- 2026-12-11T03:34:32+00:00 ---
 Make It Go (resume 2, 03:36 UTC): step 9 finished, so the two tools-run slots are free; the step 7 leftover (one Sonnet max ORDER call; the chain reuses every saved call) starts now beside chain2 instead of after it. Two chain4 processes, separate output folders, network-bound. Gate: spent about 369 + 5 next <= 636.
+
+--- 2026-12-11T05:37:56+00:00 ---
+Step 10 (resume 2, 05:50 UTC): no agent worktrees exist under .claude/worktrees (git worktree list shows only the main one), so nothing to remove. selftest_setup.py failed 1 check on its first run in a sequence, then passed 50/50 three times in a row: recorded as a flaky check, not investigated further in this task.
