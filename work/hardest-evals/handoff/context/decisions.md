@@ -37,3 +37,13 @@ Make It Go choices after the user lifted the Fable and Max holds (orchestrator, 
 - Budget: the user's saved answer is "normal" = the plan's high total plus the 10% reserve, so `tbr.py budget normal` was run on the revised plan: $486.67 (was $126.67). Expected spend for the whole task about $270. The costly stages run last, each behind a stage cap and the chain budget, so MEASURED costs of the cheap stages come first. The user can cap it at any time with `tbr.py budget <amount>`.
 - Spend that the gate's `--spent auto` cannot see: earlier sessions of this task after a handover, and evaluate.py's own `claude -p` calls. Until that is fixed in tbr.py, the gate gets a number: carried spend + this session + `chain4.py spent` + the tools-suite records.
 - check4 took over an hour once LOGIC reached a 10 x 9 grid (its selfcheck alone 23 minutes at ladder level 7): a builder is making the LOGIC selfcheck and check4 fast without dropping a check.
+
+--- 2026-12-11T02:39:44+00:00 ---
+Make It Go choices (orchestrator, resume 2, 2026-12-11; recommended option taken, no card):
+- Setup restored for this session only: Make It Go, budget normal ($706.67), usage_percent, calibrate off, verbosity normal, auto-archive on. Session depth 2 of 8 (MEASURED, get_session).
+- The local branch ref was a stale pre-rewrite copy (unrelated history, 117 commits whose subjects are already on the remote); the branch now points at origin/claude/tender-brahmagupta-vrjbk7 (337320c), and the old ref is kept locally as backup/stale-local-vrjbk7 (not pushed).
+- tbr status lists three missing handover files (handoff/handovers/*): handover files are never committed by design, so a fresh clone lacks them; not a data loss.
+- tbr status says "redo step 7 from its start": not followed. HANDOFF.md shows step 7 ran to its end (213 calls); only the Sonnet max ORDER L11 leftover is owed, and the chain reuses every saved call.
+- Old chat session_01CETHS5vhksjoLP278vJz6b not archived: get_session shows it RUNNING, foreground active, unpushed_work true. Retry at wrap-up.
+- Spend accounting for the gate: carried $343 already holds the first chain ($176.19 incl. ESTIMATED timeouts) and the earlier tools runs ($8.90). Gate figure = 343 + (chain4 spent of probes/chain - 176.19) + chain4 spent of probes/chain2 + cost_usd of new tools runs + this session.
+- Order: chain2 first (network-bound), two tools runs beside it (Opus max, Fable high), Fable max after one of them ends, the ORDER leftover after chain2 (both chains share one chain4 process model; run sequentially to keep parallelism moderate).

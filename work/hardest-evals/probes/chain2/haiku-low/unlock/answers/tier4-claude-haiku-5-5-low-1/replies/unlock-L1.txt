@@ -1,0 +1,9 @@
+I checked this by hand, not by running code. With a = 8, b = 1, c = 0:
+
+- **Step 1:** min + max + 11 = 1 + 8 + 11 = 20, and 20 % 59 = 20. Then 20 % 6 = 2, so the first check passes.
+- **Step 2:** 20 × 7 + |0 − 1| + 18 = 159, and 159 % 59 = 41. Then 41 % 11 = 8, so the second check passes.
+- **Step 3:** 41 × 8 + 1 × 5 + 8 × 8 + 1 = 398, and 398 % 59 = 44, so the third check passes.
+
+The function returns True for this input.
+
+ANSWER: [8, 1, 0]
