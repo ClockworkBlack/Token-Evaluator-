@@ -1,0 +1,30 @@
+I worked this out by hand because I can't run code here. I converted each timestamp to UTC, dropped lines at or after 2026-11-12 14:15 UTC, and dropped the eight events cancelled by a VOID inside the cutoff (E0912, E0917, E0952, E0969, E0972, E0973, E1071, E1091). E1129 stays in because its VOID (E1161) falls after the cutoff. The remaining events were applied in real-time order, and totals were summed across warehouses.
+
+| SKU | On hand at cutoff | Reorder level | Strictly below? |
+|---|---|---|---|
+| K-168 | 404 | 402 | no |
+| K-213 | 196 | 198 | **yes** |
+| K-320 | 214 | 217 | **yes** |
+| K-323 | 197 | 194 | no |
+| K-367 | 262 | 223 | no |
+| K-377 | 280 | 284 | **yes** |
+| K-380 | 238 | 197 | no |
+| K-517 | 235 | 218 | no |
+| K-603 | 237 | 156 | no |
+| K-626 | 256 | 255 | no |
+| K-785 | 301 | 306 | **yes** |
+| K-866 | 411 | 302 | no |
+| K-954 | 264 | 261 | no |
+| K-981 | 239 | 238 | no |
+| K-982 | 191 | 175 | no |
+| K-996 | 83 | 82 | no |
+
+Some rulings that decide the close cases:
+- **K-213:** E1028 (02:25 UTC on 11-11) applies before COUNT E1023 (04:40 UTC), even though it sits lower in the file. So the count resets VALLEY to 92.
+- **K-320:** E0973 (+18 RIVER) is voided by E1015 before the cutoff, so it is excluded. Counting it would give 232.
+- **K-377:** E1105 (05:30 UTC) applies before COUNT E1092 (05:51 UTC), which sets WEST to 113. E1129 counts.
+- **K-954:** E1128 (13:40 UTC) is before the cutoff, so its +100 counts. Without it, K-954 would drop below its level.
+
+K-626 (256 vs 255), K-981 (239 vs 238), and K-996 (83 vs 82) each clear their reorder level by exactly one unit. A single slip in any of them would change the answer, so I rechecked each one event by event.
+
+ANSWER: K-213, K-320, K-377, K-785
