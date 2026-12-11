@@ -1,0 +1,12 @@
+{"rows": [
+ {"agent": "Pro Opus", "window": "5-hour", "points": 11},
+ {"agent": "Pro Opus", "window": "weekly", "points": 2},
+ {"agent": "Max Opus", "window": "5-hour", "points": 2.4},
+ {"agent": "Max Opus", "window": "weekly", "points": 0.4},
+ {"agent": "Ultra Opus", "window": "5-hour", "points": 0.49},
+ {"agent": "Ultra Opus", "window": "weekly", "points": 0.14},
+ {"agent": "Max Sonnet", "window": "5-hour", "points": 1.0},
+ {"agent": "Max Sonnet", "window": "weekly", "points": 0.2},
+ {"agent": "Ultra Sonnet", "window": "5-hour", "points": 0.27},
+ {"agent": "Ultra Sonnet", "window": "weekly", "points": 0.075}
+]}

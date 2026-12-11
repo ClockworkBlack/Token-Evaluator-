@@ -7,5 +7,5 @@
  "row": "task",
  "col": "setting",
  "value": "pct",
- "takeaway": "Each cell: % of the Ultra, weekly limit, all models that one attempt at the task used, about (MEASURED $6.40 to $12.60 a point; $9.00 used), at $9 of list-price usage a point. Nine hard tasks, failed attempts included (H max COUNT L3 (timed out); H max SLIDE L4 (timed out); H max LOGIC L6 (timed out); S med TRACE L6 (wrong); O high COUNT L3 (wrong); S max LOGIC L6 (timed out)); a blank = not run (Fable 5.2 blocked by the usage limit). Columns: H = Haiku 5.5, S = Sonnet 5.5, O = Opus 5.5, F = Fable 5.2, then the effort."
+ "takeaway": "Each cell: % of the Ultra, weekly limit, all models that one attempt at the task used, DERIVED from MEASURED spans (Fable: at most). List-price dollars a point: Haiku $20.8, Sonnet $20.8, Opus $25.6, Fable $4.85. The Sonnet and Opus rates may be up to 2x too high, so cells may be up to 2x higher. Nine hard tasks, failed attempts included (H max COUNT L3 (timed out); H max SLIDE L4 (timed out); H max LOGIC L6 (timed out); S med TRACE L6 (wrong); O high COUNT L3 (wrong); S max LOGIC L6 (timed out)); a blank = not run (Fable 5.2 blocked by its usage limit) or not part of this limit. Columns: H = Haiku 5.5 (at Sonnet's rate, not measured), S = Sonnet 5.5, O = Opus 5.5, F = Fable 5.2, then the effort."
 }

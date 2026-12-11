@@ -6,22 +6,23 @@ Tasks: the nine shared hard tasks (probes/shared/tokens.csv, one call per task a
 a timeout (no cost recorded) at the per-call ceiling of chain4.py (ESTIMATED: Haiku $0.18, Sonnet $2.58, Opus $3.60,
 Fable $6.48 for 1,200 s) with ESTIMATED output tokens = measured tokens per second x 1,200 s.
 
-Plan usage % = cost / (dollars per plan point). Plans as published (claude.com/pricing and the Claude Help Center,
-checked on the web 2026-12-11; plans renamed 2026-10-30, Max 20x became Ultra): Free $0, Pro $20, Max $100, Ultra $200 a month.
-Max = 5 x Pro for the 5-hour session and the week; Ultra = 10 x Pro weekly, and verified Ultra accounts have no 5-hour
-limit. Fable 5.x: on Max and Ultra up to 50% of the weekly limit (inside it, not extra); on Pro billed as usage credits at
-API prices; not on Free. Free: a 5-hour limit whose size varies with demand and is not published, so no chart.
-Dollars per point used (list-price usage):
-  Ultra weekly, all models: $9.00 (MEASURED on this account, $6.40 to $12.60, n=5). This account shows no session bar,
-    as a verified Ultra account should.
-  Pro weekly: $0.90 = Ultra / 10 (ESTIMATED from the published ratio).
-  Pro 5-hour session: $0.148 = Pro weekly / 6.1, the MEASURED ratio of session points to weekly points on a Pro account
-    (docs/plans.md, 7 Dec 2026: 67 session points against 11 weekly points).
-  Max: 5 x Pro, so $4.50 a weekly point and $0.74 a session point (ESTIMATED from the published ratio).
-  Fable allowance (Max, Ultra): 50% of the weekly limit, so $2.25 (Max) and $4.50 (Ultra) per point of the Fable
-    allowance at the same rate as other models. The Help Center says Fable uses limits faster than other models, so the
-    real share is HIGHER: these are lower bounds. (This account's Fable allowance ran out after at least $142 of Fable
-    usage, against $450 at the same rate, which agrees.)"""
+Plan usage % = cost / (dollars of list-price usage per plan point), per model. Rates come from the repo's own
+"updates in repo/Update 1" (branches claude/brave-albattani-ej8h5e and claude/eager-brahmagupta-eafxl0, 2026-12-11),
+which hold the owner's account measured as Pro, Max and Ultra on 7-8 Dec, and from the published plan rules (web,
+2026-12-11: Max = 5 x Pro per 5 hours and per week; Ultra = 10 x Pro weekly, no 5-hour limit once verified; Fable on
+Max and Ultra up to 50% of the weekly limit, on Pro billed as credits, not on Free).
+  Ultra weekly: Sonnet $20.8, Opus $25.6 a point (DERIVED from MEASURED spans, 7-8 Dec, quiet account).
+  Ultra 5-hour (only before the account is verified; seen 7-8 Dec, gone by 10 Dec): Sonnet $5.31, Opus $7.50.
+  Max 5-hour: Sonnet $1.34, Opus $1.82; Max weekly: Opus $12.1, Sonnet $8.8 (= 5-hour x 6.6, the MEASURED ratio).
+  Pro = Max / 5 (published rule; Pro was measured only in points per agent, which agree): 5-hour Sonnet $0.27,
+    Opus $0.36; weekly Sonnet $1.77, Opus $2.42.
+  Haiku: never measured on any plan; Sonnet's rate is used (ESTIMATED: same weight per list-price dollar).
+  Fable in the weekly all-model limit: Ultra at least $4.85 a point ($315 of Fable bench runs moved the week 65 points,
+    with other work also on the account), Max half that. Fable allowance (50% of weekly): Ultra at least $3.5 a point
+    ($315 / 89 points of the Fable window), Max half. These are lower bounds, so those cells are UPPER bounds.
+  Caveat from Update 1 (corrections.md, item 6): the Sonnet and Opus dollars a point priced cache reads at 0.1 of input
+    instead of 0.05, so they can be up to about twice too high; the true % can be up to about twice the cells shown.
+  Free: not measured and not published (its 5-hour limit varies with demand): no chart."""
 import csv, glob, json, os, re
 from math import floor, log10
 def sig2(x):
@@ -34,15 +35,16 @@ CEIL = {"haiku": 0.18, "sonnet": 2.58, "opus": 3.60, "fable": 6.48}
 RATE = {"haiku": 300, "sonnet": 215, "opus": 150, "fable": 135}
 SHORT = {"haiku": "H", "sonnet": "S", "opus": "O", "fable": "F"}
 EFF = {"low": "low", "medium": "med", "high": "high", "xhigh": "xhigh", "max": "max"}
-PLANS = [  # key, title, $ per point, how to read the %
-    ("ultra-week", "Ultra, weekly limit, all models", 9.00, "about (MEASURED $6.40 to $12.60 a point; $9.00 used)"),
-    ("max-session", "Max, 5-hour session limit", 0.74, "ESTIMATED (Pro x 5)"),
-    ("max-week", "Max, weekly limit, all models", 4.50, "ESTIMATED (Ultra / 10 x 5)"),
-    ("pro-session", "Pro, 5-hour session limit", 0.148, "ESTIMATED (Pro weekly / 6.1)"),
-    ("pro-week", "Pro, weekly limit, all models", 0.90, "ESTIMATED (Ultra / 10)"),
+PLANS = [  # key, title, {model: $ per point}, how to read the %
+    ("ultra-week", "Ultra, weekly limit, all models", {"haiku": 20.8, "sonnet": 20.8, "opus": 25.6, "fable": 4.85}, "DERIVED from MEASURED spans (Fable: at most)"),
+    ("ultra-session", "Ultra before verification, 5-hour limit", {"haiku": 5.31, "sonnet": 5.31, "opus": 7.50}, "DERIVED (verified Ultra has no 5-hour limit)"),
+    ("max-session", "Max, 5-hour session limit", {"haiku": 1.34, "sonnet": 1.34, "opus": 1.82}, "DERIVED from MEASURED spans"),
+    ("max-week", "Max, weekly limit, all models", {"haiku": 8.8, "sonnet": 8.8, "opus": 12.1, "fable": 2.42}, "DERIVED (Fable: at most)"),
+    ("pro-session", "Pro, 5-hour session limit", {"haiku": 0.27, "sonnet": 0.27, "opus": 0.36}, "ESTIMATED (Max / 5)"),
+    ("pro-week", "Pro, weekly limit, all models", {"haiku": 1.77, "sonnet": 1.77, "opus": 2.42}, "ESTIMATED (Max / 5)"),
 ]
-FABLE_ONLY = [("ultra-fable", "Ultra, Fable allowance (50% of weekly)", 4.50, "at least (ESTIMATED: Fable counts faster than other models)"),
-              ("max-fable", "Max, Fable allowance (50% of weekly)", 2.25, "at least (ESTIMATED: Fable counts faster than other models)")]
+FABLE_ONLY = [("ultra-fable", "Ultra, Fable allowance (50% of weekly)", 3.5, "at most (the rate is a lower bound: $315 of Fable used 89 points)"),
+              ("max-fable", "Max, Fable allowance (50% of weekly)", 1.75, "at most (Ultra's rate / 2)")]
 ORDER = ["haiku-low", "haiku-max", "sonnet-medium", "sonnet-max", "opus-high", "opus-max", "fable-high", "fable-max"]
 
 def label(s):
@@ -79,7 +81,7 @@ json.dump({"unit": "$ per task passed", "title": "Cost per task passed, nine har
            "items": [{"model": x["model"], "effort": x["effort"], "value": round(x["cost"], 3)} for x in pp],
            "takeaway": "All spend on the 9 tasks, failed attempts included, divided by tasks passed. MEASURED costs; timed-out calls at the per-call ceiling (ESTIMATED). Passes: " +
            ", ".join("%s %d/9" % (label(x["model"].split("-")[1] + "-" + x["effort"]), x["passes"]) for x in pp) +
-           ". Fable 5.2 is left out: 16 of its 18 calls were refused by the account's Fable limit."},
+           ". Fable 5.2 is left out: all 17 of its shared-run calls were refused by the account's Fable limit (its one result, UNLOCK, comes from a chain)."},
           open(os.path.join(HERE, "cost_per_pass_hard.json"), "w"), indent=1)
 json.dump({"unit": "output tokens per task passed", "title": "Output tokens per task passed, nine hard tasks (failed attempts included)",
            "items": [{"model": x["model"], "effort": x["effort"], "value": round(x["tokens"])} for x in pp],
@@ -105,19 +107,22 @@ json.dump({"unit": "$ per task passed", "title": "Cost per task passed, 11 easy 
           open(os.path.join(HERE, "cost_per_pass_easy.json"), "w"), indent=1)
 
 # ---- usage % per task: heatmaps (settings outer so charts.py keeps column order)
-def grid(items, ppt):
+def grid(items, rates):
     out = []
     for s in ORDER:
+        m = s.split("-")[0]
+        if m not in rates:
+            continue
         for h in items:
             if h["setting"] == s:
-                out.append({"task": h["task"], "setting": label(s), "pct": sig2(h["cost"] / ppt)})
+                out.append({"task": h["task"], "setting": label(s), "pct": sig2(h["cost"] / rates[m])})
     return out
 for key, title, usd, how in PLANS:
     json.dump({"rows": grid(hard, usd)}, open(os.path.join(HERE, "usage_%s.json" % key), "w"), indent=1)
     json.dump({"name": "usage-" + key, "kind": "heatmap", "title": "%s: %% used per task" % title,
                "unit": "% of the limit", "rows": "rows", "row": "task", "col": "setting", "value": "pct",
-               "takeaway": "Each cell: %% of the %s that one attempt at the task used, %s, at $%.3g of list-price usage a point. Nine hard tasks, failed attempts included (%s); a blank = not run (Fable 5.2 blocked by the usage limit). Columns: H = Haiku 5.5, S = Sonnet 5.5, O = Opus 5.5, F = Fable 5.2, then the effort." % (
-                   title, how, usd, "; ".join(fails))},
+               "takeaway": "Each cell: %% of the %s that one attempt at the task used, %s. List-price dollars a point: %s. The Sonnet and Opus rates may be up to 2x too high, so cells may be up to 2x higher. Nine hard tasks, failed attempts included (%s); a blank = not run (Fable 5.2 blocked by its usage limit) or not part of this limit. Columns: H = Haiku 5.5 (at Sonnet's rate, not measured), S = Sonnet 5.5, O = Opus 5.5, F = Fable 5.2, then the effort." % (
+                   title, how, ", ".join("%s $%g" % (k.capitalize(), v) for k, v in usd.items()), "; ".join(fails))},
               open(os.path.join(HERE, "usage_%s_spec.json" % key), "w"), indent=1)
 
 # ---- Fable-only limit: every Fable call of the two chains (the shared set has only one)

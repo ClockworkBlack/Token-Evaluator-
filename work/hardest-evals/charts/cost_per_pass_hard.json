@@ -33,5 +33,5 @@
    "value": 0.897
   }
  ],
- "takeaway": "All spend on the 9 tasks, failed attempts included, divided by tasks passed. MEASURED costs; timed-out calls at the per-call ceiling (ESTIMATED). Passes: H low 9/9, H max 6/9, S med 8/9, S max 8/9, O high 8/9, O max 9/9. Fable 5.2 is left out: 16 of its 18 calls were refused by the account's Fable limit."
+ "takeaway": "All spend on the 9 tasks, failed attempts included, divided by tasks passed. MEASURED costs; timed-out calls at the per-call ceiling (ESTIMATED). Passes: H low 9/9, H max 6/9, S med 8/9, S max 8/9, O high 8/9, O max 9/9. Fable 5.2 is left out: all 17 of its shared-run calls were refused by the account's Fable limit (its one result, UNLOCK, comes from a chain)."
 }

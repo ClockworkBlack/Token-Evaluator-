@@ -12,7 +12,7 @@ Sources: claude.com/pricing and the Claude Help Center, as quoted by geeky-gadge
 - **Free:** a 5-hour limit whose size changes with demand and is not published; no Claude Code and no Fable.
 - After a limit, Pro, Max and Ultra can switch to pay-as-you-go usage credits at API prices if enabled (credits bought from 7 Dec 2026 expire after 12 months). Max and Ultra also get $100 and $200 of monthly API credits, which do not pay for app or Claude Code usage.
 
-What the charts in `work/hardest-evals/charts/plan-usage/` use (list-price dollars per plan point): Ultra weekly $9.00 (MEASURED here); Pro weekly $0.90 (Ultra / 10, ESTIMATED); Pro session $0.148 (Pro weekly / 6.1, the session-to-week ratio MEASURED on the Pro account below); Max = Pro x 5; Fable allowance = 50% of weekly (lower-bound %). The earlier Pro estimate from agent token counts ($1.48 a weekly point) is superseded by the published ratio.
+What the charts in `work/hardest-evals/charts/plan-usage/` use: the owner's measured Pro, Max and Ultra figures from `updates in repo/Update 1` with the published ratios; the table and caveats are in `updates in repo/Update 2/README.md`. The earlier $9.00 Ultra figure belongs to an earlier account (account A) and is superseded.
 
 ## Pro (MEASURED, one long session of subagent work, 7 Dec 2026)
 

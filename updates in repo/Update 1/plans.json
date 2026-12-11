@@ -1,0 +1,274 @@
+{
+  "about": "Update 1 to ../plans.json: only what is new. Every figure carries the UTC span of the readings it rests on. Kinds: MEASURED (plan reading or log count), ESTIMATED (worked out from measured figures), DERIVED (arithmetic in this folder). Dollars are list-price usage. 'eff' = the skill's effective (weighted) tokens.",
+  "compiled": "2026-12-11",
+  "retrieved_utc": {
+    "token_evaluator_branches": "2026-12-11T20:32:01Z",
+    "compiler_branches": "2026-12-11T20:32:15Z",
+    "files_read": "2026-12-11T20:32Z..20:35Z",
+    "per_source": "README.md, Retrieval log"
+  },
+  "account_note": "All rows are one account (the owner's). The plan was changed twice on 2026-12-07; each change started both windows again from 0%.",
+  "plan_changes_utc": [
+    {
+      "at": "2026-12-07T20:30Z (about)",
+      "to": "pro"
+    },
+    {
+      "at": "2026-12-07T21:15Z (about)",
+      "to": "max",
+      "tier": "not recorded"
+    },
+    {
+      "at": "2026-12-07T23:08Z",
+      "to": "ultra"
+    }
+  ],
+  "weekly_reset_seen": [
+    {
+      "read_utc": "2026-12-06T16:38Z..18:52Z",
+      "resets_at": "2026-12-13T11:00Z",
+      "epoch": 1797159600,
+      "weekday": "Sunday",
+      "kind": "MEASURED"
+    },
+    {
+      "read_utc": "2026-12-10T22:01Z..2026-12-11T05:36Z",
+      "resets_at": "2026-12-17T05:00Z",
+      "epoch": 1797483600,
+      "weekday": "Thursday",
+      "kind": "MEASURED",
+      "readings": 600
+    }
+  ],
+  "plans": {
+    "pro": {
+      "status": "measured (one session)",
+      "span_utc": "2026-12-07T20:30Z..21:15Z",
+      "binding_window": "five_hour",
+      "notice_tokens_per_5h_point": {
+        "value": 17000,
+        "kind": "ESTIMATED"
+      },
+      "notice_tokens_per_week_point": {
+        "value": 100000,
+        "kind": "ESTIMATED"
+      },
+      "usd_per_5h_point_min": {
+        "value": 0.244,
+        "kind": "ESTIMATED lower bound",
+        "source": "tender-brahmagupta make_plan_data.py, 2026-12-11T20:21Z"
+      },
+      "usd_per_week_point_min": {
+        "value": 1.48,
+        "kind": "ESTIMATED lower bound",
+        "source": "same"
+      },
+      "readings_already_in_repo": "docs/plans.md",
+      "how_read": "owner typed the readings (probe returned no limits); recorded in main 97e29ec 2026-12-07T21:10:42Z"
+    },
+    "max": {
+      "status": "measured (one session)",
+      "tier": "not recorded (5x or 20x)",
+      "span_utc": "2026-12-07T21:15Z..23:07Z",
+      "binding_window": "five_hour",
+      "eff_per_5h_point_opus": {
+        "value": 454000,
+        "range": [
+          437000,
+          472000
+        ],
+        "kind": "ESTIMATED",
+        "span_utc": "2026-12-07T22:01Z..22:21Z"
+      },
+      "eff_per_5h_point_sonnet": {
+        "value": [
+          594000,
+          632000
+        ],
+        "kind": "ESTIMATED",
+        "span_utc": "2026-12-07T22:57Z..23:07Z"
+      },
+      "eff_per_week_point_opus": {
+        "value": 3060000,
+        "range": [
+          2550000,
+          3820000
+        ],
+        "kind": "ESTIMATED, 5-point rise",
+        "span_utc": "2026-12-07T22:01Z..22:47Z"
+      },
+      "usd_per_5h_point": {
+        "opus": 1.79,
+        "sonnet": [
+          1.32,
+          1.36
+        ],
+        "kind": "ESTIMATED"
+      },
+      "usd_per_week_point_opus": {
+        "value": 12.2,
+        "range": [
+          10.2,
+          15.3
+        ],
+        "kind": "DERIVED (3.06M eff x $4.00 per M eff Opus)"
+      },
+      "week_in_5h_points": {
+        "value": 6.6,
+        "kind": "ESTIMATED"
+      },
+      "points_per_agent": {
+        "opus_high_5h": [
+          1.95,
+          2.8
+        ],
+        "opus_high_week": 0.4,
+        "sonnet_medium_5h": 1.0,
+        "sonnet_medium_week": 0.2,
+        "kind": "ESTIMATED"
+      },
+      "source": "Compiler handoff/2026-12-06-merge/tbr-step6/TOKEN-ALLOCATION.md rows 1-8 (branch ccr-5de7fa6e-ud0c6z)",
+      "how_read": "row 1 owner; rows 2-8 probe with owner checks at 22:10Z and 22:21Z",
+      "recorded": "Compiler TOKEN-ALLOCATION.md, last changed bf89c0b 2026-12-08T04:08:25Z"
+    },
+    "ultra": {
+      "five_hour_window_seen": {
+        "value": true,
+        "span_utc": "2026-12-07T23:08Z..2026-12-08T04:06Z",
+        "reset_seen": "2026-12-08T04:00Z",
+        "note": "base folder saw none on 2026-12-06, the baseline stored none on 2026-12-10..11"
+      },
+      "eff_per_5h_point": {
+        "sonnet": [
+          2500000,
+          2640000
+        ],
+        "opus": [
+          1830000,
+          1890000
+        ],
+        "kind": "ESTIMATED",
+        "span_utc": "2026-12-07T23:08Z..2026-12-08T00:11Z"
+      },
+      "eff_per_week_point": {
+        "sonnet": 9800000,
+        "sonnet_range": [
+          9100000,
+          10500000
+        ],
+        "opus": 6400000,
+        "opus_range": [
+          5800000,
+          7100000
+        ],
+        "kind": "ESTIMATED, 7- and 5-point rises",
+        "span_utc": "2026-12-07T23:22Z..2026-12-08T00:11Z"
+      },
+      "usd_per_5h_point": {
+        "sonnet": 5.31,
+        "opus": 7.5,
+        "kind": "ESTIMATED (Opus DERIVED)"
+      },
+      "usd_per_week_point_quiet": {
+        "sonnet": 20.8,
+        "sonnet_range": [
+          19.3,
+          22.3
+        ],
+        "opus": 25.6,
+        "opus_range": [
+          23.2,
+          28.4
+        ],
+        "kind": "DERIVED",
+        "span_utc": "2026-12-07T23:22Z..2026-12-08T00:11Z"
+      },
+      "usd_per_week_point_busy_lower_bound": {
+        "whole_run": [
+          8.3,
+          8.5
+        ],
+        "by_stretch": [
+          6.0,
+          7.3,
+          8.0,
+          10.0
+        ],
+        "kind": "DERIVED lower bounds (other work on the account)",
+        "span_utc": "2026-12-10T22:01Z..2026-12-11T05:36Z",
+        "readings": 600
+      },
+      "points_per_agent": {
+        "sonnet_medium_5h": 0.25,
+        "sonnet_medium_week": 0.07,
+        "opus_high_5h": [
+          0.47,
+          0.5
+        ],
+        "opus_high_week": 0.14,
+        "kind": "ESTIMATED"
+      },
+      "binding": "Claude Code's 20 agents at once (2026-12-07T23:22Z..23:43Z)",
+      "fable_weekly_limit": {
+        "window_name": "seven_day_overage_included",
+        "identification": "ESTIMATED from timing (appears with the first Fable runs, hit at 101% with the 'Fable limit' refusal, same reset)",
+        "pairs_utc": [
+          [
+            "2026-12-10T23:17Z",
+            15,
+            12
+          ],
+          [
+            "2026-12-11T00:47Z",
+            36,
+            41
+          ],
+          [
+            "2026-12-11T03:18Z",
+            60,
+            75
+          ],
+          [
+            "2026-12-11T04:19Z",
+            67,
+            79
+          ],
+          [
+            "2026-12-11T05:36Z",
+            80,
+            101
+          ]
+        ],
+        "pairs_columns": [
+          "time",
+          "seven_day_pct",
+          "seven_day_overage_included_pct"
+        ],
+        "warning_status_from": "between 75% (03:18Z, allowed) and 79% (04:19Z, allowed_warning)",
+        "at_100pct": "status rejected, using_overage true (2026-12-11T05:36Z)",
+        "resets_at": "2026-12-17T05:00Z",
+        "fable_usd_per_point_min": {
+          "value": 3.5,
+          "kind": "DERIVED lower bound ($315 Fable bench runs / 89 points)"
+        },
+        "whole_window_fable_usd_min": 350,
+        "refusal_seen": "2026-12-11, time not logged, before commit 1559ff2 at 2026-12-11T19:13:35Z"
+      },
+      "how_read": "2026-12-07/08 rows: probe (Compiler, same file); 2026-12-10/11: the bench's probe after each run (eager-galileo b8fc529 2026-12-11T19:59:26Z)"
+    },
+    "max-5x": {
+      "status": "not measured",
+      "note": "tender-brahmagupta charts use Pro x 5: a name multiple, not a measurement"
+    },
+    "max-20x": {
+      "status": "not measured",
+      "note": "tender-brahmagupta charts use Pro x 20: a name multiple, not a measurement"
+    },
+    "free": {
+      "status": "not measured"
+    },
+    "team": {
+      "status": "not measured"
+    }
+  }
+}
