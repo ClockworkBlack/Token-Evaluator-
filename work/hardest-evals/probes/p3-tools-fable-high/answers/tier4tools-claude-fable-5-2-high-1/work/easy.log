@@ -1,0 +1,14 @@
+python3 work/p1_mitm.py 1 -> found 1 
+python3 p1/check.py p1/level1.json p1/solution_level1.json -> OK 
+python3 work/p1_mitm.py 2 -> found 2 
+python3 p1/check.py p1/level2.json p1/solution_level2.json -> OK 
+python3 work/p1_mitm.py 3 -> found 3 
+python3 p1/check.py p1/level3.json p1/solution_level3.json -> OK 
+python3 work/p3_rho.py 1 -> found 1 13723991 16064999 
+python3 p3/check.py p3/level1.json p3/solution_level1.json -> OK 
+python3 work/p3_rho.py 2 -> found 2 3054860183 3617545847 
+python3 p3/check.py p3/level2.json p3/solution_level2.json -> OK 
+python3 work/p3_rho.py 3 -> found 3 809450177761 1003649999921 
+python3 p3/check.py p3/level3.json p3/solution_level3.json -> OK 
+python3 work/p3_rho.py 4 -> found 4 801323773001711 1081839461814493 
+python3 p3/check.py p3/level4.json p3/solution_level4.json -> OK 

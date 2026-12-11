@@ -1,0 +1,9 @@
+`check(8, 12, 11, 2)` returns True. I found it by hand, and re-tracing the function on it gives True:
+
+1. s = (8 + 12 + 6) % 37 = 26, t = (78 + 4 + 8) % 101 = 90, and max(s, t) = 90 ≥ 78, so it continues.
+2. s = (78 + 88 + 90 + 96 + 3) % 37 = 22, t = (270 + 22 + 13) % 101 = 2, and (22 + 11) % 8 = 1, so it continues.
+3. t = (6 + 18 + 44 + 9) % 101 = 77, s = (176 + 308 + 11 + 16) % 37 = 30, and s + c = 41 lies in 39..42.
+4. s = (90 + 462 + 8) % 37 = 5, which is ≤ 5.
+5. t = (231 + 5 + 22 + 8) % 101 = 64, s = (25 + 128 + 7 + 6) % 37 = 18, and s + d = 20, so it returns True.
+
+ANSWER: [8, 12, 11, 2]

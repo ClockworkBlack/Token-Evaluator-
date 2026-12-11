@@ -1,0 +1,7 @@
+I computed Grundy values for every heap size up to 86 by hand, so the result is only as reliable as that arithmetic.
+
+Grundy values for the relevant heaps: g(50)=8, g(53)=3, g(77)=7, g(80)=5, g(86)=2, g(81)=6, g(49)=6. Their XOR is 8⊕3⊕7⊕5⊕2⊕6⊕6 = 11, which is nonzero, so the position is a first-player win.
+
+To reach XOR 0, heap H1 (value 8) must move to a value of 8⊕11 = 3. Splitting 50 into 6 + 44 gives g(6)⊕g(44) = 1⊕2 = 3, which makes the total XOR 0.
+
+ANSWER: H1 -> 6 + 44

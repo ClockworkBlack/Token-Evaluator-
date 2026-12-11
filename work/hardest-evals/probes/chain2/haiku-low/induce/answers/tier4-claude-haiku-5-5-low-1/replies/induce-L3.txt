@@ -1,0 +1,19 @@
+The hidden rule is DROPMAX, REV, DROPMAX, RISES, SUBFIRST. It reproduces all six examples.
+
+Applied to A = [-4, 11, 7, 2, -3, -6, -4]:
+- DROPMAX: [-4, 7, 2, -3, -6, -4]
+- REV: [-4, -6, -3, 2, 7, -4]
+- DROPMAX: [-4, -6, -3, 2, -4]
+- RISES: [-4, -3, 2]
+- SUBFIRST: [0, 1, 6]
+
+Applied to B = [0, -2, -5, 7, 6, 10]:
+- DROPMAX: [0, -2, -5, 7, 6]
+- REV: [6, 7, -5, -2, 0]
+- DROPMAX: [6, -5, -2, 0]
+- RISES: [6, -2, 0]
+- SUBFIRST: [0, -8, -6]
+
+I found this by hand with no code run, by testing candidate pipelines against the examples. The uniqueness guarantee was not checked independently.
+
+ANSWER: [[0, 1, 6], [0, -8, -6]]

@@ -1,0 +1,30 @@
+**ANSWER: H1 -> 26** (take 1 stone from H1). This leaves a position with total Grundy value 0, so the opponent is in a losing position whatever they do.
+
+**Approach.** Each heap is an independent game, so I computed the Grundy value g(n) of a single heap. g(n) is the smallest non-negative integer not among the values of the positions reachable in one move (the mex). A move that takes stones reaches g(n−1), g(n−2) and g(n−3). A split into a + b, with a ≠ b, reaches g(a) XOR g(b). The whole position is lost for the player to move exactly when the XOR of all the heap values is 0.
+
+**Grundy values** (computed by hand):
+
+| n | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| g | 0 | 1 | 2 | 4 | 0 | 3 | 1 | 2 | 0 | 4 | 3 | 1 | 2 | 0 | 4 | 3 | 1 | 2 |
+
+| n | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| g | 0 | 4 | 3 | 1 | 2 | 5 | 6 | 3 | 7 | 8 | 1 | 2 | 4 | 3 | 5 | 7 | 2 |
+
+The values look like they repeat every 5 from n = 5 to 22, but the pattern breaks at 23. There the split 9 + 14 gives 4 XOR 4 = 0, so g(23) = 5 rather than 0.
+
+**Current position:**
+- H1 = 27 has g = 8.
+- H2 = 20 has g = 3.
+- H3 = 33 has g = 7.
+- H4 = 34 has g = 2.
+- H5 = 28 has g = 1.
+
+The XOR is 8 ⊕ 3 ⊕ 7 ⊕ 2 ⊕ 1 = 15. That is not 0, so the player to move can win.
+
+**Winning move.** For H1, 8 ⊕ 15 = 7, which is less than 8, so H1 must be moved to a position with value 7. Taking 1 stone gives 26, and g(26) = 7.
+
+**Check.** The new total is 7 ⊕ 3 ⊕ 7 ⊕ 2 ⊕ 1 = 0, a losing position for the opponent.
+
+ANSWER: H1 -> 26

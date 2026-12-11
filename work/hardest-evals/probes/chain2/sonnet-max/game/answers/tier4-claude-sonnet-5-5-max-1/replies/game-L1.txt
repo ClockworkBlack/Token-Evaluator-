@@ -1,0 +1,26 @@
+The winning move is to take 1 stone from H1, leaving it with 26.
+
+I computed Grundy values with g(n) = mex of the values reachable by taking 1, 2 or 3 stones or splitting into two unequal heaps (XOR of the parts).
+
+Values for the heaps in play:
+
+| Heap | Stones | Grundy value |
+|---|---|---|
+| H1 | 27 | 8 |
+| H2 | 20 | 3 |
+| H3 | 33 | 7 |
+| H4 | 34 | 2 |
+| H5 | 28 | 1 |
+
+The XOR of all five is 8 ⊕ 3 ⊕ 7 ⊕ 2 ⊕ 1 = 15, which is non-zero, so the first player wins.
+
+To make the XOR zero, a heap with value g must move to a position of value g ⊕ 15:
+- **H1 (27):** needs value 7. Taking 1 stone leaves 26, and g(26) = 7.
+- **H2 (20):** needs value 12, but its options only reach {0, 1, 2, 4, 5, 6}.
+- **H3 (33):** needs value 8, but its options only reach {0–6, 9}.
+- **H4 (34):** needs value 13, which is unreachable.
+- **H5 (28):** needs value 14, which is unreachable.
+
+After H1 → 26 the values are 7, 3, 7, 2, 1, and 7 ⊕ 3 ⊕ 7 ⊕ 2 ⊕ 1 = 0. This is the only winning move.
+
+ANSWER: H1 -> 26

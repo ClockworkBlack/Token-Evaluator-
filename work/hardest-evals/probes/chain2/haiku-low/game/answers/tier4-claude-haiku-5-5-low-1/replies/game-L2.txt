@@ -1,0 +1,7 @@
+**Winning move: take 3 stones from H4 (49 → 46).**
+
+I computed Grundy values for heaps up to 50. The current position has Grundy values H1=45 → 4, H2=50 → 1, H3=31 → 1, H4=49 → 8, H5=25 → 7, H6=27 → 6. Their XOR is 4⊕1⊕1⊕8⊕7⊕6 = 13, which is nonzero, so the player to move (me) wins.
+
+Taking 3 from H4 gives H4 = 46 with Grundy value 5. The new XOR is 4⊕1⊕1⊕5⊕7⊕6 = 0, so the position is lost for the opponent. The Grundy values were worked out by hand without running code, so the calculation is error-prone, though I checked the key entries.
+
+ANSWER: H4 -> 46

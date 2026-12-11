@@ -1,0 +1,7 @@
+The winning move is to split H2 (33 stones) into 11 + 22.
+
+I worked out Grundy values for heap sizes up to 36 by hand. The values for the current heaps are g(30)=1, g(33)=9, g(36)=3, g(24)=6, g(35)=0, so the XOR of all five is 1⊕9⊕3⊕6⊕0 = 13, which is nonzero (a win for the player to move).
+
+To reach XOR 0, H2 must become a position with Grundy value 9⊕13 = 4. Splitting 33 into 11 + 22 gives g(11)⊕g(22) = 5⊕1 = 4, so the total becomes 1⊕4⊕3⊕6⊕0 = 0. The hand computation is error-prone, so treat this as likely rather than certain.
+
+ANSWER: H2 -> 11 + 22

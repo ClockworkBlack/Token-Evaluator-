@@ -1,0 +1,8 @@
+tier4-claude-haiku-5-5-max-1 0/5  unlock-L4 FAIL  unlock-L5 FAIL  unlock-L6 FAIL  unlock-L7 FAIL  unlock-L8 FAIL
+TASKS {"unlock-L4": 0.0, "unlock-L5": 0.0, "unlock-L6": 0.0, "unlock-L7": 0.0, "unlock-L8": 0.0}
+SCORE 0/5
+unlock-L4: the answer must be a list of whole numbers, like [1, 2, 3]
+unlock-L5: not attempted
+unlock-L6: not attempted
+unlock-L7: not attempted
+unlock-L8: not attempted

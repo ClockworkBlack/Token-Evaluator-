@@ -1,0 +1,9 @@
+The hidden rule is DROPMAX, HALVE, TAIL, RISES, INC, and it reproduces all six examples.
+
+- Example 1: [5,-9,8,5,-4,11] → DROPMAX [5,-9,8,5,-4] → HALVE [5,-9,4,5,-2] → TAIL [-9,4,5,-2] → RISES [-9,4,5] → INC [-8,5,6]. ✓
+- Test A: [-9,-7,-7,-1,-6,-3,-6,-4] → DROPMAX [-9,-7,-7,-6,-3,-6,-4] → HALVE [-9,-7,-7,-3,-3,-3,-2] → TAIL [-7,-7,-3,-3,-3,-2] → RISES [-7,-3,-2] → INC [-6,-2,-1].
+- Test B: [8,5,-3,-9,3,11] → DROPMAX [8,5,-3,-9,3] → HALVE [4,5,-3,-9,3] → TAIL [5,-3,-9,3] → RISES [5,3] → INC [6,4].
+
+I did not verify that this is the only 5-operation pipeline; I relied on the uniqueness guarantee.
+
+ANSWER: [[-6, -2, -1], [6, 4]]

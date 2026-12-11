@@ -1,0 +1,7 @@
+I could not find and verify an input that returns True, and I have no way to run code here.
+
+I tried one branch by hand. With a=1, b=20, the first stage gives s=44, and only c=8 keeps the intermediate s in the required range (s=29). But the later check `s + b` in [45, 51] then fails for every d, because `s` becomes 46 to 48 after the next step. So a=1, b=20 yields no solution. I did not search the other (a, b) pairs, and a full search over the 25^4 inputs is not feasible by hand.
+
+The line below is an unverified placeholder, not a result. Running the function on any input would be needed to confirm it.
+
+ANSWER: [1, 20, 8, 0]

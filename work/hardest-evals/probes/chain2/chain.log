@@ -1,2 +1,13 @@
   haiku-low     induce  start L1..L11
   haiku-low     unlock  start L1..L9
+  haiku-low     unlock  done: horizon L3 (start L1)
+  haiku-low     game    start L1..L12
+  haiku-max     unlock  start L4..L9
+  sonnet-medium unlock  start L2..L9
+  haiku-max     unlock  done: horizon L3 (start L4)
+  haiku-low     game    done: horizon L2 (start L1)
+  haiku-max     game    start L3..L12
+  sonnet-medium game    start L1..L12
+  sonnet-medium game    done: horizon L0 (start L1)
+  opus-high     game    start L1..L12
+  sonnet-max    game    start L1..L12

@@ -1,0 +1,6 @@
+The hidden rule is HALVE, then CLIP4, then FOLD, then MINS. It reproduces all six examples. Applying it to the test inputs:
+
+- **A** = [1, 7, -5, 7, 5, 7] → HALVE: unchanged → CLIP4: [1, 4, -4, 4, 4, 4] → FOLD: [5, 8, 0, 0, 8, 5] → MINS: [5, 5, 0, 0, 0, 0]
+- **B** = [3, -6, 12, 6, 0] → HALVE: [3, -3, 6, 3, 0] → CLIP4: [3, -3, 4, 3, 0] → FOLD: [3, 0, 8, 0, 3] → MINS: [3, 0, 0, 0, 0]
+
+ANSWER: [[5, 5, 0, 0, 0, 0], [3, 0, 0, 0, 0]]

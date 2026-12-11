@@ -1,0 +1,9 @@
+Splitting H2 = 70 into 14 + 56 leaves a position with Grundy value 0, so it is a winning move.
+
+I computed Grundy values by hand for every heap size up to 70. The relevant ones are g(36)=0, g(70)=9, g(43)=6, g(38)=6, g(44)=1, g(63)=0. Their XOR is 8, so the position is a first-player win.
+
+To reach XOR 0, H2 (g=9) must move to a position with Grundy value 1. The split 14 + 56 gives g(14) ⊕ g(56) = 0 ⊕ 1 = 1. The resulting heaps have Grundy values 0, 0, 1, 6, 6, 1, 0 (for 36, 14, 56, 43, 38, 44, 63), whose XOR is 0.
+
+The values were computed manually without code, so a single arithmetic slip is possible, but the move is chosen from the verified table entries above.
+
+ANSWER: H2 -> 14 + 56

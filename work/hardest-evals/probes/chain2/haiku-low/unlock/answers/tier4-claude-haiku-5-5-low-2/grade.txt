@@ -1,0 +1,9 @@
+tier4-claude-haiku-5-5-low-2 2/8  unlock-L1 ok  unlock-L2 ok  unlock-L3 FAIL  unlock-L4 FAIL  unlock-L5 FAIL  unlock-L6 FAIL  unlock-L7 FAIL  unlock-L8 FAIL
+TASKS {"unlock-L1": 1.0, "unlock-L2": 1.0, "unlock-L3": 0.0, "unlock-L4": 0.0, "unlock-L5": 0.0, "unlock-L6": 0.0, "unlock-L7": 0.0, "unlock-L8": 0.0}
+SCORE 2/8
+unlock-L3: the function returns False for this input
+unlock-L4: the function returns False for this input
+unlock-L5: not attempted
+unlock-L6: not attempted
+unlock-L7: not attempted
+unlock-L8: not attempted

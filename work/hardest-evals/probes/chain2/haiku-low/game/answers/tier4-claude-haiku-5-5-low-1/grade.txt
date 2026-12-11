@@ -1,0 +1,11 @@
+tier4-claude-haiku-5-5-low-1 0/8  game-L1 FAIL  game-L2 FAIL  game-L3 FAIL  game-L4 FAIL  game-L5 FAIL  game-L6 FAIL  game-L7 FAIL  game-L8 FAIL
+TASKS {"game-L1": 0.0, "game-L2": 0.0, "game-L3": 0.0, "game-L4": 0.0, "game-L5": 0.0, "game-L6": 0.0, "game-L7": 0.0, "game-L8": 0.0}
+SCORE 0/8
+game-L1: a legal move, but it loses: the opponent can force a win after it
+game-L2: a legal move, but it loses: the opponent can force a win after it
+game-L3: not attempted
+game-L4: not attempted
+game-L5: not attempted
+game-L6: not attempted
+game-L7: not attempted
+game-L8: not attempted
