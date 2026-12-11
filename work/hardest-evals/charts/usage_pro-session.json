@@ -3,277 +3,277 @@
   {
    "task": "TRACE L6",
    "setting": "H low",
-   "pct": 0.057
+   "pct": 0.094
   },
   {
    "task": "COUNT L3",
    "setting": "H low",
-   "pct": 0.26
+   "pct": 0.42
   },
   {
    "task": "SLIDE L4",
    "setting": "H low",
-   "pct": 0.15
+   "pct": 0.25
   },
   {
    "task": "ORDER L4",
    "setting": "H low",
-   "pct": 0.043
+   "pct": 0.071
   },
   {
    "task": "LOGIC L6",
    "setting": "H low",
-   "pct": 0.19
+   "pct": 0.32
   },
   {
    "task": "JOIN L2",
    "setting": "H low",
-   "pct": 0.069
+   "pct": 0.11
   },
   {
    "task": "SPEC L5",
    "setting": "H low",
-   "pct": 0.038
+   "pct": 0.063
   },
   {
    "task": "INDUCE L4",
+   "setting": "H low",
+   "pct": 0.025
+  },
+  {
+   "task": "UNLOCK L3",
    "setting": "H low",
    "pct": 0.015
   },
   {
-   "task": "UNLOCK L3",
-   "setting": "H low",
-   "pct": 0.009
-  },
-  {
    "task": "TRACE L6",
    "setting": "H max",
-   "pct": 0.49
+   "pct": 0.8
   },
   {
    "task": "COUNT L3",
    "setting": "H max",
-   "pct": 0.74
+   "pct": 1.2
   },
   {
    "task": "SLIDE L4",
    "setting": "H max",
-   "pct": 0.74
+   "pct": 1.2
   },
   {
    "task": "ORDER L4",
+   "setting": "H max",
+   "pct": 0.42
+  },
+  {
+   "task": "LOGIC L6",
+   "setting": "H max",
+   "pct": 1.2
+  },
+  {
+   "task": "JOIN L2",
+   "setting": "H max",
+   "pct": 0.41
+  },
+  {
+   "task": "SPEC L5",
    "setting": "H max",
    "pct": 0.26
   },
   {
-   "task": "LOGIC L6",
-   "setting": "H max",
-   "pct": 0.74
-  },
-  {
-   "task": "JOIN L2",
-   "setting": "H max",
-   "pct": 0.25
-  },
-  {
-   "task": "SPEC L5",
-   "setting": "H max",
-   "pct": 0.16
-  },
-  {
    "task": "INDUCE L4",
    "setting": "H max",
-   "pct": 0.14
+   "pct": 0.24
   },
   {
    "task": "UNLOCK L3",
    "setting": "H max",
-   "pct": 0.22
+   "pct": 0.36
   },
   {
    "task": "TRACE L6",
    "setting": "S med",
-   "pct": 0.71
+   "pct": 1.2
   },
   {
    "task": "COUNT L3",
    "setting": "S med",
-   "pct": 1.5
-  },
-  {
-   "task": "SLIDE L4",
-   "setting": "S med",
-   "pct": 1.6
-  },
-  {
-   "task": "ORDER L4",
-   "setting": "S med",
-   "pct": 0.39
-  },
-  {
-   "task": "LOGIC L6",
-   "setting": "S med",
-   "pct": 2.6
-  },
-  {
-   "task": "JOIN L2",
-   "setting": "S med",
-   "pct": 0.46
-  },
-  {
-   "task": "SPEC L5",
-   "setting": "S med",
-   "pct": 0.52
-  },
-  {
-   "task": "INDUCE L4",
-   "setting": "S med",
-   "pct": 0.6
-  },
-  {
-   "task": "UNLOCK L3",
-   "setting": "S med",
-   "pct": 7.6
-  },
-  {
-   "task": "TRACE L6",
-   "setting": "S max",
-   "pct": 8.6
-  },
-  {
-   "task": "COUNT L3",
-   "setting": "S max",
-   "pct": 4.2
-  },
-  {
-   "task": "SLIDE L4",
-   "setting": "S max",
-   "pct": 3.6
-  },
-  {
-   "task": "ORDER L4",
-   "setting": "S max",
-   "pct": 2.1
-  },
-  {
-   "task": "LOGIC L6",
-   "setting": "S max",
-   "pct": 11.0
-  },
-  {
-   "task": "JOIN L2",
-   "setting": "S max",
    "pct": 2.4
   },
   {
+   "task": "SLIDE L4",
+   "setting": "S med",
+   "pct": 2.7
+  },
+  {
+   "task": "ORDER L4",
+   "setting": "S med",
+   "pct": 0.64
+  },
+  {
+   "task": "LOGIC L6",
+   "setting": "S med",
+   "pct": 4.3
+  },
+  {
+   "task": "JOIN L2",
+   "setting": "S med",
+   "pct": 0.76
+  },
+  {
    "task": "SPEC L5",
+   "setting": "S med",
+   "pct": 0.86
+  },
+  {
+   "task": "INDUCE L4",
+   "setting": "S med",
+   "pct": 1.0
+  },
+  {
+   "task": "UNLOCK L3",
+   "setting": "S med",
+   "pct": 12.0
+  },
+  {
+   "task": "TRACE L6",
+   "setting": "S max",
+   "pct": 14.0
+  },
+  {
+   "task": "COUNT L3",
+   "setting": "S max",
+   "pct": 6.9
+  },
+  {
+   "task": "SLIDE L4",
+   "setting": "S max",
+   "pct": 6.0
+  },
+  {
+   "task": "ORDER L4",
+   "setting": "S max",
+   "pct": 3.5
+  },
+  {
+   "task": "LOGIC L6",
+   "setting": "S max",
+   "pct": 17.0
+  },
+  {
+   "task": "JOIN L2",
+   "setting": "S max",
+   "pct": 3.9
+  },
+  {
+   "task": "SPEC L5",
+   "setting": "S max",
+   "pct": 3.3
+  },
+  {
+   "task": "INDUCE L4",
    "setting": "S max",
    "pct": 2.0
   },
   {
-   "task": "INDUCE L4",
-   "setting": "S max",
-   "pct": 1.2
-  },
-  {
    "task": "UNLOCK L3",
    "setting": "S max",
-   "pct": 0.81
+   "pct": 1.3
   },
   {
    "task": "TRACE L6",
+   "setting": "O high",
+   "pct": 2.4
+  },
+  {
+   "task": "COUNT L3",
+   "setting": "O high",
+   "pct": 6.6
+  },
+  {
+   "task": "SLIDE L4",
+   "setting": "O high",
+   "pct": 3.0
+  },
+  {
+   "task": "ORDER L4",
+   "setting": "O high",
+   "pct": 1.2
+  },
+  {
+   "task": "LOGIC L6",
+   "setting": "O high",
+   "pct": 2.2
+  },
+  {
+   "task": "JOIN L2",
    "setting": "O high",
    "pct": 1.4
   },
   {
-   "task": "COUNT L3",
-   "setting": "O high",
-   "pct": 4.0
-  },
-  {
-   "task": "SLIDE L4",
-   "setting": "O high",
-   "pct": 1.8
-  },
-  {
-   "task": "ORDER L4",
-   "setting": "O high",
-   "pct": 0.73
-  },
-  {
-   "task": "LOGIC L6",
-   "setting": "O high",
-   "pct": 1.3
-  },
-  {
-   "task": "JOIN L2",
-   "setting": "O high",
-   "pct": 0.85
-  },
-  {
    "task": "SPEC L5",
    "setting": "O high",
-   "pct": 1.1
+   "pct": 1.9
   },
   {
    "task": "INDUCE L4",
    "setting": "O high",
-   "pct": 0.62
+   "pct": 1.0
   },
   {
    "task": "UNLOCK L3",
    "setting": "O high",
-   "pct": 3.6
+   "pct": 5.9
   },
   {
    "task": "TRACE L6",
    "setting": "O max",
-   "pct": 4.9
+   "pct": 8.1
   },
   {
    "task": "COUNT L3",
    "setting": "O max",
-   "pct": 7.7
+   "pct": 13.0
   },
   {
    "task": "SLIDE L4",
    "setting": "O max",
-   "pct": 2.2
+   "pct": 3.7
   },
   {
    "task": "ORDER L4",
    "setting": "O max",
-   "pct": 1.9
+   "pct": 3.2
   },
   {
    "task": "LOGIC L6",
    "setting": "O max",
-   "pct": 1.8
+   "pct": 2.9
   },
   {
    "task": "JOIN L2",
    "setting": "O max",
-   "pct": 3.1
+   "pct": 5.2
   },
   {
    "task": "SPEC L5",
    "setting": "O max",
-   "pct": 3.8
+   "pct": 6.3
   },
   {
    "task": "INDUCE L4",
    "setting": "O max",
-   "pct": 0.86
+   "pct": 1.4
   },
   {
    "task": "UNLOCK L3",
    "setting": "O max",
-   "pct": 6.7
+   "pct": 11.0
   },
   {
    "task": "UNLOCK L3",
    "setting": "F high",
-   "pct": 4.4
+   "pct": 7.2
   }
  ]
 }

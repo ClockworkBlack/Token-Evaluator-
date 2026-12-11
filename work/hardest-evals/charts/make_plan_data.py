@@ -6,19 +6,22 @@ Tasks: the nine shared hard tasks (probes/shared/tokens.csv, one call per task a
 a timeout (no cost recorded) at the per-call ceiling of chain4.py (ESTIMATED: Haiku $0.18, Sonnet $2.58, Opus $3.60,
 Fable $6.48 for 1,200 s) with ESTIMATED output tokens = measured tokens per second x 1,200 s.
 
-Plan usage % = cost / (dollars per plan point). Dollars per point used (all list-price usage):
-  Ultra (this account), weekly, all models: $9.00 typical, $6.40 to $12.60 (MEASURED, defaults/measured.json, n=5).
-  Ultra, weekly, Fable only: at least $1.42 a point. The Fable limit was hit on 2026-12-11 (resets 2026-12-17 05:00 UTC)
-    after at least $142 of Fable usage in this week's probes ($64 MEASURED + $78 ESTIMATED for timed-out calls), not
-    counting a Fable-max orchestrator session. So the % shown is an UPPER BOUND (ESTIMATED).
-  Ultra, 5-hour session: this account reports no 5-hour window (MEASURED), so none is shown.
-  Pro: from docs/plans.md (MEASURED readings, 7 Dec 2026: Opus-high agents of 181k+215k+189k reported tokens moved the
-    5-hour window 36 points and the week 6; a 243k agent moved them 31 and 5). Agent cost is ESTIMATED from this
-    session's Opus-high writer subagent ($3.23 for 163,825 reported tokens, MEASURED): $16.33 over 67 window points and
-    11 weekly points, so at least $0.244 a 5-hour point and $1.48 a weekly point (the orchestrator's own usage is not
-    counted, so the % shown is an UPPER BOUND).
-  Max 5x and Max 20x: Pro's figures times 5 and 20, ESTIMATED from the plan names only (no Max account was measured).
-  A Fable-only limit on Pro or Max: not measured, not shown."""
+Plan usage % = cost / (dollars per plan point). Plans as published (claude.com/pricing and the Claude Help Center,
+checked on the web 2026-12-11; plans renamed 2026-10-30, Max 20x became Ultra): Free $0, Pro $20, Max $100, Ultra $200 a month.
+Max = 5 x Pro for the 5-hour session and the week; Ultra = 10 x Pro weekly, and verified Ultra accounts have no 5-hour
+limit. Fable 5.x: on Max and Ultra up to 50% of the weekly limit (inside it, not extra); on Pro billed as usage credits at
+API prices; not on Free. Free: a 5-hour limit whose size varies with demand and is not published, so no chart.
+Dollars per point used (list-price usage):
+  Ultra weekly, all models: $9.00 (MEASURED on this account, $6.40 to $12.60, n=5). This account shows no session bar,
+    as a verified Ultra account should.
+  Pro weekly: $0.90 = Ultra / 10 (ESTIMATED from the published ratio).
+  Pro 5-hour session: $0.148 = Pro weekly / 6.1, the MEASURED ratio of session points to weekly points on a Pro account
+    (docs/plans.md, 7 Dec 2026: 67 session points against 11 weekly points).
+  Max: 5 x Pro, so $4.50 a weekly point and $0.74 a session point (ESTIMATED from the published ratio).
+  Fable allowance (Max, Ultra): 50% of the weekly limit, so $2.25 (Max) and $4.50 (Ultra) per point of the Fable
+    allowance at the same rate as other models. The Help Center says Fable uses limits faster than other models, so the
+    real share is HIGHER: these are lower bounds. (This account's Fable allowance ran out after at least $142 of Fable
+    usage, against $450 at the same rate, which agrees.)"""
 import csv, glob, json, os, re
 from math import floor, log10
 def sig2(x):
@@ -32,15 +35,14 @@ RATE = {"haiku": 300, "sonnet": 215, "opus": 150, "fable": 135}
 SHORT = {"haiku": "H", "sonnet": "S", "opus": "O", "fable": "F"}
 EFF = {"low": "low", "medium": "med", "high": "high", "xhigh": "xhigh", "max": "max"}
 PLANS = [  # key, title, $ per point, how to read the %
-    ("ultra-week", "Ultra (this account), weekly limit, all models", 9.00, "about (MEASURED $6.40 to $12.60 a point; $9.00 used)"),
-    ("pro-session", "Pro, 5-hour session limit", 0.244, "at most (ESTIMATED)"),
-    ("pro-week", "Pro, weekly limit, all models", 1.48, "at most (ESTIMATED)"),
-    ("max5-session", "Max 5x, 5-hour session limit", 0.244 * 5, "at most (ESTIMATED from Pro x 5)"),
-    ("max5-week", "Max 5x, weekly limit, all models", 1.48 * 5, "at most (ESTIMATED from Pro x 5)"),
-    ("max20-session", "Max 20x, 5-hour session limit", 0.244 * 20, "at most (ESTIMATED from Pro x 20)"),
-    ("max20-week", "Max 20x, weekly limit, all models", 1.48 * 20, "at most (ESTIMATED from Pro x 20)"),
+    ("ultra-week", "Ultra, weekly limit, all models", 9.00, "about (MEASURED $6.40 to $12.60 a point; $9.00 used)"),
+    ("max-session", "Max, 5-hour session limit", 0.74, "ESTIMATED (Pro x 5)"),
+    ("max-week", "Max, weekly limit, all models", 4.50, "ESTIMATED (Ultra / 10 x 5)"),
+    ("pro-session", "Pro, 5-hour session limit", 0.148, "ESTIMATED (Pro weekly / 6.1)"),
+    ("pro-week", "Pro, weekly limit, all models", 0.90, "ESTIMATED (Ultra / 10)"),
 ]
-FABLE_ONLY = ("ultra-fable", "Ultra (this account), weekly Fable-only limit", 1.42, "at most (ESTIMATED: the limit is at least $142 of Fable usage)")
+FABLE_ONLY = [("ultra-fable", "Ultra, Fable allowance (50% of weekly)", 4.50, "at least (ESTIMATED: Fable counts faster than other models)"),
+              ("max-fable", "Max, Fable allowance (50% of weekly)", 2.25, "at least (ESTIMATED: Fable counts faster than other models)")]
 ORDER = ["haiku-low", "haiku-max", "sonnet-medium", "sonnet-max", "opus-high", "opus-max", "fable-high", "fable-max"]
 
 def label(s):
@@ -132,14 +134,14 @@ for chain in ("chain", "chain2"):
             k = (tid.split("-")[0].upper() + " L" + tid.split("-L")[1], setting)
             frows.setdefault(k, 0.0)
             frows[k] += CEIL["fable"] if cost is None else float(cost)
-key, title, usd, how = FABLE_ONLY
-tkey = lambda t: (t.split(" L")[0], int(t.split(" L")[1]))
-fl = [{"task": t, "setting": label(s), "pct": sig2(frows[(t, s)] / usd)}
-      for t in sorted({t for t, _ in frows}, key=tkey) for s in ("fable-high", "fable-max") if (t, s) in frows]
-json.dump({"rows": fl}, open(os.path.join(HERE, "usage_%s.json" % key), "w"), indent=1)
-json.dump({"name": "usage-" + key, "kind": "heatmap", "title": "%s: %% used per task" % title, "unit": "% of the limit",
-           "rows": "rows", "row": "task", "col": "setting", "value": "pct",
-           "takeaway": "Each cell: %% of the weekly Fable-only limit that Fable 5.2's attempts at a ladder task used (all tries summed), %s. Tasks from the two probe chains (the shared set has only one Fable call), failed and timed-out attempts included; a timed-out call counts at its $6.48 ceiling (ESTIMATED)." % how},
-          open(os.path.join(HERE, "usage_%s_spec.json" % key), "w"), indent=1)
+for key, title, usd, how in FABLE_ONLY:
+    tkey = lambda t: (t.split(" L")[0], int(t.split(" L")[1]))
+    fl = [{"task": t, "setting": label(s), "pct": sig2(frows[(t, s)] / usd)}
+          for t in sorted({t for t, _ in frows}, key=tkey) for s in ("fable-high", "fable-max") if (t, s) in frows]
+    json.dump({"rows": fl}, open(os.path.join(HERE, "usage_%s.json" % key), "w"), indent=1)
+    json.dump({"name": "usage-" + key, "kind": "heatmap", "title": "%s: %% used per task" % title, "unit": "% of the limit",
+               "rows": "rows", "row": "task", "col": "setting", "value": "pct",
+               "takeaway": "Each cell: %% of the %s that Fable" % title + " 5.2's attempts at a ladder task used (all tries summed), %s. Tasks from the two probe chains (the shared set has only one Fable call), failed and timed-out attempts included; a timed-out call counts at its $6.48 ceiling (ESTIMATED)." % how},
+              open(os.path.join(HERE, "usage_%s_spec.json" % key), "w"), indent=1)
 print("hard rows", len(hard), "| per-pass settings", [(x["model"][7:], x["effort"], round(x["cost"], 3), round(x["tokens"]), x["passes"]) for x in pp])
 print("fable-only cells", len(fl), "| failures", fails)

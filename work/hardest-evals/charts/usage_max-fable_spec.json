@@ -1,0 +1,11 @@
+{
+ "name": "usage-max-fable",
+ "kind": "heatmap",
+ "title": "Max, Fable allowance (50% of weekly): % used per task",
+ "unit": "% of the limit",
+ "rows": "rows",
+ "row": "task",
+ "col": "setting",
+ "value": "pct",
+ "takeaway": "Each cell: % of the Max, Fable allowance (50% of weekly) that Fable 5.2's attempts at a ladder task used (all tries summed), at least (ESTIMATED: Fable counts faster than other models). Tasks from the two probe chains (the shared set has only one Fable call), failed and timed-out attempts included; a timed-out call counts at its $6.48 ceiling (ESTIMATED)."
+}

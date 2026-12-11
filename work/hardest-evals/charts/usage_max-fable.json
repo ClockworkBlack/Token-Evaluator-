@@ -1,0 +1,149 @@
+{
+ "rows": [
+  {
+   "task": "COUNT L5",
+   "setting": "F high",
+   "pct": 1.6
+  },
+  {
+   "task": "COUNT L6",
+   "setting": "F high",
+   "pct": 2.9
+  },
+  {
+   "task": "COUNT L6",
+   "setting": "F max",
+   "pct": 2.9
+  },
+  {
+   "task": "GAME L7",
+   "setting": "F high",
+   "pct": 0.13
+  },
+  {
+   "task": "GAME L8",
+   "setting": "F high",
+   "pct": 2.9
+  },
+  {
+   "task": "GAME L8",
+   "setting": "F max",
+   "pct": 2.9
+  },
+  {
+   "task": "INDUCE L6",
+   "setting": "F high",
+   "pct": 0.31
+  },
+  {
+   "task": "INDUCE L7",
+   "setting": "F high",
+   "pct": 3.0
+  },
+  {
+   "task": "INDUCE L7",
+   "setting": "F max",
+   "pct": 0.17
+  },
+  {
+   "task": "INDUCE L8",
+   "setting": "F max",
+   "pct": 0.21
+  },
+  {
+   "task": "INDUCE L9",
+   "setting": "F max",
+   "pct": 2.9
+  },
+  {
+   "task": "JOIN L6",
+   "setting": "F high",
+   "pct": 2.3
+  },
+  {
+   "task": "JOIN L7",
+   "setting": "F high",
+   "pct": 2.6
+  },
+  {
+   "task": "JOIN L8",
+   "setting": "F high",
+   "pct": 3.8
+  },
+  {
+   "task": "JOIN L8",
+   "setting": "F max",
+   "pct": 2.9
+  },
+  {
+   "task": "ORDER L12",
+   "setting": "F high",
+   "pct": 1.8
+  },
+  {
+   "task": "SLIDE L5",
+   "setting": "F high",
+   "pct": 0.73
+  },
+  {
+   "task": "SLIDE L6",
+   "setting": "F high",
+   "pct": 1.3
+  },
+  {
+   "task": "SLIDE L7",
+   "setting": "F high",
+   "pct": 2.9
+  },
+  {
+   "task": "SLIDE L7",
+   "setting": "F max",
+   "pct": 1.0
+  },
+  {
+   "task": "SLIDE L8",
+   "setting": "F max",
+   "pct": 0.87
+  },
+  {
+   "task": "TRACE L9",
+   "setting": "F high",
+   "pct": 1.7
+  },
+  {
+   "task": "TRACE L10",
+   "setting": "F high",
+   "pct": 2.9
+  },
+  {
+   "task": "TRACE L10",
+   "setting": "F max",
+   "pct": 2.9
+  },
+  {
+   "task": "UNLOCK L3",
+   "setting": "F high",
+   "pct": 0.47
+  },
+  {
+   "task": "UNLOCK L4",
+   "setting": "F high",
+   "pct": 1.3
+  },
+  {
+   "task": "UNLOCK L5",
+   "setting": "F high",
+   "pct": 2.2
+  },
+  {
+   "task": "UNLOCK L6",
+   "setting": "F high",
+   "pct": 2.9
+  },
+  {
+   "task": "UNLOCK L6",
+   "setting": "F max",
+   "pct": 2.9
+  }
+ ]
+}

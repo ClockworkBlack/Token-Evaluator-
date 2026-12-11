@@ -1,11 +1,11 @@
 {
  "name": "usage-ultra-week",
  "kind": "heatmap",
- "title": "Ultra (this account), weekly limit, all models: % used per task",
+ "title": "Ultra, weekly limit, all models: % used per task",
  "unit": "% of the limit",
  "rows": "rows",
  "row": "task",
  "col": "setting",
  "value": "pct",
- "takeaway": "Each cell: % of the Ultra (this account), weekly limit, all models that one attempt at the task used, about (MEASURED $6.40 to $12.60 a point; $9.00 used), at $9 of list-price usage a point. Nine hard tasks, failed attempts included (H max COUNT L3 (timed out); H max SLIDE L4 (timed out); H max LOGIC L6 (timed out); S med TRACE L6 (wrong); O high COUNT L3 (wrong); S max LOGIC L6 (timed out)); a blank = not run (Fable 5.2 blocked by the usage limit). Columns: H = Haiku 5.5, S = Sonnet 5.5, O = Opus 5.5, F = Fable 5.2, then the effort."
+ "takeaway": "Each cell: % of the Ultra, weekly limit, all models that one attempt at the task used, about (MEASURED $6.40 to $12.60 a point; $9.00 used), at $9 of list-price usage a point. Nine hard tasks, failed attempts included (H max COUNT L3 (timed out); H max SLIDE L4 (timed out); H max LOGIC L6 (timed out); S med TRACE L6 (wrong); O high COUNT L3 (wrong); S max LOGIC L6 (timed out)); a blank = not run (Fable 5.2 blocked by the usage limit). Columns: H = Haiku 5.5, S = Sonnet 5.5, O = Opus 5.5, F = Fable 5.2, then the effort."
 }
