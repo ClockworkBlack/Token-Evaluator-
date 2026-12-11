@@ -1451,7 +1451,7 @@ svg text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .trk{stroke:var(--track)}.trkf{fill:var(--track)}.band0{fill:var(--track)}.band1{fill:var(--band1)}.empty{fill:none;stroke:var(--grid);stroke-dasharray:3 3}
 .hc0{fill:var(--q0)}.hc1{fill:var(--q1)}.hc2{fill:var(--q2)}.hc3{fill:var(--q3)}.hc4{fill:var(--q4)}.hc5{fill:var(--q5)}.hc6{fill:var(--q6)}
 .ht0{fill:var(--qt0)}.ht1{fill:var(--qt1)}.ht2{fill:var(--qt2)}.ht3{fill:var(--qt3)}.ht4{fill:var(--qt4)}.ht5{fill:var(--qt5)}.ht6{fill:var(--qt6)}.ts2{fill:var(--ink2)}
-.badsq{fill:var(--bad)}.refdot{fill:var(--surface);stroke:var(--ink);stroke-width:2}.refdot2{fill:var(--surface);stroke-width:2.5}.stem{stroke-width:5;stroke-linecap:round}.tb{fill:var(--bad)}
+.tblw{overflow-x:auto;max-width:100%}.badsq{fill:var(--bad)}.refdot{fill:var(--surface);stroke:var(--ink);stroke-width:2}.refdot2{fill:var(--surface);stroke-width:2.5}.stem{stroke-width:5;stroke-linecap:round}.tb{fill:var(--bad)}
 @media (forced-colors:active){.f1,.f2,.f3,.f4,.f5,.f6,.f7,.f8{fill:CanvasText}}
 @media print{body{background:#fff}}
 """
@@ -1459,7 +1459,7 @@ svg text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 
 def table_html(tbl):
     heads, rows = tbl
-    h = "<table><thead><tr>%s</tr></thead><tbody>%s</tbody></table>" % (
+    h = "<div class=\"tblw\"><table><thead><tr>%s</tr></thead><tbody>%s</tbody></table></div>" % (
         "".join("<th>%s</th>" % esc(x) for x in heads),
         "".join("<tr>%s</tr>" % "".join("<td>%s</td>" % esc(c) for c in r) for r in rows))
     if len(rows) * max(len(heads) - 1, 1) > 12:
