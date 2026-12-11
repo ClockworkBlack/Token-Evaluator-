@@ -53,6 +53,15 @@ details{border-top:1px solid var(--grid);padding:6px 0}summary{cursor:pointer;fo
 <p class="sub">Every passing attempt on the tier 4 ladders in any run (probes, calibrations, both chains, the shared run). The dot is the median, the line runs from the fewest to the most tokens a pass took. Failed attempts are not drawn; their count is noted on the right. Log scale.</p>
 <div class="wrap"><svg id="p3" viewBox="0 0 1100 340"></svg></div></section>
 
+<section class="block"><h2>What each model charges per token (list price)</h2>
+<p class="sub">The published price per 1M tokens for each kind of token, from the skill's price table. Output tokens cost 4 to 5 times input; reading from the cache costs a tenth of input or less. The white tick is what each model was MEASURED to cost per token on average over every call in this repo, all kinds of tokens together. Log scale.</p>
+<div class="legend" id="lg9"></div><div class="wrap"><svg id="c9" viewBox="0 0 1100 470"></svg></div></section>
+
+<section class="block"><h2>What each model was charged per token on each task we tested (dots)</h2>
+<p class="sub">MEASURED: the cost of every call on a task divided by all the tokens the call read and wrote (input, cache and output), per model, all efforts together. A task that is mostly writing costs near the output price; the tools suite is mostly cache reads, so it costs far less per token. A <b style="color:var(--red)">red square</b> beside a dot means some of that model's attempts on the task failed (count on hover and in the right column). Log scale.</p>
+<div class="legend" id="lg10"></div><div class="wrap"><svg id="c10" viewBox="0 0 1100 700"></svg></div>
+<details><summary>Table: $ per 1M tokens, all tokens and output only</summary><div class="wrap" id="t10"></div></details></section>
+
 <section class="block"><h2>Every failure, with its likely reason</h2>
 <p class="sub">The grader's own words where it gives them, then an INFERRED reason from the kind of task. Timeouts and the spending-limit stop are recorded facts.</p>
 <div id="list"></div></section>
@@ -181,6 +190,42 @@ const modelLegend=MODELS.map(m=>[NAME[m],`<i class="sw" style="background:${COL(
    el('text',{x:lx(ok[ok.length-1])+8,y:y+4,class:'val'},svg,`${ok.length} pass${ok.length>1?'es':''}, median ${fmt(med)}`)}
   const w=bad.filter(a=>a.kind=='wrong').length,t=bad.filter(a=>a.kind=='timeout').length,c=bad.filter(a=>a.kind=='cut off').length;
   el('text',{x:900,y:y+4,class:'val',fill:bad.length?'var(--red)':'var(--ink2)'},svg,bad.length?[w&&w+' wrong',t&&t+' timed out',c&&c+' cut off'].filter(Boolean).join(', '):'none')})}
+// list price per token
+{const svg=document.getElementById('c9'),P=D.list_price,KINDS=['cache read','input','cache write (5 min)','output'],KC={'cache read':'#7d8b7a','input':'#b9c7b5','cache write (5 min)':'#e4f0e0','output':'var(--neon)'};
+ const L=130,R=900,T=40,gh=104,bh=18,lx=v=>L+(Math.log10(v)-Math.log10(0.005))/(Math.log10(60)-Math.log10(0.005))*(R-L);
+ legend('lg9',[...KINDS.map(k=>[k,`<i class="sq" style="background:${KC[k]}"></i>`]),['MEASURED average paid, all tokens','<i class="sq" style="background:#fff;width:3px;height:14px"></i>']]);
+ for(const v of[0.01,0.1,1,10,50]){el('line',{x1:lx(v),x2:lx(v),y1:T-8,y2:T+gh*4-14,stroke:'var(--grid)'},svg);el('text',{x:lx(v),y:T-14,'text-anchor':'middle'},svg,'$'+v)}
+ el('text',{x:L,y:14},svg,'$ per 1M tokens (log scale)');
+ const tot={};for(const r of D.task_price){const o=tot[r.model]||(tot[r.model]={c:0,a:0});o.c+=r.cost;o.a+=r.all_tokens}
+ MODELS.forEach((m,i)=>{const y0=T+i*gh;el('text',{x:L-12,y:y0+bh*2+4,'text-anchor':'end',class:'lab',fill:COL(m)},svg,NAME[m]);
+  KINDS.forEach((k,j)=>{const y=y0+j*(bh+4),v=P[m][k];
+   tip(el('rect',{x:L,y,width:lx(v)-L,height:bh,fill:KC[k],rx:2},svg),`${NAME[m]} ${k}: $${v} per 1M tokens (list)`);
+   el('text',{x:lx(v)+6,y:y+bh-5,class:'val'},svg,'$'+v+' '+k)});
+  const avg=tot[m].c/tot[m].a*1e6;el('line',{x1:lx(avg),x2:lx(avg),y1:y0-3,y2:y0+4*(bh+4)-1,stroke:'#fff','stroke-width':2.5},svg);
+  tip(el('rect',{x:lx(avg)-5,y:y0-3,width:10,height:4*(bh+4)+2,fill:'transparent'},svg),`${NAME[m]}: MEASURED $${avg.toFixed(2)} per 1M tokens on average, $${tot[m].c.toFixed(2)} over ${fmt(tot[m].a)} tokens`);
+  el('text',{x:R+20,y:y0+bh*2+4,class:'val'},svg,`paid on average: $${avg.toFixed(2)} / 1M`)})}
+// charged per token per task
+{const svg=document.getElementById('c10'),R0=D.task_price,ORDER=['EASY tier 1','EASY tier 2','TRACE','COUNT','SLIDE','ORDER','LOGIC','JOIN','SPEC','INDUCE','UNLOCK','GAME','TOOLS suite'];
+ const tasks=ORDER.filter(t=>R0.some(r=>r.task==t)),L=130,R=800,T=50,rh=48,lx=v=>L+(Math.log10(v)-Math.log10(0.05))/(Math.log10(60)-Math.log10(0.05))*(R-L);
+ svg.setAttribute('viewBox',`0 0 1100 ${T+rh*tasks.length+10}`);
+ legend('lg10',[...modelLegend,['some attempts failed','<i class="sq"></i>'],['list output price','<i class="sq" style="background:none;border-left:2px dashed #888;width:2px"></i>']]);
+ for(const v of[0.1,0.3,1,3,10,30]){el('line',{x1:lx(v),x2:lx(v),y1:T-8,y2:T+rh*tasks.length-14,stroke:'var(--grid)'},svg);el('text',{x:lx(v),y:T-14,'text-anchor':'middle'},svg,'$'+v)}
+ for(const m of MODELS){const v=D.list_price[m].output;el('line',{x1:lx(v),x2:lx(v),y1:T-8,y2:T+rh*tasks.length-14,stroke:COL(m),'stroke-dasharray':'3 4',opacity:.6},svg)}
+ el('text',{x:L,y:16},svg,'$ per 1M tokens read and written (log scale); dashed lines = each model\'s list output price');
+ el('text',{x:830,y:T-14,class:'lab'},svg,'Failed attempts (not passed)');
+ const offs={haiku:-12,sonnet:-4,opus:4,fable:12};
+ tasks.forEach((t,i)=>{const y=T+i*rh+6;el('text',{x:L-12,y:y+4,'text-anchor':'end',class:'lab'},svg,t);
+  el('line',{x1:L,x2:R,y1:y,y2:y,stroke:'var(--grid)','stroke-dasharray':'2 4'},svg);const notes=[];
+  for(const m of MODELS){const r=R0.find(r=>r.task==t&&r.model==m);if(!r)continue;const yy=y+offs[m],x=lx(r.per_all);
+   const tt=`${NAME[m]} on ${t}: $${r.per_all} per 1M tokens (all), $${r.per_out} per 1M output tokens; ${r.calls} calls, $${r.cost}; ${r.fails} of ${r.calls} failed`;
+   tip(el('circle',{cx:x,cy:yy,r:5,fill:COL(m)},svg),tt);
+   if(r.fails){sq(svg,x+10,yy,7,tt);notes.push(`${NAME[m].split(' ')[0]} ${r.fails}/${r.calls}`)}}
+  el('text',{x:830,y:y+4,class:'val',fill:notes.length?'var(--red)':'var(--ink2)'},svg,notes.length?notes.join(' · '):'none')});
+ const tb=document.createElement('table');tb.innerHTML='<tr><th>Task</th><th>Model</th><th>$ / 1M all tokens</th><th>$ / 1M output tokens</th><th>Calls</th><th>Failed</th><th>Cost</th></tr>';
+ for(const t of tasks)for(const m of MODELS){const r=R0.find(r=>r.task==t&&r.model==m);if(!r)continue;const tr=document.createElement('tr');
+  for(const v of[t,NAME[m],'$'+r.per_all,'$'+r.per_out,r.calls,r.fails?r.fails:'0','$'+r.cost]){const td=document.createElement('td');td.textContent=v;tr.appendChild(td)}
+  if(r.fails)tr.children[5].style.color='var(--red)';tb.appendChild(tr)}
+ document.getElementById('t10').appendChild(tb)}
 // list
 {const box=document.getElementById('list'),A=D.attempts;
  for(const m of MODELS)for(const e of EFF){const f=A.filter(a=>a.model==m&&a.effort==e&&!a.passed);if(!f.length)continue;
