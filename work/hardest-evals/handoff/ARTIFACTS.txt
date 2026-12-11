@@ -29,3 +29,7 @@ probes/p1-haiku-low/runs.jsonl
 /home/user/Token-Evaluator-/tests/tier4-tools/grade4t.py
 /home/user/Token-Evaluator-/tests/tier4-tools/README.md
 /home/user/Token-Evaluator-/tests/tier4-ladder/chain4.py
+/home/user/Token-Evaluator-/tests/tier4-ladder/fam_unlock.py
+/home/user/Token-Evaluator-/tests/tier4-ladder/fam_game.py
+/home/user/Token-Evaluator-/tests/tier4-ladder/verify/verify_unlock.py
+/home/user/Token-Evaluator-/tests/tier4-ladder/verify/verify_game.py

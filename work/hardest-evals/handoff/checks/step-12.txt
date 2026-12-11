@@ -1,0 +1,16 @@
+$ git -C /home/user/Token-Evaluator- diff --stat integ HEAD -- tests skill; echo 'above: no difference between the checked tree (branch integ) and this one'; grep -E '^C[0-9]|^check4' /tmp/claude-0/s/467359617033/scratchpad/check4-10fam.txt
+above: no difference between the checked tree (branch integ) and this one
+C1 ok    240 reference replies  317 s
+C2 ok    726 wrong answers  8 s
+C3 ok    13 cases  21 s
+C6 ok    1 s
+C0 ok    manifest OK (240 items, epoch 2026-12a)  503 s
+C7 ok    59 s
+C9 ok    chain4 selftest: 56 passed, 0 failed  4 s
+C4 ok    manifest checked under python3.11, python3.12, python3.13  868 s
+C8 ok    0 s
+C5 ok    240 instances solved independently  1014 s
+check4: wall 1015 s
+check4: 0 failed
+[exit 0] 2026-12-11T02:37:04+00:00
+
