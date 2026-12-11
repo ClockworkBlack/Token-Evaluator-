@@ -11,3 +11,6 @@ At most 12 model call(s) = 1 family (induce) x 4 level(s) x 3 run(s); the stop r
     claude-opus-5-5        high    rep 3  induce-L7  PASS
     claude-opus-5-5        high    rep 3  induce-L8  FAIL the output for B is wrong
   claude-opus-5-5        high    rep 3: 3/4 passed, 4 call(s), 0 skipped by the stop rule, 15.0 min wall, $2.161
+    claude-opus-5-5        high    rep 2  induce-L7  FAIL timeout
+  claude-opus-5-5        high    rep 2: 2/4 passed, 3 call(s), 1 skipped by the stop rule, 26.9 min wall, $0.962
+Records: /home/user/Token-Evaluator-/work/hardest-evals/probes/chain2/opus-high/induce/runs.jsonl

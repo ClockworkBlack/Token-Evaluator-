@@ -1,0 +1,40 @@
+The pipeline is ADDIDX → SUMS → DEC → DEC → FIRST3 → DROPMAX → ADDIDX. It has exactly 7 operations and reproduces all six examples.
+
+**General effect on input [a, b, c, …]:**
+- ADDIDX gives [a+1, b+2, c+3, …].
+- SUMS gives [a+1, a+b+3, a+b+c+6, …].
+- DEC, DEC gives [a−1, a+b+1, a+b+c+4, …].
+- FIRST3 gives [a−1, a+b+1, a+b+c+4].
+- DROPMAX removes the larger of the last two. In every example the first element is never the maximum.
+- ADDIDX gives [a, min(a+b+3, a+b+c+6)].
+
+**Check against the examples:**
+
+| # | Input | Before DROPMAX | Output | Expected |
+|---|---|---|---|---|
+| 1 | [6, 6, -9, …] | [5, 13, 7] | [6, 9] | [6, 9] ✓ |
+| 2 | [10, 7, -4, …] | [9, 18, 17] | [10, 19] | [10, 19] ✓ |
+| 3 | [2, 9, 2, …] | [1, 12, 17] | [2, 14] | [2, 14] ✓ |
+| 4 | [-7, 3, -5, …] | [-8, -3, -5] | [-7, -3] | [-7, -3] ✓ |
+| 5 | [0, 4, 11, …] | [-1, 5, 19] | [0, 7] | [0, 7] ✓ |
+| 6 | [-6, 5, 7, …] | [-7, 0, 10] | [-6, 2] | [-6, 2] ✓ |
+
+The task guarantees that every fitting pipeline of at most 7 operations gives the same outputs on A and B. So this pipeline's outputs are the answer.
+
+**A: [0, 2, 9, -9, -1, 11]**
+- ADDIDX gives [1, 4, 12, -5, 4, 17].
+- SUMS gives [1, 5, 17, 12, 16, 33].
+- DEC, DEC gives [-1, 3, 15, 10, 14, 31].
+- FIRST3 gives [-1, 3, 15].
+- DROPMAX gives [-1, 3].
+- ADDIDX gives **[0, 5]**.
+
+**B: [11, 10, 8, -8, 5]**
+- ADDIDX gives [12, 12, 11, -4, 10].
+- SUMS gives [12, 24, 35, 31, 41].
+- DEC, DEC gives [10, 22, 33, 29, 39].
+- FIRST3 gives [10, 22, 33].
+- DROPMAX gives [10, 22].
+- ADDIDX gives **[11, 24]**.
+
+ANSWER: [[0, 5], [11, 24]]

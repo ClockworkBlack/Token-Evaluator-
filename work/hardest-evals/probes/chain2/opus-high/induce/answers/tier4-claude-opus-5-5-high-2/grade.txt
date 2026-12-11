@@ -1,0 +1,5 @@
+tier4-claude-opus-5-5-high-2 2/4  induce-L5 ok  induce-L6 ok  induce-L7 FAIL  induce-L8 FAIL
+TASKS {"induce-L5": 1.0, "induce-L6": 1.0, "induce-L7": 0.0, "induce-L8": 0.0}
+SCORE 2/4
+induce-L7: no ANSWER line
+induce-L8: not attempted

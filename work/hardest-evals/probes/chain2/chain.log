@@ -37,3 +37,11 @@
   haiku-max     induce  done: horizon L8 (start L5)
   fable-high    unlock  done: horizon L5 (start L3)
   fable-max     unlock  start L6..L9
+  sonnet-max    induce  done: horizon L8 (start L7)
+  opus-high     induce  done: horizon L6 (start L5)
+  fable-high    induce  start L6..L11
+  opus-max      induce  start L7..L11
+  fable-max     unlock  done: horizon L5 (start L6)
+  fable-high    induce  done: horizon L6 (start L6)
+  fable-max     induce  start L7..L11
+  opus-max      induce  done: horizon L8 (start L7)
