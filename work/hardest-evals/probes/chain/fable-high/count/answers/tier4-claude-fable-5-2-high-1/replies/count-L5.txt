@@ -1,0 +1,37 @@
+**Method.** I built the suffix automaton for the forbidden blocks, derived the linear recurrence its counts obey, computed the first twelve values by direct dynamic programming, and extended the recurrence to length 66. Everything was done by hand.
+
+**Automaton.** Eleven states (the suffixes that matter): A, AA, AAB, B, BC, BCB, C, CA, CD, D, DC. Allowed transitions:
+
+| From | on A | on B | on C | on D |
+|---|---|---|---|---|
+| A | AA | B | C | – |
+| AA | AA | AAB | C | – |
+| AAB | – | B | BC | – |
+| B | – | B | BC | D |
+| BC | CA | BCB | C | CD |
+| BCB | – | – | BC | D |
+| C | CA | B | C | CD |
+| CA | – | B | C | – |
+| CD | A | B | – | D |
+| D | A | B | DC | D |
+| DC | CA | B | C | – |
+
+**Recurrence.** Eliminating states gives det(I − xM) = 1 − 4x + 3x² − x³ − 3x⁴ − x⁵ + x⁷ + x¹⁰ + x¹¹, so for n ≥ 12 the count c(n) of allowed strings of length n with first ≠ last satisfies
+
+c(n) = 4c(n−1) − 3c(n−2) + c(n−3) + 3c(n−4) + c(n−5) − c(n−7) − c(n−10) − c(n−11).
+
+**Initial values.** Running the automaton separately from each starting letter and subtracting the strings that end in the starting letter gives
+
+c(1..12) = 0, 10, 36, 114, 368, 1197, 3913, 12805, 41885, 136960, 447810, 1464195.
+
+**Checks.**
+- The x, x², x³ coefficients of the polynomial match direct counts of self-loops, 2-cycles and 3-cycles in the automaton.
+- The automaton counts match hand enumeration for length 3 (all four starting letters) and length 4 (starting with A).
+- The recurrence reproduces the independently computed totals for each starting letter at n = 12, and c(12) itself.
+- Every term from c(13) to c(66) was checked against the recurrence run independently modulo 999 and modulo 1001.
+
+**Result.**
+
+c(66) = 8,899,966,404,855,926,976,551,181,365,332,446
+
+ANSWER: 8899966404855926976551181365332446

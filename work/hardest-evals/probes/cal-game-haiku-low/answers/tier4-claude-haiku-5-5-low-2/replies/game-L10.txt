@@ -1,0 +1,7 @@
+Reading the winning move as the take of 6 from H6 (81 → 75), which leaves the Grundy XOR at zero.
+
+I computed the Grundy values by hand for every heap size up to 86. The nim-sum of the current heaps is 1 ⊕ 3 ⊕ 5 ⊕ 5 ⊕ 2 ⊕ 8 ⊕ 6 = 14, using g(50)=1, g(53)=3, g(77)=5, g(80)=5, g(86)=2, g(81)=8, g(49)=6. Taking 6 from H6 gives 75 with g(75)=6, so the new nim-sum is 14 ⊕ 8 ⊕ 6 = 0. Among the moves from H6, this is the only one reaching a heap of Grundy value 6. Other heaps have no option with the value their nim-sum requires.
+
+These values were worked out by hand over many steps, and I caught and corrected one error at n=45 along the way, so an undetected slip is possible. I did not verify them with code.
+
+ANSWER: H6 -> 75

@@ -129,3 +129,7 @@
   sonnet-max    slide   done: horizon L5 (start L6)
   fable-high    count   start L5..L12
   opus-max      count   start L6..L12
+  opus-high     join    done: horizon L6 (start L4)
+  fable-high    join    start L6..L8
+  opus-max      trace   done: horizon L8 (start L9)
+  opus-max      join    start L7..L8
