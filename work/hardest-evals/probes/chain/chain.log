@@ -139,3 +139,13 @@
   opus-max      slide   start L6..L8
   opus-max      count   done: horizon L5 (start L6)
   fable-max     trace   start L10..L11
+  fable-high    count   done: horizon L5 (start L5)
+  fable-max     count   start L6..L12
+  opus-max      join    done: horizon L6 (start L7)
+  opus-max      slide   done: horizon L5 (start L6)
+  fable-max     trace   done: horizon L9 (start L10)
+  fable-max     count   done: horizon L5 (start L6)
+  fable-high    join    done: horizon L7 (start L6)
+  fable-max     join    start L8..L8
+  fable-high    slide   done: horizon L6 (start L5)
+  fable-max     slide   start L7..L8
