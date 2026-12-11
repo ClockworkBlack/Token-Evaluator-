@@ -1,0 +1,11 @@
+With b = 0, the d-dependent term vanishes in the third stage, so the trace is short. Tracing `check(14, 0, 11, 2)` by hand:
+
+- Stage 1: s = (14 + 0 + 17) % 43 = 31, t = (155 + 0 + 9) % 67 = 30. |31 − 30| = 1 ≤ 8, so it passes.
+- Stage 2: s = (124 + 0 + 90 + 8) % 43 = 7, t = (210 + 14 + max(14, 11) + 5) % 67 = 42. 38 ≤ 42 ≤ 47, so it passes.
+- Stage 3: s = (35 + 0 + 210 + 13) % 43 = 0, t = (294 + 0 + 14) % 67 = 40. t + c = 51, which is in [49, 52], so it passes.
+- Stage 4: s = (0 + 40 + 19) % 43 = 16, t = (240 + 16 + 55 + 7) % 67 = 50. s + d = 18, which is in [18, 20], so it passes.
+- Final: t = (300 + 112 + 18) % 67 = 28, and t + b = 28, so the check passes and the function returns True.
+
+The same trace also works for d = 3 and d = 4, which fits the statement that at most three inputs succeed.
+
+ANSWER: [14, 0, 11, 2]

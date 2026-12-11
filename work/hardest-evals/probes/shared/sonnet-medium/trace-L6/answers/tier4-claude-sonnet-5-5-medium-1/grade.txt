@@ -1,0 +1,4 @@
+tier4-claude-sonnet-5-5-medium-1 0/1  trace-L6 FAIL
+TASKS {"trace-L6": 0.0}
+SCORE 0/1
+trace-L6: numbers differ

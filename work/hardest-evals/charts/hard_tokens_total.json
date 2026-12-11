@@ -1,0 +1,37 @@
+{
+ "unit": "output tokens for 5 tasks",
+ "items": [
+  {
+   "model": "claude-haiku-5-5",
+   "effort": "low",
+   "value": 73537
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "effort": "max",
+   "value": 479425
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "effort": "medium",
+   "value": 219748
+  },
+  {
+   "model": "claude-opus-5-5",
+   "effort": "high",
+   "value": 72587
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "effort": "max",
+   "value": 198199
+  },
+  {
+   "model": "claude-opus-5-5",
+   "effort": "max",
+   "value": 197629
+  }
+ ],
+ "title": "Tokens to pass the same 5 hard tasks",
+ "takeaway": "MEASURED, 1 run per task. The 5 tasks that all 6 runnable settings passed (ORDER, JOIN, SPEC, INDUCE, UNLOCK). Fable 5.2 is not shown: its calls were refused by the account's usage limit until Dec 17."
+}

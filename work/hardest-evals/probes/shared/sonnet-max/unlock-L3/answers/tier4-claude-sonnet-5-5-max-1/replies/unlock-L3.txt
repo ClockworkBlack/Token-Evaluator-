@@ -1,0 +1,13 @@
+`check(14, 0, 11, 2)` returns True. I traced it by hand, since I can't run code here.
+
+| Step | s | t | Condition |
+|---|---|---|---|
+| 1 | 31 | 30 | `abs(31 - 30) = 1`, within 8 |
+| 2 | 7 | 42 | 38 ≤ 42 ≤ 47 |
+| 3 | 0 | 40 | `t + c = 51`, within 49–52 |
+| 4 | 16 | 50 | `s + d = 18`, not below 18 and not above 20 |
+| 5 | 30 | 28 | `t + b = 28`, so the final check does not fail |
+
+With `b = 0`, `d` only enters through the `s + d` check, so `d = 3` and `d = 4` also work. That matches the "at most three" in the task, and any one of them is accepted.
+
+ANSWER: [14, 0, 11, 2]

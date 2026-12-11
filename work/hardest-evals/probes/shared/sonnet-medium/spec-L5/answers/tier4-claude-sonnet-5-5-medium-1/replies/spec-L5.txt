@@ -1,0 +1,335 @@
+```python
+import re
+
+def _mk():
+    def add(f, c):
+        def a(r): r[f] += c
+        return a
+    def addv(f, g):
+        def a(r): r[f] += r[g]
+        return a
+    def addlen(f, s):
+        def a(r): r[f] += len(r[s])
+        return a
+    def addnt(f):
+        def a(r): r[f] += len(r['tags'])
+        return a
+    def mul(f, c):
+        def a(r): r[f] *= c
+        return a
+    def setf(f, c):
+        def a(r): r[f] = c
+        return a
+    def fdiv(f, c):
+        def a(r): r[f] //= c
+        return a
+    def mod(f, c):
+        def a(r): r[f] %= c
+        return a
+    def clamp(f, lo, hi):
+        def a(r):
+            if r[f] < lo: r[f] = lo
+            elif r[f] > hi: r[f] = hi
+        return a
+    def swap(f, g):
+        def a(r): r[f], r[g] = r[g], r[f]
+        return a
+    def fn(f, h):
+        def a(r): r[f] = h(r[f])
+        return a
+    def app(f, x): return fn(f, lambda s: s + x)
+    def pre(f, x): return fn(f, lambda s: x + s)
+    def rep(f, x, y): return fn(f, lambda s: s.replace(x, y))
+    def trunc(f, n): return fn(f, lambda s: s[:n])
+    def lpad(f, z, n):
+        def h(s):
+            while len(s) < n:
+                s = z + s
+            return s
+        return fn(f, h)
+    def addtag(x):
+        def a(r):
+            if x not in r['tags']: r['tags'].append(x)
+        return a
+    def rmtag(x):
+        def a(r): r['tags'] = [t for t in r['tags'] if t != x]
+        return a
+    def sorttags(r): r['tags'] = sorted(r['tags'])
+    def revtags(r): r['tags'] = r['tags'][::-1]
+    def keep(c):
+        def a(r): r['tags'] = r['tags'][:c]
+        return a
+    def setvip(v):
+        def a(r): r['vip'] = v
+        return a
+    def toggle(r): r['vip'] = not r['vip']
+    def region(x):
+        def a(r): r['region'] = x
+        return a
+    def skip(j):
+        def a(r): return j
+        return a
+    def stop(r): return 'stop'
+    coll = lambda s: re.sub(' {2,}', ' ', s)
+    strip = lambda f: fn(f, lambda s: s.strip(' '))
+    up = lambda f: fn(f, lambda s: s.upper())
+    low = lambda f: fn(f, lambda s: s.lower())
+    rev = lambda f: fn(f, lambda s: s[::-1])
+    cl = lambda f: fn(f, coll)
+
+    nt = lambda r: len(r['tags'])
+    ct = lambda f, x: (lambda r: x in r[f])
+    sw = lambda f, x: (lambda r: r[f].startswith(x))
+    tg = lambda x: (lambda r: x in r['tags'])
+    ntg = lambda x: (lambda r: x not in r['tags'])
+    dv = lambda f, d: (lambda r: r[f] % d == 0)
+    odd = lambda f: (lambda r: r[f] % 2 == 1)
+    even = lambda f: (lambda r: r[f] % 2 == 0)
+    ge = lambda f, n: (lambda r: r[f] >= n)
+    le = lambda f, n: (lambda r: r[f] <= n)
+    lt = lambda f, n: (lambda r: r[f] < n)
+    gt = lambda f, n: (lambda r: r[f] > n)
+    eq = lambda f, n: (lambda r: r[f] == n)
+    lge = lambda f, n: (lambda r: len(r[f]) >= n)
+    lle = lambda f, n: (lambda r: len(r[f]) <= n)
+    llt = lambda f, n: (lambda r: len(r[f]) < n)
+    leq = lambda f, n: (lambda r: len(r[f]) == n)
+    nge = lambda n: (lambda r: len(r['tags']) >= n)
+    nle = lambda n: (lambda r: len(r['tags']) <= n)
+    nlt = lambda n: (lambda r: len(r['tags']) < n)
+    ngt = lambda n: (lambda r: len(r['tags']) > n)
+    neq = lambda n: (lambda r: len(r['tags']) == n)
+    reg = lambda *xs: (lambda r: r['region'] in xs)
+    vip = lambda r: r['vip']
+    OR = lambda a, b: (lambda r: a(r) or b(r))
+    AND = lambda a, b: (lambda r: a(r) and b(r))
+    NOT = lambda a: (lambda r: not a(r))
+
+    R = [
+        (ct('name', 'ra'), addv('price', 'score')),  # 1
+        (lle('name', 17), strip('name')),  # 2
+        (OR(sw('code', 'C8A'), ge('price', 147)), stop),  # 3
+        (OR(vip, ct('code', 'fK')), cl('code')),  # 4
+        (eq('price', 40), pre('code', '00c')),  # 5
+        (lge('code', 7), add('score', 25)),  # 6
+        (ct('code', 'K'), skip(1)),  # 7
+        (OR(vip, tg('bulk')), add('qty', -24)),  # 8
+        (ge('score', -25), swap('qty', 'price')),  # 9
+        (None, strip('name')),  # 10
+        (neq(2), region('west')),  # 11
+        (lt('qty', 34), mul('price', 2)),  # 12
+        (ct('name', 't'), add('score', -8)),  # 13
+        (ct('name', 'bo'), add('price', 25)),  # 14
+        (dv('qty', 3), swap('score', 'qty')),  # 15
+        (None, add('score', -20)),  # 16
+        (None, add('score', 6)),  # 17
+        (None, addlen('score', 'code')),  # 18
+        (None, setvip(False)),  # 19
+        (ngt(1), mod('qty', 15)),  # 20
+        (None, pre('code', 'aKR')),  # 21
+        (llt('code', 7), setf('qty', 11)),  # 22
+        (dv('score', 4), add('qty', -10)),  # 23
+        (nge(1), fdiv('qty', 2)),  # 24
+        (None, revtags),  # 25
+        (None, app('name', 'yxy')),  # 26
+        (le('qty', 25), mod('qty', 4)),  # 27
+        (ngt(0), mod('qty', 13)),  # 28
+        (OR(dv('qty', 6), odd('price')), add('price', -3)),  # 29
+        (leq('code', 10), add('price', 10)),  # 30
+        (dv('score', 6), addtag('old')),  # 31
+        (None, rep('name', 'L', 'a9')),  # 32
+        (None, addv('score', 'qty')),  # 33
+        (None, low('name')),  # 34
+        (tg('new'), rev('name')),  # 35
+        (None, toggle),  # 36
+        (None, pre('code', 'acx')),  # 37
+        (nle(4), add('score', 16)),  # 38
+        (None, pre('code', 'c')),  # 39
+        (None, app('code', 'KK')),  # 40
+        (None, add('score', -17)),  # 41
+        (tg('gift'), trunc('code', 12)),  # 42
+        (dv('price', 6), add('score', 16)),  # 43
+        (None, swap('qty', 'price')),  # 44
+        (OR(dv('qty', 3), reg('north', 'west', 'central')), rev('code')),  # 45
+        (dv('price', 6), stop),  # 46
+        (gt('score', 17), trunc('code', 8)),  # 47
+        (leq('name', 17), up('code')),  # 48
+        (NOT(even('score')), addnt('score')),  # 49
+        (None, rmtag('sale')),  # 50
+        (None, add('price', -12)),  # 51
+        (OR(reg('north', 'west'), odd('qty')), rep('name', 'y', 'zx')),  # 52
+        (odd('score'), up('name')),  # 53
+        (None, rep('name', 'x', 'z')),  # 54
+        (None, sorttags),  # 55
+        (None, region('north')),  # 56
+        (None, clamp('score', -59, -47)),  # 57
+        (llt('name', 17), skip(2)),  # 58
+        (None, add('score', -11)),  # 59
+        (None, lpad('code', '0', 13)),  # 60
+        (dv('price', 4), fdiv('qty', 2)),  # 61
+        (None, toggle),  # 62
+        (le('price', -9), lpad('name', 'x', 17)),  # 63
+        (None, fdiv('qty', 2)),  # 64
+        (None, mul('score', 2)),  # 65
+        (OR(even('price'), reg('south', 'east', 'west')), low('name')),  # 66
+        (OR(ct('name', 'zx'), sw('name', 'VZX')), fdiv('score', 5)),  # 67
+        (ngt(4), addv('score', 'price')),  # 68
+        (even('score'), fdiv('score', 2)),  # 69
+        (None, fdiv('score', 4)),  # 70
+        (sw('name', 'z'), rmtag('blue')),  # 71
+        (neq(0), app('name', '-')),  # 72
+        (neq(1), clamp('score', -30, -27)),  # 73
+        (nle(1), up('name')),  # 74
+        (None, rev('code')),  # 75
+        (even('score'), stop),  # 76
+        (dv('qty', 3), addv('score', 'qty')),  # 77
+        (None, mul('score', 3)),  # 78
+        (sw('name', 'X'), rep('name', 'O', 'y')),  # 79
+        (nge(3), rep('code', 'R', 'Q0')),  # 80
+        (tg('blue'), swap('name', 'code')),  # 81
+        (None, addlen('score', 'name')),  # 82
+        (None, fdiv('price', 3)),  # 83
+        (None, revtags),  # 84
+        (sw('code', 'c'), add('price', -4)),  # 85
+        (ge('score', -8), pre('code', 'yK-')),  # 86
+        (ngt(1), stop),  # 87
+        (None, mul('price', 3)),  # 88
+        (None, cl('name')),  # 89
+        (nle(0), skip(3)),  # 90
+        (None, rep('name', 'K', 'y')),  # 91
+        (None, add('qty', 14)),  # 92
+        (tg('green'), addtag('bulk')),  # 93
+        (None, fdiv('qty', 3)),  # 94
+        (None, addv('qty', 'price')),  # 95
+        (dv('qty', 6), add('qty', -16)),  # 96
+        (None, swap('qty', 'score')),  # 97
+        (None, swap('price', 'score')),  # 98
+        (odd('score'), addtag('red')),  # 99
+        (even('price'), region('east')),  # 100
+        (dv('score', 5), skip(1)),  # 101
+        (None, add('qty', 5)),  # 102
+        (eq('score', -21), addnt('score')),  # 103
+        (None, rmtag('new')),  # 104
+        (None, add('qty', 15)),  # 105
+        (None, add('price', 2)),  # 106
+        (AND(even('qty'), nle(1)), swap('score', 'price')),  # 107
+        (ntg('old'), add('score', -5)),  # 108
+        (odd('price'), addnt('score')),  # 109
+        (dv('score', 3), add('qty', 8)),  # 110
+        (None, swap('qty', 'price')),  # 111
+        (None, revtags),  # 112
+        (dv('price', 4), skip(3)),  # 113
+        (eq('score', -5), rev('code')),  # 114
+        (dv('score', 5), addtag('gift')),  # 115
+        (None, app('name', 'KK')),  # 116
+        (None, add('qty', -13)),  # 117
+        (None, mul('score', 2)),  # 118
+        (odd('qty'), cl('code')),  # 119
+        (neq(1), rep('name', 'X', 'bR')),  # 120
+        (None, addlen('score', 'name')),  # 121
+        (odd('score'), addv('score', 'qty')),  # 122
+        (tg('gift'), pre('name', 'R9')),  # 123
+        (even('qty'), add('score', -16)),  # 124
+        (nle(1), rmtag('old')),  # 125
+        (None, setf('qty', -21)),  # 126
+        (even('score'), region('west')),  # 127
+        (None, mul('score', 3)),  # 128
+        (None, addnt('price')),  # 129
+        (None, mod('price', 11)),  # 130
+        (even('score'), addtag('blue')),  # 131
+        (OR(ct('code', '0'), even('score')), add('qty', -21)),  # 132
+        (dv('price', 5), mul('price', 2)),  # 133
+        (tg('red'), add('price', 16)),  # 134
+        (None, revtags),  # 135
+        (None, trunc('name', 4)),  # 136
+        (None, app('code', '1')),  # 137
+        (neq(1), pre('name', 'bQ')),  # 138
+        (None, add('price', 12)),  # 139
+        (dv('score', 6), revtags),  # 140
+        (reg('north', 'south', 'central'), app('code', '9yK')),  # 141
+        (None, keep(1)),  # 142
+        (None, pre('name', '-9')),  # 143
+        (le('price', 36), addtag('blue')),  # 144
+        (None, add('price', 7)),  # 145
+        (None, lpad('name', 'x', 9)),  # 146
+        (dv('score', 6), add('qty', 23)),  # 147
+        (AND(odd('price'), tg('red')), skip(2)),  # 148
+        (None, addlen('price', 'name')),  # 149
+        (None, app('code', 'R')),  # 150
+        (None, trunc('name', 7)),  # 151
+        (None, swap('qty', 'score')),  # 152
+        (None, app('code', 'byx')),  # 153
+        (odd('score'), app('code', '0x')),  # 154
+        (ntg('red'), app('code', 'Kcb')),  # 155
+        (None, add('price', -1)),  # 156
+        (nle(1), region('north')),  # 157
+        (None, rep('code', 'cK', '')),  # 158
+        (None, rep('code', '1', 'az')),  # 159
+        (ge('price', 35), addtag('old')),  # 160
+        (None, swap('code', 'name')),  # 161
+        (None, app('code', 'zy')),  # 162
+        (NOT(dv('price', 3)), up('name')),  # 163
+        (None, setf('score', 15)),  # 164
+        (None, lpad('name', 'x', 21)),  # 165
+        (None, addv('qty', 'score')),  # 166
+        (AND(dv('score', 5), dv('price', 6)), swap('score', 'qty')),  # 167
+        (reg('north', 'west'), up('code')),  # 168
+        (None, app('name', '9c')),  # 169
+        (None, app('code', 'R9')),  # 170
+        (None, add('score', 12)),  # 171
+        (tg('old'), rev('name')),  # 172
+        (lt('price', 29), add('price', -3)),  # 173
+        (odd('price'), skip(3)),  # 174
+        (None, swap('code', 'name')),  # 175
+        (dv('price', 4), addnt('score')),  # 176
+        (None, setf('qty', 17)),  # 177
+        (None, add('qty', -12)),  # 178
+        (reg('south', 'east'), addnt('qty')),  # 179
+        (None, rev('name')),  # 180
+        (lt('score', 29), pre('name', '9')),  # 181
+        (None, lpad('name', '-', 28)),  # 182
+        (None, swap('score', 'price')),  # 183
+        (None, rmtag('old')),  # 184
+        (dv('score', 6), rmtag('red')),  # 185
+        (None, app('name', 'RKz')),  # 186
+        (None, rep('code', 'x', 'zb')),  # 187
+        (gt('price', 28), addnt('qty')),  # 188
+        (None, add('qty', 18)),  # 189
+        (None, low('name')),  # 190
+        (None, pre('name', 'z')),  # 191
+        (even('score'), clamp('price', 27, 717)),  # 192
+        (nlt(1), skip(3)),  # 193
+        (dv('qty', 5), sorttags),  # 194
+        (NOT(ct('name', 'c')), stop),  # 195
+        (None, mul('qty', 3)),  # 196
+        (None, clamp('score', 3, 15)),  # 197
+        (nlt(1), app('name', 'Rx')),  # 198
+        (None, add('score', 10)),  # 199
+        (None, fdiv('score', 4)),  # 200
+        (None, addlen('score', 'code')),  # 201
+        (None, swap('qty', 'score')),  # 202
+        (None, addlen('qty', 'name')),  # 203
+        (nlt(2), add('score', -15)),  # 204
+        (NOT(ct('code', 'C')), app('name', 'Q')),  # 205
+    ]
+    return R
+
+_R = _mk()
+
+def transform(rec):
+    r = dict(rec)
+    r['tags'] = list(rec['tags'])
+    i = 0
+    n = len(_R)
+    while i < n:
+        cond, act = _R[i]
+        if cond is None or cond(r):
+            res = act(r)
+            if res == 'stop':
+                break
+            if isinstance(res, int) and not isinstance(res, bool):
+                i += res + 1
+                continue
+        i += 1
+    return r
+```

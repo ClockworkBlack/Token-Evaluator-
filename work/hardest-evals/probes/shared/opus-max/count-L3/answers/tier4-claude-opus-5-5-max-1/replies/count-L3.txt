@@ -1,0 +1,34 @@
+There are **17,012,503,068,863,690** allowed strings. I counted them with a transfer-matrix (automaton) model, computing every value by hand and checking it two independent ways.
+
+**1. Automaton.** The state is the longest suffix of the string that is also a prefix of a forbidden block. The possible states are: (end in D or empty), A, AA, AAA, B, BC, BCA, C, CA, CAA. This gives 10 states.
+
+- Since no forbidden block ends in A, appending A is always safe.
+- Using this, the count of all allowed strings satisfies
+  T(n) = 3T(n−1) + 2T(n−2) − 3T(n−4) − 2T(n−5) + 2T(n−7) + T(n−8).
+- Starting values are T(0..10) = 1, 4, 14, 50, 175, 611, 2133, 7445, 25985, 90694, 316545.
+- T(5) and T(6) were also confirmed by inclusion–exclusion.
+- Each T(n) was recomputed with a second, equivalent recurrence that also tracks b(n), the number of strings ending in B, where b(n) = T(n−1) − b(n−1).
+
+This gives T(28) = 1,870,079,694,360,995, T(29) = 6,527,051,633,590,324 and T(30) = 22,781,062,837,063,385.
+
+**2. Counting by first letter.** Write T_x(n) for the number of allowed strings of length n that start with x. Using the forbidden blocks:
+
+- T_D(n) = T(n−1)
+- T_C(n) = T(n−1) − T(n−4), because the string after C must not start with AAD
+- T_A(n) = T(n−1) − T_C(n−3)
+- T_B(n) = T(n) − 3T(n−1) + 2T(n−4) − T(n−7)
+
+**3. Strings whose first and last letters are equal (length 30).**
+
+- **First = A:** append A to any A-start string of length 29. This gives T_A(29) = 1,827,130,713,616,683.
+- **First = B:** b_B(30) = T_B(29) − b_B(29) = 780,206,367,876,150, where b_B(n) counts B-start strings ending in B.
+- **First = C:** T_C(29) − T_C(26) − b_C(27) = 1,749,763,215,842,363. The subtracted terms remove strings ending in AAA or BCA, since appending C to those creates AAAC or BCAC. Here b_C(n) counts C-start strings ending in B.
+- **First = D:** these are the strings of length 29 ending in D. That count is T(28) − b(28) − #(ending CAA) = 1,411,459,470,864,499.
+
+The sum is 5,768,559,768,199,695.
+
+**4. Result.** 22,781,062,837,063,385 − 5,768,559,768,199,695 = 17,012,503,068,863,690.
+
+The intermediate values b_B(29), b_C(27) and the D-case count were each re-derived by a separate identity and matched. The overall ratio (about 0.7468) also agrees with an asymptotic first-letter/last-letter estimate.
+
+ANSWER: 17012503068863690

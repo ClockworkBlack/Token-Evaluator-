@@ -1,0 +1,35 @@
+The program prints `652 218 649 63 506`.
+
+**Observations that make a hand trace manageable:**
+- `w` is never assigned, so it stays 63. That fixes `w*5 = 315`, `w*6 = 378` and `w*2 = 126`.
+- The first branch fires exactly when `y % 5 == 2`, because 63 % 5 = 3.
+- When the first branch does not fire, `i % 12` decides which of the others can apply:
+  - `i % 12` in {1, 4, 7, 10} takes the second branch: `x = 315 + i` and `y += m[z % 5] + i`.
+  - `i % 12` in {5, 9} takes the third branch: `y = 378 + i`.
+  - Every other residue either swaps `x` and `z`, when `(x + v) % 4 == 3`, or adds 126 to `y`.
+
+**Tracing all 340 iterations (17 rows of 20 values):**
+
+| after i | x | y | z | m |
+|---|---|---|---|---|
+| 19 | 334 | 633 | 328 | [7,4,4,93,4] |
+| 59 | 373 | 660 | 370 | [41,357,4,93,4] |
+| 99 | 412 | 332 | 406 | [41,575,4,93,4] |
+| 139 | 454 | 958 | 448 | [41,603,95,304,4] |
+| 179 | 493 | 900 | 490 | [41,603,359,335,91] |
+| 219 | 490 | 615 | 529 | [369,603,359,335,91] |
+| 259 | 574 | 986 | 556 | [369,966,359,335,542] |
+| 299 | 601 | 525 | 613 | [369,96,359,335,876] |
+| 319 | 634 | 652 | 622 | [369,96,512,457,876] |
+
+**Last iterations:**
+- At i=336, `x + v = 683` and 683 % 4 = 3, so the values swap: `z` = 649 and `x` = 637.
+- At i=337 the second branch sets `x` = 652 and `y` = 956.
+- At i=338 the last branch adds 126, so `y` = 82.
+- At i=339, `y % 5 == 2`, so the first branch runs. `y` becomes 82 + 63 + 73 = 218, and `m[4]` becomes 876 + 73 = 949.
+
+**Final state:**
+- `x` = 652, `y` = 218, `z` = 649, `w` = 63.
+- `m` = [369, 96, 635, 457, 949]. Its sum is 2506, and 2506 % 1000 = 506.
+
+ANSWER: 652 218 649 63 506

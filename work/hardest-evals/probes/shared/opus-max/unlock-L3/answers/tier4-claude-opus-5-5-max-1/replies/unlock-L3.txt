@@ -1,0 +1,23 @@
+**ANSWER: [14, 0, 11, 3]**
+
+I found this by filtering one check at a time:
+
+1. **First check** (|s − t| ≤ 8): 46 of the 225 (a, b) pairs pass.
+2. **Second check** (t in 38..47): about 115 (a, b, c) triples pass.
+3. **Remaining checks**: for each triple, I solved directly for the values of d that could pass the third check, then applied the last two checks.
+
+Only a = 14, b = 0, c = 11 survives, with d = 2, 3 or 4. That makes three solutions, which fits the "at most three" in the task. Because b = 0, d has no effect until the check s + d in 18..20.
+
+**Trace of (14, 0, 11, 3):**
+
+| Step | s | t | Check |
+|---|---|---|---|
+| 1 | (14 + 0 + 17) % 43 = 31 | (155 + 0 + 9) % 67 = 30 | \|31 − 30\| = 1 ≤ 8 ✓ |
+| 2 | (124 + 0 + 90 + 8) % 43 = 7 | (210 + 14 + 14 + 5) % 67 = 42 | 42 is in 38..47 ✓ |
+| 3 | (35 + 0 + 210 + 13) % 43 = 0 | (294 + 0 + 14) % 67 = 40 | t + c = 51, in 49..52 ✓ |
+| 4 | (0 + 40 + 19) % 43 = 16 | (240 + 16 + 55 + 7) % 67 = 50 | s + d = 19, in 18..20 ✓ |
+| 5 | — | (300 + 112 + 18) % 67 = 28 | t + b = 28 ✓ |
+
+The function returns True.
+
+ANSWER: [14, 0, 11, 3]

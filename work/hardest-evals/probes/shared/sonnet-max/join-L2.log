@@ -1,0 +1,7 @@
+
+$ /usr/local/bin/python3 /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/evaluate.py run --suite tier4 --models claude-sonnet-5-5 --efforts max --reps 1 --families join --levels 2-2 --ladder-stop 1 --parallel 1 --inner-parallel 1 --timeout 1200 --max-usd-per-run 3.95 --out /home/user/Token-Evaluator-/work/hardest-evals/probes/shared/sonnet-max/join-L2
+Plan: 1 run(s) = 1 model(s) x their supported effort(s) x 1 rep(s), suite tier4
+At most 1 model call(s) = 1 family (join) x 1 level(s) x 1 run(s); the stop rule (1 failed levels in a row ends a family) usually makes it fewer.
+    claude-sonnet-5-5      max     rep 1  join-L2    PASS
+  claude-sonnet-5-5      max     rep 1: 1/1 passed, 1 call(s), 0 skipped by the stop rule, 4.4 min wall, $0.580
+Records: /home/user/Token-Evaluator-/work/hardest-evals/probes/shared/sonnet-max/join-L2/runs.jsonl

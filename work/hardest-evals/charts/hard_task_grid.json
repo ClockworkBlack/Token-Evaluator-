@@ -1,0 +1,249 @@
+{
+ "rows": [
+  {
+   "task": "TRACE L6",
+   "setting": "H low",
+   "tokens": 26600
+  },
+  {
+   "task": "COUNT L3",
+   "setting": "H low",
+   "tokens": 123901
+  },
+  {
+   "task": "SLIDE L4",
+   "setting": "H low",
+   "tokens": 74148
+  },
+  {
+   "task": "ORDER L4",
+   "setting": "H low",
+   "tokens": 18371
+  },
+  {
+   "task": "LOGIC L6",
+   "setting": "H low",
+   "tokens": 93616
+  },
+  {
+   "task": "JOIN L2",
+   "setting": "H low",
+   "tokens": 29933
+  },
+  {
+   "task": "SPEC L5",
+   "setting": "H low",
+   "tokens": 15289
+  },
+  {
+   "task": "INDUCE L4",
+   "setting": "H low",
+   "tokens": 6337
+  },
+  {
+   "task": "UNLOCK L3",
+   "setting": "H low",
+   "tokens": 3607
+  },
+  {
+   "task": "TRACE L6",
+   "setting": "H max",
+   "tokens": 234569
+  },
+  {
+   "task": "ORDER L4",
+   "setting": "H max",
+   "tokens": 112214
+  },
+  {
+   "task": "JOIN L2",
+   "setting": "H max",
+   "tokens": 118314
+  },
+  {
+   "task": "SPEC L5",
+   "setting": "H max",
+   "tokens": 74944
+  },
+  {
+   "task": "INDUCE L4",
+   "setting": "H max",
+   "tokens": 68309
+  },
+  {
+   "task": "UNLOCK L3",
+   "setting": "H max",
+   "tokens": 105644
+  },
+  {
+   "task": "COUNT L3",
+   "setting": "S med",
+   "tokens": 35567
+  },
+  {
+   "task": "SLIDE L4",
+   "setting": "S med",
+   "tokens": 39333
+  },
+  {
+   "task": "ORDER L4",
+   "setting": "S med",
+   "tokens": 6975
+  },
+  {
+   "task": "LOGIC L6",
+   "setting": "S med",
+   "tokens": 62058
+  },
+  {
+   "task": "JOIN L2",
+   "setting": "S med",
+   "tokens": 7351
+  },
+  {
+   "task": "SPEC L5",
+   "setting": "S med",
+   "tokens": 9417
+  },
+  {
+   "task": "INDUCE L4",
+   "setting": "S med",
+   "tokens": 13413
+  },
+  {
+   "task": "UNLOCK L3",
+   "setting": "S med",
+   "tokens": 182592
+  },
+  {
+   "task": "TRACE L6",
+   "setting": "S max",
+   "tokens": 208143
+  },
+  {
+   "task": "COUNT L3",
+   "setting": "S max",
+   "tokens": 102071
+  },
+  {
+   "task": "SLIDE L4",
+   "setting": "S max",
+   "tokens": 88049
+  },
+  {
+   "task": "ORDER L4",
+   "setting": "S max",
+   "tokens": 48915
+  },
+  {
+   "task": "JOIN L2",
+   "setting": "S max",
+   "tokens": 54122
+  },
+  {
+   "task": "SPEC L5",
+   "setting": "S max",
+   "tokens": 48136
+  },
+  {
+   "task": "INDUCE L4",
+   "setting": "S max",
+   "tokens": 28017
+  },
+  {
+   "task": "UNLOCK L3",
+   "setting": "S max",
+   "tokens": 19009
+  },
+  {
+   "task": "TRACE L6",
+   "setting": "O high",
+   "tokens": 16283
+  },
+  {
+   "task": "SLIDE L4",
+   "setting": "O high",
+   "tokens": 21353
+  },
+  {
+   "task": "ORDER L4",
+   "setting": "O high",
+   "tokens": 6337
+  },
+  {
+   "task": "LOGIC L6",
+   "setting": "O high",
+   "tokens": 14836
+  },
+  {
+   "task": "JOIN L2",
+   "setting": "O high",
+   "tokens": 6517
+  },
+  {
+   "task": "SPEC L5",
+   "setting": "O high",
+   "tokens": 10434
+  },
+  {
+   "task": "INDUCE L4",
+   "setting": "O high",
+   "tokens": 6250
+  },
+  {
+   "task": "UNLOCK L3",
+   "setting": "O high",
+   "tokens": 43049
+  },
+  {
+   "task": "TRACE L6",
+   "setting": "O max",
+   "tokens": 59017
+  },
+  {
+   "task": "COUNT L3",
+   "setting": "O max",
+   "tokens": 93700
+  },
+  {
+   "task": "SLIDE L4",
+   "setting": "O max",
+   "tokens": 26669
+  },
+  {
+   "task": "ORDER L4",
+   "setting": "O max",
+   "tokens": 23040
+  },
+  {
+   "task": "LOGIC L6",
+   "setting": "O max",
+   "tokens": 21433
+  },
+  {
+   "task": "JOIN L2",
+   "setting": "O max",
+   "tokens": 37879
+  },
+  {
+   "task": "SPEC L5",
+   "setting": "O max",
+   "tokens": 45939
+  },
+  {
+   "task": "INDUCE L4",
+   "setting": "O max",
+   "tokens": 10103
+  },
+  {
+   "task": "UNLOCK L3",
+   "setting": "O max",
+   "tokens": 80668
+  },
+  {
+   "task": "UNLOCK L3",
+   "setting": "F high",
+   "tokens": 25884
+  }
+ ]
+}

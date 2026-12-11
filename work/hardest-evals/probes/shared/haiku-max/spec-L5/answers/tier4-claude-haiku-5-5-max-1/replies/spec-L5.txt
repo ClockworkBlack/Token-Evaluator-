@@ -1,0 +1,681 @@
+I couldn't execute this, so I checked it by reading. The rules run in order with a `skip_to` counter for the skip rules and `break` for the five stop rules. For the example record, rule 3 stops because price 1999 ≥ 147, so the output keeps the stripped name "Ada  LIN" and everything else unchanged.
+
+```python
+def _clamp(x, lo, hi):
+    if x < lo:
+        return lo
+    if x > hi:
+        return hi
+    return x
+
+
+def _lpad(s, z, n):
+    while len(s) < n:
+        s = z + s
+    return s
+
+
+def _collapse(s):
+    out = []
+    prev_space = False
+    for ch in s:
+        if ch == ' ':
+            if not prev_space:
+                out.append(ch)
+            prev_space = True
+        else:
+            out.append(ch)
+            prev_space = False
+    return ''.join(out)
+
+
+def _add_tag(tags, t):
+    if t not in tags:
+        tags.append(t)
+
+
+def _rm_tag(tags, t):
+    return [x for x in tags if x != t]
+
+
+def transform(rec):
+    qty = rec['qty']
+    price = rec['price']
+    score = rec['score']
+    name = rec['name']
+    code = rec['code']
+    tags = list(rec['tags'])
+    vip = rec['vip']
+    region = rec['region']
+
+    # Rules numbered <= skip_to are not applied. 'break' = stop.
+    skip_to = 0
+    while True:
+        # Rule 1
+        if skip_to < 1 and 'ra' in name:
+            price += score
+        # Rule 2
+        if skip_to < 2 and len(name) <= 17:
+            name = name.strip(' ')
+        # Rule 3
+        if skip_to < 3 and (code.startswith('C8A') or price >= 147):
+            break
+        # Rule 4
+        if skip_to < 4 and (vip or 'fK' in code):
+            code = _collapse(code)
+        # Rule 5
+        if skip_to < 5 and price == 40:
+            code = '00c' + code
+        # Rule 6
+        if skip_to < 6 and len(code) >= 7:
+            score += 25
+        # Rule 7
+        if skip_to < 7 and 'K' in code:
+            skip_to = 8
+        # Rule 8
+        if skip_to < 8 and (vip or 'bulk' in tags):
+            qty -= 24
+        # Rule 9
+        if skip_to < 9 and score >= -25:
+            qty, price = price, qty
+        # Rule 10
+        if skip_to < 10:
+            name = name.strip(' ')
+        # Rule 11
+        if skip_to < 11 and len(tags) == 2:
+            region = 'west'
+        # Rule 12
+        if skip_to < 12 and qty < 34:
+            price *= 2
+        # Rule 13
+        if skip_to < 13 and 't' in name:
+            score -= 8
+        # Rule 14
+        if skip_to < 14 and 'bo' in name:
+            price += 25
+        # Rule 15
+        if skip_to < 15 and qty % 3 == 0:
+            score, qty = qty, score
+        # Rule 16
+        if skip_to < 16:
+            score -= 20
+        # Rule 17
+        if skip_to < 17:
+            score += 6
+        # Rule 18
+        if skip_to < 18:
+            score += len(code)
+        # Rule 19
+        if skip_to < 19:
+            vip = False
+        # Rule 20
+        if skip_to < 20 and len(tags) > 1:
+            qty %= 15
+        # Rule 21
+        if skip_to < 21:
+            code = 'aKR' + code
+        # Rule 22
+        if skip_to < 22 and len(code) < 7:
+            qty = 11
+        # Rule 23
+        if skip_to < 23 and score % 4 == 0:
+            qty -= 10
+        # Rule 24
+        if skip_to < 24 and len(tags) >= 1:
+            qty //= 2
+        # Rule 25
+        if skip_to < 25:
+            tags = tags[::-1]
+        # Rule 26
+        if skip_to < 26:
+            name = name + 'yxy'
+        # Rule 27
+        if skip_to < 27 and qty <= 25:
+            qty %= 4
+        # Rule 28
+        if skip_to < 28 and len(tags) > 0:
+            qty %= 13
+        # Rule 29
+        if skip_to < 29 and (qty % 6 == 0 or price % 2 == 1):
+            price -= 3
+        # Rule 30
+        if skip_to < 30 and len(code) == 10:
+            price += 10
+        # Rule 31
+        if skip_to < 31 and score % 6 == 0:
+            _add_tag(tags, 'old')
+        # Rule 32
+        if skip_to < 32:
+            name = name.replace('L', 'a9')
+        # Rule 33
+        if skip_to < 33:
+            score += qty
+        # Rule 34
+        if skip_to < 34:
+            name = name.lower()
+        # Rule 35
+        if skip_to < 35 and 'new' in tags:
+            name = name[::-1]
+        # Rule 36
+        if skip_to < 36:
+            vip = not vip
+        # Rule 37
+        if skip_to < 37:
+            code = 'acx' + code
+        # Rule 38
+        if skip_to < 38 and len(tags) <= 4:
+            score += 16
+        # Rule 39
+        if skip_to < 39:
+            code = 'c' + code
+        # Rule 40
+        if skip_to < 40:
+            code = code + 'KK'
+        # Rule 41
+        if skip_to < 41:
+            score -= 17
+        # Rule 42
+        if skip_to < 42 and 'gift' in tags:
+            code = code[:12]
+        # Rule 43
+        if skip_to < 43 and price % 6 == 0:
+            score += 16
+        # Rule 44
+        if skip_to < 44:
+            qty, price = price, qty
+        # Rule 45
+        if skip_to < 45 and (qty % 3 == 0 or region in ('north', 'west', 'central')):
+            code = code[::-1]
+        # Rule 46
+        if skip_to < 46 and price % 6 == 0:
+            break
+        # Rule 47
+        if skip_to < 47 and score > 17:
+            code = code[:8]
+        # Rule 48
+        if skip_to < 48 and len(name) == 17:
+            code = code.upper()
+        # Rule 49
+        if skip_to < 49 and not (score % 2 == 0):
+            score += len(tags)
+        # Rule 50
+        if skip_to < 50:
+            tags = _rm_tag(tags, 'sale')
+        # Rule 51
+        if skip_to < 51:
+            price -= 12
+        # Rule 52
+        if skip_to < 52 and (region in ('north', 'west') or qty % 2 == 1):
+            name = name.replace('y', 'zx')
+        # Rule 53
+        if skip_to < 53 and score % 2 == 1:
+            name = name.upper()
+        # Rule 54
+        if skip_to < 54:
+            name = name.replace('x', 'z')
+        # Rule 55
+        if skip_to < 55:
+            tags = sorted(tags)
+        # Rule 56
+        if skip_to < 56:
+            region = 'north'
+        # Rule 57
+        if skip_to < 57:
+            score = _clamp(score, -59, -47)
+        # Rule 58
+        if skip_to < 58 and len(name) < 17:
+            skip_to = 60
+        # Rule 59
+        if skip_to < 59:
+            score -= 11
+        # Rule 60
+        if skip_to < 60:
+            code = _lpad(code, '0', 13)
+        # Rule 61
+        if skip_to < 61 and price % 4 == 0:
+            qty //= 2
+        # Rule 62
+        if skip_to < 62:
+            vip = not vip
+        # Rule 63
+        if skip_to < 63 and price <= -9:
+            name = _lpad(name, 'x', 17)
+        # Rule 64
+        if skip_to < 64:
+            qty //= 2
+        # Rule 65
+        if skip_to < 65:
+            score *= 2
+        # Rule 66
+        if skip_to < 66 and (price % 2 == 0 or region in ('south', 'east', 'west')):
+            name = name.lower()
+        # Rule 67
+        if skip_to < 67 and ('zx' in name or name.startswith('VZX')):
+            score //= 5
+        # Rule 68
+        if skip_to < 68 and len(tags) > 4:
+            score += price
+        # Rule 69
+        if skip_to < 69 and score % 2 == 0:
+            score //= 2
+        # Rule 70
+        if skip_to < 70:
+            score //= 4
+        # Rule 71
+        if skip_to < 71 and name.startswith('z'):
+            tags = _rm_tag(tags, 'blue')
+        # Rule 72
+        if skip_to < 72 and len(tags) == 0:
+            name = name + '-'
+        # Rule 73
+        if skip_to < 73 and len(tags) == 1:
+            score = _clamp(score, -30, -27)
+        # Rule 74
+        if skip_to < 74 and len(tags) <= 1:
+            name = name.upper()
+        # Rule 75
+        if skip_to < 75:
+            code = code[::-1]
+        # Rule 76
+        if skip_to < 76 and score % 2 == 0:
+            break
+        # Rule 77
+        if skip_to < 77 and qty % 3 == 0:
+            score += qty
+        # Rule 78
+        if skip_to < 78:
+            score *= 3
+        # Rule 79
+        if skip_to < 79 and name.startswith('X'):
+            name = name.replace('O', 'y')
+        # Rule 80
+        if skip_to < 80 and len(tags) >= 3:
+            code = code.replace('R', 'Q0')
+        # Rule 81
+        if skip_to < 81 and 'blue' in tags:
+            name, code = code, name
+        # Rule 82
+        if skip_to < 82:
+            score += len(name)
+        # Rule 83
+        if skip_to < 83:
+            price //= 3
+        # Rule 84
+        if skip_to < 84:
+            tags = tags[::-1]
+        # Rule 85
+        if skip_to < 85 and code.startswith('c'):
+            price -= 4
+        # Rule 86
+        if skip_to < 86 and score >= -8:
+            code = 'yK-' + code
+        # Rule 87
+        if skip_to < 87 and len(tags) > 1:
+            break
+        # Rule 88
+        if skip_to < 88:
+            price *= 3
+        # Rule 89
+        if skip_to < 89:
+            name = _collapse(name)
+        # Rule 90
+        if skip_to < 90 and len(tags) <= 0:
+            skip_to = 93
+        # Rule 91
+        if skip_to < 91:
+            name = name.replace('K', 'y')
+        # Rule 92
+        if skip_to < 92:
+            qty += 14
+        # Rule 93
+        if skip_to < 93 and 'green' in tags:
+            _add_tag(tags, 'bulk')
+        # Rule 94
+        if skip_to < 94:
+            qty //= 3
+        # Rule 95
+        if skip_to < 95:
+            qty += price
+        # Rule 96
+        if skip_to < 96 and qty % 6 == 0:
+            qty -= 16
+        # Rule 97
+        if skip_to < 97:
+            qty, score = score, qty
+        # Rule 98
+        if skip_to < 98:
+            price, score = score, price
+        # Rule 99
+        if skip_to < 99 and score % 2 == 1:
+            _add_tag(tags, 'red')
+        # Rule 100
+        if skip_to < 100 and price % 2 == 0:
+            region = 'east'
+        # Rule 101
+        if skip_to < 101 and score % 5 == 0:
+            skip_to = 102
+        # Rule 102
+        if skip_to < 102:
+            qty += 5
+        # Rule 103
+        if skip_to < 103 and score == -21:
+            score += len(tags)
+        # Rule 104
+        if skip_to < 104:
+            tags = _rm_tag(tags, 'new')
+        # Rule 105
+        if skip_to < 105:
+            qty += 15
+        # Rule 106
+        if skip_to < 106:
+            price += 2
+        # Rule 107
+        if skip_to < 107 and qty % 2 == 0 and len(tags) <= 1:
+            score, price = price, score
+        # Rule 108
+        if skip_to < 108 and 'old' not in tags:
+            score -= 5
+        # Rule 109
+        if skip_to < 109 and price % 2 == 1:
+            score += len(tags)
+        # Rule 110
+        if skip_to < 110 and score % 3 == 0:
+            qty += 8
+        # Rule 111
+        if skip_to < 111:
+            qty, price = price, qty
+        # Rule 112
+        if skip_to < 112:
+            tags = tags[::-1]
+        # Rule 113
+        if skip_to < 113 and price % 4 == 0:
+            skip_to = 116
+        # Rule 114
+        if skip_to < 114 and score == -5:
+            code = code[::-1]
+        # Rule 115
+        if skip_to < 115 and score % 5 == 0:
+            _add_tag(tags, 'gift')
+        # Rule 116
+        if skip_to < 116:
+            name = name + 'KK'
+        # Rule 117
+        if skip_to < 117:
+            qty -= 13
+        # Rule 118
+        if skip_to < 118:
+            score *= 2
+        # Rule 119
+        if skip_to < 119 and qty % 2 == 1:
+            code = _collapse(code)
+        # Rule 120
+        if skip_to < 120 and len(tags) == 1:
+            name = name.replace('X', 'bR')
+        # Rule 121
+        if skip_to < 121:
+            score += len(name)
+        # Rule 122
+        if skip_to < 122 and score % 2 == 1:
+            score += qty
+        # Rule 123
+        if skip_to < 123 and 'gift' in tags:
+            name = 'R9' + name
+        # Rule 124
+        if skip_to < 124 and qty % 2 == 0:
+            score -= 16
+        # Rule 125
+        if skip_to < 125 and len(tags) <= 1:
+            tags = _rm_tag(tags, 'old')
+        # Rule 126
+        if skip_to < 126:
+            qty = -21
+        # Rule 127
+        if skip_to < 127 and not (score % 2 == 1):
+            region = 'west'
+        # Rule 128
+        if skip_to < 128:
+            score *= 3
+        # Rule 129
+        if skip_to < 129:
+            price += len(tags)
+        # Rule 130
+        if skip_to < 130:
+            price %= 11
+        # Rule 131
+        if skip_to < 131 and score % 2 == 0:
+            _add_tag(tags, 'blue')
+        # Rule 132
+        if skip_to < 132 and ('0' in code or score % 2 == 0):
+            qty -= 21
+        # Rule 133
+        if skip_to < 133 and price % 5 == 0:
+            price *= 2
+        # Rule 134
+        if skip_to < 134 and 'red' in tags:
+            price += 16
+        # Rule 135
+        if skip_to < 135:
+            tags = tags[::-1]
+        # Rule 136
+        if skip_to < 136:
+            name = name[:4]
+        # Rule 137
+        if skip_to < 137:
+            code = code + '1'
+        # Rule 138
+        if skip_to < 138 and len(tags) == 1:
+            name = 'bQ' + name
+        # Rule 139
+        if skip_to < 139:
+            price += 12
+        # Rule 140
+        if skip_to < 140 and score % 6 == 0:
+            tags = tags[::-1]
+        # Rule 141
+        if skip_to < 141 and region in ('north', 'south', 'central'):
+            code = code + '9yK'
+        # Rule 142
+        if skip_to < 142:
+            tags = tags[:1]
+        # Rule 143
+        if skip_to < 143:
+            name = '-9' + name
+        # Rule 144
+        if skip_to < 144 and price <= 36:
+            _add_tag(tags, 'blue')
+        # Rule 145
+        if skip_to < 145:
+            price += 7
+        # Rule 146
+        if skip_to < 146:
+            name = _lpad(name, 'x', 9)
+        # Rule 147
+        if skip_to < 147 and score % 6 == 0:
+            qty += 23
+        # Rule 148
+        if skip_to < 148 and price % 2 == 1 and 'red' in tags:
+            skip_to = 150
+        # Rule 149
+        if skip_to < 149:
+            price += len(name)
+        # Rule 150
+        if skip_to < 150:
+            code = code + 'R'
+        # Rule 151
+        if skip_to < 151:
+            name = name[:7]
+        # Rule 152
+        if skip_to < 152:
+            qty, score = score, qty
+        # Rule 153
+        if skip_to < 153:
+            code = code + 'byx'
+        # Rule 154
+        if skip_to < 154 and score % 2 == 1:
+            code = code + '0x'
+        # Rule 155
+        if skip_to < 155 and 'red' not in tags:
+            code = code + 'Kcb'
+        # Rule 156
+        if skip_to < 156:
+            price -= 1
+        # Rule 157
+        if skip_to < 157 and len(tags) <= 1:
+            region = 'north'
+        # Rule 158
+        if skip_to < 158:
+            code = code.replace('cK', '')
+        # Rule 159
+        if skip_to < 159:
+            code = code.replace('1', 'az')
+        # Rule 160
+        if skip_to < 160 and price >= 35:
+            _add_tag(tags, 'old')
+        # Rule 161
+        if skip_to < 161:
+            name, code = code, name
+        # Rule 162
+        if skip_to < 162:
+            code = code + 'zy'
+        # Rule 163
+        if skip_to < 163 and not (price % 3 == 0):
+            name = name.upper()
+        # Rule 164
+        if skip_to < 164:
+            score = 15
+        # Rule 165
+        if skip_to < 165:
+            name = _lpad(name, 'x', 21)
+        # Rule 166
+        if skip_to < 166:
+            qty += score
+        # Rule 167
+        if skip_to < 167 and score % 5 == 0 and price % 6 == 0:
+            score, qty = qty, score
+        # Rule 168
+        if skip_to < 168 and region in ('north', 'west'):
+            code = code.upper()
+        # Rule 169
+        if skip_to < 169:
+            name = name + '9c'
+        # Rule 170
+        if skip_to < 170:
+            code = code + 'R9'
+        # Rule 171
+        if skip_to < 171:
+            score += 12
+        # Rule 172
+        if skip_to < 172 and 'old' in tags:
+            name = name[::-1]
+        # Rule 173
+        if skip_to < 173 and price < 29:
+            price -= 3
+        # Rule 174
+        if skip_to < 174 and price % 2 == 1:
+            skip_to = 177
+        # Rule 175
+        if skip_to < 175:
+            name, code = code, name
+        # Rule 176
+        if skip_to < 176 and price % 4 == 0:
+            score += len(tags)
+        # Rule 177
+        if skip_to < 177:
+            qty = 17
+        # Rule 178
+        if skip_to < 178:
+            qty -= 12
+        # Rule 179
+        if skip_to < 179 and region in ('south', 'east'):
+            qty += len(tags)
+        # Rule 180
+        if skip_to < 180:
+            name = name[::-1]
+        # Rule 181
+        if skip_to < 181 and score < 29:
+            name = '9' + name
+        # Rule 182
+        if skip_to < 182:
+            name = _lpad(name, '-', 28)
+        # Rule 183
+        if skip_to < 183:
+            score, price = price, score
+        # Rule 184
+        if skip_to < 184:
+            tags = _rm_tag(tags, 'old')
+        # Rule 185
+        if skip_to < 185 and score % 6 == 0:
+            tags = _rm_tag(tags, 'red')
+        # Rule 186
+        if skip_to < 186:
+            name = name + 'RKz'
+        # Rule 187
+        if skip_to < 187:
+            code = code.replace('x', 'zb')
+        # Rule 188
+        if skip_to < 188 and price > 28:
+            qty += len(tags)
+        # Rule 189
+        if skip_to < 189:
+            qty += 18
+        # Rule 190
+        if skip_to < 190:
+            name = name.lower()
+        # Rule 191
+        if skip_to < 191:
+            name = 'z' + name
+        # Rule 192
+        if skip_to < 192 and score % 2 == 0:
+            price = _clamp(price, 27, 717)
+        # Rule 193
+        if skip_to < 193 and len(tags) < 1:
+            skip_to = 196
+        # Rule 194
+        if skip_to < 194 and qty % 5 == 0:
+            tags = sorted(tags)
+        # Rule 195
+        if skip_to < 195 and 'c' not in name:
+            break
+        # Rule 196
+        if skip_to < 196:
+            qty *= 3
+        # Rule 197
+        if skip_to < 197:
+            score = _clamp(score, 3, 15)
+        # Rule 198
+        if skip_to < 198 and len(tags) < 1:
+            name = name + 'Rx'
+        # Rule 199
+        if skip_to < 199:
+            score += 10
+        # Rule 200
+        if skip_to < 200:
+            score //= 4
+        # Rule 201
+        if skip_to < 201:
+            score += len(code)
+        # Rule 202
+        if skip_to < 202:
+            qty, score = score, qty
+        # Rule 203
+        if skip_to < 203:
+            qty += len(name)
+        # Rule 204
+        if skip_to < 204 and len(tags) < 2:
+            score -= 15
+        # Rule 205
+        if skip_to < 205 and 'C' not in code:
+            name = name + 'Q'
+        break
+
+    return {
+        'qty': qty,
+        'price': price,
+        'score': score,
+        'name': name,
+        'code': code,
+        'tags': tags,
+        'vip': vip,
+        'region': region,
+    }
+```

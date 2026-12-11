@@ -1,0 +1,449 @@
+I translated the 205 rules into a table of (condition, action) pairs and a small executor that handles `skip` and `stop`. I couldn't run any code here. I hand-traced two sample records through rule 76 and re-checked every table entry against the rule text, but the function has not been executed.
+
+```python
+def _add(f, c):
+    def act(s):
+        s[f] += c
+    return act
+
+
+def _mul(f, c):
+    def act(s):
+        s[f] *= c
+    return act
+
+
+def _set(f, c):
+    def act(s):
+        s[f] = c
+    return act
+
+
+def _addv(f, g):
+    def act(s):
+        s[f] += s[g]
+    return act
+
+
+def _addlen(f, t):
+    def act(s):
+        s[f] += len(s[t])
+    return act
+
+
+def _addtags(f):
+    def act(s):
+        s[f] += len(s['tags'])
+    return act
+
+
+def _fdiv(f, c):
+    def act(s):
+        s[f] = s[f] // c
+    return act
+
+
+def _mod(f, c):
+    def act(s):
+        s[f] = s[f] % c
+    return act
+
+
+def _clamp(f, lo, hi):
+    def act(s):
+        v = s[f]
+        if v < lo:
+            s[f] = lo
+        elif v > hi:
+            s[f] = hi
+    return act
+
+
+def _swap(f, g):
+    def act(s):
+        s[f], s[g] = s[g], s[f]
+    return act
+
+
+def _upper(f):
+    def act(s):
+        s[f] = s[f].upper()
+    return act
+
+
+def _lower(f):
+    def act(s):
+        s[f] = s[f].lower()
+    return act
+
+
+def _strip(f):
+    def act(s):
+        s[f] = s[f].strip(' ')
+    return act
+
+
+def _append(f, x):
+    def act(s):
+        s[f] = s[f] + x
+    return act
+
+
+def _prefix(f, x):
+    def act(s):
+        s[f] = x + s[f]
+    return act
+
+
+def _replace(f, x, y):
+    def act(s):
+        s[f] = s[f].replace(x, y)
+    return act
+
+
+def _collapse(f):
+    def act(s):
+        out = []
+        prev_space = False
+        for ch in s[f]:
+            if ch == ' ':
+                if not prev_space:
+                    out.append(ch)
+                prev_space = True
+            else:
+                out.append(ch)
+                prev_space = False
+        s[f] = ''.join(out)
+    return act
+
+
+def _trunc(f, n):
+    def act(s):
+        s[f] = s[f][:n]
+    return act
+
+
+def _reverse(f):
+    def act(s):
+        s[f] = s[f][::-1]
+    return act
+
+
+def _lpad(f, z, n):
+    def act(s):
+        v = s[f]
+        while len(v) < n:
+            v = z + v
+        s[f] = v
+    return act
+
+
+def _addtag(x):
+    def act(s):
+        if x not in s['tags']:
+            s['tags'].append(x)
+    return act
+
+
+def _rmtag(x):
+    def act(s):
+        s['tags'] = [t for t in s['tags'] if t != x]
+    return act
+
+
+def _keep(c):
+    def act(s):
+        s['tags'] = s['tags'][:c]
+    return act
+
+
+def _setvip(b):
+    def act(s):
+        s['vip'] = b
+    return act
+
+
+def _setregion(x):
+    def act(s):
+        s['region'] = x
+    return act
+
+
+def _skip(j):
+    def act(s):
+        return j
+    return act
+
+
+def _sorttags(s):
+    s['tags'] = sorted(s['tags'])
+
+
+def _revtags(s):
+    s['tags'] = s['tags'][::-1]
+
+
+def _togglevip(s):
+    s['vip'] = not s['vip']
+
+
+def _stop(s):
+    return 'stop'
+
+
+_RULES = [
+    # 1-10
+    (lambda s: 'ra' in s['name'], _addv('price', 'score')),
+    (lambda s: len(s['name']) <= 17, _strip('name')),
+    (lambda s: s['code'].startswith('C8A') or s['price'] >= 147, _stop),
+    (lambda s: s['vip'] or 'fK' in s['code'], _collapse('code')),
+    (lambda s: s['price'] == 40, _prefix('code', '00c')),
+    (lambda s: len(s['code']) >= 7, _add('score', 25)),
+    (lambda s: 'K' in s['code'], _skip(1)),
+    (lambda s: s['vip'] or 'bulk' in s['tags'], _add('qty', -24)),
+    (lambda s: s['score'] >= -25, _swap('qty', 'price')),
+    (None, _strip('name')),
+    # 11-20
+    (lambda s: len(s['tags']) == 2, _setregion('west')),
+    (lambda s: s['qty'] < 34, _mul('price', 2)),
+    (lambda s: 't' in s['name'], _add('score', -8)),
+    (lambda s: 'bo' in s['name'], _add('price', 25)),
+    (lambda s: s['qty'] % 3 == 0, _swap('score', 'qty')),
+    (None, _add('score', -20)),
+    (None, _add('score', 6)),
+    (None, _addlen('score', 'code')),
+    (None, _setvip(False)),
+    (lambda s: len(s['tags']) > 1, _mod('qty', 15)),
+    # 21-30
+    (None, _prefix('code', 'aKR')),
+    (lambda s: len(s['code']) < 7, _set('qty', 11)),
+    (lambda s: s['score'] % 4 == 0, _add('qty', -10)),
+    (lambda s: len(s['tags']) >= 1, _fdiv('qty', 2)),
+    (None, _revtags),
+    (None, _append('name', 'yxy')),
+    (lambda s: s['qty'] <= 25, _mod('qty', 4)),
+    (lambda s: len(s['tags']) > 0, _mod('qty', 13)),
+    (lambda s: s['qty'] % 6 == 0 or s['price'] % 2 == 1, _add('price', -3)),
+    (lambda s: len(s['code']) == 10, _add('price', 10)),
+    # 31-40
+    (lambda s: s['score'] % 6 == 0, _addtag('old')),
+    (None, _replace('name', 'L', 'a9')),
+    (None, _addv('score', 'qty')),
+    (None, _lower('name')),
+    (lambda s: 'new' in s['tags'], _reverse('name')),
+    (None, _togglevip),
+    (None, _prefix('code', 'acx')),
+    (lambda s: len(s['tags']) <= 4, _add('score', 16)),
+    (None, _prefix('code', 'c')),
+    (None, _append('code', 'KK')),
+    # 41-50
+    (None, _add('score', -17)),
+    (lambda s: 'gift' in s['tags'], _trunc('code', 12)),
+    (lambda s: s['price'] % 6 == 0, _add('score', 16)),
+    (None, _swap('qty', 'price')),
+    (lambda s: s['qty'] % 3 == 0 or s['region'] in ('north', 'west', 'central'), _reverse('code')),
+    (lambda s: s['price'] % 6 == 0, _stop),
+    (lambda s: s['score'] > 17, _trunc('code', 8)),
+    (lambda s: len(s['name']) == 17, _upper('code')),
+    (lambda s: not (s['score'] % 2 == 0), _addtags('score')),
+    (None, _rmtag('sale')),
+    # 51-60
+    (None, _add('price', -12)),
+    (lambda s: s['region'] in ('north', 'west') or s['qty'] % 2 == 1, _replace('name', 'y', 'zx')),
+    (lambda s: s['score'] % 2 == 1, _upper('name')),
+    (None, _replace('name', 'x', 'z')),
+    (None, _sorttags),
+    (None, _setregion('north')),
+    (None, _clamp('score', -59, -47)),
+    (lambda s: len(s['name']) < 17, _skip(2)),
+    (None, _add('score', -11)),
+    (None, _lpad('code', '0', 13)),
+    # 61-70
+    (lambda s: s['price'] % 4 == 0, _fdiv('qty', 2)),
+    (None, _togglevip),
+    (lambda s: s['price'] <= -9, _lpad('name', 'x', 17)),
+    (None, _fdiv('qty', 2)),
+    (None, _mul('score', 2)),
+    (lambda s: s['price'] % 2 == 0 or s['region'] in ('south', 'east', 'west'), _lower('name')),
+    (lambda s: 'zx' in s['name'] or s['name'].startswith('VZX'), _fdiv('score', 5)),
+    (lambda s: len(s['tags']) > 4, _addv('score', 'price')),
+    (lambda s: s['score'] % 2 == 0, _fdiv('score', 2)),
+    (None, _fdiv('score', 4)),
+    # 71-80
+    (lambda s: s['name'].startswith('z'), _rmtag('blue')),
+    (lambda s: len(s['tags']) == 0, _append('name', '-')),
+    (lambda s: len(s['tags']) == 1, _clamp('score', -30, -27)),
+    (lambda s: len(s['tags']) <= 1, _upper('name')),
+    (None, _reverse('code')),
+    (lambda s: s['score'] % 2 == 0, _stop),
+    (lambda s: s['qty'] % 3 == 0, _addv('score', 'qty')),
+    (None, _mul('score', 3)),
+    (lambda s: s['name'].startswith('X'), _replace('name', 'O', 'y')),
+    (lambda s: len(s['tags']) >= 3, _replace('code', 'R', 'Q0')),
+    # 81-90
+    (lambda s: 'blue' in s['tags'], _swap('name', 'code')),
+    (None, _addlen('score', 'name')),
+    (None, _fdiv('price', 3)),
+    (None, _revtags),
+    (lambda s: s['code'].startswith('c'), _add('price', -4)),
+    (lambda s: s['score'] >= -8, _prefix('code', 'yK-')),
+    (lambda s: len(s['tags']) > 1, _stop),
+    (None, _mul('price', 3)),
+    (None, _collapse('name')),
+    (lambda s: len(s['tags']) <= 0, _skip(3)),
+    # 91-100
+    (None, _replace('name', 'K', 'y')),
+    (None, _add('qty', 14)),
+    (lambda s: 'green' in s['tags'], _addtag('bulk')),
+    (None, _fdiv('qty', 3)),
+    (None, _addv('qty', 'price')),
+    (lambda s: s['qty'] % 6 == 0, _add('qty', -16)),
+    (None, _swap('qty', 'score')),
+    (None, _swap('price', 'score')),
+    (lambda s: s['score'] % 2 == 1, _addtag('red')),
+    (lambda s: s['price'] % 2 == 0, _setregion('east')),
+    # 101-110
+    (lambda s: s['score'] % 5 == 0, _skip(1)),
+    (None, _add('qty', 5)),
+    (lambda s: s['score'] == -21, _addtags('score')),
+    (None, _rmtag('new')),
+    (None, _add('qty', 15)),
+    (None, _add('price', 2)),
+    (lambda s: s['qty'] % 2 == 0 and len(s['tags']) <= 1, _swap('score', 'price')),
+    (lambda s: not ('old' in s['tags']), _add('score', -5)),
+    (lambda s: s['price'] % 2 == 1, _addtags('score')),
+    (lambda s: s['score'] % 3 == 0, _add('qty', 8)),
+    # 111-120
+    (None, _swap('qty', 'price')),
+    (None, _revtags),
+    (lambda s: s['price'] % 4 == 0, _skip(3)),
+    (lambda s: s['score'] == -5, _reverse('code')),
+    (lambda s: s['score'] % 5 == 0, _addtag('gift')),
+    (None, _append('name', 'KK')),
+    (None, _add('qty', -13)),
+    (None, _mul('score', 2)),
+    (lambda s: s['qty'] % 2 == 1, _collapse('code')),
+    (lambda s: len(s['tags']) == 1, _replace('name', 'X', 'bR')),
+    # 121-130
+    (None, _addlen('score', 'name')),
+    (lambda s: s['score'] % 2 == 1, _addv('score', 'qty')),
+    (lambda s: 'gift' in s['tags'], _prefix('name', 'R9')),
+    (lambda s: s['qty'] % 2 == 0, _add('score', -16)),
+    (lambda s: len(s['tags']) <= 1, _rmtag('old')),
+    (None, _set('qty', -21)),
+    (lambda s: not (s['score'] % 2 == 1), _setregion('west')),
+    (None, _mul('score', 3)),
+    (None, _addtags('price')),
+    (None, _mod('price', 11)),
+    # 131-140
+    (lambda s: s['score'] % 2 == 0, _addtag('blue')),
+    (lambda s: '0' in s['code'] or s['score'] % 2 == 0, _add('qty', -21)),
+    (lambda s: s['price'] % 5 == 0, _mul('price', 2)),
+    (lambda s: 'red' in s['tags'], _add('price', 16)),
+    (None, _revtags),
+    (None, _trunc('name', 4)),
+    (None, _append('code', '1')),
+    (lambda s: len(s['tags']) == 1, _prefix('name', 'bQ')),
+    (None, _add('price', 12)),
+    (lambda s: s['score'] % 6 == 0, _revtags),
+    # 141-150
+    (lambda s: s['region'] in ('north', 'south', 'central'), _append('code', '9yK')),
+    (None, _keep(1)),
+    (None, _prefix('name', '-9')),
+    (lambda s: s['price'] <= 36, _addtag('blue')),
+    (None, _add('price', 7)),
+    (None, _lpad('name', 'x', 9)),
+    (lambda s: s['score'] % 6 == 0, _add('qty', 23)),
+    (lambda s: s['price'] % 2 == 1 and 'red' in s['tags'], _skip(2)),
+    (None, _addlen('price', 'name')),
+    (None, _append('code', 'R')),
+    # 151-160
+    (None, _trunc('name', 7)),
+    (None, _swap('qty', 'score')),
+    (None, _append('code', 'byx')),
+    (lambda s: s['score'] % 2 == 1, _append('code', '0x')),
+    (lambda s: not ('red' in s['tags']), _append('code', 'Kcb')),
+    (None, _add('price', -1)),
+    (lambda s: len(s['tags']) <= 1, _setregion('north')),
+    (None, _replace('code', 'cK', '')),
+    (None, _replace('code', '1', 'az')),
+    (lambda s: s['price'] >= 35, _addtag('old')),
+    # 161-170
+    (None, _swap('code', 'name')),
+    (None, _append('code', 'zy')),
+    (lambda s: not (s['price'] % 3 == 0), _upper('name')),
+    (None, _set('score', 15)),
+    (None, _lpad('name', 'x', 21)),
+    (None, _addv('qty', 'score')),
+    (lambda s: s['score'] % 5 == 0 and s['price'] % 6 == 0, _swap('score', 'qty')),
+    (lambda s: s['region'] in ('north', 'west'), _upper('code')),
+    (None, _append('name', '9c')),
+    (None, _append('code', 'R9')),
+    # 171-180
+    (None, _add('score', 12)),
+    (lambda s: 'old' in s['tags'], _reverse('name')),
+    (lambda s: s['price'] < 29, _add('price', -3)),
+    (lambda s: s['price'] % 2 == 1, _skip(3)),
+    (None, _swap('code', 'name')),
+    (lambda s: s['price'] % 4 == 0, _addtags('score')),
+    (None, _set('qty', 17)),
+    (None, _add('qty', -12)),
+    (lambda s: s['region'] in ('south', 'east'), _addtags('qty')),
+    (None, _reverse('name')),
+    # 181-190
+    (lambda s: s['score'] < 29, _prefix('name', '9')),
+    (None, _lpad('name', '-', 28)),
+    (None, _swap('score', 'price')),
+    (None, _rmtag('old')),
+    (lambda s: s['score'] % 6 == 0, _rmtag('red')),
+    (None, _append('name', 'RKz')),
+    (None, _replace('code', 'x', 'zb')),
+    (lambda s: s['price'] > 28, _addtags('qty')),
+    (None, _add('qty', 18)),
+    (None, _lower('name')),
+    # 191-200
+    (None, _prefix('name', 'z')),
+    (lambda s: s['score'] % 2 == 0, _clamp('price', 27, 717)),
+    (lambda s: len(s['tags']) < 1, _skip(3)),
+    (lambda s: s['qty'] % 5 == 0, _sorttags),
+    (lambda s: not ('c' in s['name']), _stop),
+    (None, _mul('qty', 3)),
+    (None, _clamp('score', 3, 15)),
+    (lambda s: len(s['tags']) < 1, _append('name', 'Rx')),
+    (None, _add('score', 10)),
+    (None, _fdiv('score', 4)),
+    # 201-205
+    (None, _addlen('score', 'code')),
+    (None, _swap('qty', 'score')),
+    (None, _addlen('qty', 'name')),
+    (lambda s: len(s['tags']) < 2, _add('score', -15)),
+    (lambda s: not ('C' in s['code']), _append('name', 'Q')),
+]
+
+
+def transform(rec):
+    s = {
+        'qty': rec['qty'],
+        'price': rec['price'],
+        'score': rec['score'],
+        'name': rec['name'],
+        'code': rec['code'],
+        'tags': list(rec['tags']),
+        'vip': rec['vip'],
+        'region': rec['region'],
+    }
+    i = 0
+    n = len(_RULES)
+    while i < n:
+        cond, act = _RULES[i]
+        i += 1
+        if cond is not None and not cond(s):
+            continue
+        res = act(s)
+        if res is None:
+            continue
+        if res == 'stop':
+            break
+        i += res
+    return s
+```

@@ -1,0 +1,300 @@
+Each rule is stored by its number as a (condition, action) pair. A small interpreter loop then applies the rules in order. An action can return a "skip n" or "stop" signal, and the loop handles both. Every rule was re-checked against its text.
+
+```python
+import re
+
+
+def transform(rec):
+    r = {
+        'qty': rec['qty'],
+        'price': rec['price'],
+        'score': rec['score'],
+        'name': rec['name'],
+        'code': rec['code'],
+        'tags': list(rec['tags']),
+        'vip': rec['vip'],
+        'region': rec['region'],
+    }
+
+    STOP = ('stop', 0)
+
+    def skip(n):
+        return ('skip', n)
+
+    def setk(k, v):
+        r[k] = v
+
+    def inc(k, c):
+        r[k] = r[k] + c
+
+    def mul(k, c):
+        r[k] = r[k] * c
+
+    def fdiv(k, c):
+        r[k] = r[k] // c
+
+    def mod(k, c):
+        r[k] = r[k] % c
+
+    def clamp(k, a, b):
+        v = r[k]
+        if v < a:
+            v = a
+        elif v > b:
+            v = b
+        r[k] = v
+
+    def swap(a, b):
+        r[a], r[b] = r[b], r[a]
+
+    def addtag(x):
+        if x not in r['tags']:
+            r['tags'] = r['tags'] + [x]
+
+    def rmtag(x):
+        r['tags'] = [t for t in r['tags'] if t != x]
+
+    def collapse(s):
+        return re.sub(' {2,}', ' ', s)
+
+    def lpad(s, z, n):
+        while len(s) < n:
+            s = z + s
+        return s
+
+    def even(v):
+        return v % 2 == 0
+
+    def odd(v):
+        return v % 2 == 1
+
+    def div(v, d):
+        return v % d == 0
+
+    def ntags():
+        return len(r['tags'])
+
+    R = {}
+    R[1] = (lambda: 'ra' in r['name'], lambda: inc('price', r['score']))
+    R[2] = (lambda: len(r['name']) <= 17, lambda: setk('name', r['name'].strip(' ')))
+    R[3] = (lambda: r['code'].startswith('C8A') or r['price'] >= 147, lambda: STOP)
+    R[4] = (lambda: r['vip'] or 'fK' in r['code'], lambda: setk('code', collapse(r['code'])))
+    R[5] = (lambda: r['price'] == 40, lambda: setk('code', '00c' + r['code']))
+    R[6] = (lambda: len(r['code']) >= 7, lambda: inc('score', 25))
+    R[7] = (lambda: 'K' in r['code'], lambda: skip(1))
+    R[8] = (lambda: r['vip'] or 'bulk' in r['tags'], lambda: inc('qty', -24))
+    R[9] = (lambda: r['score'] >= -25, lambda: swap('qty', 'price'))
+    R[10] = (None, lambda: setk('name', r['name'].strip(' ')))
+    R[11] = (lambda: ntags() == 2, lambda: setk('region', 'west'))
+    R[12] = (lambda: r['qty'] < 34, lambda: mul('price', 2))
+    R[13] = (lambda: 't' in r['name'], lambda: inc('score', -8))
+    R[14] = (lambda: 'bo' in r['name'], lambda: inc('price', 25))
+    R[15] = (lambda: div(r['qty'], 3), lambda: swap('score', 'qty'))
+    R[16] = (None, lambda: inc('score', -20))
+    R[17] = (None, lambda: inc('score', 6))
+    R[18] = (None, lambda: inc('score', len(r['code'])))
+    R[19] = (None, lambda: setk('vip', False))
+    R[20] = (lambda: ntags() > 1, lambda: mod('qty', 15))
+    R[21] = (None, lambda: setk('code', 'aKR' + r['code']))
+    R[22] = (lambda: len(r['code']) < 7, lambda: setk('qty', 11))
+    R[23] = (lambda: div(r['score'], 4), lambda: inc('qty', -10))
+    R[24] = (lambda: ntags() >= 1, lambda: fdiv('qty', 2))
+    R[25] = (None, lambda: setk('tags', r['tags'][::-1]))
+    R[26] = (None, lambda: setk('name', r['name'] + 'yxy'))
+    R[27] = (lambda: r['qty'] <= 25, lambda: mod('qty', 4))
+    R[28] = (lambda: ntags() > 0, lambda: mod('qty', 13))
+    R[29] = (lambda: div(r['qty'], 6) or odd(r['price']), lambda: inc('price', -3))
+    R[30] = (lambda: len(r['code']) == 10, lambda: inc('price', 10))
+    R[31] = (lambda: div(r['score'], 6), lambda: addtag('old'))
+    R[32] = (None, lambda: setk('name', r['name'].replace('L', 'a9')))
+    R[33] = (None, lambda: inc('score', r['qty']))
+    R[34] = (None, lambda: setk('name', r['name'].lower()))
+    R[35] = (lambda: 'new' in r['tags'], lambda: setk('name', r['name'][::-1]))
+    R[36] = (None, lambda: setk('vip', not r['vip']))
+    R[37] = (None, lambda: setk('code', 'acx' + r['code']))
+    R[38] = (lambda: ntags() <= 4, lambda: inc('score', 16))
+    R[39] = (None, lambda: setk('code', 'c' + r['code']))
+    R[40] = (None, lambda: setk('code', r['code'] + 'KK'))
+    R[41] = (None, lambda: inc('score', -17))
+    R[42] = (lambda: 'gift' in r['tags'], lambda: setk('code', r['code'][:12]))
+    R[43] = (lambda: div(r['price'], 6), lambda: inc('score', 16))
+    R[44] = (None, lambda: swap('qty', 'price'))
+    R[45] = (lambda: div(r['qty'], 3) or r['region'] in ('north', 'west', 'central'),
+             lambda: setk('code', r['code'][::-1]))
+    R[46] = (lambda: div(r['price'], 6), lambda: STOP)
+    R[47] = (lambda: r['score'] > 17, lambda: setk('code', r['code'][:8]))
+    R[48] = (lambda: len(r['name']) == 17, lambda: setk('code', r['code'].upper()))
+    R[49] = (lambda: not even(r['score']), lambda: inc('score', ntags()))
+    R[50] = (None, lambda: rmtag('sale'))
+    R[51] = (None, lambda: inc('price', -12))
+    R[52] = (lambda: r['region'] in ('north', 'west') or odd(r['qty']),
+             lambda: setk('name', r['name'].replace('y', 'zx')))
+    R[53] = (lambda: odd(r['score']), lambda: setk('name', r['name'].upper()))
+    R[54] = (None, lambda: setk('name', r['name'].replace('x', 'z')))
+    R[55] = (None, lambda: setk('tags', sorted(r['tags'])))
+    R[56] = (None, lambda: setk('region', 'north'))
+    R[57] = (None, lambda: clamp('score', -59, -47))
+    R[58] = (lambda: len(r['name']) < 17, lambda: skip(2))
+    R[59] = (None, lambda: inc('score', -11))
+    R[60] = (None, lambda: setk('code', lpad(r['code'], '0', 13)))
+    R[61] = (lambda: div(r['price'], 4), lambda: fdiv('qty', 2))
+    R[62] = (None, lambda: setk('vip', not r['vip']))
+    R[63] = (lambda: r['price'] <= -9, lambda: setk('name', lpad(r['name'], 'x', 17)))
+    R[64] = (None, lambda: fdiv('qty', 2))
+    R[65] = (None, lambda: mul('score', 2))
+    R[66] = (lambda: even(r['price']) or r['region'] in ('south', 'east', 'west'),
+             lambda: setk('name', r['name'].lower()))
+    R[67] = (lambda: 'zx' in r['name'] or r['name'].startswith('VZX'), lambda: fdiv('score', 5))
+    R[68] = (lambda: ntags() > 4, lambda: inc('score', r['price']))
+    R[69] = (lambda: even(r['score']), lambda: fdiv('score', 2))
+    R[70] = (None, lambda: fdiv('score', 4))
+    R[71] = (lambda: r['name'].startswith('z'), lambda: rmtag('blue'))
+    R[72] = (lambda: ntags() == 0, lambda: setk('name', r['name'] + '-'))
+    R[73] = (lambda: ntags() == 1, lambda: clamp('score', -30, -27))
+    R[74] = (lambda: ntags() <= 1, lambda: setk('name', r['name'].upper()))
+    R[75] = (None, lambda: setk('code', r['code'][::-1]))
+    R[76] = (lambda: even(r['score']), lambda: STOP)
+    R[77] = (lambda: div(r['qty'], 3), lambda: inc('score', r['qty']))
+    R[78] = (None, lambda: mul('score', 3))
+    R[79] = (lambda: r['name'].startswith('X'), lambda: setk('name', r['name'].replace('O', 'y')))
+    R[80] = (lambda: ntags() >= 3, lambda: setk('code', r['code'].replace('R', 'Q0')))
+    R[81] = (lambda: 'blue' in r['tags'], lambda: swap('name', 'code'))
+    R[82] = (None, lambda: inc('score', len(r['name'])))
+    R[83] = (None, lambda: fdiv('price', 3))
+    R[84] = (None, lambda: setk('tags', r['tags'][::-1]))
+    R[85] = (lambda: r['code'].startswith('c'), lambda: inc('price', -4))
+    R[86] = (lambda: r['score'] >= -8, lambda: setk('code', 'yK-' + r['code']))
+    R[87] = (lambda: ntags() > 1, lambda: STOP)
+    R[88] = (None, lambda: mul('price', 3))
+    R[89] = (None, lambda: setk('name', collapse(r['name'])))
+    R[90] = (lambda: ntags() <= 0, lambda: skip(3))
+    R[91] = (None, lambda: setk('name', r['name'].replace('K', 'y')))
+    R[92] = (None, lambda: inc('qty', 14))
+    R[93] = (lambda: 'green' in r['tags'], lambda: addtag('bulk'))
+    R[94] = (None, lambda: fdiv('qty', 3))
+    R[95] = (None, lambda: inc('qty', r['price']))
+    R[96] = (lambda: div(r['qty'], 6), lambda: inc('qty', -16))
+    R[97] = (None, lambda: swap('qty', 'score'))
+    R[98] = (None, lambda: swap('price', 'score'))
+    R[99] = (lambda: odd(r['score']), lambda: addtag('red'))
+    R[100] = (lambda: even(r['price']), lambda: setk('region', 'east'))
+    R[101] = (lambda: div(r['score'], 5), lambda: skip(1))
+    R[102] = (None, lambda: inc('qty', 5))
+    R[103] = (lambda: r['score'] == -21, lambda: inc('score', ntags()))
+    R[104] = (None, lambda: rmtag('new'))
+    R[105] = (None, lambda: inc('qty', 15))
+    R[106] = (None, lambda: inc('price', 2))
+    R[107] = (lambda: even(r['qty']) and ntags() <= 1, lambda: swap('score', 'price'))
+    R[108] = (lambda: 'old' not in r['tags'], lambda: inc('score', -5))
+    R[109] = (lambda: odd(r['price']), lambda: inc('score', ntags()))
+    R[110] = (lambda: div(r['score'], 3), lambda: inc('qty', 8))
+    R[111] = (None, lambda: swap('qty', 'price'))
+    R[112] = (None, lambda: setk('tags', r['tags'][::-1]))
+    R[113] = (lambda: div(r['price'], 4), lambda: skip(3))
+    R[114] = (lambda: r['score'] == -5, lambda: setk('code', r['code'][::-1]))
+    R[115] = (lambda: div(r['score'], 5), lambda: addtag('gift'))
+    R[116] = (None, lambda: setk('name', r['name'] + 'KK'))
+    R[117] = (None, lambda: inc('qty', -13))
+    R[118] = (None, lambda: mul('score', 2))
+    R[119] = (lambda: odd(r['qty']), lambda: setk('code', collapse(r['code'])))
+    R[120] = (lambda: ntags() == 1, lambda: setk('name', r['name'].replace('X', 'bR')))
+    R[121] = (None, lambda: inc('score', len(r['name'])))
+    R[122] = (lambda: odd(r['score']), lambda: inc('score', r['qty']))
+    R[123] = (lambda: 'gift' in r['tags'], lambda: setk('name', 'R9' + r['name']))
+    R[124] = (lambda: even(r['qty']), lambda: inc('score', -16))
+    R[125] = (lambda: ntags() <= 1, lambda: rmtag('old'))
+    R[126] = (None, lambda: setk('qty', -21))
+    R[127] = (lambda: not odd(r['score']), lambda: setk('region', 'west'))
+    R[128] = (None, lambda: mul('score', 3))
+    R[129] = (None, lambda: inc('price', ntags()))
+    R[130] = (None, lambda: mod('price', 11))
+    R[131] = (lambda: even(r['score']), lambda: addtag('blue'))
+    R[132] = (lambda: '0' in r['code'] or even(r['score']), lambda: inc('qty', -21))
+    R[133] = (lambda: div(r['price'], 5), lambda: mul('price', 2))
+    R[134] = (lambda: 'red' in r['tags'], lambda: inc('price', 16))
+    R[135] = (None, lambda: setk('tags', r['tags'][::-1]))
+    R[136] = (None, lambda: setk('name', r['name'][:4]))
+    R[137] = (None, lambda: setk('code', r['code'] + '1'))
+    R[138] = (lambda: ntags() == 1, lambda: setk('name', 'bQ' + r['name']))
+    R[139] = (None, lambda: inc('price', 12))
+    R[140] = (lambda: div(r['score'], 6), lambda: setk('tags', r['tags'][::-1]))
+    R[141] = (lambda: r['region'] in ('north', 'south', 'central'),
+              lambda: setk('code', r['code'] + '9yK'))
+    R[142] = (None, lambda: setk('tags', r['tags'][:1]))
+    R[143] = (None, lambda: setk('name', '-9' + r['name']))
+    R[144] = (lambda: r['price'] <= 36, lambda: addtag('blue'))
+    R[145] = (None, lambda: inc('price', 7))
+    R[146] = (None, lambda: setk('name', lpad(r['name'], 'x', 9)))
+    R[147] = (lambda: div(r['score'], 6), lambda: inc('qty', 23))
+    R[148] = (lambda: odd(r['price']) and 'red' in r['tags'], lambda: skip(2))
+    R[149] = (None, lambda: inc('price', len(r['name'])))
+    R[150] = (None, lambda: setk('code', r['code'] + 'R'))
+    R[151] = (None, lambda: setk('name', r['name'][:7]))
+    R[152] = (None, lambda: swap('qty', 'score'))
+    R[153] = (None, lambda: setk('code', r['code'] + 'byx'))
+    R[154] = (lambda: odd(r['score']), lambda: setk('code', r['code'] + '0x'))
+    R[155] = (lambda: 'red' not in r['tags'], lambda: setk('code', r['code'] + 'Kcb'))
+    R[156] = (None, lambda: inc('price', -1))
+    R[157] = (lambda: ntags() <= 1, lambda: setk('region', 'north'))
+    R[158] = (None, lambda: setk('code', r['code'].replace('cK', '')))
+    R[159] = (None, lambda: setk('code', r['code'].replace('1', 'az')))
+    R[160] = (lambda: r['price'] >= 35, lambda: addtag('old'))
+    R[161] = (None, lambda: swap('code', 'name'))
+    R[162] = (None, lambda: setk('code', r['code'] + 'zy'))
+    R[163] = (lambda: not div(r['price'], 3), lambda: setk('name', r['name'].upper()))
+    R[164] = (None, lambda: setk('score', 15))
+    R[165] = (None, lambda: setk('name', lpad(r['name'], 'x', 21)))
+    R[166] = (None, lambda: inc('qty', r['score']))
+    R[167] = (lambda: div(r['score'], 5) and div(r['price'], 6), lambda: swap('score', 'qty'))
+    R[168] = (lambda: r['region'] in ('north', 'west'), lambda: setk('code', r['code'].upper()))
+    R[169] = (None, lambda: setk('name', r['name'] + '9c'))
+    R[170] = (None, lambda: setk('code', r['code'] + 'R9'))
+    R[171] = (None, lambda: inc('score', 12))
+    R[172] = (lambda: 'old' in r['tags'], lambda: setk('name', r['name'][::-1]))
+    R[173] = (lambda: r['price'] < 29, lambda: inc('price', -3))
+    R[174] = (lambda: odd(r['price']), lambda: skip(3))
+    R[175] = (None, lambda: swap('code', 'name'))
+    R[176] = (lambda: div(r['price'], 4), lambda: inc('score', ntags()))
+    R[177] = (None, lambda: setk('qty', 17))
+    R[178] = (None, lambda: inc('qty', -12))
+    R[179] = (lambda: r['region'] in ('south', 'east'), lambda: inc('qty', ntags()))
+    R[180] = (None, lambda: setk('name', r['name'][::-1]))
+    R[181] = (lambda: r['score'] < 29, lambda: setk('name', '9' + r['name']))
+    R[182] = (None, lambda: setk('name', lpad(r['name'], '-', 28)))
+    R[183] = (None, lambda: swap('score', 'price'))
+    R[184] = (None, lambda: rmtag('old'))
+    R[185] = (lambda: div(r['score'], 6), lambda: rmtag('red'))
+    R[186] = (None, lambda: setk('name', r['name'] + 'RKz'))
+    R[187] = (None, lambda: setk('code', r['code'].replace('x', 'zb')))
+    R[188] = (lambda: r['price'] > 28, lambda: inc('qty', ntags()))
+    R[189] = (None, lambda: inc('qty', 18))
+    R[190] = (None, lambda: setk('name', r['name'].lower()))
+    R[191] = (None, lambda: setk('name', 'z' + r['name']))
+    R[192] = (lambda: even(r['score']), lambda: clamp('price', 27, 717))
+    R[193] = (lambda: ntags() < 1, lambda: skip(3))
+    R[194] = (lambda: div(r['qty'], 5), lambda: setk('tags', sorted(r['tags'])))
+    R[195] = (lambda: 'c' not in r['name'], lambda: STOP)
+    R[196] = (None, lambda: mul('qty', 3))
+    R[197] = (None, lambda: clamp('score', 3, 15))
+    R[198] = (lambda: ntags() < 1, lambda: setk('name', r['name'] + 'Rx'))
+    R[199] = (None, lambda: inc('score', 10))
+    R[200] = (None, lambda: fdiv('score', 4))
+    R[201] = (None, lambda: inc('score', len(r['code'])))
+    R[202] = (None, lambda: swap('qty', 'score'))
+    R[203] = (None, lambda: inc('qty', len(r['name'])))
+    R[204] = (lambda: ntags() < 2, lambda: inc('score', -15))
+    R[205] = (lambda: 'C' not in r['code'], lambda: setk('name', r['name'] + 'Q'))
+
+    i = 1
+    last = 205
+    while i <= last:
+        cond, act = R[i]
+        i += 1
+        if cond is None or cond():
+            res = act()
+            if res is not None:
+                if res[0] == 'stop':
+                    break
+                i += res[1]
+    return r
+```

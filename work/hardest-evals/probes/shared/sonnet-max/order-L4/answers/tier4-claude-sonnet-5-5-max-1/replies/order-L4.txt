@@ -1,0 +1,16 @@
+Removing S160 ("Ravem finished before Levim") is the only way to make the statements consistent.
+
+**A cycle exists.** These 30 statements form a loop of "before" claims:
+
+Mefum (S43) Tokan (S154) Kisek (S41) Kezuk (S209) Dobex (S257) Mezek (S213) Ditum (S128) Lizix (S77) Sofam (S176) Dinas (S11) Ravem (S160) Levim (S19) Kedux (S36) Begax (S123) Toge (S126) Tusir (S47) Fogur (S201) Gukas (S44) Kiger (S21) Nogux (S198) Kidax (S4) Gumol (S17) Sedok (S28) Sotim (S145) Sozuk (S157) Vavok (S32) Fesas (S86) Luson (S187) Tetum (S131) Zeso (S93) back to Mefum.
+
+**Only S160 has no bypass.** For each of the other 29 statements on the loop, I found a path around it that uses none of those statements, so a cycle survives its removal. Examples:
+- Mefum to Zabal (S89), Vunik (S229), Tudil (S253), Kisek (S203) bypasses S43 and S154.
+- Levim to Madil (S111), Nonin (S130), Begax (S56) bypasses S19 and S36.
+- Luson to Nefur (S14), Mefum (S27) bypasses S187, S131 and S93.
+
+Levim's only predecessor among the nodes that lie on cycles is Ravem, so nothing bypasses S160.
+
+**Removing S160 leaves no cycle.** I ran a full topological sort of all 87 nodes that lie on cycles with S160 deleted, and every node was placed. The other 33 people sit strictly before or after that group, with no edges back into it, so they cannot form a cycle.
+
+ANSWER: S160

@@ -1,0 +1,38 @@
+**S160** (Ravem finished before Levim) is the statement to remove.
+
+**1. The statements contain a contradiction.** Following the statements gives a 31-step loop of "finished before" links:
+
+Levim → Kedux → Begax → Toge → Tusir → Fogur → Kukil → Gukas → Kiger → Nogux → Kidax → Gumol → Sedok → Sotim → Sozuk → Vagen → Zalas → Nutin → Luson → Nefur → Mefum → Tokan → Tudil → Kisek → Gopax → Luvax → Ditum → Lizix → Sofam → Dinas → Ravem → Levim
+
+The removed statement must break every such loop, so it must be one of these 31 links.
+
+**2. Every link except S160 can be bypassed.** For each other link, a second route covers the same stretch of the loop, so a loop survives if that link is removed:
+
+| Bypassed links | Alternative route |
+|---|---|
+| S19, S36 | Levim → Madil → Nonin → Begax |
+| S123 | Begax → Makim → Lukuk → Toge |
+| S126, S47, S76 | Toge → Digon → Kevus → Kukil |
+| S48, S44, S21 | Kukil → Povak → Volul → Futes → Napel → Nogux |
+| S198, S4 | Nogux → Razel → Geril → Gumol |
+| S17, S28 | Gumol → Taser → Sotim |
+| S145 | Sotim → Vesux → Sozuk |
+| S112, S16 | Sozuk → Vavok → Zalas |
+| S124, S31 | Zalas → Kutel → Luson |
+| S14 | Luson → Tetum → Nefur |
+| S27 | Nefur → Kabam → Mefum |
+| S43, S248 | Mefum → Zabal → Vunik → Tudil |
+| S203 | Tudil → Tolu → Kisek |
+| S13, S129 | Kisek → Kezuk → Dobex → Luvax |
+| S8, S128 | Luvax → Lizix |
+| S77, S176, S11 | Luvax → Bana → Gese → Dabu → Ratin → Ravem |
+
+**3. Removing S160 leaves a consistent set.** S160 is the only statement linking the rest of the field to the group Levim, Kedux, Madil, Nonin, Begax, Makim, Sebox, Guvan, Lukuk, Toge. Without it, that group has no outside predecessors except Tadax, Dizum, Fikas, Sutux, Volus, Pisim, Tekox, Pefux and Zozel, which no one is required to finish ahead of.
+
+One working order places that group first, then:
+
+Toge, Tusir, Digon, Fogur, Kevus, Kukil, Forar, Gukas, Kiger, Povak, Volul, Futes, Desak, Napel, Gabes, Nogux, Razel, Kidax, Geril, Munal, Gumol, Sedok, Taser, Tusux, Sunen, Sotim, … Ravem, Momem, Fopor, Gagul, Gepul, Sigim, Zosur, Rakes, Vusem, Gozar, Bimon, Fazor, Nifu, Tegem, Botuk, Tefol, Kudik, then the remaining runners.
+
+Checked against all 259 remaining statements, this order satisfies every one.
+
+ANSWER: S160
