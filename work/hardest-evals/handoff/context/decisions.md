@@ -112,3 +112,9 @@ Make It Go choices (resume 2, recommended option taken, no card):
 - "Fully complete and pass" = all 11 tasks passed (tier1 6/6 and tier2 5/5). Tokens = output tokens of the call, thinking included (the prompt is the same for every setting). 15 of 20 current-model settings passed all 11.
 - Charts by charts.py: model_whatif / hbar_sorted (full-pass settings only, tokens for all 11 tasks) and model_effort_eval / heatmap (all 20 settings, pass rate and tokens per task). The grouped-by-effort alternate was left out: it drew 0 for settings that missed a task, which reads as zero tokens.
 - Files: work/hardest-evals/charts/ (inputs, make_token_data.py, two HTML charts). Four current models only (Haiku 5.5, Sonnet 5.5, Opus 5.5, Fable 5.2); the older versions in the same runs are not charted.
+
+--- 2026-12-11T18:30:22+00:00 ---
+User, 2026-12-11 (verbatim): "Yes we also want so see tasks run and perhaps chart showing each task and effort/model to complete. Maybe a slide for each task that shows model and effort. As well as explanation for what task is on chart".
+Make It Go choices (resume 2, recommended option taken, no card):
+- "Yes" = run the shared-task ladder run (tests/tier4-ladder/shared4.py, rewritten after I removed the first copy): 9 tasks (one per family, rep 1, each passed by Haiku 5.5 low) on all eight settings, reusing every call the chains already made. Cap $100 measured (script cap, with a ceiling reserved per call in flight); gate GO at spent about 505 + 100 <= 636. GAME is left out (no GAME task is passed by every setting), said on the slide.
+- Deliverables: a chart of task x setting (charts.py custom heatmap), one slide per task (what the task is in plain words, a short excerpt of the real prompt, tokens, time and cost for each of the eight settings), and an explanation of each task. Slides built with the Slides artifact type; writers are subagents with model and effort named; they must not call send_message.
