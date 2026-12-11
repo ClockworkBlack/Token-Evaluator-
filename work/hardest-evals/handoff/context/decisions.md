@@ -185,3 +185,11 @@ Make It Go choices (resume 2, recommended option taken, no card):
 - Separate sections and charts for the easiest and the hardest task (price per output token with advertised dot, price per token read and written, every effort, tokens per run, cost per run with Ultra %), each with an all-time chart.
 - All-time: no older version was ever run on a single task (eval-mass is one call per suite), so the all-time charts list the 10 older versions as "no single-task run recorded" instead of substituting suites. Offered the user a run of sum + sql-engine on the older versions (not started: needs their go-ahead and the bench v2 code from the other branch).
 - charts.py: wide tables scroll inside their own box (phone width).
+
+--- 2026-12-12T00:20:00+00:00 ---
+User, 2026-12-11 (verbatim): "Now show different efforts on these models as well" and "Can we eliminate amounts that rereading context and things like that woukd have had on calculating price ve list price?"
+Make It Go choices (resume 2, recommended option taken, no card):
+- Baselines page: per-effort lines (price per output token with advertised dots, price per token read and written), price read+written at every effort, and all-time charts per family at every effort each version accepts (older versions: "no single-task run recorded").
+- Reading removed: list prices (cache writes at the 1-hour rate) rebuild the recorded cost exactly (median 1.000 on the single-task ladder, the easy suites, the hard ladder and the explain bench; MEASURED check on the page). So cost = reading (input + cache writes + cache reads at list) + writing; price per output token with reading removed = writing / output tokens. It lands within -5% to +6% of the advertised price on every level for every modern model, and to the cent for every priced version on the easy suites. Tools runs left out (their token logs do not rebuild their cost); Opus 4.5 has no list prices.
+- New page ultra-usage/reading-removed.html (make_reading_charts.py): the check, easiest (L1 sum) and hardest (L10 sql-engine) in separate sections, reading share and reading-removed price across all ten levels, all-time models.
+- charts.py: line_dot hides an empty second axis; linear axes no longer overshoot (100% tops at 100).

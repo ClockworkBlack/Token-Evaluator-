@@ -43,6 +43,15 @@ ALLV = sorted({m for m in PM if PM[m].get("status") in ("current", "older", "dep
     key=lambda m: (FAMS.index(fam(m)), [int(x) for x in PM[m]["revision"].split(".")]))
 
 
+SUITE_EFFS = collections.defaultdict(set)
+for s_ in ("tier1", "tier2"):
+    for l in open(os.path.join(ROOT, "tests", "eval-mass", s_, "runs.jsonl")):
+        if l.strip():
+            r_ = json.loads(l)
+            SUITE_EFFS[r_["model"]].add(r_["effort"])
+EFF_ORDER = ["default", "low", "medium", "high", "xhigh", "max"]
+
+
 def ptxt(v):
     return ("%.2g" % v) if v < 1 else ("%.3g" % v)
 
@@ -182,6 +191,43 @@ def task_section(t):
         card("custom:bl-%s-cost" % t, "%s: cost of one run at every effort, and Ultra usage" % nm, rows1(t, row_cost, True),
              "What one run cost (failed runs included) and the share of an Ultra week it uses.", note(t), "$ per run (line)", "% of Ultra week per run (dot)"),
     ]
+    lines = []
+    for metric in ("out", "raw"):
+        data = []
+        for i, mid in enumerate(MODERN):
+            for e in EFFS:
+                a = agg(sel(mid, t, e))
+                if not a["n"]:
+                    continue
+                v = a["cost"] / (a["out"] if metric == "out" else a["raw"]) * 1e6
+                data.append({"x": e, "y": round(v, 4), "series": label(mid), "slot": i, "flag": a["f"] > 0,
+                             "tip": "%s %s on %s: $%s per 1M %s%s" % (label(mid), e, nm, ptxt(v), "output tokens" if metric == "out" else "tokens read and written", ftxt(a))})
+                if metric == "out":
+                    data.append({"x": e, "y": listp(mid), "series": label(mid) + " advertised", "slot": i, "hollow": True,
+                                 "tip": "%s advertised list price: $%s per 1M output tokens" % (label(mid), listp(mid))})
+        data.sort(key=lambda d: EFFS.index(d["x"]))
+        prim, _, _ = charts.build_custom({"kind": "multi_line", "unit": "$ per 1M %s" % ("output tokens" if metric == "out" else "tokens read and written"), "log": True,
+                                          "x": "x", "y": "y", "series": "series", "slot": "slot", "hollow": "hollow", "flag": "flag", "tip": "tip"}, {"rows": data})
+        tk = ("%s: price per %s at each effort, a line per model%s. Red square = a failed run at that effort." %
+              (nm, "output token" if metric == "out" else "token read and written", "; hollow dots = advertised list price" if metric == "out" else ""))
+        lines.append(charts.card("custom:bl-%s-line-%s" % (t, metric), "%s: price per %s by effort" % (nm, "output token" if metric == "out" else "token read and written"),
+                                 prim, tk, nm, tk, "MEASURED", note(t)))
+    m.insert(3, card("custom:bl-%s-raweff" % t, "%s: price per token read and written at every effort" % nm, rows1(t, row_raw, True),
+                     "Each model at each of the five efforts, every token counted.", note(t), RAW_U, "Ultra % per 1M tokens (dot)"))
+    m[3:3] = []
+    fam_cards = []
+    for fm in FAMS:
+        vs = [v for v in ALLV if fam(v) == fm]
+        rr2 = []
+        for j, mid in enumerate(vs):
+            effs = EFFS if mid in MODERN else [e for e in EFF_ORDER if e in SUITE_EFFS[mid]]
+            for e in effs:
+                rs = sel(mid, t, e) if mid in MODERN else []
+                rr2.append(row_out(mid, rs, "%s · %s" % (label(mid), e), j) if rs else
+                           {"label": "%s · %s" % (label(mid), e), "value": None, "slot": j, "text": "no single-task run recorded"})
+        fam_cards.append(card("custom:bl-%s-all-%s" % (t, fm.lower()), "%s, every %s version at every effort: price per output token" % (nm, fm), rr2,
+                              "All %s versions recorded, at every effort each accepts. Only %s has a single-task run; the older versions have suite runs only." % (fm, label([v for v in vs if v in MODERN][0])),
+                              note(t), OUT_U, "Ultra % per 1M tokens (dot)"))
     rr = []
     for mid in ALLV:
         rs = sel(mid, t) if mid in MODERN else []
@@ -191,7 +237,7 @@ def task_section(t):
              "All %d versions recorded. Only the four modern models were run on this single task; the older versions have suite runs only, so they have no %s figure yet." % (len(ALLV), nm),
              note(t) + " Advertised list price for older versions: Haiku 4.5 $5, Sonnet 4.6 $15, Sonnet 5 $10, Opus 4.6 to 5 $25, Fable 5 and 5.1 $50 (Opus 4.5 deprecated, none).",
              OUT_U, "Ultra % per 1M tokens (dot)")
-    return m, a
+    return m, a, lines, fam_cards
 
 
 g = lambda cards, w=640: '<div class="grid3" style="grid-template-columns:repeat(auto-fit,minmax(min(100%%,%dpx),1fr))">%s</div>' % (w, "".join(cards))
@@ -199,11 +245,13 @@ h2 = lambda t, s: '<h2 style="margin:28px 0 4px;font-size:21px">%s</h2><p class=
 h3 = lambda t: '<h3 style="margin:18px 0 4px;font-size:18px">%s</h3>' % charts.esc(t)
 body = ""
 for n_, t in enumerate((EASY, HARD), 1):
-    m, a = task_section(t)
+    m, a, lines, fam_cards = task_section(t)
     nm, what, ag = INFO[t]
     body += (h2("%d. %s task: %s" % (n_, "Easiest" if t == EASY else "Hardest", nm), "%s. %d of %d runs passed." % (what[0].upper() + what[1:], ag["n"] - ag["f"], ag["n"]))
-             + h3("Modern models (Haiku 5.5, Sonnet 5.5, Opus 5.5, Fable 5.2)") + g(m[:2]) + g(m[2:])
-             + h3("All-time models (all %d versions recorded)" % len(ALLV)) + g([a], 760))
+             + h3("Modern models (Haiku 5.5, Sonnet 5.5, Opus 5.5, Fable 5.2): all efforts together") + g(m[:2])
+             + h3("Modern models at each effort (low, medium, high, xhigh, max)") + g(lines) + g(m[2:4]) + g(m[4:])
+             + h3("All-time models (all %d versions recorded): all efforts together" % len(ALLV)) + g([a], 760)
+             + h3("All-time models at every effort each version accepts") + g(fam_cards))
 os.makedirs(OUT, exist_ok=True)
 charts.write_out(os.path.join(OUT, "baselines.html"), charts.page("Easiest and hardest single-task baselines", body,
                  "Separate charts for the easiest single task (L1 sum) and the hardest single task (L10 sql-engine): cost per token of each model against the advertised price, tokens, cost per run and Ultra usage, for the modern models and every version recorded. MEASURED."))

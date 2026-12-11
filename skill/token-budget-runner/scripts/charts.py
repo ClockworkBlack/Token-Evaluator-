@@ -1162,7 +1162,7 @@ def scale(vals, log, x0, x1):
             b = a * 10
         la, lb = math.log10(a), math.log10(b)
         return (lambda v: x0 + (math.log10(max(v, a)) - la) / (lb - la) * (x1 - x0)), ticks
-    lo, hi, step = nice_range(0, max(vals or [1]) * 1.02 or 1, 4)
+    lo, hi, step = nice_range(0, max(vals or [1]) or 1, 4)
     ticks, v = [], lo
     while v <= hi + step * 1e-6:
         ticks.append(v)
@@ -1198,11 +1198,12 @@ def line_dot_chart(rows, unit, unit2, log=False):
     H = Tp + rowh * n + 30
     xo1, tk1 = scale([r["v"] for r in rows] + [r.get("ref") for r in rows], log, X1a, X1b)
     xo2, tk2 = scale([r["v2"] for r in rows] + [r.get("lo2") for r in rows] + [r.get("hi2") for r in rows], log, X2a, X2b)
-    p = [T(X1a, 16, unit, "ts"), T(X2a, 16, unit2, "ts")]
+    has2 = any(r["v2"] is not None for r in rows)
+    p = [T(X1a, 16, unit, "ts"), T(X2a, 16, unit2, "ts") if has2 else ""]
     if any(r.get("ref") is not None for r in rows):
         p.append('<circle cx="%.1f" cy="30" r="5" class="refdot"/>' % (X1a + 5))
         p.append(T(X1a + 14, 34, "advertised list price", "ts"))
-    for xo, tk, u in ((xo1, tk1, unit), (xo2, tk2, unit2)):
+    for xo, tk, u in ((xo1, tk1, unit), (xo2, tk2, unit2)) if has2 else ((xo1, tk1, unit),):
         last = -1e9
         for v in tk:
             x = xo(v)
