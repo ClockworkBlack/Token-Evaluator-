@@ -170,3 +170,10 @@ Make It Go choices (resume 2, recommended option taken, no card):
 - The cut-off "a chart showing" read as an overall summary: average raw tokens per task by effort, for the easy suites (four current models, lines) and the nine shared hard tasks (line-dot rows, since each model ran only two efforts there). Asked the user to say if they meant something else.
 - Charts per task: the nine shared hard tasks (tokens per attempt), each easy suite per family (all 14 versions, whole-suite tokens), the tools suite (per run; older records marked), each ladder family by level.
 - New page ultra-usage/tokens-per-task.html (make_token_charts.py).
+
+--- 2026-12-11T23:25:00+00:00 ---
+User, 2026-12-11 (verbatim): "Show these type of charts but for very most basic single task we did"
+Make It Go choices (resume 2, recommended option taken, no card):
+- Most basic single task = "explain" from the evaluator bench (tests/live/evaluator/ultra-cloud-2026-12/bench.jsonl, 2026-12-06): "In about 400 words of plain prose, explain how a hash map handles collisions. No headings or lists." One request, no tools, 3.4k-4.9k raw tokens; four current models at low and high, 2 runs each; all 16 passed. The easy suites answer all tasks in one call, so they cannot show a single task.
+- Charts (make_basic_task_charts.py, ultra-usage/most-basic-task.html): raw tokens per run, price per token vs advertised, price per run with Ultra %, overall averages per model; the other three bench tasks (definition, bugfix, csv-merge) shown after for comparison.
+- These runs were on account A (labelled Ultra then): the Ultra % is a conversion at the measured Ultra rates, said on the page.
