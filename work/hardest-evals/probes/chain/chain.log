@@ -213,3 +213,5 @@ chain: 207 calls, MEASURED $75.54, ESTIMATED +$69.78 for timed-out calls
   opus-high     order   done: horizon L11 (start L11)
   fable-high    order   done: horizon L12 (start L12)
   fable-max     order   not run: top of the range (L12) already passed by fable-high
+  opus-max      order   done: horizon L11 (start L12)
+chain: 213 calls, MEASURED $82.65, ESTIMATED +$93.54 for timed-out calls
