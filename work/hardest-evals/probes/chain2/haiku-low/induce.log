@@ -11,3 +11,4 @@ At most 24 model call(s) = 1 family (induce) x 8 level(s) x 3 run(s); the stop r
     claude-haiku-5-5       low     rep 1  induce-L3  PASS
     claude-haiku-5-5       low     rep 2  induce-L3  PASS
     claude-haiku-5-5       low     rep 3  induce-L3  PASS
+    claude-haiku-5-5       low     rep 3  induce-L4  PASS
