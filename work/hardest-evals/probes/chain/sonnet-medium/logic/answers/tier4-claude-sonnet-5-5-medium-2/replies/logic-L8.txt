@@ -1,0 +1,16 @@
+The arrangement below satisfies all 76 clues; I checked each clue against it and every category uses each of its 10 values exactly once. I found it by hand case analysis, eliminating the other placements of the tuba/Ines/Clara block before settling on this one.
+
+| House | instrument | drink | pet | food | vehicle | flower | colour | name | fruit | sport |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | harp | kefir | parrot | soup | truck | lily | brown | Hugo | kiwi | polo |
+| 2 | piano | cocoa | dog | curry | van | peony | purple | Elena | mango | archery |
+| 3 | organ | tea | goat | bread | bicycle | crocus | pink | Felix | apple | skiing |
+| 4 | flute | soda | ferret | cheese | sled | iris | black | Jonas | peach | rugby |
+| 5 | oboe | milk | turtle | taco | glider | poppy | red | Lars | lime | cricket |
+| 6 | cello | cider | hamster | waffle | canoe | daisy | teal | Kira | melon | fencing |
+| 7 | drum | broth | horse | salad | scooter | rose | grey | Ada | cherry | tennis |
+| 8 | tuba | lemonade | snake | rice | tractor | aster | white | Boris | fig | hockey |
+| 9 | guitar | water | fish | pie | yacht | lotus | orange | Ines | banana | rowing |
+| 10 | trumpet | smoothie | cat | noodles | kayak | dahlia | blue | Clara | pear | cycling |
+
+ANSWER: [["harp","kefir","parrot","soup","truck","lily","brown","Hugo","kiwi","polo"],["piano","cocoa","dog","curry","van","peony","purple","Elena","mango","archery"],["organ","tea","goat","bread","bicycle","crocus","pink","Felix","apple","skiing"],["flute","soda","ferret","cheese","sled","iris","black","Jonas","peach","rugby"],["oboe","milk","turtle","taco","glider","poppy","red","Lars","lime","cricket"],["cello","cider","hamster","waffle","canoe","daisy","teal","Kira","melon","fencing"],["drum","broth","horse","salad","scooter","rose","grey","Ada","cherry","tennis"],["tuba","lemonade","snake","rice","tractor","aster","white","Boris","fig","hockey"],["guitar","water","fish","pie","yacht","lotus","orange","Ines","banana","rowing"],["trumpet","smoothie","cat","noodles","kayak","dahlia","blue","Clara","pear","cycling"]]

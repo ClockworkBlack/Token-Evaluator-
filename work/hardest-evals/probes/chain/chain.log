@@ -116,3 +116,16 @@
   fable-max     order   not run: top of the range (L10) already passed by fable-high
   fable-max     induce  not run: top of the range (L8) already passed by fable-high
   fable-max     spec    not run: top of the range (L9) already passed by fable-high
+  sonnet-medium logic   done: horizon L8 (start L5)
+  opus-high     logic   not run: top of the range (L8) already passed by sonnet-medium
+  sonnet-max    logic   not run: top of the range (L8) already passed by sonnet-medium
+  fable-high    logic   not run: top of the range (L8) already passed by opus-high
+  opus-max      trace   start L9..L11
+  opus-max      logic   not run: top of the range (L8) already passed by opus-high
+  fable-max     logic   not run: top of the range (L8) already passed by fable-high
+  sonnet-max    count   done: horizon L5 (start L6)
+  sonnet-max    join    start L6..L8
+  opus-high     count   done: horizon L5 (start L4)
+  sonnet-max    slide   done: horizon L5 (start L6)
+  fable-high    count   start L5..L12
+  opus-max      count   start L6..L12

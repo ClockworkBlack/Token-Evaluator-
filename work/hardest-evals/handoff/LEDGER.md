@@ -17,3 +17,4 @@ step | status | spend | files | time
 9 | started | - | - | 2026-12-10T21:50:57+00:00
 9 | started | - | - | 2026-12-10T23:09:03+00:00
 7 | started | MEASURED 45.04 usd list price in the chain so far (28.64 MEASURED + 16.41 ESTIMATED for timed-out calls, 170 calls) plus ESTIMATED 9 usd for 7 calls killed by the container restart; chain4.py extended (several extension segments, tries per family), selftest 55 passed | /home/user/Token-Evaluator-/tests/tier4-ladder/chain4.py | 2026-12-11T00:04:37+00:00
+14 | started | - | - | 2026-12-11T00:25:45+00:00

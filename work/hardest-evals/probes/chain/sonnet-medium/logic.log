@@ -17,3 +17,6 @@ At most 8 model call(s) = 1 family (logic) x 4 level(s) x 2 run(s); the stop rul
     claude-sonnet-5-5      medium  rep 1  logic-L7   FAIL 10 of the 10 houses are wrong
   claude-sonnet-5-5      medium  rep 1: 2/4 passed, 3 call(s), 1 skipped by the stop rule, 2.8 min wall, $1.683
     claude-sonnet-5-5      medium  rep 2  logic-L7   PASS
+    claude-sonnet-5-5      medium  rep 2  logic-L8   PASS
+  claude-sonnet-5-5      medium  rep 2: 4/4 passed, 4 call(s), 0 skipped by the stop rule, 13.1 min wall, $3.953
+Records: /home/user/Token-Evaluator-/work/hardest-evals/probes/chain/sonnet-medium/logic/runs.jsonl

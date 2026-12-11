@@ -1,0 +1,35 @@
+I applied the rules per SKU: events ordered by UTC instant, only those strictly before 2026-11-06T04:45Z counted, VOIDs before the cutoff applied, and per-warehouse COUNT resets included. I did all of this by hand, so a single misread line could flip one of the near-threshold SKUs.
+
+**Below reorder level (total on hand < reorder level):**
+
+| SKU | Total | Reorder |
+|---|---|---|
+| K-108 | 389 | 487 |
+| K-154 | 658 | 827 |
+| K-188 | 325 | 326 |
+| K-230 | 455 | 617 |
+| K-239 | 378 | 380 |
+| K-376 | 489 | 493 |
+| K-380 | 297 | 354 |
+| K-398 | 709 | 710 |
+| K-407 | 709 | 786 |
+| K-425 | 396 | 443 |
+| K-439 | 338 | 339 |
+| K-513 | 1110 | 1112 |
+| K-551 | 438 | 439 |
+| K-555 | 336 | 337 |
+| K-699 | 569 | 570 |
+| K-708 | 521 | 674 |
+| K-711 | 790 | 793 |
+| K-798 | 873 | 878 |
+
+**Not below, but close (rechecked):**
+- **Exactly at the reorder level, so not strictly below:** K-403 (333), K-629 (313), K-643 (259), K-652 (694), K-965 (325).
+- **Just above:** K-201 (404/400), K-207 (278/275), K-271 (631/630), K-340 (614/613), K-348 (466/465), K-381 (305/303), K-516 (329/326), K-552 (245/240), K-800 (246/245), K-853 (465/454), K-857 (498/493), K-918 (451/448), K-995 (333/331).
+
+**Edge cases that mattered:**
+- E3369 (VOID of E3324) is at 04:44:00Z, so it counts and removes 66 units of K-207.
+- E3372 (SHIP K-275) is at 04:44:50Z, so it counts.
+- E3021 (COUNT K-699 HARBOR) and E3025 (MOVE into HARBOR) happen at the same instant. The COUNT is applied first because it comes first in the file. K-699 is below the reorder level either way.
+
+ANSWER: K-108, K-154, K-188, K-230, K-239, K-376, K-380, K-398, K-407, K-425, K-439, K-513, K-551, K-555, K-699, K-708, K-711, K-798
