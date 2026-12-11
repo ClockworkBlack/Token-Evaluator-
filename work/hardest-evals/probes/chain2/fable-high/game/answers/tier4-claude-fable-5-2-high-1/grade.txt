@@ -1,0 +1,4 @@
+tier4-claude-fable-5-2-high-1 1/2  game-L7 ok  game-L8 FAIL
+TASKS {"game-L7": 1.0, "game-L8": 0.0}
+SCORE 1/2
+game-L8: no ANSWER line

@@ -11,3 +11,4 @@ At most 18 model call(s) = 1 family (induce) x 6 level(s) x 3 run(s); the stop r
     claude-sonnet-5-5      medium  rep 2  induce-L4  PASS
     claude-sonnet-5-5      medium  rep 1  induce-L5  PASS
     claude-sonnet-5-5      medium  rep 1  induce-L6  PASS
+    claude-sonnet-5-5      medium  rep 1  induce-L7  PASS

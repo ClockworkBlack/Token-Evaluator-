@@ -3,3 +3,4 @@ $ /usr/local/bin/python3 /home/user/Token-Evaluator-/skill/token-budget-runner/s
 Plan: 1 run(s) = 1 model(s) x their supported effort(s) x 1 rep(s), suite tier4
 At most 6 model call(s) = 1 family (unlock) x 6 level(s) x 1 run(s); the stop rule (1 failed levels in a row ends a family) usually makes it fewer.
     claude-fable-5-2       high    rep 1  unlock-L3  PASS
+    claude-fable-5-2       high    rep 1  unlock-L4  PASS
