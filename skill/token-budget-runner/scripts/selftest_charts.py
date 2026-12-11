@@ -94,7 +94,7 @@ rows = {"unit": "tokens", "items": [{"m": "a", "w": "W1", "v": 5}, {"m": "b", "w
 json.dump(rows, open(d + "/c.json", "w"))
 for kind in charts.CUSTOM_KINDS:
     xf = "v" if kind == "scatter" else "w"
-    spec = {"name": "t-" + kind, "kind": kind, "rows": "items", "x": xf, "y": "v", "series": "m", "label": "m", "value": "v",
+    spec = {"name": "t-" + kind, "kind": kind, "rows": "items", "x": xf, "y": "v", "series": "m", "label": "m", "value": "v", "value2": "v",
             "row": "m", "col": "w", "target": "v"}
     json.dump(spec, open(d + "/s.json", "w"))
     p = run("custom", "--spec", d + "/s.json", "--data", d + "/c.json", "--out", d + "/c.html")

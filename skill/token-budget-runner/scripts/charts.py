@@ -73,6 +73,10 @@ CUSTOM CHART (charts.py custom): spec JSON
     line/area: x, y, [series]      bar: x, y             hbar: label, value
     grouped_bar/stacked_bar: x, y, series                scatter: x, y, [label]
     dot: label, value, [low, high] heatmap: row, col, value
+    line_dot: label, value, value2, [text, text2, flag, slot]; spec "unit2", "log": true
+      (value null = no line: the row says "none"; flag true = red square)
+    multi_line: x, y, series, [flag, dash, slot, tip]; spec "log": true (y null = gap,
+      flag true = red square at that point, dash true = dashed series, slot 0-7 = color)
     donut/treemap: label, value    bullet: label, value, target
 """
 import argparse
@@ -128,13 +132,15 @@ CATALOG = {
     ]),
 }
 CUSTOM_KINDS = ["line", "area", "bar", "hbar", "grouped_bar", "stacked_bar", "scatter", "dot",
-                "heatmap", "donut", "treemap", "bullet"]
+                "heatmap", "donut", "treemap", "bullet", "line_dot", "multi_line"]
 CUSTOM_DESC = {
     "line": "Lines over an ordered x axis", "area": "Filled lines over an ordered x axis",
     "bar": "Vertical bars", "hbar": "Horizontal bars, ranked", "grouped_bar": "Bars grouped side by side",
     "stacked_bar": "Bars split into stacked parts", "scatter": "Dots on two numeric axes",
     "dot": "Dot per item with optional range", "heatmap": "Grid colored by value",
     "donut": "Ring split into shares", "treemap": "Tiles sized by value", "bullet": "Progress against a target",
+    "line_dot": "A line per row on one scale and a dot beside it on a second scale",
+    "multi_line": "Lines with gaps, marked points and an optional log scale",
 }
 
 
@@ -1126,6 +1132,162 @@ def fld(spec, row, key, required=True):
     return row[f]
 
 
+# --------------------------------------------------------------------------- line_dot / multi_line
+WIDE = 760
+
+
+def log_bounds(lo, hi):
+    """1-2-5 bounds around lo..hi (both > 0) and the ticks to label."""
+    seq = lambda k: [m * 10 ** k for m in (1, 2, 5)]
+    k0, k1 = math.floor(math.log10(lo)), math.ceil(math.log10(hi))
+    cand = [t for k in range(k0 - 1, k1 + 1) for t in seq(k)]
+    a = max(t for t in cand if t <= lo * 1.0001)
+    b = min(t for t in cand if t >= hi * 0.9999)
+    ticks = [t for t in cand if a * 0.9999 <= t <= b * 1.0001]
+    if len(ticks) > 7:
+        ticks = [t for t in ticks if abs(t / 10 ** math.floor(math.log10(t) + 1e-9) - 1) < 1e-6] or ticks
+    return a, b, ticks
+
+
+def scale(vals, log, x0, x1):
+    """returns (pos function, ticks) for an axis from x0 to x1."""
+    vals = [v for v in vals if v is not None]
+    if log:
+        vals = [v for v in vals if v > 0] or [1]
+        a, b, ticks = log_bounds(min(vals), max(vals))
+        if b <= a:
+            b = a * 10
+        la, lb = math.log10(a), math.log10(b)
+        return (lambda v: x0 + (math.log10(max(v, a)) - la) / (lb - la) * (x1 - x0)), ticks
+    lo, hi, step = nice_range(0, max(vals or [1]) * 1.02 or 1, 4)
+    ticks, v = [], lo
+    while v <= hi + step * 1e-6:
+        ticks.append(v)
+        v += step
+    return (lambda v: x0 + (v - lo) / (hi - lo) * (x1 - x0)), ticks
+
+
+def tick_txt(v, unit):
+    return fmt_val(v, unit) if unit_kind(unit) != "pct" else fmt_num(v) + "%"
+
+
+def badsq(x, y, tip, s=11):
+    return '<rect x="%.1f" y="%.1f" width="%d" height="%d" class="badsq"><title>%s</title></rect>' % (x - s / 2, y - s / 2, s, s, esc(tip))
+
+
+def line_dot_chart(rows, unit, unit2, log=False):
+    """rows: dicts label, v, v2, text, text2, flag, slot. A line from the axis start to v (scale 1),
+    and a dot at v2 on its own scale to the right."""
+    n = len(rows)
+    ls = [trunc(r["label"], 30) for r in rows]
+    L = int(min(220, max(txt_w(x) for x in ls) + 14))
+    t1 = [r.get("text") or (fmt_val(r["v"], unit) if r["v"] is not None else "none") for r in rows]
+    t2 = [r.get("text2") or (tick_txt(r["v2"], unit2) if r["v2"] is not None else "") for r in rows]
+    g1 = int(max(txt_w(t, 14) for t in t1) + 30)
+    g2 = int(max([txt_w(t, 14) for t in t2] + [40]) + 16)
+    rest = WIDE - L - g1 - g2
+    p1 = int(rest * 0.55)
+    X1a, X1b = L, L + p1
+    X2a, X2b = X1b + g1, WIDE - g2
+    rowh, Tp = 40, 46
+    H = Tp + rowh * n + 30
+    xo1, tk1 = scale([r["v"] for r in rows], log, X1a, X1b)
+    xo2, tk2 = scale([r["v2"] for r in rows], log, X2a, X2b)
+    p = [T(X1a, 16, unit, "ts"), T(X2a, 16, unit2, "ts")]
+    for xo, tk, u in ((xo1, tk1, unit), (xo2, tk2, unit2)):
+        last = -1e9
+        for v in tk:
+            x = xo(v)
+            p.append('<line x1="%.1f" x2="%.1f" y1="%d" y2="%d" class="grid"/>' % (x, x, Tp - 8, H - 26))
+            w = txt_w(tick_txt(v, u), 13)
+            if x - w / 2 > last + 6:
+                p.append(T(x, H - 8, tick_txt(v, u), "ts", "middle"))
+                last = x + w / 2
+    for i, r in enumerate(rows):
+        yc = Tp + rowh * i + rowh / 2
+        k = sc(r.get("slot", i))
+        p.append(T(L - 10, yc + 5, ls[i], "tx", "end"))
+        tip = "%s: %s; %s" % (r["label"], t1[i], t2[i])
+        if r["v"] is None:
+            p.append(badsq(X1a + 6, yc, tip))
+            p.append(T(X1a + 18, yc + 5, t1[i], "tv tb"))
+        else:
+            x = xo1(r["v"])
+            p.append('<line x1="%.1f" x2="%.1f" y1="%.1f" y2="%.1f" class="k%d stem"><title>%s</title></line>' % (X1a, max(x, X1a + 2), yc, yc, k, esc(tip)))
+            ex = x + 9
+            if r.get("flag"):
+                p.append(badsq(x + 12, yc, tip + " (some attempts failed)"))
+                ex = x + 22
+            p.append(T(ex, yc + 5, t1[i], "tv"))
+        if r["v2"] is not None:
+            x2 = xo2(r["v2"])
+            p.append('<circle cx="%.1f" cy="%.1f" r="7" class="f%d ring"><title>%s</title></circle>' % (x2, yc, k, esc(tip)))
+            p.append(T(x2 + 12, yc + 5, t2[i], "tx"))
+    table = (["", unit or "value", unit2 or "value 2"], [[r["label"], t1[i] + (" (some failed)" if r.get("flag") else ""), t2[i]] for i, r in enumerate(rows)])
+    return Prim("".join(p), H, table, WIDE)
+
+
+def multi_line_chart(cats, series, unit, log=False):
+    """series: dicts name, vals (None = gap), flags, tips, dash, slot."""
+    n = len(cats)
+    leg, x, y = [], 4, 18
+    for s in series:
+        w = 34 + txt_w(s["name"], 14) + 14
+        if x + w > WIDE - 8 and x > 4:
+            x, y = 4, y + 22
+        leg.append('<line x1="%.1f" x2="%.1f" y1="%.1f" y2="%.1f" class="k%d ln%s"/>' % (x, x + 24, y - 5, y - 5, sc(s["slot"]), " dash" if s.get("dash") else ""))
+        leg.append(T(x + 30, y, s["name"], "tx"))
+        x += w
+    leg, lh = "".join(leg), y - 18 + 22
+    step = (WIDE - 62 - 20 - 40) / max(n - 1, 1)
+    rot = n > 1 and step < max(txt_w(trunc(c, 10), 13) for c in cats) + 6
+    B = 34 + (int(max(txt_w(trunc(c, 10), 13) for c in cats) * 0.7) if rot else 0)
+    L, R, Tp = 62, 20, 30 + lh
+    H = 296 + lh + B
+    allv = [v for s in series for v in s["vals"] if v is not None]
+    yo_raw, ticks = scale(allv, log, 0, 1)
+    ph = H - Tp - B
+
+    def yo(v):
+        return Tp + ph - yo_raw(v) * ph
+
+    def xo(i):
+        return L + 20 + (0 if n == 1 else i * (WIDE - L - R - 40) / (n - 1))
+    p = [leg, T(4, Tp - 12, unit + (" (log scale)" if log else ""), "ts")]
+    for v in ticks:
+        y = yo(v)
+        p.append('<line x1="%d" x2="%d" y1="%.1f" y2="%.1f" class="grid"/>' % (L, WIDE - R, y, y))
+        p.append(T(L - 8, y + 5, tick_txt(v, unit), "ts", "end"))
+    for i in range(n):
+        if rot:
+            p.append(T(xo(i) + 4, H - B + 16, trunc(cats[i], 10), "ts", "end", ' transform="rotate(-45 %.1f %.1f)"' % (xo(i) + 4, H - B + 16)))
+        else:
+            p.append(T(xo(i), H - 10, trunc(cats[i], 10), "ts", "middle"))
+    marks = []
+    for s in series:
+        k = sc(s["slot"])
+        seg = []
+        for i in range(n + 1):
+            v = s["vals"][i] if i < n else None
+            if v is not None:
+                seg.append("%.1f,%.1f" % (xo(i), yo(v)))
+            elif seg:
+                if len(seg) > 1:
+                    p.append('<polyline points="%s" fill="none" class="k%d ln%s"/>' % (" ".join(seg), k, " dash" if s.get("dash") else ""))
+                seg = []
+        for i, v in enumerate(s["vals"]):
+            if v is None:
+                continue
+            tip = s["tips"][i] or "%s, %s: %s" % (s["name"], cats[i], fmt_val(v, unit))
+            if s["flags"][i]:
+                marks.append(badsq(xo(i), yo(v), tip + " (not passed)", 10))
+            else:
+                p.append('<circle cx="%.1f" cy="%.1f" r="4.5" class="f%d ring"><title>%s</title></circle>' % (xo(i), yo(v), k, esc(tip)))
+    p += marks
+    table = ([""] + [s["name"] for s in series], [[cats[i]] + [("" if s["vals"][i] is None else fmt_val(s["vals"][i], unit) + (" (not passed)" if s["flags"][i] else "")) for s in series] for i in range(n)])
+    return Prim("".join(p), H, table, WIDE)
+
+
 def build_custom(spec, data):
     kind = spec.get("kind")
     if kind not in CUSTOM_KINDS:
@@ -1162,6 +1324,35 @@ def build_custom(spec, data):
         hi = [None if g(rows[i], "high", False) is None else num(g(rows[i], "high")) for i in order]
         prim = hbars([lab[i] for i in order], [val[i] for i in order], unit, lo, hi, dot=kind == "dot")
         take = "%s is highest at %s." % (lab[order[0]] if kind == "hbar" else lab[max(order, key=lambda i: val[i])], fmt_val(max(val), unit))
+    elif kind == "line_dot":
+        opt = lambda r, k: None if g(r, k, False) is None else num(g(r, k), spec.get(k))
+        rs = [{"label": str(g(r, "label")), "v": opt(r, "value"), "v2": opt(r, "value2"),
+               "text": g(r, "text", False), "text2": g(r, "text2", False), "flag": bool(g(r, "flag", False)),
+               "slot": int(g(r, "slot", False) or 0) if g(r, "slot", False) is not None else i} for i, r in enumerate(rows)][:15]
+        prim = line_dot_chart(rs, unit, spec.get("unit2") or "", bool(spec.get("log")))
+        have = [r for r in rs if r["v"] is not None]
+        take = ("%s is lowest at %s." % (min(have, key=lambda r: r["v"])["label"], fmt_val(min(r["v"] for r in have), unit))) if have else "No values."
+    elif kind == "multi_line":
+        cats, ser = [], {}
+        for r in rows:
+            x = str(g(r, "x"))
+            if x not in cats:
+                cats.append(x)
+        for r in rows:
+            name = str(g(r, "series"))
+            if name not in ser:
+                sl = g(r, "slot", False)
+                ser[name] = {"name": name, "pts": {}, "dash": bool(g(r, "dash", False)), "slot": len(ser) if sl is None else int(sl)}
+            y = g(r, "y", False)
+            ser[name]["pts"][str(g(r, "x"))] = (None if y is None else num(y, spec.get("y")), bool(g(r, "flag", False)), g(r, "tip", False))
+        series = []
+        for s in list(ser.values())[:8]:
+            pts = [s["pts"].get(c, (None, False, None)) for c in cats]
+            series.append(dict(s, vals=[q[0] for q in pts], flags=[q[1] for q in pts], tips=[q[2] for q in pts]))
+        prim = multi_line_chart(cats, series, unit, bool(spec.get("log")))
+        allp = [(v, s["name"], cats[i]) for s in series for i, v in enumerate(s["vals"]) if v is not None]
+        t = max(allp) if allp else (0, "-", "-")
+        take = "Highest: %s at %s, %s." % (t[1], t[2], fmt_val(t[0], unit))
     elif kind == "scatter":
         pts = []
         for r in rows:
@@ -1236,6 +1427,7 @@ svg text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .trk{stroke:var(--track)}.trkf{fill:var(--track)}.band0{fill:var(--track)}.band1{fill:var(--band1)}.empty{fill:none;stroke:var(--grid);stroke-dasharray:3 3}
 .hc0{fill:var(--q0)}.hc1{fill:var(--q1)}.hc2{fill:var(--q2)}.hc3{fill:var(--q3)}.hc4{fill:var(--q4)}.hc5{fill:var(--q5)}.hc6{fill:var(--q6)}
 .ht0{fill:var(--qt0)}.ht1{fill:var(--qt1)}.ht2{fill:var(--qt2)}.ht3{fill:var(--qt3)}.ht4{fill:var(--qt4)}.ht5{fill:var(--qt5)}.ht6{fill:var(--qt6)}.ts2{fill:var(--ink2)}
+.badsq{fill:var(--bad)}.stem{stroke-width:5;stroke-linecap:round}.tb{fill:var(--bad)}
 @media (forced-colors:active){.f1,.f2,.f3,.f4,.f5,.f6,.f7,.f8{fill:CanvasText}}
 @media print{body{background:#fff}}
 """
