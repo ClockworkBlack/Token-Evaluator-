@@ -1,0 +1,6 @@
+The hidden rule is SWAP, then HALVE, then COUNT. It reproduces all six examples, and I checked each by hand.
+
+- **Test A:** SWAP gives [3, 10, -6, -6, 6, -4, 2], HALVE gives [3, 5, -3, -3, 3, -2, 1], and COUNT gives [2, 1, 2, 2, 2, 1, 1].
+- **Test B:** SWAP gives [-4, 4, 9, 9, 3, -6, -3], HALVE gives [-2, 2, 9, 9, 3, -3, -3], and COUNT gives [1, 1, 2, 2, 1, 2, 2].
+
+ANSWER: [[2, 1, 2, 2, 2, 1, 1], [1, 1, 2, 2, 1, 2, 2]]

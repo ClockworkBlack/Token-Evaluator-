@@ -95,12 +95,24 @@ STAGES = [
 ]
 
 # CEILING: the most one call can cost = output tokens per second x the time limit x the output price.
-# Tokens per second (thinking included): Haiku MEASURED 207,344 tokens in 808 s (probe p1d, 2026-12-10); Sonnet, Opus
-# and Fable ESTIMATED from the max-effort rows of defaults/run-costs.json (cost / output price / seconds).
-RATE_TOK_S = {"haiku": 256.0, "sonnet": 160.0, "opus": 122.0, "fable": 113.0}
+# Tokens per second (thinking included), MEASURED on the calls of 240 s and more of the first chain (2026-12-11, 64
+# calls): the 90th percentile per model (Haiku 298, Sonnet 215, Opus 150, Fable 135; medians 256, 166, 142, 130). The
+# first chain ran with lower guesses (256, 160, 122, 113), so its ESTIMATED timeout charges were about a fifth too low.
+RATE_TOK_S = {"haiku": 300.0, "sonnet": 215.0, "opus": 150.0, "fable": 135.0}
 # usd per million output tokens (scripts/models.json, 2026-12-06). Haiku costs five times this on prompts above 100k
 # tokens (only join L8 here); its dearest MEASURED call so far was $0.105, under the $0.154 this gives.
 OUT_PRICE = {"claude-haiku-5-5": 0.5, "claude-sonnet-5-5": 10.0, "claude-opus-5-5": 20.0, "claude-fable-5-2": 40.0}
+# usd per million input tokens. A long prompt is paid as a cache write (twice this), and a log of digits and time
+# stamps runs at about 1.45 characters per token (MEASURED: join L7, 183 kB, was 125,843 tokens), so the per-call
+# spending limit handed to the CLI adds an allowance for the prompt: Fable's join L8 call was cut off at the limit
+# with no answer when the limit counted output only.
+IN_PRICE = {"claude-haiku-5-5": 0.1, "claude-sonnet-5-5": 2.0, "claude-opus-5-5": 4.0, "claude-fable-5-2": 8.0}
+CHARS_PER_TOKEN_MIN = 1.4
+
+
+def prompt_allowance_usd(model, chars):
+    """An upper estimate of what the prompt alone can cost: written to the cache once, long-context price included."""
+    return chars / CHARS_PER_TOKEN_MIN / 1e6 * IN_PRICE.get(model, 8.0) * 2.0 * 2.0
 
 
 def ceiling_usd(model, timeout):
@@ -312,11 +324,16 @@ class Chain(object):
         os.makedirs(folder, exist_ok=True)
         if self.fake is not None:
             return self._fake_run(st, fam, lo, hi, folder)
+        try:  # the largest prompt of the range, for the per-call spending limit
+            chars = max(len(ladder.full_prompt(fam, hi, r)) for r in range(1, reps + 1))
+        except Exception:
+            chars = 0
+        limit = 1.5 * ceiling_usd(st["model"], self.timeout) + prompt_allowance_usd(st["model"], chars)
         cmd = [sys.executable, os.path.join(SCRIPTS, "evaluate.py"), "run", "--suite", "tier4",
                "--models", st["model"], "--efforts", st["effort"], "--reps", str(reps),
                "--families", fam, "--levels", "%d-%d" % (lo, hi), "--ladder-stop", str(st["stop"]),
                "--parallel", str(reps), "--inner-parallel", "1", "--timeout", str(self.timeout),
-               "--max-usd-per-run", "%.2f" % (1.5 * ceiling_usd(st["model"], self.timeout)), "--out", folder]
+               "--max-usd-per-run", "%.2f" % limit, "--out", folder]
         with open(folder + ".log", "a", encoding="utf-8") as logf:
             logf.write("\n$ %s\n" % " ".join(cmd))
             logf.flush()
@@ -718,7 +735,10 @@ def selftest():
         # the real offline verification of one extension instance (trace L9, rep 1)
         c7 = Chain(os.path.join(tmp, "f"), fake={"_verify_real": True}, log=quiet)
         check("trace L9 verifies offline", c7.verify("trace", 9, 1) is True)
-        check("ceilings", 5.0 < ceiling_usd("claude-fable-5-2", 1200) < 6.0 and ceiling_usd("claude-haiku-5-5", 1200) < 1.0)
+        check("ceilings", 6.0 < ceiling_usd("claude-fable-5-2", 1200) < 7.0 and ceiling_usd("claude-haiku-5-5", 1200) < 1.0)
+        check("prompt allowance: a 306 kB prompt on Fable is several dollars, a 2 kB prompt is cents",
+              5.0 < prompt_allowance_usd("claude-fable-5-2", 306000) < 9.0
+              and prompt_allowance_usd("claude-fable-5-2", 2000) < 0.06)
         check("stage table", [s["name"] for s in STAGES][:3] == ["haiku-low", "haiku-max", "sonnet-medium"]
               and all(s["dep"] is None or s["dep"] in [x["name"] for x in STAGES] for s in STAGES))
         buf = []

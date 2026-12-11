@@ -1,0 +1,5 @@
+tier4-claude-opus-5-5-high-1 3/5  join-L4 ok  join-L5 ok  join-L6 ok  join-L7 FAIL  join-L8 FAIL
+TASKS {"join-L4": 1.0, "join-L5": 1.0, "join-L6": 1.0, "join-L7": 0.0, "join-L8": 0.0}
+SCORE 3/5
+join-L7: no ANSWER line
+join-L8: not attempted

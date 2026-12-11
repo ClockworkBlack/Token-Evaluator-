@@ -1,0 +1,11 @@
+The hidden rule is MINS, then ABS, then POS. I found it by checking candidate pipelines against the examples, not by running code.
+
+- **Example 2** is the only one that shrinks: MINS gives [4, 0, 0, 0, 0, -2, -5], ABS gives [4, 0, 0, 0, 0, 2, 5], and POS removes the zeros to give [4, 2, 5].
+- **Examples 1, 3, 4, 5, 6** all have length-preserving outputs that match MINS then ABS, with POS leaving them unchanged because every value is already positive.
+
+Applying the rule to the test inputs:
+
+- **A** = [12, -4, 4, -4, 12]: MINS gives [12, -4, -4, -4, -4]; ABS gives [12, 4, 4, 4, 4]; POS leaves it as [12, 4, 4, 4, 4].
+- **B** = [-3, 7, -6, 10, -6]: MINS gives [-3, -3, -6, -6, -6]; ABS gives [3, 3, 6, 6, 6]; POS leaves it as [3, 3, 6, 6, 6].
+
+ANSWER: [[12, 4, 4, 4, 4], [3, 3, 6, 6, 6]]

@@ -1,0 +1,6 @@
+tier4-claude-opus-5-5-max-1 0/3  count-L6 FAIL  count-L7 FAIL  count-L8 FAIL
+TASKS {"count-L6": 0.0, "count-L7": 0.0, "count-L8": 0.0}
+SCORE 0/3
+count-L6: no ANSWER line
+count-L7: not attempted
+count-L8: not attempted

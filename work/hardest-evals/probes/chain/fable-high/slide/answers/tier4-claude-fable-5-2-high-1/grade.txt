@@ -1,0 +1,5 @@
+tier4-claude-fable-5-2-high-1 2/4  slide-L5 ok  slide-L6 ok  slide-L7 FAIL  slide-L8 FAIL
+TASKS {"slide-L5": 1.0, "slide-L6": 1.0, "slide-L7": 0.0, "slide-L8": 0.0}
+SCORE 2/4
+slide-L7: no ANSWER line
+slide-L8: not attempted

@@ -1,0 +1,11 @@
+I could not find a verified input that returns True, so I don't have an answer to give.
+
+I searched by hand, since I have no tools to run the function. The search covered:
+
+- **a=0, b=29:** fails at the `(s + a) % 5 != 2` check.
+- **a=1 to 4, b=29:** fail at the `s + b` range check.
+- **a=5, b=29, c=5 to 7:** these are the only c values that pass the `(s + a) % 5 == 2` check for c ≤ 7. For c=5, every d and e combination that survives the `max(s, t)` range checks fails a later check. The same holds for c=6 and c=7.
+
+I did not finish the search. Other values of a, b, and c≥8 remain unexamined, and the final `s + c <= 18` check is strict for larger c. Finding the answer would need a program run over the 30^5 input space, which I cannot do here.
+
+ANSWER: none found

@@ -1,0 +1,14 @@
+Working through the steps by hand:
+
+- Since a and b are non-negative, `min(b,a) + max(b,a)` is just a + b, so the first step gives s1 = (a + b + 11) % 59. For s1 % 6 == 2 with a + b ≤ 18, the only options are a + b ∈ {3, 9, 15}.
+- For a + b = 3 or 15 (s1 = 14 or 26), the second check has no valid c. For a + b = 9 (s1 = 20), the second step gives s2 = (40 + |c − b|) % 59, which needs s2 % 11 == 8, so |c − b| = 1.
+- The third step then needs 5b + 8a ≡ 10 (mod 59). With b = 9 − a, this becomes 45 + 3a ≡ 10 (mod 59), so a = 8 and b = 1. Then c = 0 or 2.
+
+Check with a=8, b=1, c=0:
+- s1 = (1 + 8 + 11) % 59 = 20, and 20 % 6 = 2.
+- s2 = (20·7 + 1 + 18) % 59 = 159 % 59 = 41, and 41 % 11 = 8.
+- s3 = (41·8 + 5 + 64 + 1) % 59 = 398 % 59 = 44.
+
+The function returns True.
+
+ANSWER: [8, 1, 0]

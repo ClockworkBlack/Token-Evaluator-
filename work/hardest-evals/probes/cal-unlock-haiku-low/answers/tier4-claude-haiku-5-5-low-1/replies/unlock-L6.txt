@@ -1,0 +1,14 @@
+I worked this out by hand, without running code, and checked each step against the function's order of operations.
+
+With a=0, b=19, c=17, d=12, e=0:
+
+- **Start:** s=66, which is not below b+47=66, so the first check passes. t=26.
+- **First update:** s=51, t=49, and |s−t|=2 ≤ 8.
+- **Second update:** t=52, which is not below 47. Then s=22, and since s+d=34 is even, s=81.
+- **Third update:** t=33 and s=43. Then (t+e)%13 = 33%13 = 7, which passes. Then t=2, and (s+a)%13 = 43%13 = 4, which passes.
+- **Loop (4 rounds, max(d,e)=12):** s goes 56, 81, 42, 3 and t goes 39, 51, 28, 8. Final s=3, so s+c=20, which is in [16, 24].
+- **Last step:** s = (9·3 + 3·8 + 7) % 83 = 58, and s+c = 75.
+
+Every check passes, so the function returns True.
+
+ANSWER: [0, 19, 17, 12, 0]

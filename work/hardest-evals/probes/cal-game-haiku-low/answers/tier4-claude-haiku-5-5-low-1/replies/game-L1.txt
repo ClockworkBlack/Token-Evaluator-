@@ -1,0 +1,9 @@
+Each heap is an independent game, so the Grundy value of a heap with n stones is n mod 3 (taking 1 or 2 from n reaches n−1 or n−2, giving values 0, 1, 2, 0, 1, 2, … for n = 0, 1, 2, …).
+
+- H1 = 7 has value 7 mod 3 = 1.
+- H2 = 6 has value 6 mod 3 = 0.
+- Combined value: 1 XOR 0 = 1, which is nonzero, so the position is a win for the player to move.
+
+To win, I need a move that makes the combined value 0. Taking 1 stone from H1 leaves H1 = 6 (value 0), so the heaps are 6 and 6 with combined value 0. Every opponent move then breaks that balance, and I can restore it by mirroring the opponent's take on the other heap.
+
+ANSWER: H1 -> 6

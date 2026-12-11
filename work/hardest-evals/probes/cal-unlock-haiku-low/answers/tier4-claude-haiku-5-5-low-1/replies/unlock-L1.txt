@@ -1,0 +1,12 @@
+I worked this out by hand, checking b = 0 and b = 1 first.
+
+- **b = 0:** The first test needs s1 ≡ 0 (mod 5). The values of s1 for a = 0..9 are 7, 12, 17, 22, 27, 32, 37, 1, 6, 11, and none is ≡ 0 (mod 5), so no input works.
+- **b = 1:** The first test needs s1 ≡ 4 (mod 5). That holds for a = 6, 7, 8, 9, where s1 = 4, 9, 14, 19. The second test needs the new value s2 = 13.
+  - a = 6: s2 = (24 + 6 + 6 + 4) % 41 = 40. Fails.
+  - a = 7: s2 = (54 + 7 + 7 + 4) % 41 = 31. Fails.
+  - a = 8: s2 = (84 + 8 + 8 + 4) % 41 = 22. Fails.
+  - a = 9: s2 = (114 + 9 + 9 + 4) % 41 = 136 % 41 = 13. Passes.
+
+Check for (9, 1): s1 = (45 + 8 + 7) % 41 = 19, and (19 + 1) % 5 = 0. Then s2 = 13, and 13 + 1 = 14, so the function returns True.
+
+ANSWER: [9, 1]

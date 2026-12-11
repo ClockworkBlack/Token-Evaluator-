@@ -1,0 +1,9 @@
+Working through the conditions by hand with b = 0:
+
+- The first check gives s = 4, and 4 + 0 ≤ 11 passes.
+- The second check gives s = (12 + 2c + 6a + 7) % 67. For a = 7, c = 5 this is 71 % 67 = 4, and 4 % 13 = 4 passes.
+- The third check gives s = (4·4 + 0 + max(7, 0) + 7) % 67 = 30, and (30 + 0) % 13 = 4 passes.
+
+So the function returns True for (a, b, c) = (7, 0, 5).
+
+ANSWER: [7, 0, 5]

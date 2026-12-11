@@ -1,0 +1,5 @@
+tier4-claude-opus-5-5-max-1 0/2  join-L7 FAIL  join-L8 FAIL
+TASKS {"join-L7": 0.0, "join-L8": 0.0}
+SCORE 0/2
+join-L7: no ANSWER line
+join-L8: not attempted

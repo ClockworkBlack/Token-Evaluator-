@@ -1,0 +1,14 @@
+The hidden rule is UNIQ, then NEGALT, then HALFSWAP. It reproduces all six examples:
+
+- **Ex 1:** UNIQ gives [0, -2, 9, -4, 12, -8]; NEGALT gives [0, 2, 9, 4, 12, 8]; HALFSWAP gives [4, 12, 8, 0, 2, 9]. ✓
+- **Ex 2:** NEGALT gives [-8, 5, 2, -10, -9, -8, 9, 3]; HALFSWAP gives [-9, -8, 9, 3, -8, 5, 2, -10]. ✓
+- **Ex 3:** NEGALT gives [-7, -9, 4, 5, 6]; HALFSWAP gives [4, 5, 6, -7, -9]. ✓
+- **Ex 4:** UNIQ gives [1, 4, 5, -3, -7]; NEGALT gives [1, -4, 5, 3, -7]; HALFSWAP gives [5, 3, -7, 1, -4]. ✓
+- **Ex 5:** NEGALT gives [-6, -5, -5, -11, 12, 4, 3]; HALFSWAP gives [-11, 12, 4, 3, -6, -5, -5]. ✓
+- **Ex 6:** UNIQ gives [-3, 12, -7, -5]; NEGALT gives [-3, -12, -7, 5]; HALFSWAP gives [-7, 5, -3, -12]. ✓
+
+**Test A:** [-7, -1, -1, -1, 10, -4, 10, 3] → UNIQ [-7, -1, 10, -4, 3] → NEGALT [-7, 1, 10, 4, 3] → HALFSWAP [10, 4, 3, -7, 1]
+
+**Test B:** [11, 10, -3, -2, -5, -4, -3, -2] → UNIQ [11, 10, -3, -2, -5, -4] → NEGALT [11, -10, -3, 2, -5, 4] → HALFSWAP [2, -5, 4, 11, -10, -3]
+
+ANSWER: [[10, 4, 3, -7, 1], [2, -5, 4, 11, -10, -3]]

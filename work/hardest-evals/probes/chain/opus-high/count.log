@@ -10,3 +10,6 @@ Plan: 1 run(s) = 1 model(s) x their supported effort(s) x 1 rep(s), suite tier4
 At most 5 model call(s) = 1 family (count) x 5 level(s) x 1 run(s); the stop rule (1 failed levels in a row ends a family) usually makes it fewer.
     claude-opus-5-5        high    rep 1  count-L4   PASS  (reused)
     claude-opus-5-5        high    rep 1  count-L5   PASS  (reused)
+    claude-opus-5-5        high    rep 1  count-L6   FAIL timeout
+  claude-opus-5-5        high    rep 1: 2/5 passed, 3 call(s), 2 skipped by the stop rule, 20.0 min wall, $3.292
+Records: /home/user/Token-Evaluator-/work/hardest-evals/probes/chain/opus-high/count/runs.jsonl

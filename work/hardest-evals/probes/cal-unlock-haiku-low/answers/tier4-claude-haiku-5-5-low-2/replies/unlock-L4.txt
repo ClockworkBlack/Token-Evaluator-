@@ -1,0 +1,10 @@
+I found an input by working through the function by hand, since I have no code execution here. I checked it step by step against the function.
+
+- Step 1: s = 26, t = 90, so max(s, t) = 90 ≥ 78.
+- Step 2: s = 22, t = 2, and (s + c) % 8 = 33 % 8 = 1.
+- Step 3: t = 77, s = 30, and s + c = 41, which is in [39, 42].
+- Step 4: s = 5 (not > 5), t = 64, and s = 18 after the last update, so s + d = 20.
+
+All four values are within 0 to 14, and the function returns True.
+
+ANSWER: [8, 12, 11, 2]

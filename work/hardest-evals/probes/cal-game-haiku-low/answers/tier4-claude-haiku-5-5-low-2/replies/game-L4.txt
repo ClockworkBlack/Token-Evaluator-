@@ -1,0 +1,11 @@
+Each heap is an independent subtraction game, so I computed Grundy values g(n) = mex{g(n-2), g(n-3), g(n-6)} for the reachable sizes.
+
+Relevant values: g(18)=0, g(19)=0, g(22)=2, g(25)=1, g(29)=1.
+
+The XOR of the current heaps is 2 ⊕ 0 ⊕ 1 ⊕ 1 = 2, which is nonzero, so the position is a win for the player to move.
+
+To win, I need a move that makes the total XOR zero. Taking 3 from H1 gives H1 = 19 with g(19)=0. The new total is 0 ⊕ 0 ⊕ 1 ⊕ 1 = 0. Checking the other heaps: H3 and H4 would need a reachable heap with Grundy value 3, and neither 25 nor 29 can reach one, so H1 is the move.
+
+Taking 3 from H1 leaves 19, which has moves only to 17, 16 and 13 (Grundy values 2, 1, 2), so no move from 19 reaches a zero-XOR position.
+
+ANSWER: H1 -> 19

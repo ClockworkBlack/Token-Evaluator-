@@ -116,3 +116,92 @@
   fable-max     order   not run: top of the range (L10) already passed by fable-high
   fable-max     induce  not run: top of the range (L8) already passed by fable-high
   fable-max     spec    not run: top of the range (L9) already passed by fable-high
+  sonnet-medium logic   done: horizon L8 (start L5)
+  opus-high     logic   not run: top of the range (L8) already passed by sonnet-medium
+  sonnet-max    logic   not run: top of the range (L8) already passed by sonnet-medium
+  fable-high    logic   not run: top of the range (L8) already passed by opus-high
+  opus-max      trace   start L9..L11
+  opus-max      logic   not run: top of the range (L8) already passed by opus-high
+  fable-max     logic   not run: top of the range (L8) already passed by fable-high
+  sonnet-max    count   done: horizon L5 (start L6)
+  sonnet-max    join    start L6..L8
+  opus-high     count   done: horizon L5 (start L4)
+  sonnet-max    slide   done: horizon L5 (start L6)
+  fable-high    count   start L5..L12
+  opus-max      count   start L6..L12
+  opus-high     join    done: horizon L6 (start L4)
+  fable-high    join    start L6..L8
+  opus-max      trace   done: horizon L8 (start L9)
+  opus-max      join    start L7..L8
+  opus-high     slide   done: horizon L5 (start L4)
+  fable-high    slide   start L5..L8
+  sonnet-max    join    done: horizon L5 (start L6)
+  opus-max      slide   start L6..L8
+  opus-max      count   done: horizon L5 (start L6)
+  fable-max     trace   start L10..L11
+  fable-high    count   done: horizon L5 (start L5)
+  fable-max     count   start L6..L12
+  opus-max      join    done: horizon L6 (start L7)
+  opus-max      slide   done: horizon L5 (start L6)
+  fable-max     trace   done: horizon L9 (start L10)
+  fable-max     count   done: horizon L5 (start L6)
+  fable-high    join    done: horizon L7 (start L6)
+  fable-max     join    start L8..L8
+  fable-high    slide   done: horizon L6 (start L5)
+  fable-max     slide   start L7..L8
+  fable-max     join    done: horizon L7 (start L8)
+  fable-max     slide   done: horizon L8 (start L7)
+chain: 207 calls, MEASURED $75.54, ESTIMATED +$69.78 for timed-out calls
+
+--- chain run again 2026-12-11T01:37:00Z: ORDER extension to L12 (families without induce), measured token rates, prompt allowance in the per-call limit ---
+  haiku-low     trace   done: horizon L6 (start L1)
+  haiku-low     count   done: horizon L4 (start L1)
+  haiku-low     slide   done: horizon L4 (start L1)
+  haiku-low     order   done: horizon L4 (start L1)
+  haiku-low     logic   done: horizon L6 (start L1)
+  haiku-low     join    done: horizon L2 (start L1)
+  haiku-low     spec    done: horizon L9 (start L1)
+  haiku-max     trace   done: horizon L6 (start L7)
+  haiku-max     count   done: horizon L4 (start L5)
+  haiku-max     slide   done: horizon L4 (start L5)
+  haiku-max     order   done: horizon L6 (start L5)
+  haiku-max     logic   done: horizon L6 (start L7)
+  haiku-max     join    done: horizon L2 (start L3)
+  haiku-max     spec    not run: top of the range (L9) already passed by haiku-low
+  sonnet-medium trace   done: horizon L4 (start L5)
+  sonnet-medium count   done: horizon L5 (start L3)
+  sonnet-medium slide   done: horizon L5 (start L3)
+  sonnet-medium order   start L3..L12
+  sonnet-medium logic   done: horizon L8 (start L5)
+  sonnet-medium join    done: horizon L5 (start L1)
+  sonnet-medium spec    not run: top of the range (L9) already passed by haiku-low
+  opus-high     trace   done: horizon L8 (start L3)
+  opus-high     count   done: horizon L5 (start L4)
+  opus-high     slide   done: horizon L5 (start L4)
+  opus-high     logic   not run: top of the range (L8) already passed by sonnet-medium
+  opus-high     join    done: horizon L6 (start L4)
+  opus-high     spec    not run: top of the range (L9) already passed by sonnet-medium
+  sonnet-max    trace   done: horizon L6 (start L5)
+  sonnet-max    count   done: horizon L5 (start L6)
+  sonnet-max    slide   done: horizon L5 (start L6)
+  sonnet-max    logic   not run: top of the range (L8) already passed by sonnet-medium
+  sonnet-max    join    done: horizon L5 (start L6)
+  sonnet-max    spec    not run: top of the range (L9) already passed by sonnet-medium
+  fable-high    trace   done: horizon L9 (start L9)
+  fable-high    count   done: horizon L5 (start L5)
+  fable-high    slide   done: horizon L6 (start L5)
+  fable-high    logic   not run: top of the range (L8) already passed by opus-high
+  fable-high    join    done: horizon L7 (start L6)
+  fable-high    spec    not run: top of the range (L9) already passed by opus-high
+  opus-max      trace   done: horizon L8 (start L9)
+  opus-max      count   done: horizon L5 (start L6)
+  opus-max      slide   done: horizon L5 (start L6)
+  opus-max      logic   not run: top of the range (L8) already passed by opus-high
+  opus-max      join    done: horizon L6 (start L7)
+  opus-max      spec    not run: top of the range (L9) already passed by opus-high
+  fable-max     trace   done: horizon L9 (start L10)
+  fable-max     count   done: horizon L5 (start L6)
+  fable-max     slide   done: horizon L8 (start L7)
+  fable-max     logic   not run: top of the range (L8) already passed by fable-high
+  fable-max     join    done: horizon L7 (start L8)
+  fable-max     spec    not run: top of the range (L9) already passed by fable-high

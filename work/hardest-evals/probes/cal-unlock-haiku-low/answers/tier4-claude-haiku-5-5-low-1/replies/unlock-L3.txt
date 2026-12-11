@@ -1,0 +1,8 @@
+The input (19, 9, 0) makes `check` return True. I worked through the function by hand and then traced it step by step:
+
+- `s = 31`, `t = 46`; `t + a = 65 ≥ 57`, so the first check passes.
+- `s = 61`, `t = 18`; `min(s, t) = 18`, inside [17, 20].
+- `s = 84`, `t = 12`; `s = 84 ≥ c + 64 = 64`, so that check passes.
+- `t = 12 ≤ b + 3 = 12`, so the final check passes and the function returns True.
+
+ANSWER: [19, 9, 0]

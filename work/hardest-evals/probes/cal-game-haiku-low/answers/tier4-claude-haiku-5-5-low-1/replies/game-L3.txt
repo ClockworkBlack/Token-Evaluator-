@@ -1,0 +1,13 @@
+I computed Grundy values for a single heap of n stones, where moves go to n-3, n-5 or n-6. The values for 0 through 17 are:
+
+- g = 0 for n = 0, 1, 2, 9, 10, 11
+- g = 1 for n = 3, 4, 5, 12, 13, 14
+- g = 2 for n = 6, 7, 8, 15, 16, 17
+
+The current heaps have Grundy values 16→2, 17→2, 12→1. Their XOR is 2 ⊕ 2 ⊕ 1 = 1, which is nonzero, so this is a winning position.
+
+Taking 3 from H3 leaves 9 stones (Grundy 0). The heaps then have values 2, 2, 0, with XOR 0, a losing position for the opponent.
+
+H3 -> 9
+
+ANSWER: H3 -> 9
