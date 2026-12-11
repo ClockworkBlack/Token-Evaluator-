@@ -4,3 +4,6 @@ Plan: 2 run(s) = 1 model(s) x their supported effort(s) x 2 rep(s), suite tier4
 At most 16 model call(s) = 1 family (unlock) x 8 level(s) x 2 run(s); the stop rule (2 failed levels in a row ends a family) usually makes it fewer.
     claude-haiku-5-5       low     rep 1  unlock-L1  PASS
     claude-haiku-5-5       low     rep 2  unlock-L1  PASS
+    claude-haiku-5-5       low     rep 2  unlock-L2  PASS
+    claude-haiku-5-5       low     rep 1  unlock-L2  PASS
+    claude-haiku-5-5       low     rep 1  unlock-L3  PASS

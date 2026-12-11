@@ -1,0 +1,9 @@
+I worked this out by hand, tracing each step for a=14, b=0, c=11, d=2:
+
+- **Step 1:** s = (14 + 0 + 17) % 43 = 31, t = (155 + 0 + 9) % 67 = 30. |31 − 30| = 1, which is ≤ 8.
+- **Step 2:** s = (124 + 0 + 90 + 8) % 43 = 7, t = (210 + 14 + 14 + 5) % 67 = 42. 42 is within [38, 47].
+- **Step 3:** s = (35 + 0 + 210 + 13) % 43 = 0, t = (294 + 0 + 14) % 67 = 40. t + c = 51, within [49, 52].
+- **Step 4:** s = (0 + 40 + 19) % 43 = 16, t = (240 + 16 + 55 + 7) % 67 = 50. s + d = 18, within [18, 20].
+- **Step 5:** t = (300 + 112 + 18) % 67 = 28. t + b = 28, so the function returns True.
+
+ANSWER: [14, 0, 11, 2]
