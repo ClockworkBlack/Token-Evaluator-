@@ -221,3 +221,7 @@ User, 2026-12-12 (verbatim): "Generate Single Chart showing average token cost p
 Make It Go choices (resume 2, recommended option taken, no card):
 - Average token cost = total cost / every token read and written (raw tokens), $ per 1M, pooled over runs; single-task ladder, 600 runs. Four single charts on ultra-usage/token-cost.html (make_token_cost_charts.py): model x task lines, model x effort lines, model overall (line-dot), effort x task lines (four models pooled, noted).
 - charts.py line_dot: no empty "value 2" table column when a chart has no second value.
+
+--- 2026-12-12T02:45:00+00:00 ---
+User, 2026-12-12 (verbatim): "Generate charts for Average token cost per effort, per task per model"
+Make It Go choice: one chart per model on token-cost.html (a line per effort across the ten tasks, nothing pooled across models), same definition as the four single charts.

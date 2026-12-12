@@ -85,7 +85,26 @@ c4 = lines("custom:tc-effort-task", "Average token cost per effort, per task", d
            "One line per effort across the ten tasks, the four models pooled (12 runs per point). Pooled dollars are dominated by the dearer models, "
            "so read the lines against each other, not as any one model's price.", NOTE + " " + LEGEND)
 
-body = '<div class="grid3" style="grid-template-columns:repeat(auto-fit,minmax(min(100%%,640px),1fr))">%s</div>' % "".join([c1, c2, c3, c4])
+# 5. per effort, per task, for each model
+c5 = []
+for m in MODELS:
+    d5 = []
+    for i, e in enumerate(EFFS):
+        for L in TASKS:
+            v, n, f = pt(m, e, L)
+            d5.append({"x": "L%d" % L, "y": round(v, 4), "series": e, "slot": i, "flag": f > 0,
+                       "tip": "%s at %s effort on L%d %s: $%s per 1M tokens (%d runs, %d failed)" % (NAME[m], e, L, TASKS[L], ptxt(v), n, f)})
+    vals = [d["y"] for d in d5]
+    by_e = {e: pt(m, e)[0] for e in EFFS}
+    c5.append(lines("custom:tc-effort-task-%s" % m, "%s: average token cost per effort, per task" % NAME[m], d5, ["L%d" % L for L in TASKS],
+                    "%s only: one line per effort across the ten tasks (3 runs per point), from $%s to $%s per 1M tokens. Over all ten tasks the efforts range from $%s (%s) to $%s (%s)." % (
+                        NAME[m], ptxt(min(vals)), ptxt(max(vals)), ptxt(min(by_e.values())), min(by_e, key=by_e.get), ptxt(max(by_e.values())), max(by_e, key=by_e.get)),
+                    NOTE + " " + LEGEND))
+
+grid = lambda cs: '<div class="grid3" style="grid-template-columns:repeat(auto-fit,minmax(min(100%%,640px),1fr))">%s</div>' % "".join(cs)
+body = (grid([c1, c2, c3, c4])
+        + '<h2 style="margin:28px 0 4px;font-size:21px">Average token cost per effort, per task, for each model</h2>'
+          '<p class="sub">One chart per model: a line per effort across the ten tasks, nothing pooled across models.</p>' + grid(c5))
 os.makedirs(OUT, exist_ok=True)
 charts.write_out(os.path.join(OUT, "token-cost.html"), charts.page("Average token cost", body,
                  "Average cost per token (every token read and written), per model and task, per model and effort, per model overall, and per effort and task. MEASURED."))
