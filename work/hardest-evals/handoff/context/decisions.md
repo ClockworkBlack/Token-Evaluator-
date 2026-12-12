@@ -215,3 +215,9 @@ Make It Go choices (resume 2, recommended option taken, no card):
 - Record field "agent" added in read_claude (subagent file name, else "main"); nothing else in the counter changed.
 - 6 new self-tests (synthetic log: start, hit, miss after 20 minutes, hit, compaction; a subagent; --last, --chart). SKILL.md and references/measuring.md document it.
 - On this session's own log: 466 main requests, 82% of the list-price cost reading, 2 cache misses after 747- and 39-minute pauses (about $5.18 extra), cache reads saved about $565. Examples saved as ultra-usage/steps-example-*.html.
+
+--- 2026-12-12T02:30:00+00:00 ---
+User, 2026-12-12 (verbatim): "Generate Single Chart showing average token cost per model, per task / ... per model per effort / ... per model overall / ... per per effort per task"
+Make It Go choices (resume 2, recommended option taken, no card):
+- Average token cost = total cost / every token read and written (raw tokens), $ per 1M, pooled over runs; single-task ladder, 600 runs. Four single charts on ultra-usage/token-cost.html (make_token_cost_charts.py): model x task lines, model x effort lines, model overall (line-dot), effort x task lines (four models pooled, noted).
+- charts.py line_dot: no empty "value 2" table column when a chart has no second value.

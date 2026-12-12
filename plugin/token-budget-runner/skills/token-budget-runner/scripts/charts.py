@@ -1248,7 +1248,10 @@ def line_dot_chart(rows, unit, unit2, log=False):
             p.append(T(max(x2, xo2(r["hi2"]) if r.get("hi2") is not None else x2) + 12, yc + 5, t2[i], "tx"))
         elif t2[i]:
             p.append(T(X2a, yc + 5, t2[i], "ts"))
-    table = (["", unit or "value", unit2 or "value 2"], [[r["label"], t1[i] + (" (some failed)" if r.get("flag") else ""), t2[i]] for i, r in enumerate(rows)])
+    if has2 or any(t2):
+        table = (["", unit or "value", unit2 or "value 2"], [[r["label"], t1[i] + (" (some failed)" if r.get("flag") else ""), t2[i]] for i, r in enumerate(rows)])
+    else:
+        table = (["", unit or "value"], [[r["label"], t1[i] + (" (some failed)" if r.get("flag") else "")] for i, r in enumerate(rows)])
     return Prim("".join(p), H, table, Wd)
 
 
