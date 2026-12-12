@@ -225,3 +225,13 @@ Make It Go choices (resume 2, recommended option taken, no card):
 --- 2026-12-12T02:45:00+00:00 ---
 User, 2026-12-12 (verbatim): "Generate charts for Average token cost per effort, per task per model"
 Make It Go choice: one chart per model on token-cost.html (a line per effort across the ten tasks, nothing pooled across models), same definition as the four single charts.
+
+--- 2026-12-12T03:10:00+00:00 ---
+User, 2026-12-12 (verbatim): "Commit our most updated reports and what seems useful report wise in these and different chats to our repo on main in folder called (reports)"
+Done (user's explicit permission to push to main): commit f793cca on main adds reports/ (61 files, 5.3 MB), copied from a worktree of origin/main so no code or work in progress from this branch lands on main:
+- hardest-evals/ (this branch, adf4262): the 14 chart pages, earlier charts, plan-usage heatmaps, RESULTS.md section 14.
+- single-task-baseline-600-runs/ (eager-galileo b8fc529): summary.md, HANDOFF.md, charts.
+- pricing-and-token-counts/ (magical-ritchie 5aa09ff): its RESULTS.md section 14.
+- harder-suites-verification/ (charming-galileo fff5163): SUMMARY.md.
+- plan-calibration-updates/ (the update folders: base, Update 1, 1b, 2, 3).
+- README.md: index with sources, a short summary of findings with labels, caveats, links to the deck and scorecard artifacts. The session id was removed from the two steps-example pages.
