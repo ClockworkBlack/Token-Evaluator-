@@ -207,3 +207,11 @@ Make It Go choices (resume 2, recommended option taken, no card):
 - Groups: easiest = L1 sum; medium suite = L3-L6 (explain, definition, bugfix, csv-merge, the bench's suite v1); hardest = L10 sql-engine.
 - Failures noted three ways: red squares on lines, a list under every chart with the reason, and a stacked bar of why runs failed (wrong answer / timed out at the 2,400 s limit / output limit), from the runs' fail_reason field.
 - New page ultra-usage/performance.html (make_performance_charts.py). charts.py vbars: % axes stop at 100%, zero bars drawn and labelled 0.
+
+--- 2026-12-12T02:00:00+00:00 ---
+User, 2026-12-12 (verbatim): "Are we able to add to our skill so that each step of reading and cache process is monitored for token usage"
+Make It Go choices (resume 2, recommended option taken, no card):
+- Added `token_counter.py steps` to the skill: every request of one conversation (main or a subagent) from Claude Code's log, with input, cache write (5m/1h), cache read, output, list-price cost by kind and context size; a cache check per request (hit = read equals last read + last write; miss = much less read, with the pause length and the extra cost of re-writing; compacted = context shrank); totals with the reading share and the saving from cache reads. Options --id, --agent main|ID|list|all, --last, --json, --chart (charts.py stacked bars + token lines; long sessions grouped into ~50 bars), --follow/--interval/--for for a live session.
+- Record field "agent" added in read_claude (subagent file name, else "main"); nothing else in the counter changed.
+- 6 new self-tests (synthetic log: start, hit, miss after 20 minutes, hit, compaction; a subagent; --last, --chart). SKILL.md and references/measuring.md document it.
+- On this session's own log: 466 main requests, 82% of the list-price cost reading, 2 cache misses after 747- and 39-minute pauses (about $5.18 extra), cache reads saved about $565. Examples saved as ultra-usage/steps-example-*.html.

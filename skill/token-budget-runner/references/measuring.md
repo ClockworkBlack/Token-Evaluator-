@@ -16,6 +16,16 @@ SKILL.md sections 1 and 3 give the rules. This file gives the reasons and the me
 - Plans differ in their windows, and readings move in whole percents, so the reading itself cannot gate a small plan-% budget; `tbr.py budget` and the gate convert it at the lowest measured value of a point.
 - Claude Code does not log every request as a row. The request that compacts a conversation, and small side requests of an interactive session, appear only in its own running totals, written when a run ends. The counter adds them from there; for a session still running, `token_counter.py session` prints them as NOT included.
 
+## Reading and cache, request by request
+
+`token_counter.py steps` lists every request of one conversation from Claude Code's own log (MEASURED): fresh input, cache writes (5-minute and 1-hour), cache reads and output, each with its list-price cost, plus the context size.
+
+- How reading works: the model keeps nothing between requests, so every request re-sends the whole conversation. The part already in the prompt cache is a cache read (Sonnet and Opus 5.5: 1/20 of the input price); new text (the last reply, tool results, files) is a cache write (1.25x input for 5 minutes, 2x for 1 hour); the uncached tail is plain input (a few tokens in Claude Code). Output is what the model writes, thinking included.
+- The check: a request's cache read should equal the previous request's cache read + cache write. `hit` when it does; `miss` when much less was read and the rest was written again (a pause longer than the cache lifetime, or a changed prompt: model, tools or settings), with the extra cost; `compacted` when the context shrank (compaction or restart).
+- `--id` picks the session, `--agent list` lists the main conversation and each subagent, `--agent ID` or `all` shows them, `--last N` the latest rows, `--json` for scripts, `--chart F.html` a chart page (cost and tokens of each request by kind), `--follow [--interval S] [--for MIN]` prints each new request as it arrives.
+- Totals give the reading share of the cost and what the cache reads saved against the full input price. Priced at list rates (cache writes at the rate the log records), the kinds rebuild Claude Code's own cost exactly (median 1.000 over 1,300+ runs), so the split is exact.
+- Use it to see where a session's money goes, to catch cache misses after long pauses (resume soon, or start fresh: `handover.py check`), and to measure the growth per request that the estimate formula below needs.
+
 ## Estimate formula
 
 `cost = T x C + G x T(T+1)/2 + T x O`. T is requests (tool calls + 1; parallel calls in one turn are one request), C the context now, G its growth per request, O output per request.

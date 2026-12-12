@@ -8,7 +8,7 @@
    "exit": 0,
    "passed": true,
    "missing": [],
-   "output": "177 checks, 177 passed, 0 failed (Python 3.13.18)"
+   "output": "183 checks, 183 passed, 0 failed (Python 3.13.18)"
   },
   {
    "step": "mode: first use asks, with the full explanation",
@@ -29,14 +29,14 @@
    "exit": 0,
    "passed": true,
    "missing": [],
-   "output": "DEFAULT interactive (/tmp/tbr-apps-8ohngb4a/home/.claude/token-budget-runner/standards.json). The user chose to stop being asked, so use it without asking; say in one line which mode is running and that they can go back to being asked with `tbr.py mode ask`."
+   "output": "DEFAULT interactive (/tmp/tbr-apps-a4_dfu1u/home/.claude/token-budget-runner/standards.json). The user chose to stop being asked, so use it without asking; say in one line which mode is running and that they can go back to being asked with `tbr.py mode ask`."
   },
   {
    "step": "init without any Claude Code logs",
    "exit": 0,
    "passed": true,
    "missing": [],
-   "output": "with `orchestrate.py name`. After the task, `tbr.py report` and `report.py summary --root R` are mandatory (usage, time, weekly and 5-hour plan %).\nNo Claude Code logs at /tmp/tbr-apps-8ohngb4a/home/.claude/projects. Run this on the computer where the tool runs, or pass --claude-dir / --codex-dir.\nNo Claude Code logs at /tmp/tbr-apps-8ohngb4a/home/.claude/projects. Run this on the computer where the tool runs, or pass --claude-dir / --codex-dir.\nNo Claude Code logs at /tmp/tbr-apps-8ohngb4a/home/.claude/projects. Run this on the computer where the tool runs, or pass --claude-dir / --codex-dir."
+   "output": "with `orchestrate.py name`. After the task, `tbr.py report` and `report.py summary --root R` are mandatory (usage, time, weekly and 5-hour plan %).\nNo Claude Code logs at /tmp/tbr-apps-a4_dfu1u/home/.claude/projects. Run this on the computer where the tool runs, or pass --claude-dir / --codex-dir.\nNo Claude Code logs at /tmp/tbr-apps-a4_dfu1u/home/.claude/projects. Run this on the computer where the tool runs, or pass --claude-dir / --codex-dir.\nNo Claude Code logs at /tmp/tbr-apps-a4_dfu1u/home/.claude/projects. Run this on the computer where the tool runs, or pass --claude-dir / --codex-dir."
   },
   {
    "step": "estimate from text length (no logs)",
@@ -71,14 +71,14 @@
    "exit": 0,
    "passed": true,
    "missing": [],
-   "output": "Logged step 1 (done); 0 file(s) recorded; checkpoint covers 7 files.\nNo Claude Code logs at /tmp/tbr-apps-8ohngb4a/home/.claude/projects. Run this on the computer where the tool runs, or pass --claude-dir / --codex-dir."
+   "output": "Logged step 1 (done); 0 file(s) recorded; checkpoint covers 7 files.\nNo Claude Code logs at /tmp/tbr-apps-a4_dfu1u/home/.claude/projects. Run this on the computer where the tool runs, or pass --claude-dir / --codex-dir."
   },
   {
    "step": "plan reading from Settings > Usage",
    "exit": 0,
    "passed": true,
    "missing": [],
-   "output": "Recorded five_hour 37% (claude.ai, 2026-12-11T23:09:24+00:00)."
+   "output": "Recorded five_hour 37% (claude.ai, 2026-12-12T00:01:58+00:00)."
   },
   {
    "step": "limits without logs reads the manual reading",
@@ -106,14 +106,14 @@
    "exit": 0,
    "passed": true,
    "missing": [],
-   "output": "(`tbr.py budget estimate` then reads it).\nWith no answer, the standards' budget applies: 1,000,000 tokens.\n\nThen run `tbr.py budget \"<their amount>\"` (add --default to keep it for later tasks).\nNothing to base the normal amount on yet: write the plan (handoff/PLAN.md, with an 'est high' column) first, or give an amount.\nNo Claude Code logs at /tmp/tbr-apps-8ohngb4a/home/.claude/projects. Run this on the computer where the tool runs, or pass --claude-dir / --codex-dir.\nNothing to base the normal amount on yet: write the plan (handoff/PLAN.md, with an 'est high' column) first, or give an amount."
+   "output": "(`tbr.py budget estimate` then reads it).\nWith no answer, the standards' budget applies: 1,000,000 tokens.\n\nThen run `tbr.py budget \"<their amount>\"` (add --default to keep it for later tasks).\nNothing to base the normal amount on yet: write the plan (handoff/PLAN.md, with an 'est high' column) first, or give an amount.\nNo Claude Code logs at /tmp/tbr-apps-a4_dfu1u/home/.claude/projects. Run this on the computer where the tool runs, or pass --claude-dir / --codex-dir.\nNothing to base the normal amount on yet: write the plan (handoff/PLAN.md, with an 'est high' column) first, or give an amount."
   },
   {
    "step": "custom budget in percent, converted to dollars",
    "exit": 0,
    "passed": true,
    "missing": [],
-   "output": "BUDGET 5% of the 5-hour limit\n  = $4.00 at list price (ESTIMATED at the lowest measured $0.80 a point)\n  The 5-hour reading is 37% now; this budget ends at about 42%.\nSaved for this task: `tbr.py gate` without --budget uses it (--unit points --window five_hour).\nNo Claude Code logs at /tmp/tbr-apps-8ohngb4a/home/.claude/projects. Run this on the computer where the tool runs, or pass --claude-dir / --codex-dir."
+   "output": "BUDGET 5% of the 5-hour limit\n  = $4.00 at list price (ESTIMATED at the lowest measured $0.80 a point)\n  The 5-hour reading is 37% now; this budget ends at about 42%.\nSaved for this task: `tbr.py gate` without --budget uses it (--unit points --window five_hour).\nNo Claude Code logs at /tmp/tbr-apps-a4_dfu1u/home/.claude/projects. Run this on the computer where the tool runs, or pass --claude-dir / --codex-dir."
   },
   {
    "step": "gate with the task's budget (no --budget)",
@@ -148,28 +148,28 @@
    "exit": 0,
    "passed": true,
    "missing": [],
-   "output": "now on is filed under it.\nPlan label        pro\nClaude Code       not found; sign-in ?, provider ?\nPlan window       five_hour      37% used, resets ?\nLimit status      ?; extra usage (overage) ?\nModel capacity    unknown until a calibration or benchmark has run\nLocal logs        oldest request none; Claude Code keeps logs 30 (default) days (setting cleanupPeriodDays)\nCalibrations      1 for this plan; `evaluator.py compare --by plan` shows them\nNo Claude Code logs at /tmp/tbr-apps-8ohngb4a/home/.claude/projects. Run this on the computer where the tool runs, or pass --claude-dir / --codex-dir."
+   "output": "now on is filed under it.\nPlan label        pro\nClaude Code       not found; sign-in ?, provider ?\nPlan window       five_hour      37% used, resets ?\nLimit status      ?; extra usage (overage) ?\nModel capacity    unknown until a calibration or benchmark has run\nLocal logs        oldest request none; Claude Code keeps logs 30 (default) days (setting cleanupPeriodDays)\nCalibrations      1 for this plan; `evaluator.py compare --by plan` shows them\nNo Claude Code logs at /tmp/tbr-apps-a4_dfu1u/home/.claude/projects. Run this on the computer where the tool runs, or pass --claude-dir / --codex-dir."
   },
   {
    "step": "sessions without logs",
    "exit": 0,
    "passed": true,
    "missing": [],
-   "output": "session    last request  requests         tokens     list $   share    points*  models\n* ESTIMATED points of five_hour from the calibration model (`evaluator.py model`). Usage outside this machine's logs is not listed; record it with `evaluator.py external`.\nNo Claude Code logs at /tmp/tbr-apps-8ohngb4a/home/.claude/projects. Run this on the computer where the tool runs, or pass --claude-dir / --codex-dir."
+   "output": "session    last request  requests         tokens     list $   share    points*  models\n* ESTIMATED points of five_hour from the calibration model (`evaluator.py model`). Usage outside this machine's logs is not listed; record it with `evaluator.py external`.\nNo Claude Code logs at /tmp/tbr-apps-a4_dfu1u/home/.claude/projects. Run this on the computer where the tool runs, or pass --claude-dir / --codex-dir."
   },
   {
    "step": "report",
    "exit": 0,
    "passed": true,
    "missing": [],
-   "output": "brate) to see this as a %.\n\n## Time\n- Estimated: no time estimate.\n- Actual: 2 s, from init to now.\n\n## Plan usage\n- Weekly: not reported by this account\n- 5-hour: no reading before; 37% after\n\n## Accuracy of the task\n- Steps done: 1 of 1 planned.\n- Checks: 1 of 1 passed (each step's own check; it cannot prove the result right beyond what it tests).\n- User's verdict: accepted\n\nSaved to handoff/REPORT.md and the evaluator's history (tasks.jsonl).\nNo Claude Code logs at /tmp/tbr-apps-8ohngb4a/home/.claude/projects. Run this on the computer where the tool runs, or pass --claude-dir / --codex-dir."
+   "output": "brate) to see this as a %.\n\n## Time\n- Estimated: no time estimate.\n- Actual: 2 s, from init to now.\n\n## Plan usage\n- Weekly: not reported by this account\n- 5-hour: no reading before; 37% after\n\n## Accuracy of the task\n- Steps done: 1 of 1 planned.\n- Checks: 1 of 1 passed (each step's own check; it cannot prove the result right beyond what it tests).\n- User's verdict: accepted\n\nSaved to handoff/REPORT.md and the evaluator's history (tasks.jsonl).\nNo Claude Code logs at /tmp/tbr-apps-a4_dfu1u/home/.claude/projects. Run this on the computer where the tool runs, or pass --claude-dir / --codex-dir."
   },
   {
    "step": "complete in interactive mode asks for the report",
    "exit": 0,
    "passed": true,
    "missing": [],
-   "output": "Marked complete. Cancel any scheduled resume for this task.\nInteractive mode: run `tbr.py report` and `report.py summary --root /tmp/tbr-apps-8ohngb4a/work` now and show them (mandatory). Do not ask."
+   "output": "Marked complete. Cancel any scheduled resume for this task.\nInteractive mode: run `tbr.py report` and `report.py summary --root /tmp/tbr-apps-a4_dfu1u/work` now and show them (mandatory). Do not ask."
   }
  ]
 }

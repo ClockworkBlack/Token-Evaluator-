@@ -100,7 +100,7 @@ Each request re-reads the whole context. Measured on one task (three CSV files m
 
 Label every figure `MEASURED (source)` or `ESTIMATED`, whatever unit it is shown in.
 
-- Claude Code: `token_counter.py session` (spend), `token_counter.py limits --probe` (plan reading and reset). Apps and subagents: the `explain-usage` skill if listed, else ask for a /usage or Settings > Usage reading as a card (`tbr.py cards reading`). Detail: references/measuring.md.
+- Claude Code: `token_counter.py session` (spend), `token_counter.py limits --probe` (plan reading and reset), `token_counter.py steps` (reading and cache request by request: input, cache write, cache read, output, cost by kind, cache misses; `--agent list` for subagents, `--follow` to watch live). Apps and subagents: the `explain-usage` skill if listed, else ask for a /usage or Settings > Usage reading as a card (`tbr.py cards reading`). Detail: references/measuring.md.
 - Other sessions share the same plan limit. Gate on the plan-wide reading, not this session's spend alone.
 - Weighted tokens of different models do not add up; use `token_counter.py --cost` to compare or total across models.
 

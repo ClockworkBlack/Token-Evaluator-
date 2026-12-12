@@ -922,6 +922,50 @@ def test_real_shapes(tmp):
        and lines[-1].startswith("MEASURED (Claude Code log, session s-cmp): spent "), out)
 
 
+def test_steps(tmp):
+    """token_counter.py steps: one row per request, the cache check (hit, miss after a pause, compaction), list-price
+    cost by kind, subagents kept apart, --last, --json and --chart."""
+    cdir = os.path.join(tmp, "claude-steps")
+    proj = os.path.join(cdir, "projects", "-work-steps")
+    os.makedirs(os.path.join(proj, "s-steps", "subagents"))
+    S = "claude-sonnet-5-5"
+    main = [("q1", "2026-11-20T10:00:00Z", [2, 10000, 0, 100]),     # start
+            ("q2", "2026-11-20T10:01:00Z", [2, 500, 10000, 50]),    # hit: 10,000 re-read
+            ("q3", "2026-11-20T10:21:00Z", [2, 10600, 0, 40]),      # miss after 20 minutes: 10,500 written again
+            ("q4", "2026-11-20T10:22:00Z", [2, 300, 10600, 30]),    # hit
+            ("q5", "2026-11-20T10:23:00Z", [2, 2000, 1000, 20])]    # compacted: context 10,902 -> 3,002
+    with open(os.path.join(proj, "s-steps.jsonl"), "w") as fh:
+        for mid, ts, v in main:
+            fh.write(crow(mid, ts, "/work/steps", "s-steps", S, v) + "\n")
+    with open(os.path.join(proj, "s-steps", "subagents", "agent-x1.jsonl"), "w") as fh:
+        for mid, ts, v in (("x1a", "2026-11-20T10:05:00Z", [2, 4000, 0, 10]), ("x1b", "2026-11-20T10:05:30Z", [2, 100, 4000, 10])):
+            fh.write(crow(mid, ts, "/work/steps", "s-steps", S, v, extra={"isSidechain": True}) + "\n")
+    env = {"CLAUDE_CONFIG_DIR": cdir, "CODEX_HOME": os.path.join(tmp, "none"), "CLAUDE_CODE_SESSION_ID": "none"}
+    code, out, err = run("token_counter.py", ("steps", "--id", "s-steps", "--json"), env)
+    try:
+        j = json.loads(out)["conversations"]["main"]
+        checks = [r["check"] for r in j["rows"]]
+        extra = j["rows"][2]["extra_usd"]
+        summ = j["summary"]
+    except Exception:
+        checks, extra, summ = None, None, {}
+    ok("steps: one row per request with the cache check start, hit, miss, hit, compacted",
+       checks == ["start", "hit", "miss", "hit", "compacted"], out[:300] + err)
+    ok("steps: a miss costs the re-written tokens at the write price less the read price (10,500 x $2.50 - x $0.10 per M)",
+       extra is not None and abs(extra - 0.0252) < 1e-6, extra)
+    ok("steps: totals by kind and the reading share", summ.get("tokens") == {"input": 10, "cache_write": 23400, "cache_read": 21600, "output": 240}
+       and summ.get("misses") == 1 and summ.get("compactions") == 1 and 0 < (summ.get("reading_share") or 0) < 1, summ)
+    code, out, _ = run("token_counter.py", ("steps", "--id", "s-steps", "--agent", "list"), env)
+    ok("steps --agent list: the main conversation and the subagent, apart", "main" in out and "agent-x1" in out and " 5 requests" in out, out)
+    code, out, _ = run("token_counter.py", ("steps", "--id", "s-steps", "--agent", "x1"), env)
+    ok("steps --agent: a subagent's own chain (start, then a hit)", "subagent agent-x1: 2 requests" in out and "cache hit: 4,000 of 4,000" in out, out)
+    chart = os.path.join(tmp, "steps.html")
+    code, out, _ = run("token_counter.py", ("steps", "--id", "s-steps", "--last", "2", "--chart", chart), env)
+    rows = [l for l in out.splitlines() if re.match(r"^\s+\d+ \d\d:\d\d ", l)]
+    ok("steps --last 2 --chart: two rows printed, totals for all five, a chart page written",
+       len(rows) == 2 and "1 misses" in out and os.path.exists(chart) and "<svg" in open(chart).read(), out)
+
+
 def test_probe(tmp):
     """`limits --probe` against a stand-in `claude` (not on Windows)."""
     if os.name == "nt":
@@ -1634,6 +1678,7 @@ def main():
         sl = test_statusline(tmp, env)
         test_tbr(tmp, env, sl)
         test_real_shapes(tmp)
+        test_steps(tmp)
         test_probe(tmp)
         test_live_stub(tmp)
         test_rates(tmp)

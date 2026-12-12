@@ -20,6 +20,10 @@ Usage
   token_counter.py --span 1d --by effort            also --by model, project, session, tool
   token_counter.py session [--tool codex] [--id ID] [--json]
   token_counter.py session --spent                  the measured spend alone, on the last line
+  token_counter.py steps [--id ID] [--agent main|ID|list|all] [--last N] [--json] [--chart F.html]
+                                                    reading and cache request by request: input, cache
+                                                    write, cache read, output, list-price cost, cache hit /
+                                                    miss / compaction; --follow watches a live session
   token_counter.py import FILE.csv [--by model|date|both]   totals a Console or admin usage export (read only)
   token_counter.py sources [--json]                 every data source it can read here, and what it cannot reach
   token_counter.py rates [--save]                   price table against Claude Code's own cost figures;
@@ -56,6 +60,7 @@ Spans follow your local wall clock (or UTC with --utc): 1d starts at midnight,
 spans to any moment, such as a plan reset time.
 """
 import argparse
+import time
 import csv
 import glob
 import io
@@ -331,7 +336,8 @@ def read_claude(projects_dir, stats):
                     out[key] = {"ts": ts, "tool": "claude", "model": model,
                                 "project": d.get("cwd") or rel,
                                 "session": session, "copied": copied, "unlogged": False,
-                                "effort": effort, "subagent": bool(d.get("isSidechain")), "v": v}
+                                "effort": effort, "subagent": bool(d.get("isSidechain")), "v": v,
+                                "agent": os.path.splitext(os.path.basename(path))[0] if is_sub else "main"}
                 else:
                     if old["copied"] and not copied:  # the original row wins over a fork's copy
                         old["session"], old["copied"] = session, False
@@ -1054,6 +1060,227 @@ def cmd_session(argv):
     return 0
 
 
+# ---------------------------------------------------------------- steps (reading and cache, request by request)
+
+STEP_KINDS = ("input", "cache_write", "cache_read", "output")
+
+
+def step_costs(v, model):
+    """USD by kind for one request at list price: input, cache write (5-minute and 1-hour rates), cache read, output.
+    None when the model has no price on file."""
+    read_w, price = rate(model)
+    if price is None:
+        return None
+    inp, cw, cr, out, _w5, w1 = v
+    return {"input": inp * price / 1e6, "cache_write": (1.25 * (cw - w1) + 2.0 * w1) * price / 1e6,
+            "cache_read": read_w * cr * price / 1e6, "output": 5.0 * out * price / 1e6}
+
+
+def step_rows(recs):
+    """One row per request of one conversation (a main thread or one subagent), in time order, with the cache check:
+    each request re-sends the conversation, so its cache read should equal the last request's cache read + cache write.
+    Much less means the cache was missed and that part was written again (a pause longer than the cache lifetime, or a
+    changed prompt); a smaller context overall means a compaction or a restart."""
+    rows, prev = [], None
+    for i, r in enumerate(sorted(recs, key=lambda x: x["ts"])):
+        inp, cw, cr, out, w5, w1 = r["v"]
+        ctx = inp + cw + cr
+        c = step_costs(r["v"], r["model"])
+        row = {"n": i + 1, "ts": r["ts"].isoformat(), "model": r["model"], "input": int(inp), "cache_write": int(cw),
+               "cache_write_1h": int(w1), "cache_read": int(cr), "output": int(out), "context": int(ctx),
+               "usd": None if c is None else {k: round(x, 6) for k, x in c.items()},
+               "reading_usd": None if c is None else round(c["input"] + c["cache_write"] + c["cache_read"], 6),
+               "gap_minutes": None, "expected_read": None, "check": "start", "extra_usd": 0.0}
+        if prev is None:
+            row["note"] = "start: the prompt is written to the cache"
+        else:
+            gap = (r["ts"] - prev["ts_obj"]).total_seconds() / 60.0
+            exp = prev["cache_read"] + prev["cache_write"]
+            row["gap_minutes"], row["expected_read"] = round(gap, 1), int(exp)
+            if ctx < 0.7 * prev["context"]:
+                row["check"], row["note"] = "compacted", "context shrank from %s to %s: compacted or restarted" % (
+                    format(prev["context"], ","), format(int(ctx), ","))
+            elif exp >= 2048 and cr < 0.5 * exp:
+                row["check"] = "miss"
+                rewritten = max(0.0, min(cw, exp - cr))
+                read_w, price = rate(r["model"])
+                if price is not None:
+                    row["extra_usd"] = round(rewritten * (2.0 if w1 >= cw - w1 else 1.25) * price / 1e6 - rewritten * read_w * price / 1e6, 6)
+                why = ("after a %.0f-minute pause (longer than the cache lifetime)" % gap) if gap >= 5 else "with no long pause: the prompt changed (model, tools or settings)"
+                row["note"] = "cache MISS %s: %s tokens written again%s" % (why, format(int(rewritten), ","),
+                                                                           "" if not row["extra_usd"] else ", about $%.4f extra" % row["extra_usd"])
+            else:
+                row["check"] = "hit"
+                row["note"] = "cache hit: %s of %s re-read, %s new" % (format(int(cr), ","), format(int(exp), ","), format(int(cw), ","))
+        row["ts_obj"] = r["ts"]
+        rows.append(row)
+        prev = row
+    for row in rows:
+        row.pop("ts_obj", None)
+    return rows
+
+
+def step_summary(rows):
+    tot = {k: sum(r[k] for r in rows) for k in STEP_KINDS}
+    priced = [r for r in rows if r["usd"]]
+    usd = {k: round(sum(r["usd"][k] for r in priced), 6) for k in STEP_KINDS} if priced else None
+    s = {"requests": len(rows), "tokens": tot, "usd": usd,
+         "usd_total": round(sum(usd.values()), 6) if usd else None,
+         "reading_share": round((usd["input"] + usd["cache_write"] + usd["cache_read"]) / sum(usd.values()), 4) if usd and sum(usd.values()) else None,
+         "hits": sum(r["check"] == "hit" for r in rows), "misses": sum(r["check"] == "miss" for r in rows),
+         "compactions": sum(r["check"] == "compacted" for r in rows),
+         "miss_extra_usd": round(sum(r["extra_usd"] for r in rows), 6),
+         "context_first": rows[0]["context"] if rows else 0, "context_peak": max([r["context"] for r in rows] or [0]),
+         "new_per_request": round(sum(r["cache_write"] for r in rows[1:]) / float(max(1, len(rows) - 1)), 1)}
+    if priced:  # what the cache reads would have cost at the full input price
+        full = sum(r["cache_read"] * (rate(r["model"])[1] or 0) / 1e6 for r in priced)
+        s["cache_read_saving_usd"] = round(full - usd["cache_read"], 6)
+    return s
+
+
+def print_steps(title, rows, summ, last=None, header=True):
+    f = lambda x: format(int(x), ",")
+    show = rows[-last:] if last else rows
+    if header:
+        print(title)
+        print("  %4s %5s %-10s %8s %11s %11s %8s %10s %10s %10s  %s" % (
+            "#", "time", "model", "input", "cache write", "cache read", "output", "context", "reading $", "writing $", "check"))
+    for r in show:
+        m = r["model"].replace("claude-", "")[:10]
+        rd = "-" if r["reading_usd"] is None else "%.4f" % r["reading_usd"]
+        wr = "-" if r["usd"] is None else "%.4f" % r["usd"]["output"]
+        print("  %4d %5s %-10s %8s %11s %11s %8s %10s %10s %10s  %s" % (
+            r["n"], r["ts"][11:16], m, f(r["input"]), f(r["cache_write"]), f(r["cache_read"]), f(r["output"]),
+            f(r["context"]), rd, wr, r["note"]))
+    if summ is None:
+        return
+    t, u = summ["tokens"], summ["usd"]
+    if u:
+        print("  totals  input %s ($%.4f), cache write %s ($%.4f), cache read %s ($%.4f), output %s ($%.4f); $%.4f in all, %.0f%% of it reading" % (
+            f(t["input"]), u["input"], f(t["cache_write"]), u["cache_write"], f(t["cache_read"]), u["cache_read"],
+            f(t["output"]), u["output"], summ["usd_total"], 100 * (summ["reading_share"] or 0)))
+        print("  cache   %d hits, %d misses (about $%.4f extra), %d compactions; the cache reads saved $%.4f against the full input price" % (
+            summ["hits"], summ["misses"], summ["miss_extra_usd"], summ["compactions"], summ.get("cache_read_saving_usd") or 0))
+    else:
+        print("  totals  input %s, cache write %s, cache read %s, output %s (no list price on file for this model)" % (
+            f(t["input"]), f(t["cache_write"]), f(t["cache_read"]), f(t["output"])))
+    print("  context first %s, peak %s; about %s new tokens written to the cache per request" % (
+        f(summ["context_first"]), f(summ["context_peak"]), f(summ["new_per_request"])))
+
+
+def steps_chart(path, title, rows):
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import charts
+    size = max(1, -(-len(rows) // 50))  # a long conversation is drawn in about 50 groups of requests
+    if size > 1:
+        grouped = []
+        for i in range(0, len(rows), size):
+            part = rows[i:i + size]
+            g = {"n": "%d-%d" % (part[0]["n"], part[-1]["n"]), "check": "miss" if any(r["check"] == "miss" for r in part) else "hit"}
+            for k in STEP_KINDS:
+                g[k] = sum(r[k] for r in part)
+            g["usd"] = {k: sum(r["usd"][k] for r in part if r["usd"]) for k in STEP_KINDS} if any(r["usd"] for r in part) else None
+            grouped.append(g)
+        rows = grouped
+    data = []
+    for r in rows:
+        if r["usd"]:
+            for k, nm in (("cache_read", "cache read"), ("cache_write", "cache write"), ("input", "input"), ("output", "output")):
+                data.append({"x": str(r["n"]), "series": nm, "y": round(r["usd"][k], 6)})
+    cards = []
+    if data:
+        prim, _, _ = charts.build_custom({"kind": "stacked_bar", "unit": "$", "x": "x", "y": "y", "series": "series"}, {"rows": data})
+        tk = "List-price cost of each request, split into reading (cache read, cache write, input) and writing (output)."
+        cards.append(charts.card("steps:cost", "Cost of each request by token kind", prim, tk, title, tk, "MEASURED", ""))
+    tok = [{"x": str(r["n"]), "y": max(1, r[k]), "series": nm, "slot": i, "flag": r["check"] == "miss" and k == "cache_write",
+            "tip": "request%s %s: %s %s%s" % ("s" if size > 1 else "", r["n"], format(r[k], ","), nm, " (cache miss)" if r["check"] == "miss" else "")}
+           for r in rows for i, (k, nm) in enumerate((("cache_read", "cache read"), ("cache_write", "cache write"), ("input", "input"), ("output", "output")))]
+    prim, _, _ = charts.build_custom({"kind": "multi_line", "unit": "tokens", "log": True, "x": "x", "y": "y", "series": "series", "slot": "slot",
+                                      "flag": "flag", "tip": "tip"}, {"rows": tok})
+    tk = "Tokens of each kind on every request. Cache read grows as the conversation grows; a red square marks a cache miss, where part of it was written again."
+    cards.append(charts.card("steps:tokens", "Tokens of each request by kind", prim, tk, title, tk, "MEASURED", ""))
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(charts.page(title, '<div style="max-width:820px">%s</div>' % "".join(cards),
+                             ("Request by request" if size == 1 else "In groups of %d requests (x axis = request numbers)" % size)
+                             + ", from Claude Code's own log. Prices are list prices."))
+
+
+def cmd_steps(argv):
+    ap = common_parser("Reading and cache, request by request: input, cache writes, cache reads and output of every request "
+                       "in one conversation, with list-price cost and a cache check (hit, miss, compaction).")
+    ap.add_argument("--id", help="session id or its start; default: the current or most recent session")
+    ap.add_argument("--agent", default="main",
+                    help="'main' (default), a subagent id or its start, 'list' to list the session's agents, or 'all'")
+    ap.add_argument("--last", type=int, help="print only the last N requests (totals still cover all)")
+    ap.add_argument("--json", action="store_true")
+    ap.add_argument("--chart", metavar="FILE.html", help="also write a chart page of the requests")
+    ap.add_argument("--follow", action="store_true", help="keep watching the log and print each new request as it arrives")
+    ap.add_argument("--interval", type=float, default=10.0, help="seconds between log reads with --follow (default 10)")
+    ap.add_argument("--for", dest="duration", type=float, help="with --follow: stop after this many minutes")
+    a = ap.parse_args(argv)
+    a.tool = "claude"
+
+    def select():
+        recs = [r for r in load(a, new_stats(), {}) if not r.get("unlogged")]
+        sid, sel = pick_session(recs, "claude", a.id)
+        return sid, sel
+
+    sid, sel = select()
+    if not sel:
+        die("No Claude Code session found%s." % ((" matching '%s'" % a.id) if a.id else ""), 1)
+    agents = {}
+    for r in sel:
+        agents.setdefault(r.get("agent", "main"), []).append(r)
+    if a.agent == "list":
+        for ag, rs in sorted(agents.items(), key=lambda kv: (kv[0] != "main", min(x["ts"] for x in kv[1]))):
+            summ = step_summary(step_rows(rs))
+            print("%-30s %4d requests  %s -> %s  %s" % (ag, len(rs), min(x["ts"] for x in rs).isoformat()[:16],
+                                                       max(x["ts"] for x in rs).isoformat()[11:16],
+                                                       "" if summ["usd_total"] is None else "$%.4f, %d cache misses" % (summ["usd_total"], summ["misses"])))
+        return 0
+    if a.agent == "all":
+        wanted = sorted(agents, key=lambda ag: (ag != "main", min(x["ts"] for x in agents[ag])))
+    else:
+        wanted = [ag for ag in agents if ag == a.agent or ag.startswith(a.agent) or ag.startswith("agent-" + a.agent)]
+        if not wanted:
+            die("No conversation '%s' in session %s; --agent list shows them." % (a.agent, sid), 1)
+        wanted = wanted[:1]
+    out = {}
+    for ag in wanted:
+        rows = step_rows(agents[ag])
+        out[ag] = {"rows": rows, "summary": step_summary(rows)}
+    if a.json:
+        print(json.dumps({"session": sid, "conversations": out}, indent=1))
+    else:
+        for ag in wanted:
+            print_steps("Claude Code session %s, %s: %d requests (MEASURED from the log; list prices)" % (
+                str(sid)[:8], "main conversation" if ag == "main" else "subagent " + ag, len(out[ag]["rows"])),
+                out[ag]["rows"], out[ag]["summary"], a.last)
+    if a.chart:
+        ag = wanted[0]
+        steps_chart(a.chart, "Session %s, %s: reading and cache by request" % (str(sid)[:8], ag), out[ag]["rows"])
+        if not a.json:
+            print("chart: %s" % a.chart)
+    if not a.follow:
+        return 0
+    ag = wanted[0]
+    seen = len(out[ag]["rows"])
+    stop = time.time() + 60 * a.duration if a.duration else None
+    print("following %s (every %gs; Ctrl-C to stop)" % ("main conversation" if ag == "main" else ag, a.interval))
+    try:
+        while stop is None or time.time() < stop:
+            time.sleep(a.interval)
+            _, sel = select()
+            rows = step_rows([r for r in sel if r.get("agent", "main") == ag])
+            if len(rows) > seen:
+                print_steps("", rows[seen:], None, header=False)
+                sys.stdout.flush()
+                seen = len(rows)
+    except KeyboardInterrupt:
+        pass
+    return 0
+
+
 # ---------------------------------------------------------------- rates
 
 def session_costs(claude_dir):
@@ -1427,8 +1654,8 @@ def main(argv=None):
     if argv and argv[0] in ("-h", "--help"):
         print(__doc__)
         return 0
-    cmd = argv.pop(0) if argv and argv[0] in ("usage", "limits", "session", "rates", "textrate", "sources", "import") else "usage"
-    return {"usage": cmd_usage, "limits": cmd_limits, "session": cmd_session, "rates": cmd_rates,
+    cmd = argv.pop(0) if argv and argv[0] in ("usage", "limits", "session", "steps", "rates", "textrate", "sources", "import") else "usage"
+    return {"usage": cmd_usage, "limits": cmd_limits, "session": cmd_session, "steps": cmd_steps, "rates": cmd_rates,
             "textrate": cmd_textrate, "sources": cmd_sources, "import": cmd_import}[cmd](argv)
 
 
