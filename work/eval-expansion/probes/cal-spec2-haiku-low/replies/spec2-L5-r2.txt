@@ -1,0 +1,135 @@
+```python
+def transform(rec):
+    # Values as they were when transform was called (for "the original ..." conditions)
+    orig_tags = list(rec["tags"])
+    orig_score = rec["score"]
+
+    qty = rec["qty"]
+    price = rec["price"]
+    score = rec["score"]
+    name = rec["name"]
+    code = rec["code"]
+    tags = list(rec["tags"])
+    vip = rec["vip"]
+    region = rec["region"]
+    counter = 0
+
+    # Rule 1
+    if region == "central":
+        counter += 1
+
+    # Rule 2
+    if counter >= 1:
+        score -= 10
+
+    # Rule 3: tag loop
+    new = []
+    for t in tags:
+        if t.endswith("d"):
+            new.append("zz")
+        else:
+            new.append(t)
+    tags = new
+
+    # Rule 4: tag loop
+    new = []
+    for t in tags:
+        if t.endswith("en"):
+            new.append(t.upper())
+        else:
+            new.append(t)
+    tags = new
+
+    # Rule 5: tag loop
+    new = []
+    for t in tags:
+        if len(t) <= 3:
+            new.append(t + "RK")
+        else:
+            new.append(t)
+    tags = new
+
+    # Rule 6
+    code = name[:2] + str(abs(qty) % 10)
+
+    # Rule 7
+    if qty == 8 or qty >= 24:
+        score -= 23
+
+    # Rule 8
+    if qty % 2 == 1:
+        counter += 1
+
+    # Rule 9
+    if counter >= 1:
+        score -= 11
+
+    # Rule 10
+    if not (len(name) <= 10):
+        score = qty * 4 + score // 3 - 2
+
+    # Rule 11
+    if price % 2 == 1:
+        price -= 23
+
+    # Repeat rules 12 to 14, while price < 862, at most 2 rounds
+    rounds = 0
+    while rounds < 2 and price < 862:
+        rounds += 1
+        # Rule 12
+        if len(tags) >= 5:
+            qty += len(code)
+        # Rule 13
+        if (price % 2 == 0) and ("green" in orig_tags):
+            price += 19
+        # Rule 14
+        price += 314
+
+    # Rule 15
+    if score >= -2:
+        price -= 12
+
+    # Rule 16
+    qty = qty // 2
+
+    # Rule 17
+    if score % 2 == 0:
+        qty = qty * 4 + price // 4 - 3
+
+    # Rule 18
+    if counter >= 2:
+        price -= 19
+
+    # Rule 19
+    if counter >= 1:
+        vip = not vip
+
+    # Rules 20 to 23: group, first true condition applies
+    if len(tags) == 0 or score % 6 == 0:
+        code = "bK" + code
+    elif price % 2 == 1:
+        score -= 7
+    elif score > -10 and counter >= 1:
+        qty += 3
+    else:
+        price += score
+
+    # Rule 24
+    if orig_score <= -45 or ("Mi" in code):
+        price = counter
+
+    # Rule 25
+    if counter >= 1:
+        qty += 6
+
+    return {
+        "qty": int(qty),
+        "price": int(price),
+        "score": int(score),
+        "name": name,
+        "code": code,
+        "tags": tags,
+        "vip": bool(vip),
+        "region": region,
+    }
+```

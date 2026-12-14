@@ -1,0 +1,9 @@
+Hand-counted, with no code run. The three counts agree with a Burnside check: the necklace count is an integer.
+
+**LINE (1485).** Write the word as X A Y A Z, where X, Y, Z are strings over {B, C} of total length 8, with no BBB inside each segment. The CA and BAC rules reduce to: a nonempty X or Y must end in B, and when X and Y are both nonempty Y must start with B. Z must start with B when Y is nonempty. Summing over the segment lengths (y = 0, x = 0, and x, y > 0) gives 767 + 324 + 394 = 1485.
+
+**RING (1035).** Place the two A's on the 10-cycle. Non-A letters fall into two arcs of lengths x and 8 − x. If one arc is empty, the other arc has 68 valid fillings. If both are nonempty, each arc must start and end with B, which gives LB(x)·LB(8 − x) fillings, where LB(n) is the count of valid length-n strings that start and end with B. The pair counts by cyclic distance are 10, 10, 10, 10, 5 for distances 1 to 5. Total: 680 + 170 + 90 + 50 + 45 = 1035.
+
+**NECKLACE (105).** By Burnside, orbits = (1/10)·Σ Fix(rotation). Only the identity and the half-turn (period 5, one A per block of 5) have fixed points. The half-turn fixes 15 words. So the count is (1035 + 15)/10 = 105.
+
+ANSWER: 1485 | 1035 | 105

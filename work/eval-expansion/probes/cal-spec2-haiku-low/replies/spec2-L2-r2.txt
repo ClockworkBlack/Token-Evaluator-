@@ -1,0 +1,62 @@
+The rules apply in order, with the original `qty` saved up front for rule 3. Rules 1 to 8 are straight-line steps. Rule 9 builds a new tag list, so the original list is not mutated.
+
+```python
+def transform(rec):
+    orig_qty = rec["qty"]
+
+    qty = rec["qty"]
+    price = rec["price"]
+    score = rec["score"]
+    name = rec["name"]
+    code = rec["code"]
+    tags = list(rec["tags"])
+    vip = rec["vip"]
+    region = rec["region"]
+
+    # Rule 1: if name contains "ka" then multiply qty by 2.
+    if "ka" in name:
+        qty = qty * 2
+
+    # Rule 2: if tags include "green" then reverse name.
+    if "green" in tags:
+        name = name[::-1]
+
+    # Rule 3: if (the original qty is exactly 20) or (qty is exactly 38) then subtract 16 from price.
+    if orig_qty == 20 or qty == 38:
+        price = price - 16
+
+    # Rule 4: always add 24 to qty.
+    qty = qty + 24
+
+    # Rule 5: if the length of code is more than 5 then subtract 13 from price.
+    if len(code) > 5:
+        price = price - 13
+
+    # Rule 6: always prefix code with "aRR".
+    code = "aRR" + code
+
+    # Rule 7: always set qty to qty * 4 + qty // 2 - 1.
+    qty = qty * 4 + qty // 2 - 1
+
+    # Rule 8: always lowercase code.
+    code = code.lower()
+
+    # Rule 9: For each tag, in order: if the tag ends with "d", append "a" to it.
+    new_tags = []
+    for t in tags:
+        if t.endswith("d"):
+            new_tags.append(t + "a")
+        else:
+            new_tags.append(t)
+
+    return {
+        "qty": int(qty),
+        "price": int(price),
+        "score": int(score),
+        "name": str(name),
+        "code": str(code),
+        "tags": new_tags,
+        "vip": bool(vip),
+        "region": str(region),
+    }
+```

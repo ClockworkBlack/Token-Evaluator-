@@ -1,0 +1,81 @@
+The function applies the rules in order, reading each condition against the values left by the earlier rules. Rules 1 to 3 form a group, so only the first true one runs. Rule 4 uses the name as it was when `transform` was called, and the tag loops build new lists.
+
+```python
+def transform(rec):
+    qty = rec["qty"]
+    price = rec["price"]
+    score = rec["score"]
+    name = rec["name"]
+    code = rec["code"]
+    tags = list(rec["tags"])
+    vip = rec["vip"]
+    region = rec["region"]
+
+    orig_name = rec["name"]
+
+    # Rules 1 to 3: group, first true condition only
+    if len(tags) == 5:
+        name = name[::-1]
+    elif score % 2 == 1:
+        code = code.replace("e", "9-")
+    elif len(name) <= 6:
+        code = code.lower()
+
+    # Rule 4
+    if "ped" in orig_name:
+        score = score + 15
+
+    # Rule 5
+    tags = tags[:3]
+
+    # Rule 6
+    if name.startswith("R"):
+        score = score // 2
+
+    # Rule 7
+    if len(tags) > 2:
+        price, score = score, price
+
+    # Rule 8
+    if "red" in tags:
+        name, code = code, name
+
+    # Rule 9
+    if score <= -18 and "sale" not in tags:
+        tags.append("sale")
+
+    # Rule 10
+    qty = price * 2 + qty // 2 - 1
+
+    # Rule 11
+    new_tags = []
+    for t in tags:
+        if "r" in t:
+            new_tags.append(t + "11")
+        else:
+            new_tags.append(t)
+    tags = new_tags
+
+    # Rule 12
+    price = qty * 2 + price // 4 - 18
+
+    # Rule 13
+    new_tags = []
+    for t in tags:
+        if t.endswith("ld"):
+            new_tags.append(t.upper())
+        else:
+            new_tags.append(t)
+    tags = new_tags
+
+    return {
+        "qty": int(qty),
+        "price": int(price),
+        "score": int(score),
+        "name": name,
+        "code": code,
+        "tags": tags,
+        "vip": bool(vip),
+        "region": region,
+    }
+```

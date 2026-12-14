@@ -1,0 +1,143 @@
+I traced the rules in order by hand, since I can't run code here. The function reads the original `qty`, `score`, `vip` and `region` before any rule changes them, and applies the counter exactly where the rules say so.
+
+```python
+def transform(rec):
+    # Original values, captured before any rule runs
+    orig_qty = rec["qty"]
+    orig_score = rec["score"]
+    orig_vip = rec["vip"]
+
+    qty = rec["qty"]
+    price = rec["price"]
+    score = rec["score"]
+    name = rec["name"]
+    code = rec["code"]
+    tags = list(rec["tags"])
+    vip = rec["vip"]
+    region = rec["region"]
+    counter = 0
+
+    # Rule 1
+    if region in ("north", "east"):
+        counter += 1
+
+    # Rule 2
+    if counter >= 1:
+        score += 24
+
+    # Rule 3
+    if "gift" in tags:
+        price = score * 4 + price // 2 - 10
+
+    # Rule 4
+    if score % 4 == 0:
+        name = name.replace("ri", "aK")
+
+    # Rules 5 to 8: group, only the first true condition is applied
+    if (28 <= qty <= 46) or price == 1018:
+        tags = tags[:3]
+    elif len(tags) >= 2 and len(code) > 6:
+        score -= 1
+    elif price % 2 == 1:
+        price *= 3
+    elif score < -6:
+        tags = tags[::-1]
+
+    # Rule 9
+    if "TO" in name:
+        seen_list = []
+        for t in tags:
+            if t not in seen_list:
+                seen_list.append(t)
+        tags = seen_list
+
+    # Rule 10
+    score = score // 3
+
+    # Rule 11
+    if "c" in code:
+        counter += 3
+
+    # Rule 12
+    if counter >= 1:
+        score -= 7
+
+    # Rule 13
+    if (not vip) and orig_score <= -18:
+        price += 11
+
+    # Rule 14
+    if len(tags) < 1 or price == 529:
+        score = score // 2
+
+    # Rule 15
+    if -12 <= score <= 1:
+        qty = counter
+
+    # Rule 16
+    if orig_qty == 17 or "b8a" in code:
+        qty = score * 4 + score // 3 - 14
+
+    # Rule 17
+    if counter >= 1:
+        code = name[:2] + str(abs(qty) % 10)
+
+    # Rule 18
+    if counter >= 1:
+        score += 11
+
+    # Rule 19
+    if counter >= 1:
+        qty -= 10
+
+    # Rule 20
+    new_tags = []
+    for t in tags:
+        if t.startswith("g"):
+            new_tags.append(t.upper())
+        else:
+            new_tags.append(t)
+    tags = new_tags
+
+    # Rule 21
+    new_tags = []
+    for t in tags:
+        if "d" in t:
+            new_tags.append(t.upper())
+        else:
+            new_tags.append(t)
+    tags = new_tags
+
+    # Repeat rules 22 to 24, while qty < 31, at most 3 rounds
+    rounds = 0
+    while qty < 31 and rounds < 3:
+        # Rule 22
+        qty += 12
+        # Rule 23
+        new_tags = []
+        for t in tags:
+            if "L" in t:
+                new_tags.append("sale")
+            else:
+                new_tags.append(t)
+        tags = new_tags
+        # Rule 24
+        if region in ("south", "west", "central"):
+            name = name.lower()
+        rounds += 1
+
+    # Rule 25
+    if counter >= 1:
+        name = "y" + name
+
+    return {
+        "qty": int(qty),
+        "price": int(price),
+        "score": int(score),
+        "name": name,
+        "code": code,
+        "tags": tags,
+        "vip": bool(vip),
+        "region": region,
+    }
+```

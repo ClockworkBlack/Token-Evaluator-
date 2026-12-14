@@ -1,0 +1,103 @@
+This is a coding task, so the grader reads the last `python` block. I worked through the rules in order by hand and did not run the code.
+
+```python
+def transform(rec):
+    qty = rec["qty"]
+    price = rec["price"]
+    score = rec["score"]
+    name = rec["name"]
+    code = rec["code"]
+    tags = list(rec["tags"])
+    vip = rec["vip"]
+    region = rec["region"]
+
+    # Original values, captured before any rule runs
+    orig_qty = rec["qty"]
+    orig_tags_len = len(rec["tags"])
+
+    counter = 0
+
+    # Rule 1
+    if score >= 41:
+        counter += 1
+
+    # Rule 2
+    if counter >= 1:
+        score -= 24
+
+    # Rule 3
+    if not (3 <= qty <= 38):
+        qty *= 3
+
+    # Rule 4
+    if region == "east":
+        score = min(max(score, -13), 24)
+
+    # Rule 5
+    if len(name) >= 14 and score < 25:
+        qty = qty * 4 + score // 3 - 1
+
+    # Rule 6
+    if len(name) <= 6:
+        code = code.rjust(9, "0")
+
+    # Rule 7
+    if counter >= 1:
+        code = "aRy" + code
+
+    # Rule 8
+    if counter >= 1:
+        score += 4
+
+    # Rule 9
+    if vip is True:
+        price = counter
+
+    # Rules 10 to 12 (group: first true condition only)
+    if price > 129:
+        score = -9
+    elif qty % 3 != 0:
+        qty -= 22
+    elif len(tags) <= 3:
+        name = name[::-1]
+
+    # Rule 13
+    if orig_qty % 2 == 0:
+        code = code + "0K9"
+
+    # Rule 14
+    new_tags = []
+    for t in tags:
+        if len(t) <= 3:
+            if t not in new_tags:
+                new_tags.append(t)
+        else:
+            new_tags.append(t)
+    tags = new_tags
+
+    # Rule 15
+    tags = [t.upper() if t in ("new", "old", "red") else t for t in tags]
+
+    # Rule 16
+    if score > 17:
+        qty = price * 4 + qty // 2 - 5
+
+    # Rule 17
+    if region in ("south", "east", "central") and orig_tags_len == 1:
+        qty, score = score, qty
+
+    # Rule 18
+    if counter >= 1:
+        code = "-xb" + code
+
+    return {
+        "qty": int(qty),
+        "price": int(price),
+        "score": int(score),
+        "name": str(name),
+        "code": str(code),
+        "tags": list(tags),
+        "vip": bool(vip),
+        "region": str(region),
+    }
+```

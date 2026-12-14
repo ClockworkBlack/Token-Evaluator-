@@ -1,1 +1,4 @@
   count2-L1  rep 1  PASS     10s  $0.0014  out 1996  
+  count2-L2  rep 1  PASS     35s  $0.0041  out 7345  
+  count2-L3  rep 1  PASS     43s  $0.0049  out 9116  
+  count2-L4  rep 1  PASS     63s  $0.0076  out 14501  

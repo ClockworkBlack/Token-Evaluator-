@@ -1,0 +1,8 @@
+The arrangement is unique and satisfies all 20 clues.
+
+- Clue 12 forces nurse=4 and truck=1, or nurse=2 and truck=3. The chain of clues 18, 10, 14 and 1 narrows the layout to organ=3, coffee=4, and banjo in house 5 or 6.
+- Clues 6, 11, 17 and 3 then fix smoothie=5, drum=1, dentist=2, sailor=3, juice=3.
+- Clues 8 and 19 fix guitar=5 and ferret=4. Clue 13 places plumber in house 6, and clue 5 places potter in house 5.
+- Clues 15, 2 and 20 fix the remaining pets, and every clue checks out against the final grid.
+
+ANSWER: [["dog", "drum", "milk", "judge", "truck"], ["rabbit", "flute", "broth", "dentist", "van"], ["cat", "organ", "juice", "sailor", "glider"], ["ferret", "piano", "coffee", "nurse", "tram"], ["snake", "guitar", "smoothie", "potter", "sled"], ["turtle", "banjo", "tea", "plumber", "kayak"]]

@@ -1,0 +1,11 @@
+The clues force a single arrangement. Clue 3 puts the canoe in house 1, and clues 9, 13 and 17 limit the tram and aster to houses 2, 4 or 5. Checking each case against the remaining clues rules out two of them, and the third gives one consistent arrangement. I checked all 17 clues against it.
+
+| House | vehicle | job | colour | flower | instrument |
+|---|---|---|---|---|---|
+| 1 | canoe | potter | red | tulip | piano |
+| 2 | kayak | pilot | black | dahlia | trumpet |
+| 3 | truck | plumber | brown | lily | violin |
+| 4 | bicycle | nurse | purple | orchid | banjo |
+| 5 | tram | sailor | blue | aster | harp |
+
+ANSWER: [["canoe", "potter", "red", "tulip", "piano"], ["kayak", "pilot", "black", "dahlia", "trumpet"], ["truck", "plumber", "brown", "lily", "violin"], ["bicycle", "nurse", "purple", "orchid", "banjo"], ["tram", "sailor", "blue", "aster", "harp"]]

@@ -1,0 +1,51 @@
+The rules are straightforward, so the function applies them in order: score first, then qty (which reads the new score), then the name lowercase check, the tag loop, and finally the code space removal, which depends on the unchanged `price`.
+
+```python
+def transform(rec):
+    qty = rec["qty"]
+    price = rec["price"]
+    score = rec["score"]
+    name = rec["name"]
+    code = rec["code"]
+    tags = list(rec["tags"])
+    vip = rec["vip"]
+    region = rec["region"]
+
+    # Rule 1: always add 9 to score.
+    score = score + 9
+
+    # Rule 2: always add 23 to qty.
+    qty = qty + 23
+
+    # Rule 3: always set qty to score * 3 + qty // 4 - 5 (current values).
+    qty = score * 3 + qty // 4 - 5
+
+    # Rule 4: if the length of code is more than 2, lowercase name.
+    if len(code) > 2:
+        name = name.lower()
+
+    # Rule 5: for each tag, in order: if the tag ends with "ld", keep it once.
+    new_tags = []
+    for t in tags:
+        if t.endswith("ld"):
+            if t not in new_tags:
+                new_tags.append(t)
+        else:
+            new_tags.append(t)
+    tags = new_tags
+
+    # Rule 6: if price is even, remove all spaces from code.
+    if price % 2 == 0:
+        code = code.replace(" ", "")
+
+    return {
+        "qty": int(qty),
+        "price": int(price),
+        "score": int(score),
+        "name": str(name),
+        "code": str(code),
+        "tags": list(tags),
+        "vip": bool(vip),
+        "region": str(region),
+    }
+```

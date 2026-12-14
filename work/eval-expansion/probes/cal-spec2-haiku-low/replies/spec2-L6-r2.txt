@@ -1,0 +1,161 @@
+The function below applies rules 1 to 34 in order, with the counter, the group and repeat handling, and the tag loops translated literally.
+
+```python
+def transform(rec):
+    qty = rec["qty"]
+    price = rec["price"]
+    score = rec["score"]
+    name = rec["name"]
+    code = rec["code"]
+    tags = list(rec["tags"])
+    vip = rec["vip"]
+    region = rec["region"]
+
+    orig_price = rec["price"]
+    orig_score = rec["score"]
+    orig_price_odd = (orig_price % 2 == 1)
+
+    c = 0  # counter
+
+    # Rule 1
+    if qty >= 37:
+        c += 1
+    # Rule 2
+    if c >= 1:
+        price -= 17
+    # Rule 3
+    if orig_price >= 433:
+        price += len(tags)
+    # Rule 4
+    tags = tags[:1]
+    # Rule 5
+    if not (qty > 24):
+        name = name.lower()
+    # Rule 6
+    if region in ("south", "east"):
+        price = qty * 3 + price // 4 - 12
+    # Rule 7
+    score = qty * 3 + price // 2 - 5
+    # Rule 8
+    if qty <= 22:
+        c += 1
+    # Rule 9
+    if c >= 1:
+        code = code + "-1"
+    # Rule 10
+    if score % 2 == 1:
+        code = name[:2] + str(abs(qty) % 10)
+    # Rule 11
+    new = []
+    for t in tags:
+        if "a" in t:
+            new.append(t + "1")
+        else:
+            new.append(t)
+    tags = new
+    # Rule 12
+    score = c
+    # Rule 13
+    if orig_score >= 21:
+        c += 1
+    # Rule 14
+    if c >= 2:
+        score -= 13
+    # Rule 15
+    if score == 1 and "-1" in code:
+        qty += 22
+
+    # Repeat rules 16 to 18, while score > 0, at most 2 rounds
+    for _round in range(2):
+        if not (score > 0):
+            break
+        # Rule 16
+        if price % 4 == 0 and "new" not in tags:
+            tags.append("new")
+        # Rule 17
+        if region in ("north", "east", "central"):
+            score += len(code)
+        # Rule 18
+        score -= 1
+
+    # Rule 19
+    if score % 6 == 0 and "green" not in tags:
+        tags.append("green")
+    # Rule 20
+    if score % 2 == 1:
+        tags.reverse()
+    # Rule 21
+    if c >= 2:
+        vip = not vip
+    # Rule 22
+    new = []
+    for t in tags:
+        if t.startswith("g"):
+            new.append(t + "-Q")
+        else:
+            new.append(t)
+    tags = new
+    # Rule 23
+    new = []
+    for t in tags:
+        if t.startswith("g"):
+            new.append(t + "z")
+        else:
+            new.append(t)
+    tags = new
+    # Rule 24
+    if c >= 2:
+        score += 24
+
+    # Group rules 25 to 28 (first true applied)
+    if region in ("south", "east"):
+        # Rule 25
+        tags.reverse()
+    elif len(code) < 4:
+        # Rule 26
+        tags = tags[:2]
+    elif price % 2 == 1:
+        # Rule 27
+        qty += 16
+    elif (c >= 2 or orig_price_odd) and score % 4 == 0:
+        # Rule 28
+        score += 2
+
+    # Group rules 29 to 32 (first true applied)
+    if not (qty >= 23):
+        # Rule 29
+        qty -= 9
+    elif not (len(code) >= 7):
+        # Rule 30
+        price += score
+    elif score % 5 == 0:
+        # Rule 31
+        score -= 1
+    elif c >= 2 or ((not vip) and qty % 2 == 1):
+        # Rule 32
+        if "green" not in tags:
+            tags.append("green")
+
+    # Rule 33
+    new = []
+    for t in tags:
+        if t.endswith("n"):
+            new.append("old")
+        else:
+            new.append(t)
+    tags = new
+    # Rule 34
+    if c >= 2:
+        vip = not vip
+
+    return {
+        "qty": int(qty),
+        "price": int(price),
+        "score": int(score),
+        "name": name,
+        "code": code,
+        "tags": tags,
+        "vip": bool(vip),
+        "region": region,
+    }
+```

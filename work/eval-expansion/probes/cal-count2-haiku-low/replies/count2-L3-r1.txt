@@ -1,0 +1,9 @@
+**LINE: 2022.** I used a 3-state automaton: X (ends in A), Y (ends in AB), F (anything else). Transitions: X→X on A, X→Y on B; Y→F on B or C; F→X on A, F→F on B or C. Iterating from the length-1 state vector gives totals 3, 8, 20, 50, 126, 318, 802, 2022.
+
+**RING: 1633.** The same automaton's 3×3 adjacency matrix M = [[1,1,0],[0,0,2],[1,0,2]] counts closed walks, which correspond exactly to cyclically valid words. So RING = tr(M⁸). M has characteristic polynomial λ³−3λ²+2λ−2, so the traces s_n = tr(Mⁿ) satisfy s_n = 3s_{n−1} − 2s_{n−2} + 2s_{n−3}. This gives s1=3, s2=5, s4=41, s8=1633. The values s1 and s2 match direct counts of valid periodic words.
+
+**NECKLACE: 212.** By Burnside, the count is (1/8) Σ Fix(gcd(k,8)) over k=0..7. The fixed-point counts are Fix(1)=3, Fix(2)=5, Fix(4)=41, Fix(8)=1633. The sum is 1633 + 4·3 + 2·5 + 41 = 1696, and 1696/8 = 212.
+
+I did all of this by hand with no tool checks, so the arithmetic is unverified beyond the cross-checks above.
+
+ANSWER: 2022 | 1633 | 212

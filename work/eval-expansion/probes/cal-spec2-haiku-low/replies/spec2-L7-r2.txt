@@ -1,0 +1,194 @@
+```python
+def transform(rec):
+    # Original values captured before any rule runs
+    o_price = rec["price"]
+    o_code = rec["code"]
+    o_qty = rec["qty"]
+    o_name = rec["name"]
+
+    qty = rec["qty"]
+    price = rec["price"]
+    score = rec["score"]
+    name = rec["name"]
+    code = rec["code"]
+    tags = list(rec["tags"])
+    vip = rec["vip"]
+    region = rec["region"]
+    cnt = 0  # the counter
+
+    # Rule 1
+    if qty % 2 == 1:
+        cnt += 1
+
+    # Rule 2
+    if cnt >= 1:
+        name = name + "a"
+
+    # Rule 3
+    tags = ["zz" if t in ("gift", "old", "sale") else t for t in tags]
+
+    # Rule 4
+    if len(code) > 4:
+        code = name[:4] + str(abs(qty) % 10)
+
+    # Rule 5
+    if not (-42 <= score <= 13):
+        price = score * 2 + score // 3 - 1
+
+    # Rule 6
+    tags = [t + "Ra" if len(t) <= 4 else t for t in tags]
+
+    # Rule 7
+    if not qty == 26:
+        code = code[::-1]
+
+    # Rule 8
+    if len(name) <= 13 and len(o_code) < 8:
+        vip = False
+
+    # Rule 9
+    if "green" in tags:
+        score = score // 4
+
+    # Rule 10
+    if vip is True:
+        qty = min(max(qty, 3), 11)
+
+    # Rule 11
+    if cnt >= 1 or score < 13:
+        price = price * 3
+
+    # Repeat rules 12 to 14, while score > -1, at most 3 rounds
+    for _ in range(3):
+        if not score > -1:
+            break
+        # Rule 12
+        if o_price < 920:
+            price = price + 13
+        # Rule 13
+        if price < 126:
+            name = name + "R01"
+        # Rule 14
+        score = score - 15
+
+    # Repeat rules 15 to 21, while price > 345, at most 2 rounds
+    for _ in range(2):
+        if not price > 345:
+            break
+        # Rule 15
+        if qty % 3 == 0:
+            name = name.upper()
+        # Rule 16
+        tags = [t + "Q" if len(t) <= 4 else t for t in tags]
+        # Group rules 17 to 20: first true condition only
+        if qty % 2 == 1:
+            score = score + 12
+        elif len(code) <= 4:
+            qty = qty + len(tags)
+        elif len(tags) >= 4:
+            score = score + qty
+        elif region in ("north", "central"):
+            code = code + "zb"
+        # Rule 21
+        price = price - 1255
+
+    # Rule 22
+    if cnt >= 1:
+        vip = not vip
+
+    # Group rules 23 to 26: first true condition only
+    if "Dd" in code or "a" in name:
+        name = "9z" + name
+    elif price % 5 == 0:
+        price = price * 3
+    elif score > 3:
+        qty = min(max(qty, 14), 27)
+    elif price % 2 == 1:
+        qty = qty // 2
+
+    # Rule 27
+    qty = qty * 2
+
+    # Rule 28
+    if len(code) <= 4 and score >= -8:
+        score = qty * 2 + qty // 3 - 19
+
+    # Rule 29
+    if len(code) < 5 or not vip:
+        cnt += 1
+
+    # Rule 30
+    if cnt >= 2:
+        code = code + "1z-"
+
+    # Rule 31
+    score = score + 7
+
+    # Rule 32
+    if o_qty >= 42:
+        vip = True
+
+    # Rule 33
+    if not len(name) > 12:
+        score = score + len(name)
+
+    # Rule 34
+    if len(tags) <= 4 or cnt >= 1:
+        score = score * 3
+
+    # Rule 35
+    if price < 144:
+        cnt += 1
+
+    # Rule 36
+    if cnt >= 2:
+        name = name + "c"
+
+    # Rule 37
+    code = code[::-1]
+
+    # Rule 38
+    tags = [t + "xz" if t.endswith("aQ") else t for t in tags]
+
+    # Rule 39
+    tags = [t for t in tags if not t.startswith("gr")]
+
+    # Rule 40
+    if "V" in o_name or region == "south":
+        score = score + qty
+
+    # Rule 41
+    if region in ("east", "west"):
+        price = price + 8
+
+    # Rule 42
+    if cnt >= 1:
+        name = "ycy" + name
+
+    # Rule 43
+    if cnt >= 2:
+        code = code + "-"
+
+    # Rule 44
+    if len(name) == 14 or price % 3 == 0:
+        score = score * 3 + price // 4 - 8
+
+    # Rule 45
+    if cnt >= 2:
+        price = cnt
+
+    # Rule 46
+    if cnt >= 1:
+        code = code + "a9Q"
+
+    return {
+        "qty": qty,
+        "price": price,
+        "score": score,
+        "name": name,
+        "code": code,
+        "tags": tags,
+        "vip": vip,
+        "region": region,
+    }
+```
