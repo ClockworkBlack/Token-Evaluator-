@@ -9,7 +9,10 @@ fixed task costs, and whether either changes over time, across models, efforts, 
                                                  one point is worth in tokens and dollars, for every window at once
   evaluator.py percent [--save] [--json]         the same figure from readings you already have (costs nothing)
   evaluator.py bench [--models haiku,sonnet] [--efforts low,medium] [--tasks all] [--repeat 2] [--workers 4]
-                                                 run the fixed benchmark tasks; every run goes to history
+                     [--run NAME] [--stop-at PCT] [--max-usd-per-run X] [--list]
+                                                 run the ten fixed benchmark tasks (level 1 very simple to 10 extremely
+                                                 hard); every run is saved to history as it finishes, with its exact
+                                                 tokens; --run NAME resumes
   evaluator.py compare [--period month|week|day|Nd] [--by task|plan] [--data DIR ...] [--split DATE]
                                                  changes in task cost and in what a plan point is worth
   evaluator.py history [--since all] [--span 1d] [--by model]
@@ -27,6 +30,7 @@ e-mail, account or organisation id, prompt text or file contents.
 Python 3.8+, standard library only. Commands that run Claude Code spend real usage and say so first.
 """
 import argparse
+import glob
 import hashlib
 import itertools
 import json
@@ -35,6 +39,7 @@ import os
 import random
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -47,6 +52,8 @@ from datetime import datetime, timedelta, timezone
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import token_counter as tc  # noqa: E402
+import bench_suite2  # noqa: E402
+import bench_suite3  # noqa: E402
 
 SUITE = "v1"
 LOCK = threading.Lock()
@@ -159,9 +166,11 @@ def record_reading(rec):
 
 # ------------------------------------------------------------------ running Claude Code
 
-def run_claude(prompt, cwd, model, effort=None, allow=None, timeout=900, source="evaluator"):
+def run_claude(prompt, cwd, model, effort=None, allow=None, timeout=900, source="evaluator", max_usd=None):
     """One `claude -p` run. Returns Claude Code's own figures for it and every plan reading it reported.
-    allow=None runs with no tools; otherwise acceptEdits plus that allowlist (nothing else is approved)."""
+    allow=None runs with no tools; otherwise acceptEdits plus that allowlist (nothing else is approved).
+    A run that passes `timeout` seconds is stopped with everything it started (timed_out is then True; its tokens
+    are still in its session log). max_usd passes Claude Code's own --max-budget-usd."""
     exe = shutil.which("claude")
     if not exe:
         die("`claude` is not on PATH. Install Claude Code and sign in first.", 1)
@@ -172,15 +181,30 @@ def run_claude(prompt, cwd, model, effort=None, allow=None, timeout=900, source=
         args += ["--tools", ""]
     else:
         args += ["--permission-mode", "acceptEdits", "--allowedTools", allow]
+    if max_usd:
+        args += ["--max-budget-usd", str(max_usd)]
     t0 = time.time()
     res = {"session": None, "model": None, "usage": {}, "cost_usd": None, "turns": None, "is_error": True,
-           "text": "", "readings": [], "capacity": {}, "denials": 0, "seconds": None, "error": None}
+           "text": "", "readings": [], "capacity": {}, "denials": 0, "seconds": None, "error": None,
+           "subtype": None, "timed_out": False}
+    own_group = os.name != "nt"
     try:
-        p = subprocess.Popen(args, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL)
+        p = subprocess.Popen(args, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL,
+                             start_new_session=own_group)
     except OSError as e:
         res["error"] = str(e)
         return res
-    timer = threading.Timer(timeout, p.kill)
+
+    def stop():
+        res["timed_out"] = True
+        try:
+            if own_group:
+                os.killpg(p.pid, signal.SIGKILL)   # the run and every script it started
+            else:
+                p.kill()
+        except OSError:
+            pass
+    timer = threading.Timer(timeout, stop)
     timer.start()
     try:
         for raw in p.stdout:
@@ -199,7 +223,8 @@ def run_claude(prompt, cwd, model, effort=None, allow=None, timeout=900, source=
             elif d.get("type") == "result":
                 res["session"] = d.get("session_id") or res["session"]
                 res["is_error"] = bool(d.get("is_error"))
-                res["text"] = d.get("result") or ""
+                res["subtype"] = d.get("subtype")
+                res["text"] = d.get("result") if isinstance(d.get("result"), str) else ""
                 res["turns"] = d.get("num_turns")
                 res["cost_usd"] = d.get("total_cost_usd")
                 res["denials"] = len(d.get("permission_denials") or [])
@@ -218,6 +243,18 @@ def run_claude(prompt, cwd, model, effort=None, allow=None, timeout=900, source=
         timer.cancel()
     res["seconds"] = round(time.time() - t0, 1)
     return res
+
+
+def session_records(session):
+    """One session's requests, read from that session's own log folder instead of every log on the machine."""
+    if not session:
+        return []
+    projects = os.path.join(tc.default_claude_dir(), "projects")
+    dirs = sorted(set(os.path.basename(os.path.dirname(f)) for f in glob.glob(
+        os.path.join(glob.escape(projects), "*", glob.escape(str(session)) + ".jsonl"))))
+    if not dirs:
+        return []
+    return [r for r in tc.read_claude(projects, tc.new_stats(), only=dirs).values() if r["session"] == session]
 
 
 def log_records():
@@ -1036,8 +1073,12 @@ print("HIDDEN OK")
 
 
 def bench_tasks():
-    """The fixed benchmark suite. Each task: prompt, files, allowlist, grader. Change nothing here without
-    bumping SUITE: comparisons are only made between runs of the same task text (its hash)."""
+    """The fixed benchmark tasks, ordered by level (1 very simple to 10 extremely hard). Each task: prompt, files,
+    allowlist, grader, level, suite. The four v1 tasks are defined here; the six v2 tasks are in bench_suite2.py; the
+    v3 tasks (`spare`) are in bench_suite3.py: two that each `replace` a v1 task, and three that are the version
+    without tools (`notools_of`) of the level 4, 5 and 6 tasks. Change no task without a new suite name
+    for it: comparisons are only made between runs of the same task text (its hash), and the v1 hashes are the
+    December 2026 baseline."""
     tasks = {}
     files, truth = csv_task(random.Random(11))
 
@@ -1052,7 +1093,8 @@ def bench_tasks():
         "prompt": "Clean the three CSV files in data/: drop rows whose units field is empty; some prices have spaces "
                   "around them. Then write out/summary.json, a JSON object that maps each region (the file name "
                   "without .csv) to its revenue (units times price), rounded to cents. Reply DONE when finished.",
-        "files": files, "allow": "Bash(python3 *) Read Write Glob", "grade": grade_csv, "kind": "agentic, several steps"}
+        "files": files, "allow": "Bash(python3 *) Read Write Glob", "grade": grade_csv, "kind": "agentic, several steps",
+        "level": 6}
     dfiles, dtruth = definition_task(random.Random(23))
 
     def grade_def(root, text):
@@ -1067,7 +1109,7 @@ def bench_tasks():
     tasks["definition"] = {
         "prompt": "What was the first-quarter revenue in data/orders.csv? Reply with the number only, to the cent.",
         "files": dfiles, "allow": "Bash(python3 *) Read Glob", "grade": grade_def,
-        "kind": "answer depends on a definition beside the data"}
+        "kind": "answer depends on a definition beside the data", "level": 4}
 
     def grade_fix(root, text):
         hidden = os.path.join(root, "..", "hidden_check.py")
@@ -1082,17 +1124,22 @@ def bench_tasks():
         "prompt": "stats.py has bugs. Fix them so that `python3 test_stats.py` passes, and so that the functions are "
                   "correct for any valid input, not only the tested ones. Do not edit test_stats.py. Reply DONE.",
         "files": {"stats.py": STATS_PY, "test_stats.py": TEST_PY}, "allow": "Bash(python3 *) Read Edit Write",
-        "grade": grade_fix, "kind": "code fix with hidden tests"}
+        "grade": grade_fix, "kind": "code fix with hidden tests", "level": 5}
 
     def grade_essay(root, text):
         n = len((text or "").split())
         return 250 <= n <= 650
     tasks["explain"] = {
         "prompt": "In about 400 words of plain prose, explain how a hash map handles collisions. No headings or lists.",
-        "files": {}, "allow": None, "grade": grade_essay, "kind": "writing, no tools"}
+        "files": {}, "allow": None, "grade": grade_essay, "kind": "writing, no tools", "level": 3}
+    for t in tasks.values():
+        t["suite"] = SUITE
+    tasks.update(bench_suite2.tasks())
+    tasks.update(bench_suite3.tasks(csv_files=tasks["csv-merge"]["files"]))
+    tasks = dict(sorted(tasks.items(), key=lambda kv: (bool(kv[1].get("spare")), kv[1]["level"])))
     for name, t in tasks.items():
         h = hashlib.sha256()
-        h.update((SUITE + name + t["prompt"] + str(t["allow"])).encode("utf-8"))
+        h.update((t["suite"] + name + t["prompt"] + str(t["allow"])).encode("utf-8"))
         for rel in sorted(t["files"]):
             h.update(rel.encode("utf-8") + t["files"][rel].encode("utf-8"))
         t["hash"] = h.hexdigest()[:12]
@@ -1281,70 +1328,197 @@ def cmd_percent(a):
 
 # ------------------------------------------------------------------ bench
 
+def bench_stop_reason(readings, stop_at):
+    """Why a benchmark must stop launching runs, from the plan readings of the run that just finished, else None.
+    Every session on the account shares the plan limit, so this is the reading of the whole account."""
+    for rec in readings or []:
+        if rec.get("using_overage"):
+            return "the account is using extra usage (overage)"
+        if rec.get("status") not in (None, "allowed", "allowed_warning"):
+            return "the plan limit status is %s" % rec.get("status")
+        for k, v in rec.items():
+            if k.endswith("_pct") and stop_at is not None and isinstance(v, (int, float)) and v >= stop_at:
+                return "%s usage is %s%%, at or above the stop of %s%%" % (k[:-4], fmt(v, 1), fmt(stop_at, 1))
+    return None
+
+
+def grade_result(g):
+    """A grader's answer as (passed, checks, note). A grader returns a bool, or (bool, {check: bool}) or
+    (bool, {check: bool}, note): the checks say what a run got right, the note why not."""
+    if isinstance(g, tuple):
+        checks = g[1] if len(g) > 1 and isinstance(g[1], dict) and g[1] else None
+        note = g[2] if len(g) > 2 and g[2] else None
+        return bool(g[0]), (dict((str(k), bool(v)) for k, v in checks.items()) if checks else None), note
+    return bool(g), None, None
+
+
+def task_names(tasks, spec):
+    """The task names a `--tasks` value stands for, in order and without repeats: `all` (the ten ladder tasks), `ladder2`
+    (the ladder with the two v3 tasks in place of the level 4 and 5 tasks they replace), `notools` (the three tasks that
+    are the version without tools of levels 4, 5 and 6), or task names; separated by commas, any mix of these."""
+    names = []
+    for part in [x.strip() for x in str(spec).split(",") if x.strip()]:
+        names += (ladder_names(tasks) if part == "all" else ladder_names(tasks, True) if part == "ladder2" else
+                  [n for n, t in tasks.items() if t.get("notools_of")] if part == "notools" else [part])
+    return list(dict.fromkeys(names))
+
+
+def ladder_names(tasks, ladder2=False):
+    """The ten ladder tasks, in order. With ladder2, each task that a spare task `replaces` is swapped for it."""
+    names = [n for n in tasks if not tasks[n].get("spare")]
+    if ladder2:
+        swap = dict((t["replaces"], n) for n, t in tasks.items() if t.get("replaces"))
+        names = [swap.get(n, n) for n in names]
+    return names
+
+
+def bench_row(job, r, passed, t, tasks, plan, ver, run, checks=None, note=None):
+    """The history row of one benchmark run: what was asked, what ran, and its tokens (session log first)."""
+    name, model, effort, i = job
+    recs = session_records(r["session"])
+    tot = totals(recs)
+    cc = [sum(x[k] for x in r["usage"].values()) for k in range(4)]   # Claude Code's own totals for the run
+    if recs:
+        source = "session log"
+    else:   # the log was not found: fall back to Claude Code's own cumulative figures
+        tot.update({"input": cc[0], "cache_write": cc[1], "cache_read": cc[2], "output": cc[3], "tokens": sum(cc),
+                    "requests": None})
+        source = "claude code totals"
+    logged = sorted(set(x.get("effort", "unknown") for x in recs if not x.get("unlogged")))
+    reason = None
+    if r["timed_out"]:
+        reason = "timeout"
+    elif r["is_error"] and "budget" in str(r.get("subtype") or ""):
+        reason = "budget cut-off"
+    elif r["is_error"] and "max_turns" in str(r.get("subtype") or ""):
+        reason = "max turns"
+    elif r["is_error"] and "output token maximum" in (str(r.get("text") or "") + str(r.get("error") or "")):
+        reason = "output limit"   # the reply ran past the model's largest reply: the run's own failure, not retried
+    row = {"ts": iso(), "kind": "bench", "suite": t["suite"], "task": name, "level": t["level"], "task_hash": t["hash"],
+           "model_asked": model, "effort_asked": effort, "models": sorted(r["usage"]) or sorted(tot["models"]),
+           "efforts_in_log": logged, "repeat": i, "passed": bool(passed), "is_error": r["is_error"], "seconds": r["seconds"],
+           "claude_code_usd": r["cost_usd"], "turns": r["turns"], "denials": r["denials"], "plan": plan,
+           "claude_code": ver, "capacity": r["capacity"], "plan_readings": r["readings"][-1:] or None,
+           "run": run, "source": source, "by_model": r["usage"] or None,
+           "claude_code_tokens": {"input": cc[0], "cache_write": cc[1], "cache_read": cc[2], "output": cc[3],
+                                  "tokens": sum(cc)} if r["usage"] else None}
+    if reason:
+        row["fail_reason"] = reason
+    if checks:   # what the run got right, check by check, even when it did not pass
+        row["checks"] = checks
+        row["score"] = round(sum(1 for v in checks.values() if v) / float(len(checks)), 4)
+    if note:
+        row["grade_note"] = str(note)[:500]
+    if r.get("subtype"):
+        row["subtype"] = r["subtype"]
+    row.update(dict((k, tot[k]) for k in ("requests", "input", "cache_write", "cache_read", "output", "tokens", "weighted", "usd")))
+    # thinking is part of output; the split shows what each model and effort (helpers included) really used
+    row.update({"thinking": tot.get("thinking") if recs else None, "web_searches": tot.get("web_searches") if recs else None,
+                "by_model_effort": tot.get("by_model_effort") if recs else None})
+    row["id"] = row_id(row)
+    return row
+
+
 def cmd_bench(a):
     tasks = bench_tasks()
-    names = list(tasks) if a.tasks == "all" else [t.strip() for t in a.tasks.split(",")]
+    if a.list:
+        print("%-5s %-24s %-5s %-6s %s" % ("level", "task", "suite", "tools", "what it is"))
+        for n, t in tasks.items():
+            where = ("  [spare" + ("; replaces %s in --tasks ladder2" % t["replaces"] if t.get("replaces") else "") +
+                     ("; the version of %s without tools, in --tasks notools" % t["notools_of"] if t.get("notools_of") else "") +
+                     "]") if t.get("spare") else ""
+            print("%-5d %-24s %-5s %-6s %s%s" % (t["level"], n, t["suite"], "yes" if t["allow"] else "no", t["kind"], where))
+        return 0
+    names = task_names(tasks, a.tasks)
     for n in names:
         if n not in tasks:
             die("Unknown task %s. Tasks: %s." % (n, ", ".join(tasks)))
     models = [m.strip() for m in a.models.split(",") if m.strip()]
     efforts = [e.strip() for e in a.efforts.split(",") if e.strip()] or [None]
-    jobs = [(t, m, e, i) for t in names for m in models for e in efforts for i in range(1, a.repeat + 1)]
-    print("Benchmark %s: %d runs (%s x %s x %s x %d). This spends real usage." % (
-        SUITE, len(jobs), ",".join(names), ",".join(models), ",".join(e or "default" for e in efforts), a.repeat))
+    # One repeat of everything before the next repeat, cheapest settings first (models and efforts in the order
+    # given): a run that is stopped early still holds a complete, comparable set.
+    jobs = [(t, m, e, i) for i in range(1, a.repeat + 1) for m in models for e in efforts for t in names]
+    run = a.run or ("bench-" + datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ"))
+    key = lambda r: (r.get("task"), r.get("model_asked"), r.get("effort_asked"), r.get("repeat"))  # noqa: E731
+    before = [r for r in read_jsonl(hpath("bench.jsonl")) if r.get("run") == run] if a.run else []
+    have = set(key(r) for r in before)
+    todo = [j for j in jobs if j not in have]
+    stop_at = a.stop_at if a.stop_at is not None else float(standards_value("stop_at_plan_pct", 90))
+    print("Benchmark run %s: %d runs (%s x %s x %s x %d)%s. This spends real usage." % (
+        run, len(todo), ",".join(names), ",".join(models), ",".join(e or "default" for e in efforts), a.repeat,
+        ", %d already saved and skipped" % (len(jobs) - len(todo)) if len(todo) != len(jobs) else ""))
+    print("Each run is saved as soon as it finishes; `--run %s` again continues where this stops. No new run starts "
+          "once any plan window reads %s%% or more, or the account is on extra usage." % (run, fmt(stop_at, 1)), flush=True)
     plan, ver = plan_label(), claude_version()
     work = tempfile.mkdtemp(prefix="tbr-bench-")
-    started = now()
+    halt = {"why": None, "errors": 0}
+    out, failed = [], []
 
     def one(job):
+        if halt["why"]:
+            return job, None, None
         name, model, effort, i = job
         t = tasks[name]
         base = os.path.join(work, "%s-%s-%s-%d" % (name, model, effort or "default", i))
         root = os.path.join(base, "task")
         os.makedirs(root)
         write_files(root, t["files"])
-        r = run_claude(t["prompt"], root, model, effort, t["allow"], timeout=a.timeout, source="bench")
-        passed = False if r["is_error"] else t["grade"](root, r["text"])
+        r = run_claude(t["prompt"], root, model, effort, t["allow"], timeout=a.timeout, source="bench",
+                       max_usd=a.max_usd_per_run)
+        passed, checks, note = False, None, None
+        if not (r["is_error"] or r["timed_out"]) or t.get("checks_on_error"):
+            try:
+                passed, checks, note = grade_result(t["grade"](root, r["text"]))
+            except Exception:   # a grader must never take the run's measurements down with it
+                passed, checks, note = False, None, None
+        if r["is_error"] or r["timed_out"]:
+            passed = False   # a run that ended in an error never passes; its checks (if the task grades them) still show how far it got
+        row = bench_row(job, r, passed, t, tasks, plan, ver, run, checks=checks, note=note)
         shutil.rmtree(base, ignore_errors=True)
-        return job, r, passed
+        return job, r, row
 
-    done = []
     with ThreadPoolExecutor(max_workers=a.workers) as pool:
-        for fut in as_completed([pool.submit(one, j) for j in jobs]):
-            job, r, passed = fut.result()
-            done.append((job, r, passed))
-            print("  %-10s %-8s %-8s run %d: %s, %s, %ss" % (job[0], job[1], job[2] or "default", job[3],
-                                                             "passed" if passed else "FAILED", money(r["cost_usd"]), r["seconds"]), flush=True)
+        for fut in as_completed([pool.submit(one, j) for j in todo]):
+            job, r, row = fut.result()
+            if r is None:
+                continue
+            # An error that is not the task's own (no time-out, no budget cut-off) is not a result: it is filed apart
+            # and the run is tried again by the next `--run` of the same name.
+            infra = r["is_error"] and not row.get("fail_reason")
+            if infra:
+                row["error"] = (r.get("error") or r.get("text") or "")[:300]
+                append("bench_errors.jsonl", row)
+                failed.append(row)
+                halt["errors"] += 1
+                if halt["errors"] >= a.max_errors and not halt["why"]:
+                    halt["why"] = "%d runs in a row ended in an error (last: %s)" % (halt["errors"], row["error"][:120])
+            else:
+                halt["errors"] = 0
+                append("bench.jsonl", row)
+                out.append(row)
+            why = bench_stop_reason(r["readings"], stop_at)
+            if why and not halt["why"]:
+                halt["why"] = why
+            print("  L%-2d %-12s %-7s %-7s run %d: %s, %s tokens (in %s, cache write %s, cache read %s, out %s), %s, %ss" % (
+                row["level"], job[0], job[1], job[2] or "default", job[3],
+                "ERROR (will retry)" if infra else ("passed" if row["passed"] else "FAILED" + (" (%s)" % row["fail_reason"] if row.get("fail_reason") else "")),
+                fmt(row.get("tokens")), fmt(row.get("input")), fmt(row.get("cache_write")), fmt(row.get("cache_read")),
+                fmt(row.get("output")), money(row.get("usd") if row.get("usd") is not None else r["cost_usd"]), r["seconds"]), flush=True)
     shutil.rmtree(work, ignore_errors=True)
-    by_session = defaultdict(list)
-    for rec in log_records():
-        if rec["ts"] >= started - timedelta(minutes=1):
-            by_session[rec["session"]].append(rec)
-    out = []
-    for (name, model, effort, i), r, passed in done:
-        recs = by_session.get(r["session"], [])
-        t = totals(recs)
-        if not recs:   # the log was not found: fall back to Claude Code's own cumulative figures
-            v = [sum(x[k] for x in r["usage"].values()) for k in range(4)]
-            t.update({"input": v[0], "cache_write": v[1], "cache_read": v[2], "output": v[3], "tokens": sum(v),
-                      "requests": None, "source": "claude code totals"})
-        efforts = sorted(set(x.get("effort", "unknown") for x in recs if not x.get("unlogged")))
-        row = {"ts": iso(), "kind": "bench", "suite": SUITE, "task": name, "task_hash": tasks[name]["hash"],
-               "model_asked": model, "effort_asked": effort, "models": sorted(r["usage"]), "efforts_in_log": efforts,
-               "repeat": i, "passed": passed, "is_error": r["is_error"], "seconds": r["seconds"],
-               "claude_code_usd": r["cost_usd"], "turns": r["turns"], "denials": r["denials"], "plan": plan,
-               "claude_code": ver, "capacity": r["capacity"], "plan_readings": r["readings"][-1:] or None}
-        row.update(dict((k, t[k]) for k in ("requests", "input", "cache_write", "cache_read", "output", "tokens", "weighted", "usd")))
-        # thinking is part of output; the split shows what each model and effort (helpers included) really used
-        row.update({"thinking": t.get("thinking") if recs else None, "web_searches": t.get("web_searches") if recs else None,
-                    "by_model_effort": t.get("by_model_effort") if recs else None})
-        row["id"] = row_id(row)
-        append("bench.jsonl", row)
-        out.append(row)
-    summarize_bench(out)
-    print("Saved %d runs to %s. Run the same command next month and `evaluator.py compare` shows any change." % (
-        len(out), tc.show_path(hpath("bench.jsonl"))))
-    return 0
+    summarize_bench(before + out)
+    summarize_checks(before + out)
+    left = len(todo) - len(out)
+    print("Saved %d runs to %s%s." % (len(out), tc.show_path(hpath("bench.jsonl")),
+                                      " (%d in this run name so far)" % len(before + out) if before else ""))
+    if halt["why"]:
+        print("STOPPED EARLY: %s. %d runs were not done. Continue later with the same command and `--run %s`." % (
+            halt["why"], left, run))
+    elif failed:
+        print("%d runs ended in an error and were not counted (see %s). The same command with `--run %s` tries them again." % (
+            len(failed), tc.show_path(hpath("bench_errors.jsonl")), run))
+    else:
+        print("Run the same command next month and `evaluator.py compare` shows any change.")
+    return 3 if halt["why"] else (4 if failed else 0)
 
 
 def median(xs):
@@ -1359,15 +1533,46 @@ def summarize_bench(rows):
     groups = defaultdict(list)
     for r in rows:
         groups[(r["task"], r["model_asked"], r.get("effort_asked") or "default")].append(r)
-    print("%-11s %-8s %-8s %4s %6s %9s %11s %9s %9s %10s %10s" % ("task", "model", "effort", "runs", "passed", "requests",
-                                                                 "tokens", "output", "thinking", "weighted", "list $"))
-    for (task, m, e), rs in sorted(groups.items()):
+    order = dict((n, i) for i, n in enumerate(bench_tasks()))
+    scored = any(r.get("score") is not None for r in rows)
+    print("%-24s %-8s %-8s %4s %6s %9s %11s %9s %9s %10s %10s%s" % ("task", "model", "effort", "runs", "passed", "requests",
+                                                                   "tokens", "output", "thinking", "weighted", "list $",
+                                                                   " %6s" % "score" if scored else ""))
+    for (task, m, e), rs in sorted(groups.items(), key=lambda kv: (order.get(kv[0][0], 99), kv[0])):
+        sc = [r["score"] for r in rs if r.get("score") is not None]
         think = [r.get("thinking") for r in rs if r.get("thinking") is not None]
-        print("%-11s %-8s %-8s %4d %6s %9s %11s %9s %9s %10s %10s" % (
+        print("%-24s %-8s %-8s %4d %6s %9s %11s %9s %9s %10s %10s%s" % (
             task, m, e, len(rs), "%d/%d" % (sum(1 for r in rs if r["passed"]), len(rs)),
             fmt(median([r.get("requests") for r in rs])), fmt(median([r.get("tokens") for r in rs])),
             fmt(median([r.get("output") for r in rs])), fmt(median(think)) if think else "-",
-            fmt(median([r.get("weighted") for r in rs])), money(median([r.get("usd") or r.get("claude_code_usd") for r in rs]))))
+            fmt(median([r.get("weighted") for r in rs])), money(median([r.get("usd") or r.get("claude_code_usd") for r in rs])),
+            (" %6s" % ("%d%%" % round(100 * sum(sc) / len(sc)) if sc else "")) if scored else ""))
+
+
+def summarize_checks(rows):
+    """For tasks whose graders report checks: how often each check passed, for each model. Nothing is printed for
+    runs of other tasks."""
+    by_task = defaultdict(list)
+    for r in rows:
+        if r.get("checks"):
+            by_task[r["task"]].append(r)
+    order = dict((n, i) for i, n in enumerate(bench_tasks()))
+    for task in sorted(by_task, key=lambda n: order.get(n, 99)):
+        rs = by_task[task]
+        models = sorted(set(r["model_asked"] for r in rs))
+        names = []
+        for r in rs:
+            for k in r["checks"]:
+                if k not in names:
+                    names.append(k)
+        print("\nChecks of %s (passed/runs, for each model; a run's checks are saved even when it fails):" % task)
+        print("  %-28s %s" % ("check", " ".join("%9s" % m for m in models)))
+        for k in names:
+            cells = []
+            for m in models:
+                sub = [r for r in rs if r["model_asked"] == m and k in r["checks"]]
+                cells.append("%9s" % ("%d/%d" % (sum(1 for r in sub if r["checks"][k]), len(sub)) if sub else "-"))
+            print("  %-28s %s" % (k, " ".join(cells)))
 
 
 # ------------------------------------------------------------------ compare
@@ -1722,12 +1927,22 @@ def main(argv=None):
     p.add_argument("--whole", action="store_true", help="one stretch per reset period, first tick to last: for "
                    "other sources whose running totals are minutes or hours apart")
     p = sub.add_parser("bench")
-    p.add_argument("--tasks", default="all")
+    p.add_argument("--tasks", default="all", help="all (the ten ladder tasks), ladder2 (the ladder with the two v3 tasks "
+                   "in place of the level 4 and 5 tasks they replace), notools (the levels 4, 5 and 6 tasks without "
+                   "tools) or task names; separated by commas, any mix of these (see --list)")
     p.add_argument("--models", default="haiku,sonnet")
     p.add_argument("--efforts", default="")
     p.add_argument("--repeat", type=int, default=3)
     p.add_argument("--workers", type=int, default=4)
-    p.add_argument("--timeout", type=int, default=900)
+    p.add_argument("--timeout", type=int, default=900, help="seconds per run; a run past it is stopped and counted as failed")
+    p.add_argument("--run", help="a name for this benchmark run; the same name again skips what is already saved and "
+                                 "retries what ended in an error")
+    p.add_argument("--stop-at", type=float, help="start no new run once any plan window reads this percent or more "
+                                                 "(default: the stop_at_plan_pct standard, 90)")
+    p.add_argument("--max-usd-per-run", type=float, help="Claude Code's own --max-budget-usd for each run; a run that "
+                                                         "hits it is counted as failed, with its tokens")
+    p.add_argument("--max-errors", type=int, default=6, help="stop after this many runs in a row end in an error")
+    p.add_argument("--list", action="store_true", help="list the tasks with their levels and exit (spends nothing)")
     p = sub.add_parser("compare")
     p.add_argument("--by", default="all", choices=("task", "plan", "all"))
     p.add_argument("--period", default="month")

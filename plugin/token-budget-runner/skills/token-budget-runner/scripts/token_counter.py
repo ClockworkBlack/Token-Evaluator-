@@ -474,7 +474,7 @@ def is_main(r):
     return not r.get("subagent") and not r.get("unlogged") and not r.get("side")
 
 
-def read_claude(projects_dir, stats):
+def read_claude(projects_dir, stats, only=None):
     """One record per API response. Streaming and replayed rows of one message
     share message.id; each field keeps its largest value, which also repairs rows
     whose counters were written as zero. A response copied into a forked session's
@@ -490,7 +490,11 @@ def read_claude(projects_dir, stats):
     ref_cat = {}   # record key -> refusal category, from stop_details or a fallback block
     if not os.path.isdir(projects_dir):
         return out
-    files = glob.glob(os.path.join(glob.escape(projects_dir), "**", "*.jsonl"), recursive=True)
+    if only is None:
+        files = glob.glob(os.path.join(glob.escape(projects_dir), "**", "*.jsonl"), recursive=True)
+    else:   # only these project folders (names directly under projects_dir): one session without reading every log
+        files = [f for d in only for f in glob.glob(os.path.join(glob.escape(os.path.join(projects_dir, d)), "**", "*.jsonl"),
+                                                    recursive=True)]
     stats["claude_files"] += len(files)
     for path in files:
         try:

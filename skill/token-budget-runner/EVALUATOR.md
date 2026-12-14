@@ -87,20 +87,120 @@ It is rebuilt after every `percent --save`, `calibrate`, `calibration add` or `i
 ## 3. Month-to-month baseline
 
 ```
-python3 scripts/evaluator.py bench --models haiku,sonnet --efforts low,medium --repeat 3
+python3 scripts/evaluator.py bench --models haiku,sonnet --efforts low,medium --repeat 3 --run 2026-12
 python3 scripts/evaluator.py compare --period month
 ```
 
-`bench` runs four fixed tasks:
+`bench` runs ten fixed tasks, from very simple to extremely hard (`evaluator.py bench --list` prints them):
 
-| Task | What it is | How it is graded |
-|---|---|---|
-| csv-merge | three seeded CSV files merged and totalled | totals to the cent |
-| definition | revenue from a file with a data dictionary | the answer must follow the dictionary |
-| bugfix | two bugs in a small module | hidden tests must pass |
-| explain | a ~400-word explanation | length between 250 and 650 words |
+| Level | Task | What it is | Tools | How it is graded |
+|---|---|---|---|---|
+| 1 | sum | one addition | no | the number |
+| 2 | sort-words | ten words in alphabetical order | no | the exact order |
+| 3 | explain | a ~400-word explanation | no | length between 250 and 650 words |
+| 4 | definition | revenue from a file with a data dictionary | yes | the answer must follow the dictionary |
+| 5 | bugfix | two bugs in a small module | yes | hidden tests must pass |
+| 6 | csv-merge | three seeded CSV files merged and totalled | yes | totals to the cent |
+| 7 | ledger | final balances from 286 ledger rows under seven rules, three of them order-dependent, worked out with no tools | no | every balance to the cent, and both counts |
+| 8 | longest-regex | a regular-expression engine for a rule book of its own (leftmost, longest, a fixed way to divide the match), which no library implements | yes | about 700 hidden cases, all right, and 14 patterns with exponentially many ways to match inside a time limit |
+| 9 | inventory (extreme) | stock kept in lots, first in first out, over 480 events: partial lots, returns, scrapping, repricing with rounding, rejected sales, profit with fees; worked out with no tools | no | units and value of each product, the profit and the rejections, all exact |
+| 10 | sql-engine (extreme) | an in-memory SQL query engine (joins, grouping, three-valued NULL logic, ordering, limits) that gives what SQLite gives, written without SQLite | yes | 520 hidden queries on hidden tables, every row, value and type right |
 
-Each run records whether it passed, plus its requests, tokens, output and thinking tokens, weighted tokens and list price, all read from Claude Code's own session log, with the split by model and effort when a run used more than one. It also records the model, the effort Claude Code actually logged, the context and output capacities, the plan label and the Claude Code version.
+Levels 3 to 6 are the original four tasks (suite v1); their text and hashes are unchanged, so earlier baselines
+still compare. The other six are suite v2 (`scripts/bench_suite2.py`), which also holds two spare tasks
+(sessionize and exprcalc) that run only when named with `--tasks`. Before any model ran, `selftest_bench.py`
+checked each new grader: a reference answer passes, and wrong answers of the kinds the task is built to catch fail.
+The levels were set from measured runs, not from a guess (RESULTS.md section 14): the first two candidates for
+the top were passed by Haiku at low effort, and the next two by Sonnet at medium, so they became levels 7 and 8
+and larger tasks took levels 9 and 10.
+
+### Suite v3: a sharper level 4 and level 5, and levels 4 to 6 without tools
+
+In the December baseline every model passed level 5 (`bugfix`, 60 of 60 runs) and all but Haiku passed level 4
+(`definition`, 51 of 60; Haiku passed only at xhigh and max). A task that everyone passes cannot separate models,
+and a pass or fail says nothing about what a failed run got wrong. Suite v3 (`scripts/bench_suite3.py`) adds two
+spare tasks that fill those two levels with work that is graded in parts:
+
+| Level | Task | What it is | Tools | How it is graded |
+|---|---|---|---|---|
+| 4 | definition-audit | audit Q1 2026 revenue from 265 invoice rows, 26 credit notes and monthly exchange rates, under a data dictionary of 12 numbered rules and a changelog that changes how credit notes are dated | read, search, `python3` | eight figures (invoices counted, billed net, recognized, credit notes, three months, the quarter), each exact to the cent; the run passes when all eight are right, and the grader says which were wrong and which known mistake produces that pattern |
+| 5 | bugfix-library | fix eleven seeded bugs in a small package (`invoicekit`: money, business days, late fees, monthly summaries) from its README; two bugs show in the visible tests, nine do not | read, edit, write, search, `python3` | fourteen hidden checks, one per bug plus the visible tests, a regression check and a check that README and visible tests were left alone |
+
+They run only when named, so `--tasks all` is still the ten baseline tasks and a month-to-month baseline is
+unaffected. `--tasks ladder2` runs the same ten with the two new tasks in place of `definition` and `bugfix`.
+The originals are kept unchanged (their hashes are the same), so earlier baselines still compare; the new tasks have
+their own hashes and are compared only with themselves.
+
+**The same levels without tools.** Levels 4, 5 and 6 are the three middle tasks that use tools. Each has a spare
+version with no tools at all (`--tasks notools`): every file is pasted into the prompt and the model works the answer
+out by reasoning, as in the baseline's ledger and inventory tasks.
+
+| Level | Task | What it is | How the answer comes back | How it is graded |
+|---|---|---|---|---|
+| 4 | definition-audit-notools | the audit of `definition-audit` on its planted cases only: 66 invoice rows and 17 credit notes, with the same dictionary, changelog and rules | one JSON object in the reply | the same eight figures, each exact to the cent, and the same diagnosis of known mistakes |
+| 5 | bugfix-library-notools | the package of `bugfix-library`, pasted in with its README and visible tests; the bugs are found by reading | the complete corrected source files, each in a fenced block whose first line is `# file: path` | the same fourteen hidden checks, run on the package with the reply's files over the buggy one |
+| 6 | csv-merge-notools | `csv-merge`'s own three files (60 rows each, some with no units and some with padded prices) | one JSON object in the reply, a revenue per region | three figures, each exact to the cent (`csv-merge` accepts a cent of error) |
+
+The data, the documents, the checks and the tolerances are those of the tool versions, so a difference between a task
+and its no-tools version is the tools. The audit is the one exception: a hand-worked audit of 265 invoice rows is a
+different class of task (the baseline's no-tools ledger, 286 rows, took a median of 25,000 output tokens a run), so
+the no-tools audit keeps the planted cases, with every rule and all 21 known mistakes still
+mattering (checked by the selftest). A reply is read leniently where the task does not depend on form: the answer may
+be fenced, inside another JSON object or have its numbers as text, and a file block may be named by a first-line
+comment, a heading or the text before it; blocks for `README.md` and `test_visible.py` are ignored (the grader keeps
+its own copies), a block that names no file is ignored, and the last block for a file counts. A file given in part
+(some functions missing) breaks the package, and the note names what is missing; a diff is not applied.
+
+**How they are kept fair.** Every behaviour that is graded is written in the task's own documents, and the
+selftest (`selftest_bench3.py`) checks it from the other side:
+
+- every seeded bug is shown to matter: a copy of the correct package with only that bug in it fails exactly the check
+  built for it (and the visible tests for the two visible bugs), and the package with all eleven fixed passes all
+  fourteen checks;
+- every rule of the data dictionary is shown to matter: 21 known mistakes (counting repeated invoice ids wrongly,
+  matching the status as text, counting internal or test accounts, using local dates, rounding half-even, not
+  spreading annual invoices, applying credit notes in the wrong month or at the wrong rate, and so on) each change
+  at least one figure and no two give the same answers;
+- the audit's reference answers are worked out twice, by two independently written programs, and agree; the
+  package checks compare against references that are separate from the package;
+- the behaviour is graded, not the code: any correct fix passes (a second, independently written package passes all
+  fourteen checks), and any method of working out the figures passes;
+- the README examples and the dictionary's worked examples are true (checked by running them).
+
+**What a run records.** Rows of these tasks carry three more fields: `checks` (each check, true or false), `score`
+(the share of checks passed) and `grade_note` (for example, "3 of 8 figures right; wrong or missing: recognized_usd,
+revenue_2026_01, revenue_2026_02, revenue_2026_03, q1_revenue_usd; its figures match this mistake: recognizes an
+annual invoice all in its own month"). `pass` is still all checks. `bugfix-library` is graded even when a
+run times out or ends in an error, because the files it changed are on disk and the checks it already passes are
+real. `bench` prints a table of passes by check after the usual summary, and `tests/live/evaluator/bench_report.py`
+adds `score`, `checks_passed` and `grade_note` to `runs.csv`, a table of checks per task and a mean score by model
+and effort to `summary.md`. Rows of the older tasks have none of these fields and the reports are unchanged for them.
+
+**Status of the levels: ESTIMATED.** The levels of these five tasks are estimates until they have been measured.
+Everything above is checked offline (reference answers, planted traps, bug-by-bug checks, grader formats and the
+whole `bench` path against a stub model), but how hard they are for a real model is only known from live runs, and
+none have been made yet. The plan is the one that set the baseline levels: three runs each of Haiku at low effort
+and Sonnet at medium effort on the five tasks (30 runs; estimated at a few dollars of list price, from the baseline's
+medians for the tasks they resemble, and the no-tools ones are output-heavy, one request and many reasoning tokens).
+If a task is passed by everything or by nothing, it is adjusted (a new suite name, because a task is never changed
+under its old one) before a full baseline is run on it. Without tools, expect a different shape of tokens from the tool
+versions: in the baseline the no-tools tasks took one request and 25,000 (ledger) to 67,000 (inventory) output tokens
+at the median, and the tool tasks (csv-merge, definition, bugfix) four to seven requests and 1,100 to 2,800.
+
+A run of many settings is long, so `bench` is built to be stopped and continued:
+
+- every run is saved to `history/bench.jsonl` the moment it finishes;
+- `--run NAME` names the run; the same command with the same name skips what is saved and retries what ended in an
+  error (errors that are not the task's own, such as an overloaded API, go to `history/bench_errors.jsonl` and are
+  never counted as results);
+- one repeat of every setting is done before the next repeat starts, cheapest first;
+- `--stop-at PCT` (default: the `stop_at_plan_pct` standard, 90) starts no new run once any plan window reads that
+  percent or the account goes onto extra usage;
+- `--timeout S` stops a run after S seconds and `--max-usd-per-run X` passes Claude Code's own budget cap; either
+  counts as a failed run, with the tokens it spent. So does a reply that runs past the model's largest reply
+  (`fail_reason: output limit`): that is the run's own ending, not an error to retry.
+
+Each run records whether it passed, plus its requests, its tokens (fresh input, cache writes, cache reads and output, each counted separately, and their total), its thinking tokens (part of output), weighted tokens and list price, all read from Claude Code's own session log, with the split by model and effort when a run used more than one. Claude Code's own totals for the run are stored beside them (`claude_code_tokens`), so the two can be compared. It also records the model, the effort Claude Code actually logged, the context and output capacities, the plan label and the Claude Code version.
 
 Each task has a hash of its prompt, files and permissions. `compare` compares only runs with the same hash, so a changed task never looks like a changed price.
 
