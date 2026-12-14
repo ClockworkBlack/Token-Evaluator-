@@ -4,3 +4,4 @@
   spec2-L12  rep 1  PASS     66s  $0.0124  out 20416  
   spec2-L9   rep 2  PASS     39s  $0.0069  out 10862  
   spec2-L10  rep 2  FAIL     39s  $0.0073  out 11237  66 of 300 hidden tests give a wrong result (first: test 5)
+  spec2-L11  rep 2  PASS     54s  $0.0100  out 16257  

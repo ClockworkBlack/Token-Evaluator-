@@ -6,3 +6,4 @@
   game-L11   rep 1  PASS     40s  $0.0062  out 11601  
   game-L12   rep 1  PASS     42s  $0.0067  out 12488  
   unlock-L10 rep 1  PASS    174s  $0.0241  out 47390  
+  unlock-L10 rep 2  FAIL     68s  $0.0090  out 17134  the function returns False for this input
