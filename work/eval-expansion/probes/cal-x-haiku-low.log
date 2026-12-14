@@ -3,3 +3,6 @@
   game-L9    rep 1  PASS     81s  $0.0132  out 25531  
   game-L10   rep 1  FAIL     15s  $0.0024  out 3906  a legal move, but it loses: the opponent can force a win after it
   unlock-L9  rep 1  PASS    110s  $0.0158  out 30740  
+  game-L11   rep 1  PASS     40s  $0.0062  out 11601  
+  game-L12   rep 1  PASS     42s  $0.0067  out 12488  
+  unlock-L10 rep 1  PASS    174s  $0.0241  out 47390  

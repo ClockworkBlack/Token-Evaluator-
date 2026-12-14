@@ -1,0 +1,16 @@
+The arrangement is unique, and I checked all 19 clues against it.
+
+- Clue 2 with clue 7 forces polo to house 3 (the other cases lead to contradictions), so baker is in house 4 and judge in house 1.
+- Clue 6 with clue 1 forces Kira into house 2 and crocus into house 6, which fixes fencing in house 1 and dentist in house 5.
+- Clues 13, 3, 10 and 17 then fix the remaining hobbies, flowers and names.
+
+| House | flower | name | hobby | sport | job |
+|---|---|---|---|---|---|
+| 1 | peony | Dmitri | sketching | fencing | judge |
+| 2 | dahlia | Kira | knitting | cricket | potter |
+| 3 | lily | Elena | origami | polo | tailor |
+| 4 | aster | Lars | gardening | hockey | baker |
+| 5 | orchid | Ines | painting | rowing | dentist |
+| 6 | crocus | Felix | poetry | golf | pilot |
+
+ANSWER: [["peony", "Dmitri", "sketching", "fencing", "judge"], ["dahlia", "Kira", "knitting", "cricket", "potter"], ["lily", "Elena", "origami", "polo", "tailor"], ["aster", "Lars", "gardening", "hockey", "baker"], ["orchid", "Ines", "painting", "rowing", "dentist"], ["crocus", "Felix", "poetry", "golf", "pilot"]]

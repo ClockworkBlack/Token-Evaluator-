@@ -1,0 +1,18 @@
+The counts are LINE = 4327, RING = 3395, NECKLACE = 344. I worked these out by hand, since no tools were available, so they are unverified by code.
+
+**Method.** Write each word as S0 A S1 A S2, where the S segments are strings over {B, C} with total length 8. The forbidden blocks reduce to three conditions on the segments:
+- No CBC inside any segment.
+- A segment followed by an A cannot end in CB (this blocks CBA).
+- S1 cannot be exactly "C" (this blocks ACA).
+
+**LINE.** A transfer recurrence on the last two letters gives the valid B/C strings of length n: 1, 2, 4, 7, 12, 21, 37, 65, 114 for n = 0..8. Strings not ending in CB number 1, 2, 3, 5, 9, 16, 28, 49, 86. Summing over the split of length 8 among S0, S1, S2 gives 4327.
+
+**RING.** On the cycle, both arcs between the two A's are bounded by an A on each side, so each arc must satisfy all three conditions. The valid arc counts are Q(n) = 1, 1, 3, 5, 9, 16, 28, 49, 86 for n = 0..8. Counting (word, marked A) pairs gives 10 × Σ Q(g)Q(8−g) = 10 × 679 = 6790, so RING = 3395.
+
+**NECKLACE.** Burnside over the 10 rotations. Only the identity and rotation by 5 fix any valid word, since two A's force the period to be 10 or 5.
+- Identity fixes 3395 words.
+- Rotation by 5 fixes words of the form uu with one A in u. There are 5 A-pair placements and 9 valid arc fillings, so 45 words.
+
+NECKLACE = (3395 + 45) / 10 = 344.
+
+ANSWER: 4327 | 3395 | 344

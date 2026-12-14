@@ -1,0 +1,7 @@
+LINE: a transfer matrix on the last two letters (or last letter plus whether it ends in "CC") gives 2355 words of length 8.
+
+RING: a 8-state transfer matrix on consecutive letter pairs gives trace(T^8) = 1892 cyclic words. I checked the method at length 3, where it gives 17, matching a direct count.
+
+NECKLACE: Burnside's lemma over rotations of length 8. Fixed-word counts are F(1)=2 (BBBBBBBB, CCCCCCCC), F(2)=8, F(4)=44 (cyclically valid length-4 words), and F(8)=1892. The count is (4·2 + 2·8 + 1·44 + 1·1892)/8 = 1960/8 = 245.
+
+ANSWER: 2355 | 1892 | 245

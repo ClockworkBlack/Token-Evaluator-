@@ -6,3 +6,58 @@ Each run is saved as soon as it finishes; `--run v3-cal-2` again continues where
   L4  definition-audit-v4 haiku   low     run 3: passed, 589,494 tokens (in 22, cache write 31,933, cache read 548,045, out 9,494), $0.0166, 40.0s
   L5  bugfix-library-v4 haiku   low     run 2: FAILED, 549,012 tokens (in 18, cache write 41,075, cache read 488,191, out 19,728), $0.0230, 79.3s
   L6  csv-merge-notools-v4 haiku   low     run 1: FAILED, 52,490 tokens (in 2, cache write 12,850, cache read 2,366, out 37,272), $0.0212, 117.2s
+  L6  csv-merge-notools-v4 haiku   low     run 2: FAILED, 46,842 tokens (in 2, cache write 898, cache read 14,318, out 31,624), $0.0161, 101.7s
+  L5  bugfix-library-v4 haiku   low     run 3: FAILED, 705,001 tokens (in 24, cache write 37,532, cache read 651,241, out 16,204), $0.0221, 63.2s
+  L6  csv-merge-notools-v4 haiku   low     run 3: FAILED, 32,546 tokens (in 2, cache write 898, cache read 14,318, out 17,328), $0.0090, 65.5s
+task                     model    effort   runs passed  requests      tokens    output  thinking   weighted     list $  score
+definition-audit-v4      haiku    low         3    3/3        10     529,229     9,494     2,841    161,743    $0.0162   100%
+bugfix-library-v4        haiku    low         3    0/3         9     549,012    16,204     3,442    221,232    $0.0221    95%
+csv-merge-notools-v4     haiku    low         3    0/3         1      46,842    31,624    31,560    161,350    $0.0161    62%
+
+Checks of definition-audit-v4 (passed/runs, for each model; a run's checks are saved even when it fails):
+  check                            haiku
+  answer_found                       3/3
+  invoices_issued_counted            3/3
+  billed_net_usd                     3/3
+  recognized_usd                     3/3
+  credit_notes_usd                   3/3
+  revenue_2026_01                    3/3
+  revenue_2026_02                    3/3
+  revenue_2026_03                    3/3
+  q1_revenue_usd                     3/3
+
+Checks of bugfix-library-v4 (passed/runs, for each model; a run's checks are saved even when it fails):
+  check                            haiku
+  visible_tests                      3/3
+  late_fee_grace                     3/3
+  summary_order                      3/3
+  parse_money_exact                  3/3
+  format_money_negative              3/3
+  allocate_largest_remainder         3/3
+  business_days                      3/3
+  due_date_holidays                  3/3
+  late_fee_rounding                  3/3
+  late_fee_cap                       2/3
+  summary_no_shared_state            3/3
+  month_keys                         3/3
+  terms_parse                        3/3
+  age_buckets                        3/3
+  prorate_rounding                   3/3
+  tax_negative_ties                  3/3
+  quarter_keys                       1/3
+  month_ends                         3/3
+  top_customers_zero                 3/3
+  regression                         3/3
+  files_intact                       3/3
+
+Checks of csv-merge-notools-v4 (passed/runs, for each model; a run's checks are saved even when it fails):
+  check                            haiku
+  answer_found                       3/3
+  north                              2/3
+  south                              2/3
+  east                               0/3
+  west                               2/3
+  central                            1/3
+  harbor                             3/3
+Saved 9 runs to ~/.claude/token-budget-runner/history/bench.jsonl.
+Run the same command next month and `evaluator.py compare` shows any change.

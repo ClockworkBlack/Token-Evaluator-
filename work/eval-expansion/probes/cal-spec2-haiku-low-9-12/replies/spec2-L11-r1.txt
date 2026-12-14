@@ -1,0 +1,506 @@
+```python
+import re
+
+
+def _up(t, n):
+    n.append(t.upper())
+
+
+def _rem(t, n):
+    pass
+
+
+def _app(s):
+    def f(t, n):
+        n.append(t + s)
+    return f
+
+
+def _rep(w):
+    def f(t, n):
+        n.append(w)
+    return f
+
+
+def _keep(t, n):
+    if t not in n:
+        n.append(t)
+
+
+def _tag_loop(tags, cond, act):
+    new = []
+    for t in tags:
+        if cond(t):
+            act(t, new)
+        else:
+            new.append(t)
+    return new
+
+
+def _add_tag(tags, t):
+    if t not in tags:
+        tags.append(t)
+
+
+def _dedupe(tags):
+    out = []
+    for t in tags:
+        if t not in out:
+            out.append(t)
+    return out
+
+
+def _collapse(s):
+    return re.sub(r" {2,}", " ", s)
+
+
+def _digit(q):
+    return str(abs(q) % 10)
+
+
+def transform(rec):
+    qty = rec["qty"]
+    price = rec["price"]
+    score = rec["score"]
+    name = rec["name"]
+    code = rec["code"]
+    tags = list(rec["tags"])
+    vip = rec["vip"]
+    region = rec["region"]
+    counter = 0
+
+    o_qty = rec["qty"]
+    o_price = rec["price"]
+    o_name = rec["name"]
+    o_code = rec["code"]
+    o_tags = list(rec["tags"])
+    o_vip = rec["vip"]
+    o_ntags = len(o_tags)
+
+    # Rule 1
+    if region in ("south", "west"):
+        counter += 1
+    # Rule 2
+    if counter >= 1:
+        qty += 4
+    # Rule 3
+    if region in ("north", "east"):
+        score = qty * 4 + score // 3 - 7
+    # Rule 4
+    price = 1086
+    # Rule 5
+    if qty > 24:
+        counter += 1
+    # Rule 6
+    if counter >= 2:
+        vip = not vip
+    # Rule 7
+    if 11 <= qty <= 30:
+        counter += 1
+    # Rule 8
+    if counter >= 2:
+        code = "KR" + code
+
+    # Repeat rules 9 to 17, at most 4 rounds
+    rounds = 0
+    while rounds < 4 and qty > 20:
+        rounds += 1
+        # Rule 9
+        if qty < 56:
+            code += "Ra"
+        # Group 10-15
+        if "red" in tags:
+            price += 11
+        elif score >= 170:
+            qty -= 4
+        elif len(tags) < 1 or counter >= 2:
+            name = "1b" + name
+        elif len(tags) == 1:
+            score += 19
+        elif len(tags) < 3:
+            vip = not vip
+        elif len(name) < 7 or name.startswith("v"):
+            name = "y--" + name
+        # Rule 16
+        qty -= 9
+        # Rule 17
+        if len(name) >= 8:
+            price *= 2
+
+    # Rule 18
+    if counter >= 1:
+        price -= 7
+    # Rule 19
+    if region in ("north", "south", "central") and o_qty < 45:
+        counter += 2
+    # Rule 20
+    if counter >= 3:
+        name += "K"
+    # Rule 21
+    tags = _tag_loop(tags, lambda t: len(t) <= 4, _up)
+    # Rule 22
+    if score <= 49:
+        qty += len(code)
+    # Rule 23
+    if "BULK" in tags:
+        code = "aa" + code
+    # Rule 24
+    if counter >= 3 and len(name) < 12:
+        score = counter
+    # Rule 25
+    if "NE" in name:
+        name = name.strip(" ")
+    # Rule 26
+    if price == 1079:
+        name, code = code, name
+    # Rule 27
+    price -= 16
+
+    # Repeat rules 28 to 36, at most 4 rounds
+    rounds = 0
+    while rounds < 4 and qty > 19:
+        rounds += 1
+        # Rule 28
+        tags = _tag_loop(tags, lambda t: t.startswith("OL"), _rep("bulk"))
+        # Rule 29
+        qty -= 3
+        # Rule 30
+        tags = _tag_loop(tags, lambda t: t in ["BLUE", "NEW", "SALE"], _app("c"))
+        # Group 31-36
+        if qty % 5 == 0:
+            price -= 2
+        elif "nes" in name or vip:
+            price -= 8
+        elif price == 4321:
+            price += 14
+        elif score >= 42:
+            _add_tag(tags, "red")
+        elif len(tags) == 3:
+            score += 17
+        else:
+            score += price
+
+    # Rule 37
+    if counter >= 2:
+        name += "K"
+    # Group 38-43
+    if qty % 3 == 0 and len(name) > 14:
+        code = code.rjust(7, "-")
+    elif region in ("east", "central"):
+        score -= 12
+    elif "Rah" in name or counter >= 4:
+        tags = tags[:2]
+    elif region in ("north", "east"):
+        price += score
+    elif "d" in name:
+        tags = sorted(tags)
+    elif name.startswith("aaK") or name.startswith("1b"):
+        price, qty = qty, price
+
+    # Repeat rules 44 to 46, at most 4 rounds
+    rounds = 0
+    while rounds < 4 and qty < 18:
+        rounds += 1
+        # Rule 44
+        if "RED" in tags or len(tags) < 2:
+            code += "y"
+        # Rule 45
+        qty += 1
+        # Rule 46
+        score *= 3
+
+    # Rule 47
+    if counter >= 3:
+        qty = counter
+    # Rule 48
+    if not vip:
+        tags = sorted(tags)
+    # Rule 49
+    if region in ("north", "south", "central"):
+        tags = _dedupe(tags)
+    # Rule 50
+    tags = _tag_loop(tags, lambda t: t.startswith("GI"), _rem)
+
+    # Group 51-56
+    if o_ntags <= 2 or price == 4324:
+        score += 17
+    elif vip:
+        name = name.replace("r", "1a")
+    elif len(o_code) > 4 or counter >= 4:
+        qty += 23
+    elif region in ("south", "east"):
+        name = _collapse(name)
+    elif len(tags) == 3:
+        code = code.replace("a", "")
+    else:
+        code = code.replace(" ", "")
+
+    # Rule 57
+    if not vip:
+        price += score
+    # Rule 58
+    if counter >= 1 and (1064 <= price <= 4305 or len(tags) == 0):
+        qty = qty * 2 + price // 2 - 8
+    # Rule 59
+    if "OLD" in tags:
+        name = name.rjust(20, "x")
+    # Rule 60
+    qty += score
+    # Rule 61
+    if score % 4 == 0:
+        code = name[:4] + _digit(qty)
+    # Rule 62
+    if o_code.startswith("7"):
+        qty *= 2
+    # Rule 63
+    if "K" in name:
+        price += 3
+    # Rule 64
+    tags = _tag_loop(tags, lambda t: t.endswith("D"), _rep("red"))
+    # Rule 65
+    if not len(code) <= 10:
+        price += score
+    # Rule 66
+    name = "xK0" + name
+
+    # Group 67-72
+    if len(tags) == 2:
+        score += len(code)
+    elif 3 <= score <= 243:
+        code = code[::-1]
+    elif score % 2 == 0:
+        price += len(code)
+    elif price > 2133:
+        _add_tag(tags, "green")
+    elif not vip:
+        name = name[:12]
+    elif "i" in o_name or "red" in tags:
+        score = min(max(score, -15), -7)
+
+    # Rule 73
+    tags = _tag_loop(tags, lambda t: t.startswith("B"), _app("yK"))
+    # Rule 74
+    if qty <= 33:
+        counter += 1
+    # Rule 75
+    if counter >= 5:
+        name += "y00"
+    # Rule 76
+    if o_price % 2 == 1:
+        code = code.replace("6R", "9Q")
+    # Rule 77
+    price, qty = qty, price
+    # Rule 78
+    name += "19z"
+    # Rule 79
+    if len(tags) > 2 or o_qty > 10:
+        qty -= 2
+    # Rule 80
+    if 9 <= score <= 14:
+        price = price * 2 + score // 2 - 10
+    # Rule 81
+    if score >= 21:
+        code = _collapse(code)
+    # Rule 82
+    price -= 8
+    # Rule 83
+    if not vip and "bulk" in tags:
+        qty, score = score, qty
+    # Rule 84
+    tags = _tag_loop(tags, lambda t: t.startswith("SA"), _keep)
+    # Rule 85
+    price *= 2
+    # Rule 86
+    if qty < 1068 or 1072 <= qty <= 17717:
+        score = score // 3
+    # Rule 87
+    name = name.replace("K", "cx")
+    # Rule 88
+    if "RaR" in code:
+        vip = not vip
+    # Rule 89
+    if qty % 3 == 0 and not vip:
+        score = price * 2 + score // 3 - 4
+    # Rule 90
+    code, name = name, code
+    # Rule 91
+    tags = _tag_loop(tags, lambda t: t.startswith("SA"), _up)
+    # Rule 92
+    score -= 19
+    # Rule 93
+    if qty % 2 == 0:
+        price += 17
+    # Rule 94
+    tags = _tag_loop(tags, lambda t: t in ["BULKyK", "NEW"], _app("KyK"))
+    # Rule 95
+    tags = _tag_loop(tags, lambda t: t.startswith("b"), _up)
+    # Rule 96
+    if "BLUEyK" in tags or len(tags) == 1:
+        qty += 3
+    # Rule 97
+    if len(tags) == 2:
+        code = _collapse(code)
+    # Rule 98
+    if 1071 <= qty <= 2150:
+        price *= 2
+    # Rule 99
+    if not score >= 7:
+        qty += 17
+    # Rule 100
+    if counter >= 2 and "e" in o_name:
+        price += len(name)
+    # Rule 101
+    tags = _tag_loop(tags, lambda t: t.endswith("n"), _up)
+    # Rule 102
+    if score < -18:
+        code = name[:2] + _digit(qty)
+    # Rule 103
+    if -12 <= score <= 1439:
+        name = name[:3]
+    # Rule 104
+    name = name.replace("R", "1x")
+    # Rule 105
+    score *= 3
+    # Rule 106
+    if counter >= 2 and region in ("north", "east"):
+        qty = counter
+    # Rule 107
+    if len(code) < 29 and region in ("south", "east", "central"):
+        name = name.rjust(4, "-")
+    # Rule 108
+    if vip:
+        code = code.replace("1b", "ca")
+    # Rule 109
+    if vip:
+        score += 3
+    # Rule 110
+    if vip:
+        qty += len(name)
+    # Rule 111
+    tags = _tag_loop(tags, lambda t: t in ["BLUEcyK", "BLUEyK", "SALE"], _up)
+    # Rule 112
+    if "E" in code:
+        counter += 1
+    # Rule 113
+    if counter >= 2:
+        score -= 14
+    # Rule 114
+    if qty > 1077:
+        score += price
+    # Rule 115
+    if len(name) < 11:
+        region = "east"
+    # Rule 116
+    if qty <= 17345:
+        price -= 2
+    # Rule 117
+    code = code.replace("a", "z")
+    # Rule 118
+    _add_tag(tags, "flash")
+    # Rule 119
+    if qty >= 1066:
+        score += 14
+    # Rule 120
+    name = name[::-1]
+    # Rule 121
+    if qty % 6 == 0 and vip:
+        code = name[:2] + _digit(qty)
+    # Rule 122
+    if qty >= 9:
+        price = price // 2
+    # Rule 123
+    if len(tags) >= 4:
+        price += len(code)
+    # Rule 124
+    if vip:
+        qty += 10
+    # Rule 125
+    if code.startswith("xc"):
+        _add_tag(tags, "bulk")
+    # Rule 126
+    if code.startswith("x"):
+        code = code.replace("z5", "")
+    # Rule 127
+    if "H" in name:
+        code, name = name, code
+    # Rule 128
+    if not vip:
+        score = qty * 2 + score // 4 - 10
+    # Rule 129
+    if len(name) == 5:
+        price = qty * 2 + score // 3 - 6
+    # Rule 130
+    tags = _tag_loop(tags, lambda t: t.startswith("BL"), _app("0"))
+    # Rule 131
+    tags = _tag_loop(tags, lambda t: t == "flash", _rep("green"))
+    # Rule 132
+    if len(name) <= 3:
+        qty = qty // 4
+    # Rule 133
+    code = code[:29]
+
+    # Repeat rules 134 to 142, at most 6 rounds
+    rounds = 0
+    while rounds < 6 and price < 7468:
+        rounds += 1
+        # Group 134-139
+        if vip:
+            code = "9y" + code
+        elif not len(code) < 21:
+            price, score = score, price
+        elif region == "east":
+            name = name.lower()
+        elif code.startswith("x"):
+            score += 4
+        elif "BULK" in tags or "gift" in o_tags:
+            score += len(code)
+        else:
+            code = code.upper()
+        # Rule 140
+        price += 1239
+        # Rule 141
+        tags = _tag_loop(tags, lambda t: "K" in t, _rem)
+        # Rule 142
+        qty -= 25
+
+    # Rule 143
+    if not vip:
+        tags = tags[:2]
+    # Rule 144
+    if ("GREEN" in tags and len(name) == 6) or len(o_code) > 8:
+        vip = False
+    # Rule 145
+    if region in ("north", "west", "central"):
+        code = code.replace(" ", "")
+    # Rule 146
+    if len(tags) > 3:
+        qty = score * 4 + price // 5 - 15
+    # Rule 147
+    if not len(tags) <= 4:
+        score -= 18
+    # Rule 148
+    tags = _tag_loop(tags, lambda t: len(t) >= 4, _app("-"))
+    # Rule 149
+    if counter >= 3:
+        vip = not vip
+    # Rule 150
+    if counter >= 2:
+        vip = not vip
+    # Rule 151
+    if counter >= 4 and len(tags) <= 2:
+        price = counter
+    # Rule 152
+    if counter >= 4:
+        code += "QQ"
+
+    return {
+        "qty": qty,
+        "price": price,
+        "score": score,
+        "name": name,
+        "code": code,
+        "tags": tags,
+        "vip": vip,
+        "region": region,
+    }
+```

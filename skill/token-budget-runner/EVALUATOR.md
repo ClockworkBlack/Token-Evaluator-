@@ -208,6 +208,11 @@ Sonnet medium, 3 repeats, 18 runs; the same reading rule).
 | 5 | bugfix-library-v4 | 18 seeded bugs (v3: 11), two visible; seven new functions in four new modules (`terms`, `amounts`, `periods`, `ranking`) with the README as the spec; the eleven v3 bugs are unchanged | 21: one per bug, the visible tests, a regression check and `files_intact` |
 | 6 | csv-merge-notools-v4 | three files of 180 rows (v3: 60), six regions named in a column (v3: three, one per file), one row in nine with no units and one in four with a padded price (v3: one in twelve and one in seven); no tools | six totals exact to the cent, and `answer_found` |
 
+**Status of the levels (v3-cal-2, MEASURED, `calibration/v3-cal-2/`, 18 runs, $1.57 list price).** bugfix-library-v4
+(Haiku low 0/3, mean score 95%; Sonnet medium 3/3) and csv-merge-notools-v4 (Haiku low 0/3, 62%; Sonnet medium 2/3, 95%)
+separate the two settings: their levels 5 and 6 are MEASURED. definition-audit-v4 was passed by both every time (3/3 and
+3/3) and does not separate; its no-tools form `definition-audit-notools` already does (v3-cal-1). See VERDICT.md there.
+
 The same fairness rules hold, checked by `selftest_bench3.py`: a package with one bug fails exactly that bug's check; each
 of the 33 known mistakes changes at least one figure and no two change them alike; the audit is worked out twice by
 independent programs and the CSV totals twice by independent methods; any correct fix or method passes.

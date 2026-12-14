@@ -5,3 +5,4 @@
   logic2-L4  rep 1  PASS     73s  $0.0103  out 19366  
   logic2-L1  rep 2  PASS     16s  $0.0024  out 3815  
   logic2-L2  rep 2  PASS     38s  $0.0053  out 9483  
+  logic2-L3  rep 2  PASS     56s  $0.0078  out 14336  

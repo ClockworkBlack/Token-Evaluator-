@@ -1,0 +1,7 @@
+Taking the split of H6 (40 stones) into 8 + 32 is a winning move.
+
+I worked out Grundy values for heap sizes up to 50 by hand, with no code run. The current heaps have values 50→2, 48→3, 38→6, 26→7, 45→4, 40→8, giving a total XOR of 12. To reach XOR 0, H6 must become a heap with value 8 ⊕ 12 = 4. Splitting 40 into 8 + 32 gives values 1 ⊕ 5 = 4, and the new total XOR is 0. No other single move reaches the needed value for any other heap.
+
+Hand computation like this is error-prone, so the values for 40 and 32 are the ones to double-check if you want to verify the result.
+
+ANSWER: H6 -> 8 + 32

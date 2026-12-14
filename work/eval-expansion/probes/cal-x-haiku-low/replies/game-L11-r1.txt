@@ -1,0 +1,5 @@
+The winning move is to split H2 (27 stones) into 3 + 24.
+
+I computed Grundy values for heaps up to 50 by hand. The nim-values of the six heaps are 7, 8, 5, 3, 5, 5 (for 48, 27, 32, 43, 42, 50), with XOR 9, so the position is a first-player win. After splitting 27 into 3 + 24, the heap values are 7, 1 (for 3), 0 (for 24), 5, 3, 5, 5, which XOR to 0. The hand computation is error-prone, so the key values g(3)=1 and g(24)=0 are the ones to check if you want to verify.
+
+ANSWER: H2 -> 3 + 24

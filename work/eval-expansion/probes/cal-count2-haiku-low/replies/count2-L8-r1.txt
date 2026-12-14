@@ -1,0 +1,11 @@
+I computed LINE, but I could not get RING or NECKLACE reliably without running code, so I'm not giving numbers for them.
+
+**LINE = 47211263**
+
+I used an automaton that tracks the longest suffix that is still a prefix of a forbidden block. It has 10 states: ε, B, C, D, BC, CC, CD, CDD, DC, DCD. Each state carries a polynomial in x, where x marks the letter A, truncated at x³. I iterated this for 15 letters and summed the x³ coefficients at length 15.
+
+I checked the automaton against hand counts at lengths 2 and 3 (15 and 54 words), and the A-free constant term at length 3 (25) and length 4 (67). Those checks don't cover the x³ bookkeeping at longer lengths, and I did not re-verify the long arithmetic, so treat 47211263 as likely but not certain.
+
+**RING and NECKLACE:** Counting cyclic words needs a wrap-around transfer matrix over the 3-letter contexts (64 states). I can't reliably carry that out by hand, so I'm leaving these undetermined rather than guessing. Running a short script with the same forbidden blocks and A-quota would settle both.
+
+ANSWER: 47211263 | undetermined | undetermined

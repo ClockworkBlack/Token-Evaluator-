@@ -1,0 +1,11 @@
+I worked this out by hand, not by running code. The input [7, 13, 1, 13] returns True when traced step by step:
+
+- **Step 1:** s = (7·13 + 9) % 47 = 6, t = (6 + 6 + 18) % 89 = 30. |s − t| = 24, which is in [22, 24].
+- **Step 2:** s = (18 + 1 + 1 + 30 + 19) % 47 = 22, t = (150 + 22 + 12 + 2) % 89 = 8. t + b = 21, which is in [19, 23].
+- **Step 3:** t = (16 + 154 + 9) % 89 = 1. t + a = 8, which is in [5, 14].
+- **Step 4:** t = (9 + 22 + 2 + 18) % 89 = 51. t + d = 64, which is in [63, 65].
+- **Step 5:** t = (306 + 88 + 91 + 11) % 89 = 51. 51 % 8 = 3.
+
+The search for this input was partial and by hand, so the trace above is the actual check. The problem says the solution is unique, and this input passes every condition.
+
+ANSWER: [7, 13, 1, 13]
