@@ -27,17 +27,53 @@ needs room for the worst it could add (a ceiling per call, see CEILING below, ti
 while other runs are in flight and stops launching when nothing is in flight and the room is still missing. Each
 stage also has its own cap (the plan's high estimate). A timed-out call reports no cost, so it is charged at the
 ceiling and labelled ESTIMATED. Three failed runs in a row stop the chain (for example a usage limit).
+
+FAIR PROTOCOL (`--protocol fair`, work/eval-expansion/design/EXPANSION-SPEC.md sections 7, 8 and 12; the default stays
+`staged`, so earlier chains report as before). Every setting runs the same SEGMENTS (FAIR_SEGMENTS, in priority order)
+from the segment's first level, on the same instances (try t = rep t), with the same time limit and spending rule:
+  - per level, tries 1 and 2 run side by side; try 3 (a tiebreak) runs only when exactly one of them passed; the level
+    passes with 2 passed tries (the same decision as "2 of 3"); a try passes when right == Q, whatever ended the call;
+  - per (setting, segment) the levels above the first failed level are not run (`skipped: stop`); the X segment of
+    UNLOCK and GAME (L9-L12) is a segment of its own, so it is entered whatever happened at L1-L8;
+  - a service refusal (usage limit, overload) is not a try: evaluate.py writes calls/<id>.refused-<n>.json and a rerun
+    calls it again; the level is `incomplete` and a horizon resting on it is printed `>= L`;
+  - money: segment by segment. A segment that has not started starts only when MEASURED spend + ESTIMATED timeout
+    charges + an ESTIMATED reserve for unfinished started segments + its own ESTIMATED cost fit the budget (the estimate
+    is re-made from the MEASURED calls on disk); otherwise it and every later segment are deferred for all settings.
+    A segment once started runs for all of them; inside it the hard stop (`--hard-usd`, default 1.15 x the budget) marks
+    the remaining levels `incomplete: budget` instead of starting a call round that could pass it;
+  - levels above 8 are used only when `preverify` confirmed seeds 1-3 (family selfcheck and independent solver hooks);
+    the first level that does not verify ends the segment for everyone (nothing above it is used);
+  - a call on disk elsewhere (`--reuse-from DIR,...`) with the same model, effort, task id, family level, rep, time limit
+    and prompt sha256 is copied in and marked `reused` (no new call, no new spend). Calls of the staged chain2 carry no
+    hash: for UNLOCK and GAME L1-L8, reps 1-2 (LEGACY_REUSE) the hash is taken from manifest.json and the time limit from
+    the `--timeout` of the run's command line (`<stage>/<family>.log`, or chain.log).
+One evaluate.py run per level and try round: OUT/<stage>/<family>/L<k>/ with `--reps 2 --parallel 2 --levels k-k
+--ladder-stop 0 --protocol fair`, then `--reps 3 --parallel 1` on a split.
+
+  chain4.py run      --protocol fair --out DIR --budget-usd 200 [--hard-usd 230] [--segments game-x,count2]
+                     [--stages a,b] [--parallel 8] [--timeout 1200] [--reuse-from DIR,...] [--dry-run]
+  chain4.py plan     --protocol fair --out DIR [--budget-usd 200] [--json]    the same as run --dry-run
+  chain4.py report   --protocol fair --out DIR [--json]   horizons, passes, score per level (mean, spread, agreement,
+                                                          outcome kinds), accuracy, precision; speed and tokens apart
+  chain4.py spent    --protocol fair --out DIR
+  chain4.py preverify --out DIR [--families game,count2] [--levels 9-12] [--seeds 1-3] [--parallel 4]
+The dry run prints the upper bound of calls (levels x 3 tries x settings: no stop rule, every tiebreak) and the
+ESTIMATED calls and cost of EXPANSION-SPEC 12 (FAIR_C, FAIR_P, FAIR_EST_H; labelled ESTIMATED).
 """
 import argparse
 import glob
+import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
-from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, as_completed, wait
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -45,6 +81,7 @@ SCRIPTS = os.path.join(ROOT, "skill", "token-budget-runner", "scripts")
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 import ladder  # noqa: E402
+import rng  # noqa: E402
 
 BASE_TOP = ladder.LEVELS  # 8: the manifest-checked ladder
 # Highest ladder level tried per family. Above 8 only where the generator stays fast and the prompt stays affordable:
@@ -56,10 +93,10 @@ BASE_TOP = ladder.LEVELS  # 8: the manifest-checked ladder
 # (<family>-ext, then <family>-ext2, ...), so a top can be raised later without touching the runs already made.
 # order 11 and 12 (added 2026-12-11: Sonnet 5.5 medium passed order 10) are about 60k and 87k tokens (ESTIMATED);
 # 13 would be about 126k and leave too little of a 200k window for the answer.
-EXT = {"trace": [11], "count": [12], "order": [10, 12], "spec": [9],
-       # induce 9-11 = 7 and 8 step rules (family 27-29, the last that can be certified in 30 s); unlock 9 = family 10,
-       # the last that generates in 30 s; game 9-12 = family 15-18 (up to 11 heaps of up to about 1,450 stones)
-       "induce": [11], "unlock": [9], "game": [12]}
+# induce 9-11 = 7 and 8 step rules (family 27-29, the last that can be certified in 30 s). UNLOCK and GAME have no staged
+# extension any more (EXPANSION-SPEC 6.1): their ladder levels 9-12 are now the X segment (family 21-24 and 31-34), run
+# only by the fair protocol; the old extension levels (UNLOCK family 10, GAME family 15-18) are no longer reached.
+EXT = {"trace": [11], "count": [12], "order": [10, 12], "spec": [9], "induce": [11]}
 # Tries per level that differ from the stage's own, per family: {family: {stage name: reps}}.
 REPS = {"induce": {"haiku-low": 3, "sonnet-medium": 3, "opus-high": 3, "fable-high": 2}}
 
@@ -76,6 +113,12 @@ def segments(fam):
 
 def maxlevel(fam):
     return segments(fam)[-1][1]
+
+
+# Families run only by the fair protocol (EXPANSION-SPEC 3-5): the staged chain leaves them out, so its earlier chains
+# (probes/chain, probes/chain2) report as before.
+FAIR_ONLY = ("count2", "logic2", "spec2")
+STAGED_FAMILIES = [f for f in ladder.FAMILIES if f not in FAIR_ONLY]
 
 # name, model, effort, reps, kind, dep, back (levels of overlap with the weaker setting), stop rule, stage cap in usd
 STAGES = [
@@ -160,7 +203,7 @@ class Chain(object):
         self.fake = fake                      # selftest only: {"stage": {"family": threshold or [per rep]}, ...}
         self.stages = dict((s["name"], s) for s in STAGES)
         self.order = [s["name"] for s in STAGES if not stages or s["name"] in stages]
-        self.fams = [f for f in ladder.FAMILIES if f in ladder.available() and (not families or f in families)]
+        self.fams = [f for f in STAGED_FAMILIES if f in ladder.available() and (not families or f in families)]
         self.status = {}                      # (stage, family) -> "failed: why" | "stopped: why" (this run only)
         self.log = log or (lambda s: (sys.stdout.write(s + "\n"), sys.stdout.flush()))
 
@@ -310,7 +353,7 @@ class Chain(object):
             if only_stage and name != only_stage:
                 continue
             st = self.stages[name]
-            for fam in ladder.FAMILIES:
+            for fam in STAGED_FAMILIES:
                 _lv, c, usd, unk = self.table(st, fam)
                 measured += usd
                 calls += c
@@ -631,6 +674,940 @@ class Chain(object):
                     self.log("  %-7s done: horizon L%d" % (fam, self._climb(st, fam, d)))
                 else:
                     self.log("  %-7s L%d..L%d, at most %d calls" % (fam, d["start"], d["top"], (d["top"] - d["start"] + 1) * self.reps(st, fam)))
+
+
+# ---------------------------------------------------------------- fair protocol (EXPANSION-SPEC 7, 8, 12)
+# Segments in the priority order of EXPANSION-SPEC 12 (it orders work and sets no difficulty). lo..hi are ladder levels;
+# an X segment (lo > 8) is reported as X1.. (ladder L9 = X1).
+FAIR_SEGMENTS = [
+    {"name": "game-x", "family": "game", "lo": 9, "hi": 12},
+    {"name": "count2", "family": "count2", "lo": 1, "hi": 12},
+    {"name": "logic2", "family": "logic2", "lo": 1, "hi": 12},
+    {"name": "unlock-x", "family": "unlock", "lo": 9, "hi": 12},
+    {"name": "spec2", "family": "spec2", "lo": 1, "hi": 12},
+    {"name": "unlock-base", "family": "unlock", "lo": 1, "hi": 8},
+    {"name": "game-base", "family": "game", "lo": 1, "hi": 8},
+]
+FAIR_FIRST, FAIR_TRIES = 2, 3      # tries 1 and 2 first; try 3 only on a split (variant 7a)
+HARD_FACTOR = 1.15                 # default hard stop = 1.15 x the budget ($230 for $200, EXPANSION-SPEC 12)
+# ESTIMATED cost model of EXPANSION-SPEC 12: per setting and segment 2.2 x 2c + 2.3 x f, with f = p x ceiling + (1 - p) x c.
+# c (usd per finished call near the break) is the spec's design value (from M12); p is the MEASURED timeout share of
+# failed calls of both earlier chains (M11). Re-made from the MEASURED calls on disk once there are some.
+EST_TRIES_PASSED, EST_TRIES_BREAK = 2.2, 2.3
+FAIR_C = {"haiku-low": 0.05, "haiku-max": 0.12, "sonnet-medium": 0.80, "opus-high": 1.20, "sonnet-max": 1.00,
+          "fable-high": 3.50, "opus-max": 1.20, "fable-max": 2.50}
+FAIR_P = {"haiku-low": 3 / 47.0, "haiku-max": 7 / 9.0, "sonnet-medium": 7 / 19.0, "opus-high": 7 / 10.0,
+          "sonnet-max": 8 / 8.0, "fable-high": 6 / 8.0, "opus-max": 8 / 8.0, "fable-max": 6 / 6.0}
+# ESTIMATED horizons per setting (STAGES order), only for the dry run's expected number of calls: levels run = horizon + 1
+# (the failed level), at most the segment's length, times 2.2 tries. COUNT2: EXPANSION-SPEC 12 (54 levels); GAME X: a
+# guess giving the spec's "about 25 levels"; the new families without a figure take COUNT2's, the X segments GAME X's,
+# the base segments the MEASURED staged chain2 horizons (M5, M6). X horizons count X levels (0-4).
+FAIR_EST_H = {"count2": [3, 4, 5, 6, 6, 7, 7, 8], "logic2": [3, 4, 5, 6, 6, 7, 7, 8], "spec2": [3, 4, 5, 6, 6, 7, 7, 8],
+              "game-x": [0, 1, 2, 2, 3, 3, 4, 4], "unlock-x": [0, 1, 2, 2, 3, 3, 4, 4],
+              "unlock-base": [3, 3, 4, 3, 5, 5, 3, 5], "game-base": [2, 5, 0, 7, 4, 7, 7, 7]}
+# Calls of the staged chain2 carry no prompt hash; reused only for these families at ladder levels 1..8, reps 1-2
+# (EXPANSION-SPEC 7: C0 proves those prompts unchanged since the manifest was frozen).
+LEGACY_REUSE = {"unlock": 8, "game": 8}
+LEGACY_REPS = (1, 2)
+# UNLOCK X claims (EXPANSION-SPEC 10.2): near-unlocks at least 3 / 6 / 10 at X2 / X3 / X4 (ladder L10-L12).
+X_NEAR = {10: 3, 11: 6, 12: 10}
+ANSWERED = ("correct", "partial", "wrong")
+
+
+def _sha256(text):
+    return hashlib.sha256((text or "").encode("utf-8")).hexdigest()
+
+
+def _load_json(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else None
+    except (OSError, ValueError):
+        return None
+
+
+def _mean(xs):
+    xs = [x for x in xs if x is not None]
+    return sum(xs) / float(len(xs)) if xs else None
+
+
+def _median(xs):
+    xs = sorted(x for x in xs if x is not None)
+    if not xs:
+        return None
+    n = len(xs)
+    return xs[n // 2] if n % 2 else (xs[n // 2 - 1] + xs[n // 2]) / 2.0
+
+
+def _evaluate_module():
+    if SCRIPTS not in sys.path:
+        sys.path.insert(0, SCRIPTS)
+    import evaluate  # noqa: E402  (selftest only: evaluate.py in this process with a stand-in runner)
+    return evaluate
+
+
+PREVERIFY_CODE = r'''
+import importlib, json, sys, time
+sys.path.insert(0, sys.argv[1]); sys.path.insert(0, sys.argv[2])
+import ladder
+f, lv, seed = sys.argv[3], int(sys.argv[4]), int(sys.argv[5])
+checks, why, t0 = {}, [], time.time()
+def note(name, ok, detail=""):
+    checks[name] = bool(ok)
+    if not ok:
+        why.append(name + ((": " + str(detail)[:160]) if detail not in ("", None) else ""))
+try:
+    bad = ladder.family(f).selfcheck(levels=(ladder.fam_level(f, lv),), seeds=(seed,))
+    note("selfcheck", not bad, "; ".join(str(x) for x in bad[:2]))
+    try:
+        v = importlib.import_module("verify_" + f)
+    except ImportError as e:
+        v = None
+        note("solver", False, "no verify_%s.py (%s)" % (f, e))
+    if v is not None:
+        p = ladder.full_prompt(f, lv, seed)
+        d = ladder.score_reply(f, lv, seed, v.solve(p))
+        note("solver", d["passed"], d.get("reason"))
+        if hasattr(v, "count_solutions"):
+            note("count_solutions", v.count_solutions(p, 2) == 1)
+        if hasattr(v, "check_guarantee"):
+            note("check_guarantee", v.check_guarantee(p)[0])
+        if hasattr(v, "search_class"):
+            stated = (ladder.instance(f, lv, seed).get("meta") or {}).get("search_class")
+            got = v.search_class(p)
+            got = got[0] if isinstance(got, (tuple, list)) and got else got
+            if stated is not None and got is not None:
+                note("search_class", got == stated, "%s, stated %s" % (got, stated))
+        if ladder.segment(f, lv) == "x" and f == "unlock":
+            note("exactly one passing input", len(v.passing_inputs(p, 2)) == 1)
+            need = __NEAR__.get(lv, 0)
+            if need:
+                n = v.near_unlocks(p)
+                note("near-unlocks >= %d" % need, n >= need, n)
+        if ladder.segment(f, lv) == "x" and f == "game":
+            for name, ok in v.check_x_claims(lv, v.analyse_x(p)):
+                note(name, ok)
+except Exception as e:
+    note("error", False, "%s: %s" % (type(e).__name__, e))
+print(json.dumps({"ok": bool(checks) and all(checks.values()), "checks": checks, "why": "; ".join(why),
+                  "seconds": round(time.time() - t0, 2)}, sort_keys=True))
+'''.replace("__NEAR__", repr(X_NEAR))
+
+
+def preverify_items(out, items, parallel=4, timeout=1800, log=None):
+    """Runs the family selfcheck and the independent solver hooks on each (family, ladder level, seed) and records the
+    result in OUT/verified.json under "items" ("<family>-L<k>-r<seed>": {ok, checks, why, seconds}). Returns that dict."""
+    log = log or (lambda s: (sys.stdout.write(s + "\n"), sys.stdout.flush()))
+    path = os.path.join(out, "verified.json")
+    lock = threading.Lock()
+    results = {}
+
+    def one(item):
+        fam, lv, seed = item
+        try:
+            p = subprocess.run([sys.executable, "-c", PREVERIFY_CODE, HERE, os.path.join(HERE, "verify"), fam, str(lv), str(seed)],
+                               cwd=HERE, capture_output=True, text=True, timeout=timeout)
+            line = next((x for x in reversed(p.stdout.splitlines()) if x.strip().startswith("{")), "")
+            res = json.loads(line) if line else {"ok": False, "checks": {}, "why": "no result: " + (p.stderr or "")[-200:]}
+        except subprocess.TimeoutExpired:
+            res = {"ok": False, "checks": {}, "why": "did not finish in %d s" % timeout}
+        except ValueError:
+            res = {"ok": False, "checks": {}, "why": "unreadable result"}
+        key = "%s-L%d-r%d" % (fam, lv, seed)
+        with lock:
+            results[key] = res
+            doc = _load_json(path) or {}
+            doc["schema"] = "preverify/1"
+            doc.setdefault("items", {})[key] = res
+            try:
+                os.makedirs(out, exist_ok=True)
+                tmp = path + ".%d.tmp" % threading.get_ident()
+                with open(tmp, "w", encoding="utf-8") as f:
+                    json.dump(doc, f, indent=1, sort_keys=True)
+                os.replace(tmp, path)
+            except OSError:
+                pass
+            log("  preverify %-16s %s%s" % (key, "ok" if res.get("ok") else "NOT VERIFIED",
+                                            "" if res.get("ok") else ": " + str(res.get("why"))[:160]))
+        return res
+    with ThreadPoolExecutor(max_workers=max(1, parallel)) as pool:
+        list(pool.map(one, items))
+    return results
+
+
+class Fair(object):
+    """The fair protocol: one job per (setting, segment), climbing level by level; everything is read back from disk, so a
+    rerun resumes. `runner` (selftest only) runs evaluate.py in this process with a stand-in model runner."""
+
+    def __init__(self, out, timeout=1200, segments=None, stages=None, families=None, log=None, runner=None,
+                 reuse=None, manifest=None, verify_fn=None, table=None):
+        self.out = os.path.abspath(out)
+        self.timeout = int(timeout)
+        self.stages = [s for s in STAGES if not stages or s["name"] in stages]
+        table = table if table is not None else FAIR_SEGMENTS
+        self.segs = [dict(s) for s in table if (not segments or s["name"] in segments)
+                     and (not families or s["family"] in families)]
+        self.log = log or (lambda s: (sys.stdout.write(s + "\n"), sys.stdout.flush()))
+        self.runner = runner
+        self.reuse = [os.path.abspath(d) for d in (reuse or [])]
+        self.manifest = manifest or ladder.manifest_path()
+        self.verify_fn = verify_fn
+        self._lock = threading.Lock()
+        self._inflight = 0.0
+        self._manifest_doc = None
+        self.abort = None
+        self.fails_in_row = 0
+
+    # ------------------------------------------------------------ files
+    def folder(self, st, fam, lv):
+        return os.path.join(self.out, st["name"], fam, "L%d" % int(lv))
+
+    def keep(self, st, fam, lv, rep):
+        return os.path.join(self.folder(st, fam, lv), "answers", "tier4-%s-%s-%d" % (st["model"], st["effort"], int(rep)))
+
+    def n_refused(self, st, fam, lv, rep):
+        tid = ladder.task_id(fam, lv)
+        try:
+            return sum(1 for x in os.listdir(os.path.join(self.keep(st, fam, lv, rep), "calls"))
+                       if x.startswith(tid + ".refused-") and x.endswith(".json"))
+        except OSError:
+            return 0
+
+    def _marker(self, st, fam, lv):
+        return os.path.join(self.folder(st, fam, lv), "INCOMPLETE")
+
+    def _deferred_path(self):
+        return os.path.join(self.out, "fair-deferred.json")
+
+    def deferred(self):
+        return _load_json(self._deferred_path()) or {}
+
+    def _set_deferred(self, name, entry):
+        with self._lock:
+            doc = self.deferred()
+            if entry is None:
+                if name not in doc:
+                    return
+                doc.pop(name)
+            else:
+                doc[name] = entry
+            os.makedirs(self.out, exist_ok=True)
+            with open(self._deferred_path(), "w", encoding="utf-8") as f:
+                json.dump(doc, f, indent=1, sort_keys=True)
+
+    # ------------------------------------------------------------ levels and verification
+    def verified(self, fam, lv):
+        """True / False when preverify judged all of seeds 1-3 of a level above 8; None when it has not run for all."""
+        if lv <= BASE_TOP:
+            return True
+        if self.verify_fn is not None:
+            return bool(self.verify_fn(fam, lv))
+        items = (_load_json(os.path.join(self.out, "verified.json")) or {}).get("items") or {}
+        got = [items.get("%s-L%d-r%d" % (fam, lv, s)) for s in (1, 2, 3)]
+        if any(g is None for g in got):
+            return None
+        return all(bool(g.get("ok")) for g in got)
+
+    def seg_levels(self, seg, verify=False):
+        """The levels a segment uses: lo..hi, ended below the first level above 8 that did not verify. verify=True runs
+        preverify for levels not yet judged (run only); otherwise an unjudged level is listed (plan and report say so)."""
+        out = []
+        for lv in range(seg["lo"], seg["hi"] + 1):
+            ok = self.verified(seg["family"], lv)
+            if ok is None and verify:
+                preverify_items(self.out, [(seg["family"], lv, s) for s in (1, 2, 3)], parallel=3, log=self.log)
+                ok = self.verified(seg["family"], lv)
+            if ok is False or (ok is None and verify):
+                break
+            out.append(lv)
+        return out
+
+    def unjudged(self, seg):
+        return [lv for lv in range(max(seg["lo"], BASE_TOP + 1), seg["hi"] + 1) if self.verified(seg["family"], lv) is None]
+
+    # ------------------------------------------------------------ state, read back from disk
+    def tries(self, st, fam, lv):
+        """{rep: try} for the finished tries of one level (reps whose evaluate.py record is complete)."""
+        tid = ladder.task_id(fam, lv)
+        recs = read_records(self.folder(st, fam, lv))
+        out = {}
+        for rep in range(1, FAIR_TRIES + 1):
+            r = recs.get(rep)
+            if not r or r.get("error") or tid not in (r.get("tasks") or {}):
+                continue
+            c = _load_json(os.path.join(self.keep(st, fam, lv, rep), "calls", tid + ".json")) or {}
+            score = (r.get("task_score") or {}).get(tid, c.get("score"))
+            out[rep] = {"rep": rep, "passed": r["tasks"][tid] == 1.0, "score": score,
+                        "outcome": (r.get("task_outcome") or {}).get(tid, c.get("outcome")), "call": c}
+        return out
+
+    def level_state(self, st, fam, lv):
+        """{"state": passed | failed | pending | refused | error | budget, "k", "n", "need": [reps], "tries"}."""
+        t = self.tries(st, fam, lv)
+        first = [t[r]["passed"] for r in range(1, FAIR_FIRST + 1) if r in t]
+        if len(first) < FAIR_FIRST:
+            need = [r for r in range(1, FAIR_FIRST + 1) if r not in t]
+        elif sum(first) == 1 and FAIR_TRIES not in t:
+            need = [FAIR_TRIES]
+        else:
+            need = []
+        k, n = sum(1 for x in t.values() if x["passed"]), len(t)
+        if not need:
+            state = "passed" if k >= 2 else "failed"
+        else:
+            recs, kinds = read_records(self.folder(st, fam, lv)), []
+            for rep in need:
+                err = (recs.get(rep) or {}).get("error")
+                if err:
+                    kinds.append("refused" if "service refusal" in str(err) else "error")
+                elif self.n_refused(st, fam, lv, rep):
+                    kinds.append("refused")
+            if os.path.exists(self._marker(st, fam, lv)):
+                kinds.append("budget")
+            state = next((x for x in ("refused", "error", "budget") if x in kinds), "pending")
+        return {"state": state, "k": k, "n": n, "need": need, "tries": t}
+
+    def climb(self, st, seg, levels=None):
+        """{"horizon", "status": done | incomplete, "at": level the climb waits on, "levels": {lv: state}, "ran": bool}."""
+        levels = self.seg_levels(seg) if levels is None else levels
+        h, rows, status, at, stopped, ran = seg["lo"] - 1, {}, "done", None, False, False
+        for lv in levels:
+            if stopped:
+                rows[lv] = {"state": "skipped: stop"}
+                continue
+            if status == "incomplete":
+                rows[lv] = {"state": "not run"}
+                continue
+            s = self.level_state(st, seg["family"], lv)
+            rows[lv] = s
+            ran = ran or bool(s["n"]) or s["state"] in ("refused", "error")
+            if s["state"] == "passed":
+                h = lv
+            elif s["state"] == "failed":
+                stopped = True
+            else:
+                status, at = "incomplete", lv
+        return {"horizon": h, "status": status, "at": at, "levels": rows, "ran": ran}
+
+    @staticmethod
+    def label(seg, h, incomplete=False):
+        x = seg["lo"] > BASE_TOP
+        text = ("X%d" % (h - BASE_TOP)) if x else ("L%d" % h)
+        return (">= " + text) if incomplete else text
+
+    def seg_started(self, seg):
+        return any(os.path.isdir(self.folder(st, seg["family"], lv)) for st in self.stages
+                   for lv in range(seg["lo"], seg["hi"] + 1))
+
+    # ------------------------------------------------------------ money
+    def calls(self, stage=None, seg=None):
+        """[(stage name, call record)] of every call file under OUT (service refusal files left out)."""
+        out = []
+        for st in self.stages if stage is None else [s for s in STAGES if s["name"] == stage]:
+            for seg2 in self.segs if seg is None else [seg]:
+                for lv in range(seg2["lo"], seg2["hi"] + 1):
+                    for path in sorted(glob.glob(os.path.join(self.folder(st, seg2["family"], lv), "answers", "*", "calls", "*.json"))):
+                        if ".refused-" in os.path.basename(path):
+                            continue
+                        c = _load_json(path)
+                        if c is not None:
+                            out.append((st["name"], c))
+        return out
+
+    def spent(self, stage=None, seg=None):
+        """(MEASURED usd, ESTIMATED usd for calls without a cost (charged at the ceiling), calls made, calls reused).
+        A reused call was paid by an earlier chain and is not counted."""
+        measured, guessed, made, reused = 0.0, 0.0, 0, 0
+        seen = set()
+        for name, c in self.calls(stage, seg):
+            key = (name, c.get("id"), str(c.get("rep")))
+            if key in seen:      # two segments of one family share no level, but be safe
+                continue
+            seen.add(key)
+            if c.get("reused"):
+                reused += 1
+                continue
+            made += 1
+            if c.get("cost_usd") is not None:
+                measured += float(c["cost_usd"])
+            else:
+                st = next(s for s in STAGES if s["name"] == name)
+                guessed += ceiling_usd(st["model"], c.get("timeout_s") or self.timeout)
+        return measured, guessed, made, reused
+
+    def cost_model(self, st, measured=True):
+        """{"c", "p", "f", "ceiling", "est", "source"}: the ESTIMATED cost of one setting on one segment (EXPANSION-SPEC 12),
+        with c and p re-made from this setting's MEASURED calls on disk when there are any."""
+        ceil = ceiling_usd(st["model"], self.timeout)
+        c, p = FAIR_C.get(st["name"], ceil), FAIR_P.get(st["name"], 1.0)
+        source = "EXPANSION-SPEC 12 design values"
+        if measured:
+            costs, failed, touts = [], 0, 0
+            for _n, call in self.calls(stage=st["name"]):
+                if call.get("reused"):
+                    continue
+                if call.get("cost_usd") is not None:
+                    costs.append(float(call["cost_usd"]))
+                if call.get("outcome") and not call.get("passed"):
+                    failed += 1
+                    touts += 1 if call.get("outcome") == "timeout" else 0
+            if costs:
+                c = sum(costs) / len(costs)
+                source = "re-made from %d MEASURED call(s)" % len(costs)
+            if failed:
+                p = touts / float(failed)
+        f = p * ceil + (1 - p) * c
+        return {"c": c, "p": p, "f": f, "ceiling": ceil, "est": EST_TRIES_PASSED * 2 * c + EST_TRIES_BREAK * f,
+                "source": source}
+
+    def seg_estimate(self, seg, measured=True, only=None):
+        return sum(self.cost_model(st, measured)["est"] for st in self.stages if only is None or st["name"] in only)
+
+    def unfinished_reserve(self, but=None):
+        """ESTIMATED reserve for the settings whose started segment is not finished (one setting's segment estimate each)."""
+        usd = 0.0
+        for seg in self.segs:
+            if seg is but or seg["name"] == (but or {}).get("name") or not self.seg_started(seg):
+                continue
+            for st in self.stages:
+                if self.climb(st, seg)["status"] != "done":
+                    usd += self.cost_model(st)["est"]
+        return usd
+
+    def call_limit(self, st, fam, lv):
+        """The per-call spending limit handed to the CLI: 1.5 x ceiling + prompt allowance, the same rule for every setting."""
+        try:
+            chars = max(len(ladder.full_prompt(fam, lv, r)) for r in range(1, FAIR_TRIES + 1))
+        except Exception:
+            chars = 0
+        return 1.5 * ceiling_usd(st["model"], self.timeout) + prompt_allowance_usd(st["model"], chars)
+
+    # ------------------------------------------------------------ reuse by sha
+    def _manifest_items(self):
+        if self._manifest_doc is None:
+            doc = _load_json(self.manifest) or {}
+            self._manifest_doc = (doc.get("items") or {}) if doc.get("epoch") == rng.EPOCH else {}
+        return self._manifest_doc
+
+    @staticmethod
+    def _log_timeout(keep_dir):
+        """The --timeout of the run that wrote keep_dir, from its command line (<run folder>.log, else chain.log above);
+        None when absent or not one value."""
+        run_folder = os.path.dirname(os.path.dirname(keep_dir))
+        cands = [run_folder + ".log"]
+        d = run_folder
+        for _ in range(3):
+            d = os.path.dirname(d)
+            cands.append(os.path.join(d, "chain.log"))
+        for path in cands:
+            try:
+                with open(path, encoding="utf-8", errors="replace") as f:
+                    text = f.read()
+            except OSError:
+                continue
+            vals = set(int(x) for x in re.findall(r"(?m)^\$ .*?--timeout[ =](\d+)", text))
+            if len(vals) == 1:
+                return vals.pop()
+            if vals:
+                return None
+        return None
+
+    def reuse_reason(self, st, fam, lv, rep, path):
+        """None when the call file at path may be reused for (setting, family, level, rep), else why not."""
+        c = _load_json(path)
+        if c is None:
+            return "unreadable"
+        tid = ladder.task_id(fam, lv)
+        keep_dir = os.path.dirname(os.path.dirname(path))
+        m = re.match(r"^tier4-(.+)-([a-z]+)-(\d+)$", os.path.basename(keep_dir))
+        model = c.get("model") or (m.group(1) if m else None)
+        effort = c.get("effort") or (m.group(2) if m else None)
+        crep = c.get("rep") if c.get("rep") is not None else (m.group(3) if m else None)
+        if (model, effort) != (st["model"], st["effort"]):
+            return "another setting"
+        if c.get("id", tid) != tid or str(crep) != str(rep):
+            return "another task or rep"
+        if c.get("outcome") == "refused" and c.get("refused_by") == "service":
+            return "a service refusal"
+        if not os.path.isfile(os.path.join(keep_dir, "replies", tid + ".txt")):
+            return "no reply"
+        if c.get("fam_level") is not None and int(c["fam_level"]) != ladder.fam_level(fam, lv):
+            return "another family level"
+        tmo = c.get("timeout_s") if c.get("timeout_s") is not None else self._log_timeout(keep_dir)
+        if tmo is None or int(tmo) != self.timeout:
+            return "time limit %s, not %d s" % (tmo, self.timeout)
+        if c.get("prompt_sha256"):
+            if c["prompt_sha256"] != _sha256(ladder.full_prompt(fam, lv, rep)):
+                return "prompt sha256 differs"
+            return None
+        if lv > LEGACY_REUSE.get(fam, 0) or int(rep) not in LEGACY_REPS:
+            return "no prompt hash (allowed only for %s)" % ", ".join(
+                "%s L1-L%d" % (f, t) for f, t in sorted(LEGACY_REUSE.items()))
+        item = self._manifest_items().get("%s-r%d" % (tid, int(rep)))
+        if not item or item[0] != _sha256(ladder.instance(fam, lv, rep)["prompt"]):
+            return "manifest hash differs or is missing"
+        return None
+
+    def reuse_calls(self, st, fam, lv, reps):
+        """Copies a reusable call (and its reply) from the --reuse-from folders for each rep that has none; returns
+        {rep: source path}."""
+        tid, done = ladder.task_id(fam, lv), {}
+        for rep in reps:
+            keep = self.keep(st, fam, lv, rep)
+            if os.path.isfile(os.path.join(keep, "calls", tid + ".json")):
+                continue
+            found = None
+            for d in self.reuse:
+                for path in sorted(glob.glob(os.path.join(d, "**", "answers", "tier4-%s-%s-%d" % (st["model"], st["effort"], rep),
+                                                          "calls", tid + ".json"), recursive=True)):
+                    if os.path.abspath(path).startswith(self.out + os.sep):
+                        continue
+                    if self.reuse_reason(st, fam, lv, rep, path) is None:
+                        found = path
+                        break
+                if found:
+                    break
+            if not found:
+                continue
+            c = _load_json(found)
+            src_keep = os.path.dirname(os.path.dirname(found))
+            u = c.get("usage") or {}
+            wall = c.get("wall_ms") if c.get("wall_ms") is not None else c.get("duration_ms")
+            c.update({"schema": "t4rec/2", "id": tid, "family": fam, "level": int(lv), "fam_level": ladder.fam_level(fam, lv),
+                      "segment": ladder.segment(fam, lv), "rep": str(rep), "try": int(rep), "tiebreak": int(rep) == FAIR_TRIES,
+                      "model": st["model"], "effort": st["effort"], "epoch": rng.EPOCH,
+                      "prompt_sha256": _sha256(ladder.full_prompt(fam, lv, rep)), "timeout_s": self.timeout,
+                      "reused": True, "reused_from": found, "cost_ceiling_usd": ceiling_usd(st["model"], self.timeout),
+                      "cost_estimated": c.get("cost_usd") is None})
+            for k, v in (("parallel", None), ("max_usd", None), ("attempt", 1), ("refused_at", None), ("refused_by", None),
+                         ("wall_s", round(wall / 1000.0, 3) if wall is not None else None),
+                         ("api_s", round(c["duration_api_ms"] / 1000.0, 3) if c.get("duration_api_ms") is not None else None),
+                         ("output_tokens", int(u.get("output_tokens") or 0)), ("thinking_tokens", int(c.get("thinking") or 0)),
+                         ("input_tokens", int(u.get("input_tokens") or 0))):
+                c.setdefault(k, v)
+            for k in ("outcome", "score", "passed"):   # evaluate.py grades the reused reply again and fills these
+                c.pop(k, None)
+            for sub in ("replies", "calls"):
+                os.makedirs(os.path.join(keep, sub), exist_ok=True)
+            shutil.copyfile(os.path.join(src_keep, "replies", tid + ".txt"), os.path.join(keep, "replies", tid + ".txt"))
+            with open(os.path.join(keep, "calls", tid + ".json"), "w", encoding="utf-8") as f:
+                json.dump(c, f)
+            done[rep] = found
+        return done
+
+    # ------------------------------------------------------------ running
+    def _evaluate(self, st, fam, lv, reps, parallel, limit):
+        folder = self.folder(st, fam, lv)
+        os.makedirs(folder, exist_ok=True)
+        argv = ["run", "--suite", "tier4", "--models", st["model"], "--efforts", st["effort"], "--reps", str(reps),
+                "--parallel", str(parallel), "--families", fam, "--levels", "%d-%d" % (lv, lv), "--ladder-stop", "0",
+                "--inner-parallel", "1", "--protocol", "fair", "--timeout", str(self.timeout),
+                "--max-usd-per-run", "%.2f" % limit, "--cost-ceiling-usd", "%.4f" % ceiling_usd(st["model"], self.timeout),
+                "--out", folder]
+        if self.runner is not None:
+            ev = _evaluate_module()
+            try:
+                ev.main(argv + ["--quiet"], runner=self.runner)
+            except SystemExit as e:
+                self.log("  evaluate.py stopped: %s" % e)
+            return
+        cmd = [sys.executable, os.path.join(SCRIPTS, "evaluate.py")] + argv
+        with open(folder + ".log", "a", encoding="utf-8") as logf:
+            logf.write("\n$ %s\n" % " ".join(cmd))
+            logf.flush()
+            try:
+                subprocess.run(cmd, stdout=logf, stderr=subprocess.STDOUT, cwd=ROOT, timeout=(self.timeout + 120) * 2 * 2 + 600)
+            except subprocess.TimeoutExpired:
+                logf.write("\nchain4: evaluate.py did not return in time\n")
+
+    def _job(self, st, seg, levels, hard):
+        """(status, why) for one setting on one segment: done | refused | budget | failed | stopped."""
+        fam, tried = seg["family"], set()
+        while True:
+            cl = self.climb(st, seg, levels)
+            if cl["status"] == "done":
+                return "done", "horizon %s" % self.label(seg, cl["horizon"])
+            if self.abort:
+                return "stopped", self.abort
+            lv = cl["at"]
+            s = cl["levels"][lv]
+            key = (lv, tuple(s["need"]))
+            if key in tried:
+                if s["state"] == "refused":
+                    return "refused", "L%d waits on a service refusal (not a try); a rerun calls it again" % lv
+                return "failed", "L%d: evaluate.py left no complete record (see %s.log)" % (lv, self.folder(st, fam, lv))
+            tried.add(key)
+            limit = self.call_limit(st, fam, lv)
+            need_usd = len(s["need"]) * limit
+            with self._lock:
+                m, g, _c, _r = self.spent()
+                if m + g + self._inflight + need_usd > hard:
+                    os.makedirs(self.folder(st, fam, lv), exist_ok=True)
+                    with open(self._marker(st, fam, lv), "w", encoding="utf-8") as f:
+                        f.write("budget: spent $%.2f (ESTIMATED charges included) + in flight $%.2f + this round's limit "
+                                "$%.2f > hard stop $%.2f\n" % (m + g, self._inflight, need_usd, hard))
+                    return "budget", "incomplete: budget at L%d (hard stop $%.2f)" % (lv, hard)
+                self._inflight += need_usd
+            try:
+                if os.path.exists(self._marker(st, fam, lv)):
+                    os.remove(self._marker(st, fam, lv))
+                got = self.reuse_calls(st, fam, lv, s["need"])
+                for rep, src in sorted(got.items()):
+                    self.log("  %-13s %-9s L%d rep %d reused from %s" % (st["name"], seg["name"], lv, rep, src))
+                self._evaluate(st, fam, lv, max(s["need"]), min(FAIR_FIRST, len(s["need"])), limit)
+            finally:
+                with self._lock:
+                    self._inflight -= need_usd
+
+    def _run_segment(self, seg, hard, parallel):
+        levels = self.seg_levels(seg, verify=self.runner is None and self.verify_fn is None)
+        if not levels:
+            self.log("segment %s: no level verifies; not run" % seg["name"])
+            return
+        if levels[-1] < seg["hi"]:
+            self.log("segment %s: L%d and above did not verify offline; the segment ends at L%d for every setting" % (
+                seg["name"], levels[-1] + 1, levels[-1]))
+        order = sorted(self.stages, key=lambda st: self.cost_model(st, measured=False)["est"])   # cheapest first
+        self.log("segment %s (%s L%d-L%d): %s" % (seg["name"], seg["family"], levels[0], levels[-1],
+                                                  ", ".join(st["name"] for st in order)))
+        with ThreadPoolExecutor(max_workers=max(1, parallel)) as pool:
+            futs = dict((pool.submit(self._job, st, seg, levels, hard), st) for st in order)
+            for fu in as_completed(futs):
+                st = futs[fu]
+                try:
+                    status, why = fu.result()
+                except Exception as e:  # one broken job never takes the chain down
+                    status, why = "failed", "%s: %s" % (type(e).__name__, e)
+                with self._lock:
+                    if status == "failed":
+                        self.fails_in_row += 1
+                        if self.fails_in_row >= 3 and not self.abort:
+                            self.abort = "three jobs failed in a row (an outage?): nothing more is started"
+                    elif status == "done":
+                        self.fails_in_row = 0
+                self.log("  %-13s %-9s %s: %s" % (st["name"], seg["name"], status, why))
+        if self.abort:
+            self.log("CHAIN STOPPED: " + self.abort)
+
+    def run(self, budget, hard=None, parallel=8):
+        hard = budget * HARD_FACTOR if hard is None else float(hard)
+        held = None
+        for seg in self.segs:
+            if self.abort:
+                break
+            if held is None and not self.seg_started(seg):
+                m, g, _c, _r = self.spent()
+                res, est = self.unfinished_reserve(but=seg), self.seg_estimate(seg)
+                if m + g + res + est > budget:
+                    held = seg["name"]
+                    self._set_deferred(seg["name"], {
+                        "why": "budget: spent $%.2f (ESTIMATED charges included) + ESTIMATED reserve $%.2f + this segment's "
+                               "ESTIMATED $%.2f > $%.2f" % (m + g, res, est, budget), "estimate_usd": round(est, 2)})
+                    self.log("segment %s deferred for all settings: %s" % (seg["name"], self.deferred()[seg["name"]]["why"]))
+                    continue
+            elif held is not None and not self.seg_started(seg):
+                self._set_deferred(seg["name"], {"why": "a segment of higher priority (%s) is deferred" % held,
+                                                 "estimate_usd": round(self.seg_estimate(seg), 2)})
+                self.log("segment %s deferred for all settings: %s" % (seg["name"], self.deferred()[seg["name"]]["why"]))
+                continue
+            self._set_deferred(seg["name"], None)
+            self._run_segment(seg, hard, parallel)
+        m, g, c, r = self.spent()
+        self.log("fair chain: %d calls (%d reused), MEASURED $%.2f%s" % (
+            c, r, m, (", ESTIMATED +$%.2f for calls without a cost" % g) if g else ""))
+        return 2 if self.abort else 0
+
+    # ------------------------------------------------------------ plan (dry run)
+    def plan_data(self, budget, hard=None):
+        hard = budget * HARD_FACTOR if hard is None else float(hard)
+        m, g, made, reused = self.spent()
+        doc = {"out": self.out, "timeout_s": self.timeout, "budget_usd": budget, "hard_usd": hard, "settings": [],
+               "segments": [], "spent": {"usd_measured": round(m, 4), "usd_estimated": round(g, 4), "calls": made,
+                                         "reused": reused}}
+        for st in self.stages:
+            cm = self.cost_model(st)
+            doc["settings"].append(dict((k, round(v, 4) if isinstance(v, float) else v) for k, v in cm.items()))
+            doc["settings"][-1].update({"name": st["name"], "model": st["model"], "effort": st["effort"]})
+        projected, held = m + g, None
+        for seg in self.segs:
+            levels = list(range(seg["lo"], seg["hi"] + 1))
+            n = len(levels)
+            hs = FAIR_EST_H.get(seg["name"]) or [n - 1] * len(STAGES)
+            idx = dict((s["name"], i) for i, s in enumerate(STAGES))
+            lv_run = sum(min(hs[idx[st["name"]]] + 1, n) for st in self.stages)
+            est = self.seg_estimate(seg)
+            started = self.seg_started(seg)
+            unfinished = [st["name"] for st in self.stages if self.climb(st, seg)["status"] != "done"] if started else None
+            if started:
+                decision = "complete" if not unfinished else "started: continues (%d setting(s) unfinished)" % len(unfinished)
+                add = self.seg_estimate(seg, only=unfinished) if unfinished else 0.0
+            elif held is not None:
+                decision, add = "deferred: a segment of higher priority (%s) is deferred" % held, 0.0
+            elif projected + est > budget:
+                held = seg["name"]
+                decision, add = "deferred: projected $%.2f + ESTIMATED $%.2f > budget $%.2f" % (projected, est, budget), 0.0
+            else:
+                decision, add = "run", est
+            projected += add
+            doc["segments"].append({"name": seg["name"], "family": seg["family"], "lo": seg["lo"], "hi": seg["hi"],
+                                    "levels": n, "settings": len(self.stages), "upper_bound": n * FAIR_TRIES * len(self.stages),
+                                    "est_levels_run": lv_run, "est_calls": round(lv_run * EST_TRIES_PASSED, 1),
+                                    "est_usd": round(est, 2), "decision": decision,
+                                    "runs": not decision.startswith("deferred"), "not_preverified": self.unjudged(seg)})
+        runs = [s for s in doc["segments"] if s["runs"]]
+        doc["upper_bound"] = sum(s["upper_bound"] for s in runs)
+        doc["upper_levels"] = sum(s["levels"] for s in runs)
+        doc["est_calls"] = round(sum(s["est_calls"] for s in runs), 1)
+        doc["est_usd"] = round(sum(s["est_usd"] for s in runs), 2)
+        doc["deferred_usd"] = round(sum(s["est_usd"] for s in doc["segments"] if not s["runs"]), 2)
+        return doc
+
+    def plan(self, budget, hard=None, as_json=False):
+        doc = self.plan_data(budget, hard)
+        if as_json:
+            self.log(json.dumps(doc, indent=1, sort_keys=True))
+            return doc
+        self.log("tier4 FAIR plan for %s (dry run: no call is made)" % self.out)
+        self.log("time limit %d s per call for every setting; per-call limit 1.5 x ceiling + prompt allowance; budget $%.2f, "
+                 "hard stop $%.2f; spent so far MEASURED $%.2f%s" % (
+                     self.timeout, doc["budget_usd"], doc["hard_usd"], doc["spent"]["usd_measured"],
+                     (" + ESTIMATED $%.2f" % doc["spent"]["usd_estimated"]) if doc["spent"]["usd_estimated"] else ""))
+        self.log("\nSettings (ESTIMATED per segment = 2.2 x 2c + 2.3 x f, f = p x ceiling + (1 - p) x c):")
+        for s in doc["settings"]:
+            self.log("  %-13s c $%.2f  p %.2f  ceiling $%.2f  f $%.2f  per segment $%.2f  (%s)" % (
+                s["name"], s["c"], s["p"], s["ceiling"], s["f"], s["est"], s["source"]))
+        self.log("\n  %-3s %-12s %-15s %-20s %-16s %-14s %s" % ("#", "segment", "levels", "upper bound", "ESTIMATED calls",
+                                                               "ESTIMATED usd", "decision"))
+        for i, s in enumerate(doc["segments"], 1):
+            self.log("  %-3d %-12s %-15s %-20s %-16s %-14s %s%s" % (
+                i, s["name"], "%s L%d-L%d" % (s["family"], s["lo"], s["hi"]),
+                "%d x 3 x %d = %d" % (s["levels"], s["settings"], s["upper_bound"]), "about %.0f" % s["est_calls"],
+                "$%.2f" % s["est_usd"], s["decision"],
+                ("  [not yet preverified: %s]" % ", ".join("L%d" % x for x in s["not_preverified"])) if s["not_preverified"] else ""))
+        self.log("\nUpper bound: %d calls = %d levels x 3 tries x %d settings (no stop rule, every tiebreak)" % (
+            doc["upper_bound"], doc["upper_levels"], len(self.stages)))
+        self.log("ESTIMATED: about %.0f calls, about $%.2f (2.2 tries per level run; ESTIMATED horizons FAIR_EST_H)" % (
+            doc["est_calls"], doc["est_usd"]))
+        deferred = [s for s in doc["segments"] if not s["runs"]]
+        if deferred:
+            self.log("Deferred for all settings until the budget is raised: %s, ESTIMATED $%.2f" % (
+                ", ".join(s["name"] for s in deferred), doc["deferred_usd"]))
+        return doc
+
+    # ------------------------------------------------------------ report
+    @staticmethod
+    def _stats(tries):
+        """Score per level: k, n, mean score, spread and agreement of tries 1-2, outcome kinds, speed apart."""
+        ts = [tries[r] for r in sorted(tries)]
+        first = [tries[r] for r in range(1, FAIR_FIRST + 1) if r in tries]
+        scores = [t["score"] for t in ts if t["score"] is not None]
+        out = {"k": sum(1 for t in ts if t["passed"]), "n": len(ts), "mean_score": _mean(scores),
+               "spread": None, "agree": None, "outcomes": {}, "wrong_kinds": {}, "tiebreak": FAIR_TRIES in tries,
+               "reused": sum(1 for t in ts if t["call"].get("reused"))}
+        if len(first) == FAIR_FIRST and all(t["score"] is not None for t in first):
+            out["spread"] = max(t["score"] for t in first) - min(t["score"] for t in first)
+            a, b = (list(t["call"].get("parsed") or []) for t in first)
+            width = max(len(a), len(b))
+            if width:
+                out["agree"] = sum(1 for i in range(min(len(a), len(b))) if a[i] == b[i]) / float(width)
+        for t in ts:
+            kind = t["outcome"] or "unknown"
+            out["outcomes"][kind] = out["outcomes"].get(kind, 0) + 1
+            if kind in ("wrong", "partial", "output-limit") and t["call"].get("wrong_kind"):
+                wk = t["call"]["wrong_kind"]
+                out["wrong_kinds"][wk] = out["wrong_kinds"].get(wk, 0) + 1
+        num = [d for t in ts for d in (t["call"].get("num") or []) if isinstance(d, dict)]
+        miss = [d for d in num if d.get("within_tol") is False]
+        out["tol_miss"], out["tol_close"] = len(miss), sum(1 for d in miss if d.get("close"))
+        for tag, sel in (("correct", [t for t in ts if t["outcome"] == "correct"]),
+                         ("other", [t for t in ts if t["outcome"] != "correct"])):
+            out["wall_s_" + tag] = _median([t["call"].get("wall_s") for t in sel])
+            out["thinking_" + tag] = _median([t["call"].get("thinking_tokens", t["call"].get("thinking")) for t in sel])
+        return out
+
+    def data(self):
+        deferred = self.deferred()
+        doc = {"out": self.out, "protocol": "fair", "timeout_s": self.timeout, "settings": [s["name"] for s in self.stages],
+               "segments": []}
+        for seg in self.segs:
+            levels = self.seg_levels(seg)
+            sd = {"name": seg["name"], "family": seg["family"], "lo": seg["lo"], "hi": seg["hi"], "levels": levels,
+                  "x": seg["lo"] > BASE_TOP, "started": self.seg_started(seg), "not_preverified": self.unjudged(seg),
+                  "deferred": None if self.seg_started(seg) else (deferred.get(seg["name"]) or {}).get("why"),
+                  "settings": {}}
+            for st in self.stages:
+                cl = self.climb(st, seg, levels)
+                cell = {"status": cl["status"], "ran": cl["ran"], "horizon": cl["horizon"],
+                        "label": self.label(seg, cl["horizon"], cl["status"] == "incomplete") if cl["ran"] else None,
+                        "at": cl["at"], "levels": {}, "tries": []}
+                for lv in levels:
+                    row = cl["levels"].get(lv) or {"state": "not run"}
+                    lc = {"state": row["state"]}
+                    if row.get("tries"):
+                        lc.update(self._stats(row["tries"]))
+                        for rep, t in sorted(row["tries"].items()):
+                            c = t["call"]
+                            cell["tries"].append({"level": lv, "rep": rep, "passed": t["passed"], "score": t["score"],
+                                                  "outcome": t["outcome"], "wrong_kind": c.get("wrong_kind"),
+                                                  "tiebreak": rep == FAIR_TRIES, "wall_s": c.get("wall_s"),
+                                                  "thinking_tokens": c.get("thinking_tokens", c.get("thinking")),
+                                                  "output_tokens": c.get("output_tokens"), "cost_usd": c.get("cost_usd"),
+                                                  "reused": bool(c.get("reused")), "periodic": (c.get("diag") or {}).get("periodic")})
+                    if row["state"] in ("refused", "error", "budget", "pending"):
+                        lc["waiting"] = {"refused": "a service refusal (not a try; a rerun calls it again)",
+                                         "error": "an infrastructure error (a rerun retries it)",
+                                         "budget": "incomplete: budget (hard stop)", "pending": "not run yet"}[row["state"]]
+                    cell["levels"][str(lv)] = lc
+                m, g, made, reused = self.spent(stage=st["name"], seg=seg)
+                cell.update({"calls": made, "reused": reused, "usd_measured": round(m, 4), "usd_estimated": round(g, 4)})
+                tr = cell["tries"]
+                answered = [t["score"] for t in tr if t["outcome"] in ANSWERED]
+                correct = [t for t in tr if t["outcome"] == "correct"]
+                spreads = [lc["spread"] for lc in cell["levels"].values() if lc.get("spread") is not None]
+                agrees = [lc["agree"] for lc in cell["levels"].values() if lc.get("agree") is not None]
+                cell["accuracy_all"] = {"mean": _mean([t["score"] for t in tr]), "n": len(tr)}
+                cell["accuracy_answered"] = {"mean": _mean(answered), "n": len(answered)}
+                cell["precision"] = {"spread_mean": _mean(spreads), "spread0_share": (
+                    sum(1 for x in spreads if x == 0) / float(len(spreads))) if spreads else None, "levels": len(spreads),
+                    "agree_mean": _mean(agrees), "tol_miss": sum(lc.get("tol_miss", 0) for lc in cell["levels"].values()),
+                    "tol_close": sum(lc.get("tol_close", 0) for lc in cell["levels"].values())}
+                cell["outcomes"] = {}
+                for t in tr:
+                    cell["outcomes"][t["outcome"]] = cell["outcomes"].get(t["outcome"], 0) + 1
+                cell["speed"] = {"wall_s_correct": _median([t["wall_s"] for t in correct]),
+                                 "wall_s_other": _median([t["wall_s"] for t in tr if t["outcome"] != "correct"]),
+                                 "thinking_correct": _median([t["thinking_tokens"] for t in correct]),
+                                 "thinking_other": _median([t["thinking_tokens"] for t in tr if t["outcome"] != "correct"]),
+                                 "output_tokens_per_correct": (sum(t["output_tokens"] or 0 for t in tr) / float(len(correct)))
+                                 if correct else None,
+                                 "usd_per_correct": (sum(t["cost_usd"] or 0 for t in tr if not t["reused"]) / float(len(correct)))
+                                 if correct else None}
+                if seg["family"] == "game" and seg["lo"] <= BASE_TOP:   # the period-shortcut instances (M7), shown apart
+                    cell["periodic_instances"] = [t for t in tr if (t["level"], t["rep"]) in ((7, 1), (8, 2))]
+                sd["settings"][st["name"]] = cell
+            # accuracy that compares settings: tries 1-2 of levels both (or all) ran
+            def first_two(name, lv):
+                return [t["score"] for t in sd["settings"][name]["tries"] if t["level"] == lv and t["rep"] <= FAIR_FIRST
+                        and t["score"] is not None]
+            ran = dict((n, set(lv for lv in levels if len(first_two(n, lv)) == FAIR_FIRST)) for n in sd["settings"])
+            common = sorted(set.intersection(*ran.values())) if ran else []
+            sd["common_levels"] = common
+            sd["accuracy_common"] = dict((n, {"mean": _mean([s for lv in common for s in first_two(n, lv)]),
+                                              "n": 2 * len(common)}) for n in sd["settings"])
+            sd["pairwise"] = {}
+            for a in sd["settings"]:
+                for b in sd["settings"]:
+                    if a == b:
+                        continue
+                    both = sorted(ran[a] & ran[b])
+                    sd["pairwise"]["%s|%s" % (a, b)] = {"mean": _mean([s for lv in both for s in first_two(a, lv)]),
+                                                        "levels": len(both)}
+            doc["segments"].append(sd)
+        m, g, made, reused = self.spent()
+        doc["total"] = {"calls": made, "reused": reused, "usd_measured": round(m, 4), "usd_estimated": round(g, 4)}
+        doc["by_setting"] = {}
+        for st in self.stages:
+            m, g, made, reused = self.spent(stage=st["name"])
+            doc["by_setting"][st["name"]] = {"calls": made, "reused": reused, "usd_measured": round(m, 4),
+                                             "usd_estimated": round(g, 4)}
+        return doc
+
+    def report(self, as_json=False):
+        doc = self.data()
+        if as_json:
+            self.log(json.dumps(doc, indent=1, sort_keys=True))
+            return doc
+        f3 = lambda x: "-" if x is None else "%.3f" % x  # noqa: E731
+        f0 = lambda x: "-" if x is None else ("%.1fk" % (x / 1000.0) if x >= 10000 else "%.0f" % x)  # noqa: E731
+        self.log("tier4 FAIR chain: %s" % self.out)
+        self.log("(every setting starts each segment at its first level on the same instances; tries 1 and 2, try 3 only on "
+                 "a split; a level passes with 2 passed tries; time limit %d s per call. Score = right / Q per try, never "
+                 "used for a horizon; seconds and tokens are shown apart and never mixed into a score. Blank = not run.)"
+                 % self.timeout)
+        for sd in doc["segments"]:
+            name = "%s: %s L%d-L%d%s" % (sd["name"], sd["family"], sd["lo"], sd["hi"],
+                                          " (X1-X%d)" % (sd["hi"] - BASE_TOP) if sd["x"] else "")
+            state = ("deferred: " + sd["deferred"]) if sd["deferred"] else ("started" if sd["started"] else "not started")
+            self.log("\n%s  [%s]%s" % (name, state, ("  (not yet preverified: %s)" % ", ".join(
+                "L%d" % x for x in sd["not_preverified"])) if sd["not_preverified"] else ""))
+            for n, cell in sd["settings"].items():
+                if not cell["ran"]:
+                    self.log("  %-13s not run" % n)
+                    continue
+                self.log("  %-13s horizon %-7s %d call(s)%s, MEASURED $%.2f%s" % (
+                    n, cell["label"], cell["calls"], (" + %d reused" % cell["reused"]) if cell["reused"] else "",
+                    cell["usd_measured"], ("  ESTIMATED +$%.2f (calls without a cost)" % cell["usd_estimated"])
+                    if cell["usd_estimated"] else ""))
+                for lv in sd["levels"]:
+                    lc = cell["levels"][str(lv)]
+                    tag = ("X%d" % (lv - BASE_TOP)) if sd["x"] else "L%d" % lv
+                    if "n" not in lc:
+                        self.log("      %-4s %s" % (tag, lc.get("waiting") or lc["state"]))
+                        continue
+                    kinds = ", ".join("%s %d" % (k, v) for k, v in sorted(lc["outcomes"].items()))
+                    if lc["wrong_kinds"]:
+                        kinds += " (" + ", ".join("%s %d" % (k, v) for k, v in sorted(lc["wrong_kinds"].items())) + ")"
+                    self.log("      %-4s %d/%d  score %s  spread %s  agree %s  %s%s%s  | wall %s s / thinking %s (correct), "
+                             "%s s / %s (not)" % (
+                                 tag, lc["k"], lc["n"], f3(lc["mean_score"]), f3(lc["spread"]), f3(lc["agree"]), kinds,
+                                 ("  tolerance misses %d (close %d)" % (lc["tol_miss"], lc["tol_close"])) if lc["tol_miss"] else "",
+                                 ("  [waiting: %s]" % lc["waiting"]) if lc.get("waiting") else "",
+                                 f0(lc["wall_s_correct"]), f0(lc["thinking_correct"]), f0(lc["wall_s_other"]),
+                                 f0(lc["thinking_other"])))
+                if cell.get("periodic_instances"):
+                    self.log("      period-shortcut instances (L7 rep 1, L8 rep 2; shown apart): %s" % ", ".join(
+                        "L%d r%d %s" % (t["level"], t["rep"], "pass" if t["passed"] else t["outcome"])
+                        for t in cell["periodic_instances"]))
+        self.log("\nHorizon by segment and setting (>= : rests on a level still incomplete; blank: not run):")
+        self.log("  %-12s %s" % ("", " ".join("%-13s" % n for n in doc["settings"])))
+        for sd in doc["segments"]:
+            self.log("  %-12s %s" % (sd["name"], " ".join("%-13s" % (sd["settings"][n]["label"] or "")
+                                                          for n in doc["settings"])))
+        self.log("\nAccuracy (mean score 0-1, n tries):")
+        for sd in doc["segments"]:
+            if not any(c["ran"] for c in sd["settings"].values()):
+                continue
+            self.log("  %s" % sd["name"])
+            self.log("    common levels (%s; the levels all settings ran, tries 1-2: confined to the weakest setting's "
+                     "range): %s" % (", ".join("L%d" % x for x in sd["common_levels"]) or "none",
+                                     "  ".join("%s %s" % (n, f3(v["mean"])) for n, v in sd["accuracy_common"].items())))
+            self.log("    all tries (NOT comparable across settings: depends on the horizon): %s" % "  ".join(
+                "%s %s (n %d)" % (n, f3(c["accuracy_all"]["mean"]), c["accuracy_all"]["n"])
+                for n, c in sd["settings"].items() if c["ran"]))
+            self.log("    answered only (correct, partial, wrong; conditional on finishing in time): %s" % "  ".join(
+                "%s %s (n %d)" % (n, f3(c["accuracy_answered"]["mean"]), c["accuracy_answered"]["n"])
+                for n, c in sd["settings"].items() if c["ran"]))
+            self.log("    pairwise (row's mean on the levels both ran, tries 1-2): see --json \"pairwise\"")
+        self.log("\nPrecision (tries 1-2) and outcome kinds:")
+        for sd in doc["segments"]:
+            for n, c in sd["settings"].items():
+                if not c["ran"]:
+                    continue
+                p = c["precision"]
+                self.log("  %-12s %-13s spread mean %s, spread 0 on %s of %d level(s); agreement %s; tolerance misses %d "
+                         "(close %d) | %s" % (sd["name"], n, f3(p["spread_mean"]), f3(p["spread0_share"]), p["levels"],
+                                             f3(p["agree_mean"]), p["tol_miss"], p["tol_close"],
+                                             ", ".join("%s %d" % (k, v) for k, v in sorted(c["outcomes"].items()))))
+        self.log("\nSpeed and cost (beside the score, never mixed): median wall s and thinking tokens, correct / not; "
+                 "output tokens and usd per correct try:")
+        for sd in doc["segments"]:
+            for n, c in sd["settings"].items():
+                if not c["ran"]:
+                    continue
+                s = c["speed"]
+                self.log("  %-12s %-13s wall %s / %s s  thinking %s / %s  per correct: %s tokens, $%s" % (
+                    sd["name"], n, f0(s["wall_s_correct"]), f0(s["wall_s_other"]), f0(s["thinking_correct"]),
+                    f0(s["thinking_other"]), f0(s["output_tokens_per_correct"]),
+                    "-" if s["usd_per_correct"] is None else "%.3f" % s["usd_per_correct"]))
+        self.log("\nSpend by setting (list price; reused calls were paid by an earlier chain and are not counted):")
+        for n, s in doc["by_setting"].items():
+            self.log("  %-13s %4d calls%s  MEASURED $%.2f%s" % (n, s["calls"], (" (+%d reused)" % s["reused"]) if s["reused"] else "",
+                     s["usd_measured"], ("  ESTIMATED +$%.2f (calls without a cost)" % s["usd_estimated"]) if s["usd_estimated"] else ""))
+        t = doc["total"]
+        self.log("  %-13s %4d calls%s  MEASURED $%.2f%s" % ("total", t["calls"], (" (+%d reused)" % t["reused"]) if t["reused"] else "",
+                 t["usd_measured"], ("  ESTIMATED +$%.2f (calls without a cost)" % t["usd_estimated"]) if t["usd_estimated"] else ""))
+        return doc
 
 
 # ---------------------------------------------------------------- selftest
