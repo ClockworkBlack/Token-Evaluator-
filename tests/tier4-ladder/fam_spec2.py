@@ -665,14 +665,14 @@ def _skeleton(kn, r):
     members = ng * gs
     plain_total = K - members - nr
     top_n = plain_total - 2 * nr
-    nadd = nc // 2          # counter steps; each is read by the "set F to the counter" rule that follows it
-    nset = nc % 2           # one more reading rule when the table's count is odd
+    nset = max(1, nc // 3) if nc >= 2 else 0
+    nadd = nc - nset
     nd = max(0, min(nr // 2, nadd - 1)) if nadd >= 1 else 0
     nadd_free = nadd - nd
     nxc = nx // 3
     nxe = nx - nxc
     kinds = ["tag"] * nt + ["xe"] * nxe + ["xc"] * nxc + ["cadd"] * max(0, nadd_free - 1)
-    if top_n + 2 * nr < len(kinds) + nset + nadd + (1 if nadd_free >= 1 else 0):
+    if top_n + 2 * nr < len(kinds) + nset + nadd_free + nd + 1:
         raise ValueError("level too small for its special rules")
     first = {"t": "r", "k": "cadd", "orig": 0, "ctr": 0, "first": 1} if nadd_free >= 1 else None
     last = None
@@ -739,16 +739,15 @@ def _skeleton(kn, r):
                     raise ValueError("no unit left to read the counter")
                 top.insert(j, top.pop(k))
             rd = top[j]
-            rd["k"] = "cset"
-            rd["reader"] = rd["strict"] = 1
+            rd["reader"] = rd["strict"] = rd["safe"] = 1
             i = j
         i += 1
     return top
 
 
 class _Ctx(object):
-    def __init__(self, sts, origs, ctrs, compound):
-        self.sts, self.origs, self.ctrs, self.compound = sts, origs, ctrs, compound
+    def __init__(self, sts, origs, ctrs, compound, pc=None):
+        self.sts, self.origs, self.ctrs, self.compound, self.pc = sts, origs, ctrs, compound, pc
 
 
 def _ctr_atom(r, ctrs):
@@ -819,8 +818,23 @@ def _mk_rule(r, ctx, slot, force=False):
         force = True
     elif kind == "cset":
         act = ["cset", r.choice(NUMS)]
-        if slot.get("strict"):
-            return ["r", None if r.chance(1, 3) else _cond_for(r, ctx, slot, True), act, -1]
+        have = sorted(set(ctx.ctrs))
+        low = max(3, len(ctx.ctrs) // 20)
+        cs = [c for c in have if c >= 2 and c - 1 in have and sum(1 for x in ctx.ctrs if x >= c) >= low]
+        if cs and len(cs) >= 1:
+            # a rare condition: few records hold such a counter, so little of what the claims track is overwritten
+            return ["r", ["ctr", cs[-1 - r.below(min(2, len(cs)))]], act, -1]
+    elif slot.get("reader"):
+        f = r.choice(["add", "sub", "append", "prefix", "togglevip"])
+        if f in ("add", "sub"):
+            act = [f, r.choice(NUMS), r.between(1, 25)]
+        elif f == "togglevip":
+            act = [f]
+        else:
+            act = [f, r.choice(S.STRS), S._short(r)]
+        c = ctx.rc[t_of(r)] if ctx.rc else None
+        cond = ["ctr", c] if c is not None else _ctr_atom(r, ctx.ctrs)
+        return ["r", cond, act, -1]
     else:
         act = S._make_action(r, ctx.sts)
         if slot.get("safe"):
@@ -977,9 +991,17 @@ def _attempt(level, seed, att):
         win = [order[(ui * 53 + i) % n] for i in range(90)]
         sub = [order[(ui * 31 + i) % n] for i in range(120)]
         strict = ui == len(skel) - 1 or bool(slot.get("strict"))
+        pc = None
+        if slot.get("strict"):
+            need_c = []
+            for cl in claims:
+                if all(set(dl) == {"_c"} for _j, dl in cl["wit"]):
+                    need_c.append(max(max(ctrs[j], dl["_c"]) for j, dl in cl["wit"]))
+            if need_c:
+                pc = min(need_c)
         for t in range(_TRIES_UNIT):
             rr = r.child("u", ui, t)
-            ctx = _Ctx([cur[j] for j in win], [pool[j] for j in win], [ctrs[j] for j in win], kn["compound"])
+            ctx = _Ctx([cur[j] for j in win], [pool[j] for j in win], [ctrs[j] for j in win], kn["compound"], pc)
             try:
                 unit = _build(rr, ctx, slot, t)
             except (IndexError, ValueError):

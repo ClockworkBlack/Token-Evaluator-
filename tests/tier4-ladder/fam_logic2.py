@@ -204,6 +204,120 @@ def _side(dx, dy, tab):
     return p, q
 
 
+_MEMO = {}
+_MEMO_MAX = 1500000
+
+
+def _revise(con, ds, full):
+    """GAC of one clue (not unary) on the domains ds of its values: the tuple of new domains, or None."""
+    t = con[0]
+    if t == 1:
+        _, vs, tab, tba = con
+        da, db = ds
+        nb = 0
+        d = da
+        while d:
+            bt = d & -d
+            d ^= bt
+            nb |= tab[bt.bit_length() - 1]
+        nb &= db
+        if not nb:
+            return None
+        na = 0
+        d = nb
+        while d:
+            bt = d & -d
+            d ^= bt
+            na |= tba[bt.bit_length() - 1]
+        na &= da
+        if not na:
+            return None
+        return (na, nb)
+    if t == 2:
+        incl = con[2]
+        dx, dy, dz = ds
+        nx = ny = nz = 0
+        d = dy
+        while d:
+            bt = d & -d
+            d ^= bt
+            h = bt.bit_length() - 1
+            lt = (1 << h) - 1
+            gt = full & ~((2 << h) - 1)
+            if incl:
+                lt |= bt
+                gt |= bt
+            ok = False
+            if dx & lt and dz & gt:
+                nx |= dx & lt
+                nz |= dz & gt
+                ok = True
+            if dz & lt and dx & gt:
+                nx |= dx & gt
+                nz |= dz & lt
+                ok = True
+            if ok:
+                ny |= bt
+        if not (nx and ny and nz):
+            return None
+        return (nx, ny, nz)
+    if t == 3:
+        c, incl = con[2], con[3]
+        dd = ds[:3]
+        dw = ds[3]
+        nw = 0
+        nn = [0, 0, 0]
+        d = dw
+        while d:
+            bt = d & -d
+            d ^= bt
+            h = bt.bit_length() - 1
+            lt = ((2 << h) - 1) if incl else ((1 << h) - 1)
+            L = [u & lt for u in dd]
+            Rr = [u & ~lt for u in dd]
+            cl = [1 if L[i] else 0 for i in range(3)]
+            cr = [1 if Rr[i] else 0 for i in range(3)]
+            mn = 3 - sum(cr)
+            mx = sum(cl)
+            if mn <= c <= mx:
+                nw |= bt
+                for i in range(3):
+                    mno = mn - (1 - cr[i])
+                    mxo = mx - cl[i]
+                    if cl[i] and mno <= c - 1 <= mxo:
+                        nn[i] |= L[i]
+                    if cr[i] and mno <= c <= mxo:
+                        nn[i] |= Rr[i]
+        if not (nw and nn[0] and nn[1] and nn[2]):
+            return None
+        return (nn[0], nn[1], nn[2], nw)
+    _, vs, t1, t1r, t2, t2r, mode = con
+    da, db, dc, de = ds
+    pa, qa = _side(da, db, t1)
+    pb, qb = _side(db, da, t1r)
+    pc, qc = _side(dc, de, t2)
+    pd, qd = _side(de, dc, t2r)
+    anyP1, anyN1, anyP2, anyN2 = pa != 0, qa != 0, pc != 0, qc != 0
+    if mode == 0:  # exactly one of the two
+        na = (pa if anyN2 else 0) | (qa if anyP2 else 0)
+        nb = (pb if anyN2 else 0) | (qb if anyP2 else 0)
+        nc = (pc if anyN1 else 0) | (qc if anyP1 else 0)
+        nd_ = (pd if anyN1 else 0) | (qd if anyP1 else 0)
+    elif mode == 1:  # misread: if and only if
+        na = (pa if anyP2 else 0) | (qa if anyN2 else 0)
+        nb = (pb if anyP2 else 0) | (qb if anyN2 else 0)
+        nc = (pc if anyP1 else 0) | (qc if anyN1 else 0)
+        nd_ = (pd if anyP1 else 0) | (qd if anyN1 else 0)
+    else:  # if the first then the second
+        na = qa | (pa if anyP2 else 0)
+        nb = qb | (pb if anyP2 else 0)
+        nc = pc | (qc if anyN1 else 0)
+        nd_ = pd | (qd if anyN1 else 0)
+    if not (na and nb and nc and nd_):
+        return None
+    return (na, nb, nc, nd_)
+
+
 class _Prop(object):
     """Constraints over bitmask domains (one variable per value, bit h = house h) with GAC per clue.
     variant: None, or one of "B" "C" "A" "I" for the misread meanings used for wrong answers."""
@@ -212,6 +326,7 @@ class _Prop(object):
         self.n, self.m, self.nv = n, m, n * m
         self.full = (1 << n) - 1
         self.cons = []
+        self.keys = []
         self.watch = [[] for _ in range(self.nv)]
         self.variant = variant
         for c in clues:
@@ -228,37 +343,41 @@ class _Prop(object):
     def add(self, c):
         k, n = c[0], self.n
         if k == "at":
-            con, vs = (0, c[1], 1 << c[2]), (c[1],)
+            con, vs, key = (0, c[1], 1 << c[2]), (c[1],), None
         elif k == "notat":
-            con, vs = (0, c[1], self.full & ~(1 << c[2])), (c[1],)
+            con, vs, key = (0, c[1], self.full & ~(1 << c[2])), (c[1],), None
         elif k == "par":
             mask = sum(1 << h for h in range(n) if (h + 1) % 2 == (1 if c[2] == "odd" else 0))
-            con, vs = (0, c[1], mask), (c[1],)
+            con, vs, key = (0, c[1], mask), (c[1],), None
         elif k in _PAIRK:
             a, b, (tab, tba) = self._pairc(c)
-            con, vs = (1, a, b, tab, tba), (a, b)
+            con, vs, key = (1, (a, b), tab, tba), (a, b), ("P", id(tab))
         elif k == "between":
-            con, vs = (2, c[1], c[2], c[3], 1 if self.variant == "B" else 0), (c[1], c[2], c[3])
+            incl = 1 if self.variant == "B" else 0
+            con, vs, key = (2, (c[1], c[2], c[3]), incl), (c[1], c[2], c[3]), ("B", incl, n)
         elif k == "count":
-            con = (3, c[1], c[2], c[3], c[4], c[5], 1 if self.variant == "C" else 0)
-            vs = (c[1], c[2], c[3], c[4])
+            incl = 1 if self.variant == "C" else 0
+            con, vs, key = (3, (c[1], c[2], c[3], c[4]), c[5], incl), (c[1], c[2], c[3], c[4]), ("C", c[5], incl, n)
         elif k in ("either", "implies"):
             a, b, (t1, t1r) = self._pairc(c[1])
             cc, d, (t2, t2r) = self._pairc(c[2])
             mode = 0 if k == "either" else (1 if self.variant == "I" else 2)
-            con, vs = (4, a, b, t1, t1r, cc, d, t2, t2r, mode), (a, b, cc, d)
+            con, vs = (4, (a, b, cc, d), t1, t1r, t2, t2r, mode), (a, b, cc, d)
+            key = ("E", id(t1), id(t2), mode)
         else:
             raise ValueError(k)
         self.cons.append(con)
+        self.keys.append(key)
         for v in vs:
             self.watch[v].append(len(self.cons) - 1)
         return vs
 
     def propagate(self, doms, seeds):
         """Narrow doms (list of masks) in place to the g0 fixed point, starting from the variables `seeds` that
-        changed. False on a contradiction."""
+        changed. False on a contradiction. Per-clue GAC results are memoised on (clue, domains of its values)."""
         n, full = self.n, self.full
-        cons, watch = self.cons, self.watch
+        cons, watch, keys = self.cons, self.watch, self.keys
+        memo = _MEMO
         stack, flag = [], bytearray(len(cons))
         catdirty = set()
         for v in seeds:
@@ -273,37 +392,7 @@ class _Prop(object):
                 flag[ci] = 0
                 con = cons[ci]
                 t = con[0]
-                changed = ()
-                if t == 1:
-                    _, a, b, tab, tba = con
-                    da, db = doms[a], doms[b]
-                    nb = 0
-                    d = da
-                    while d:
-                        bt = d & -d
-                        d ^= bt
-                        nb |= tab[bt.bit_length() - 1]
-                    nb &= db
-                    if not nb:
-                        return False
-                    na = 0
-                    d = nb
-                    while d:
-                        bt = d & -d
-                        d ^= bt
-                        na |= tba[bt.bit_length() - 1]
-                    na &= da
-                    if not na:
-                        return False
-                    if na != da or nb != db:
-                        changed = []
-                        if na != da:
-                            doms[a] = na
-                            changed.append(a)
-                        if nb != db:
-                            doms[b] = nb
-                            changed.append(b)
-                elif t == 0:
+                if t == 0:
                     v = con[1]
                     nd = doms[v] & con[2]
                     if not nd:
@@ -311,103 +400,26 @@ class _Prop(object):
                     if nd != doms[v]:
                         doms[v] = nd
                         changed = (v,)
-                elif t == 2:
-                    _, x, y, z, incl = con
-                    dx, dy, dz = doms[x], doms[y], doms[z]
-                    nx = ny = nz = 0
-                    d = dy
-                    while d:
-                        bt = d & -d
-                        d ^= bt
-                        h = bt.bit_length() - 1
-                        lt = (1 << h) - 1
-                        gt = full & ~((2 << h) - 1)
-                        if incl:
-                            lt |= bt
-                            gt |= bt
-                        ok = False
-                        if dx & lt and dz & gt:
-                            nx |= dx & lt
-                            nz |= dz & gt
-                            ok = True
-                        if dz & lt and dx & gt:
-                            nx |= dx & gt
-                            nz |= dz & lt
-                            ok = True
-                        if ok:
-                            ny |= bt
-                    if not (nx and ny and nz):
-                        return False
-                    if nx != dx or ny != dy or nz != dz:
-                        changed = []
-                        for v, o, nw in ((x, dx, nx), (y, dy, ny), (z, dz, nz)):
-                            if o != nw:
-                                doms[v] = nw
-                                changed.append(v)
-                elif t == 3:
-                    _, x, y, z, w, c, incl = con
-                    dd = (doms[x], doms[y], doms[z])
-                    dw = doms[w]
-                    nw = 0
-                    nn = [0, 0, 0]
-                    d = dw
-                    while d:
-                        bt = d & -d
-                        d ^= bt
-                        h = bt.bit_length() - 1
-                        lt = ((2 << h) - 1) if incl else ((1 << h) - 1)
-                        L = [u & lt for u in dd]
-                        Rr = [u & ~lt for u in dd]
-                        cl = [1 if L[i] else 0 for i in range(3)]
-                        cr = [1 if Rr[i] else 0 for i in range(3)]
-                        mn = 3 - sum(cr)
-                        mx = sum(cl)
-                        if mn <= c <= mx:
-                            nw |= bt
-                            for i in range(3):
-                                mno = mn - (1 - cr[i])
-                                mxo = mx - cl[i]
-                                if cl[i] and mno <= c - 1 <= mxo:
-                                    nn[i] |= L[i]
-                                if cr[i] and mno <= c <= mxo:
-                                    nn[i] |= Rr[i]
-                    if not (nw and nn[0] and nn[1] and nn[2]):
-                        return False
-                    changed = []
-                    for v, o, nv_ in ((x, dd[0], nn[0]), (y, dd[1], nn[1]), (z, dd[2], nn[2]), (w, dw, nw)):
-                        if o != nv_:
-                            doms[v] = nv_
-                            changed.append(v)
+                    else:
+                        continue
                 else:
-                    _, a, b, t1, t1r, cc, d_, t2, t2r, mode = con
-                    da, db, dc, de = doms[a], doms[b], doms[cc], doms[d_]
-                    pa, qa = _side(da, db, t1)
-                    pb, qb = _side(db, da, t1r)
-                    pc, qc = _side(dc, de, t2)
-                    pd, qd = _side(de, dc, t2r)
-                    anyP1, anyN1, anyP2, anyN2 = pa != 0, qa != 0, pc != 0, qc != 0
-                    if mode == 0:  # exactly one of the two
-                        na = (pa if anyN2 else 0) | (qa if anyP2 else 0)
-                        nb = (pb if anyN2 else 0) | (qb if anyP2 else 0)
-                        nc = (pc if anyN1 else 0) | (qc if anyP1 else 0)
-                        nd_ = (pd if anyN1 else 0) | (qd if anyP1 else 0)
-                    elif mode == 1:  # misread: if and only if
-                        na = (pa if anyP2 else 0) | (qa if anyN2 else 0)
-                        nb = (pb if anyP2 else 0) | (qb if anyN2 else 0)
-                        nc = (pc if anyP1 else 0) | (qc if anyN1 else 0)
-                        nd_ = (pd if anyP1 else 0) | (qd if anyN1 else 0)
-                    else:  # if the first then the second
-                        na = qa | (pa if anyP2 else 0)
-                        nb = qb | (pb if anyP2 else 0)
-                        nc = pc | (qc if anyN1 else 0)
-                        nd_ = pd | (qd if anyN1 else 0)
-                    if not (na and nb and nc and nd_):
+                    vs = con[1]
+                    key = (keys[ci],) + tuple([doms[v] for v in vs])
+                    res = memo.get(key, 0)
+                    if res == 0:
+                        res = _revise(con, key[1:], full)
+                        if len(memo) > _MEMO_MAX:
+                            memo.clear()
+                        memo[key] = res
+                    if res is None:
                         return False
                     changed = []
-                    for v, o, nw in ((a, da, na), (b, db, nb), (cc, dc, nc), (d_, de, nd_)):
+                    for v, o, nw in zip(vs, key[1:], res):
                         if o != nw:
                             doms[v] = nw
                             changed.append(v)
+                    if not changed:
+                        continue
                 for v in changed:
                     catdirty.add(v // n)
                     for cj in watch[v]:

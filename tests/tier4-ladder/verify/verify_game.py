@@ -282,7 +282,12 @@ def analyse_x(text, run_method1=True):
             m1note = "search out of memory"
         if wm != wins:
             raise RuntimeError("new Grundy code disagrees with existing method: %r vs %r" % (wins, wm))
-    ans = solve(text).splitlines()[-1] if wins else "(none)"
+    if not wins:
+        ans = "(none)"
+    elif run_method1:
+        ans = solve(text).splitlines()[-1]  # the existing entry point, on the X prompt
+    else:
+        ans = "ANSWER: " + wins[0]  # same choice solve() makes (first of the sorted list)
     dec = decoys(takes, split, heaps)
     union = sorted(set(m for r in MISREADINGS for m in dec[r]))
     dead = [h for h in range(1, max(heaps) + 1) if not _rule_moves(h, real)]
