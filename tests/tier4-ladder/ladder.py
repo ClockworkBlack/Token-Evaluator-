@@ -2,7 +2,9 @@
 """tier4 ladder suite: registry, instance cache and command line. Python 3.8+, standard library only.
 
   ladder.py tasks --rep R [--families a,b] [--levels 1-8]     JSON list of tasks (id, family, level, rep, kind, prompt)
+                                                              (and fam_level, segment, epoch)
   ladder.py grade-one --id trace-L3 --rep R --reply FILE      PASS or FAIL <reason>; exit 0 or 1
+  ladder.py grade-one ... --json                               one JSON line: score_reply() (score, sub-answers); exit 0 or 1
   ladder.py reference --rep R --out DIR [--wrong N]           meta.json and replies/<id>.txt (reference, or the N-th wrong answer)
   ladder.py show --family F --level L [--rep R] [--answer]    one prompt (with --answer: a correct answer instead)
   ladder.py selfcheck [--family F] [--levels 1-4] [--seeds 1-2]   (ladder levels; OFFSET maps them to family levels)
@@ -25,19 +27,28 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 import rng  # noqa: E402
 
-FAMILIES = ["trace", "count", "slide", "order", "logic", "induce", "join", "spec", "unlock", "game"]
+FAMILIES = ["trace", "count", "slide", "order", "logic", "induce", "join", "spec", "unlock", "game",
+            "count2", "logic2", "spec2"]
 # Re-base (step 6, BUILD-SPEC section 7.2), by size only: ladder level L is family level L + OFFSET[family]. The family
 # modules keep their own level tables (see each docstring); the offsets come from the MEASURED Haiku 5.5 low probe of
 # 2026-12-10 (work/hardest-evals/probes/p1*), chosen so that Haiku low breaks near ladder level 3 to 5 where the family
 # can be generated that large. Instances are a function of the FAMILY level, so ladder level L reuses the verified
 # instance of family level L + OFFSET.
 OFFSET = {"trace": 2, "count": 4, "slide": 3, "order": 4, "logic": 7, "induce": 18, "join": 2, "spec": 4,
-          "unlock": 1, "game": 6}
+          "unlock": 1, "game": 6, "count2": 0, "logic2": 0, "spec2": 0}
 # 2026-12-11: INDUCE moved from offset 3 (first regime, family levels 4-11: Haiku 5.5 low passed all eight) to offset 18
 # (second regime with 20 more operations, family levels 19-26 = 4 to 7 steps; MEASURED calibration, probes/
 # cal-induce2-haiku-low: Haiku low passes family 12-21, 1 of 2 at 22, fails 23 and 24). UNLOCK and GAME are new
 # (calibrations cal-unlock-haiku-low and cal-game-haiku-low: Haiku low breaks at UNLOCK family 5 and near GAME family 12).
+# 2026-12-14 (work/eval-expansion/design/EXPANSION-SPEC.md 8.3): COUNT2, LOGIC2 and SPEC2 added at offset 0 until their
+# step-6 calibration sets it. UNLOCK and GAME ladder levels 9-12 are the X segment (EXPANSION-SPEC 6): ladder level L >= 9
+# is family level XBASE + L - 9 (UNLOCK 21-24, GAME 31-34), not L + OFFSET; their old extension levels (UNLOCK family 10,
+# GAME family 15-18) are no longer reached. Ladder levels 1-8 of every family map as before.
+XBASE = {"unlock": 21, "game": 31}
+XFIRST = 9   # the first ladder level of an X segment
 LEVELS = 8   # default levels per family (generators accept any level >= 1)
+# Manifest coverage per family (ladder levels 1..MANIFEST_TOP), as additions to the LEVELS default of every other family.
+MANIFEST_TOP = {"count2": 12, "logic2": 12, "spec2": 12, "unlock": 12, "game": 12}
 REPS = 3     # default reps frozen in the manifest
 MAX_REPLY = 2000000
 
@@ -63,8 +74,19 @@ def family(name):
 
 
 def fam_level(fam, level):
-    """The family's own level for ladder level `level`."""
+    """The family's own level for ladder level `level` (an X level of UNLOCK or GAME: XBASE + level - 9)."""
+    if fam in XBASE and int(level) >= XFIRST:
+        return XBASE[fam] + int(level) - XFIRST
     return int(level) + OFFSET.get(fam, 0)
+
+
+def segment(fam, level):
+    """'x' for the X segment of UNLOCK and GAME (ladder level 9 and up), else 'base'."""
+    return "x" if fam in XBASE and int(level) >= XFIRST else "base"
+
+
+def manifest_top(fam):
+    return max(LEVELS, MANIFEST_TOP.get(fam, LEVELS))
 
 
 def task_id(fam, level):
@@ -72,7 +94,7 @@ def task_id(fam, level):
 
 
 def parse_id(tid):
-    m = re.match(r"^([a-z]+)-L(\d+)$", tid or "")
+    m = re.match(r"^([a-z][a-z0-9]*)-L(\d+)$", tid or "")
     if not m or m.group(1) not in FAMILIES:
         raise ValueError("bad task id: %r" % (tid,))
     return m.group(1), int(m.group(2))
@@ -180,6 +202,97 @@ def grade_reply(fam, level, rep, reply):
         return False, "grading error: %s" % type(e).__name__
 
 
+SCORE_FIELDS = ("sub", "parsed", "wrong_kind", "num", "diag")
+CLOSE_REL = 1e-3   # EXPANSION-SPEC 8.2: a numeric sub-answer is `close` when rel_err <= 1e-3
+
+
+def _plain(x, depth=0):
+    """x as plain JSON data (dicts with str keys, lists, str, int, float, bool, None); anything else becomes its str."""
+    if depth > 8:
+        return None
+    if x is None or isinstance(x, (bool, str)):
+        return x
+    if isinstance(x, int):
+        return int(x)
+    if isinstance(x, float):
+        return x if x == x and x not in (float("inf"), float("-inf")) else None
+    if isinstance(x, dict):
+        return dict((str(k), _plain(v, depth + 1)) for k, v in x.items())
+    if isinstance(x, (list, tuple)):
+        return [_plain(v, depth + 1) for v in x]
+    return str(x)
+
+
+def score_reply(fam, level, rep, reply):
+    """The graded reply as a dict (EXPANSION-SPEC 8.1-8.3). Never raises; never holds an expected value.
+
+    Keys: id, family, level, fam_level, segment, rep, passed (right == Q), reason, score (right / Q, 4 decimals), sub_right,
+    sub_total (Q), sub, parsed, wrong_kind, num, diag, readable (an ANSWER line or a code block was found), graded_by
+    ('score': the family's score(); 'check': a family without score(), right = 1 if check() passes, Q = 1; 'error').
+    A reply with no ANSWER line (code: no python block with a function) is right 0 with wrong_kind 'unreadable'; Q then
+    comes from the family's score() on an empty answer."""
+    out = {"id": None, "family": fam, "level": None, "fam_level": None, "segment": None, "rep": str(rep),
+           "passed": False, "reason": "", "score": 0.0, "sub_right": 0, "sub_total": 1, "sub": [0], "parsed": [],
+           "wrong_kind": None, "num": [], "diag": {}, "readable": False, "graded_by": "error"}
+    try:
+        lv = int(level)
+        out.update({"id": task_id(fam, lv), "level": lv, "fam_level": fam_level(fam, lv), "segment": segment(fam, lv)})
+        mod = family(fam)
+        key = instance(fam, lv, rep)["key"]
+        ans = extract(mod.ANSWER_KIND, reply)
+        out["readable"] = ans is not None
+        scorer = getattr(mod, "score", None)
+        if callable(scorer):
+            right, q, detail = scorer(key, "" if ans is None else ans)
+            right, q = int(right), int(q)
+            if q < 1 or not 0 <= right <= q:
+                raise ValueError("score() out of range")
+            detail = detail if isinstance(detail, dict) else {}
+            out["graded_by"] = "score"
+            for f in SCORE_FIELDS:
+                if f in detail:
+                    out[f] = _plain(detail[f])
+            if ans is None:
+                right = 0
+                out["sub"] = [0] * q if isinstance(out["sub"], list) and len(out["sub"]) == q else out["sub"]
+                out["wrong_kind"] = "unreadable"
+        else:
+            if ans is None:
+                right, q = 0, 1
+                out["wrong_kind"] = "unreadable"
+            else:
+                ok, detail = mod.check(key, ans)
+                right, q = (1 if ok else 0), 1
+                out["reason"] = str(detail)[:200] if not ok else ""
+                out["wrong_kind"] = None if ok else "check-failed"
+            out["sub"] = [right]
+            out["graded_by"] = "check"
+        if right == q:
+            out["wrong_kind"] = None
+        elif out["wrong_kind"] is None:
+            out["wrong_kind"] = "wrong"
+        nums = []
+        for d in out["num"] if isinstance(out["num"], list) else []:
+            if isinstance(d, dict) and isinstance(d.get("rel_err"), (int, float)) and "close" not in d:
+                d = dict(d, close=bool(d["rel_err"] <= CLOSE_REL))
+            nums.append(d)
+        out["num"] = nums
+        out.update({"passed": right == q, "sub_right": right, "sub_total": q, "score": round(right / float(q), 4)})
+        if not out["passed"] and not out["reason"]:
+            out["reason"] = ("no python block with a function" if mod.ANSWER_KIND == "code" else "no ANSWER line") \
+                if ans is None else "%d/%d sub-answers right (%s)" % (right, q, out["wrong_kind"])
+    except Exception as e:
+        out.update({"passed": False, "score": 0.0, "sub_right": 0, "graded_by": "error", "wrong_kind": "grading-error",
+                    "reason": "grading error: %s" % type(e).__name__})
+    return out
+
+
+def work_of(fam, level, rep):
+    """The family's work(key) for one instance, or None when the family has no work()."""
+    fn = getattr(family(fam), "work", None)
+    return int(fn(instance(fam, level, rep)["key"])) if callable(fn) else None
+
+
 def reply_text(fam, answer):
     """Wrap an answer the way a model would give it."""
     if family(fam).ANSWER_KIND == "code":
@@ -190,14 +303,15 @@ def reply_text(fam, answer):
 def task_list(rep, fams=None, levels=None):
     fams = [f for f in (fams or available()) if f in available()]
     return [{"id": task_id(f, lv), "family": f, "level": lv, "rep": rep, "kind": family(f).ANSWER_KIND,
-             "prompt": full_prompt(f, lv, rep)} for f in fams for lv in (levels or range(1, LEVELS + 1))]
+             "prompt": full_prompt(f, lv, rep), "fam_level": fam_level(f, lv), "segment": segment(f, lv), "epoch": rng.EPOCH}
+            for f in fams for lv in (levels or range(1, LEVELS + 1))]
 
 
 # ---------------------------------------------------------------- manifest
 def manifest_items(fresh=True):
     items = {}
     for f in available():
-        for lv in range(1, LEVELS + 1):
+        for lv in range(1, manifest_top(f) + 1):
             for rep in range(1, REPS + 1):
                 inst = instance(f, lv, rep, fresh=fresh)
                 items["%s-r%d" % (task_id(f, lv), rep)] = [
@@ -267,6 +381,7 @@ def main(argv=None):
     s.add_argument("--rep", default="1"), s.add_argument("--families"), s.add_argument("--levels")
     s = sub.add_parser("grade-one")
     s.add_argument("--id", required=True), s.add_argument("--rep", default="1"), s.add_argument("--reply", required=True)
+    s.add_argument("--json", action="store_true", help="print score_reply() as one JSON line")
     s = sub.add_parser("reference")
     s.add_argument("--rep", default="1"), s.add_argument("--out", required=True)
     s.add_argument("--wrong", type=int), s.add_argument("--families"), s.add_argument("--levels")
@@ -293,8 +408,18 @@ def main(argv=None):
             with open(a.reply, encoding="utf-8", errors="replace") as f:
                 reply = f.read(MAX_REPLY * 4)
         except OSError:
+            if a.json:
+                d = score_reply(fam, lv, a.rep, "")
+                d.update({"passed": False, "score": 0.0, "sub_right": 0, "wrong_kind": "unreadable", "readable": False,
+                          "reason": "no reply file"})
+                print(json.dumps(d, sort_keys=True))
+                return 1
             print("FAIL no reply file")
             return 1
+        if a.json:
+            d = score_reply(fam, lv, a.rep, reply)
+            print(json.dumps(d, sort_keys=True))
+            return 0 if d["passed"] else 1
         ok, why = grade_reply(fam, lv, a.rep, reply)
         print("PASS" if ok else "FAIL " + why)
         return 0 if ok else 1
@@ -346,7 +471,10 @@ def main(argv=None):
             return 1
         diff = sorted(k for k in set(old.get("items", {})) | set(doc["items"]) if old.get("items", {}).get(k) != doc["items"].get(k))
         if a.check:
-            print("manifest %s (%d items, epoch %s)" % ("OK" if not diff else "DIFFERS: " + ", ".join(diff[:12]), len(doc["items"]), doc["epoch"]))
+            new = [k for k in diff if k not in old.get("items", {})]
+            gone = [k for k in diff if k not in doc["items"]]
+            print("manifest %s (%d items, epoch %s)%s" % ("OK" if not diff else "DIFFERS: " + ", ".join(diff[:12]), len(doc["items"]), doc["epoch"],
+                  "" if not diff else "; changed %d, new %d (not yet written), removed %d" % (len(diff) - len(new) - len(gone), len(new), len(gone))))
             return 1 if diff else 0
         print(json.dumps(doc)[:400])
         return 0

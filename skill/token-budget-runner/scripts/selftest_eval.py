@@ -11,6 +11,13 @@ def check(name, cond):
     else:
         FAIL += 1; print("FAIL:", name)
 
+def _raises(fn, *a):
+    try:
+        fn(*a)
+    except Exception:
+        return True
+    return False
+
 GOOD = open(os.path.join(ev.ROOT, "tests/tier-round1/answers/haiku-low-1/answers.py")).read()
 def fake_json(model, text, actual=None, err=False, cost=0.05):
     actual = actual or model
@@ -741,15 +748,20 @@ if os.path.exists(L4) and os.path.exists(os.path.join(ev.ROOT, "tests", "tier4-l
         except RuntimeError as e:
             print("NOTE: family %s does not generate yet, left out of the all-families ladder test: %s" % (_f, str(e).strip().splitlines()[-1][:120]))
 
-    def l4_json(model, text, lv, err=False, subtype="success"):
-        return json.dumps({"type": "result", "subtype": subtype, "is_error": err, "result": text, "duration_ms": 100 * lv,
-                           "duration_api_ms": 90 * lv, "total_cost_usd": 0.001 * lv, "num_turns": 1,
-                           "usage": {"input_tokens": 100 + lv, "cache_creation_input_tokens": 5, "cache_read_input_tokens": 7,
-                                     "output_tokens": 10 * lv, "output_tokens_details": {"thinking_tokens": lv}},
-                           "modelUsage": {model: {"costUSD": 0.001 * lv}}})
+    def l4_json(model, text, lv, err=False, subtype="success", stop_reason=None):
+        d = {"type": "result", "subtype": subtype, "is_error": err, "result": text, "duration_ms": 100 * lv,
+             "duration_api_ms": 90 * lv, "total_cost_usd": 0.001 * lv, "num_turns": 1,
+             "usage": {"input_tokens": 100 + lv, "cache_creation_input_tokens": 5, "cache_read_input_tokens": 7,
+                       "output_tokens": 10 * lv, "output_tokens_details": {"thinking_tokens": lv}},
+             "modelUsage": {model: {"costUSD": 0.001 * lv}}}
+        if stop_reason:
+            d["stop_reason"] = stop_reason
+        return json.dumps(d)
 
     def l4_runner(rule, log):
-        """rule(id, level, rep, attempt) -> 'ref' | 'wrong' | 'timeout' | 'infra' | 'apierr' | 'budget'."""
+        """rule(id, level, rep, attempt) -> 'ref' | 'wrong' | 'timeout' | 'infra' | 'apierr' | 'budget' | 'budgetref' (spending
+        cut-off, the received text is the reference) | 'refusal' (stop reason refusal, reference text) | 'maxtok' (output token
+        limit, reference text) | 'limit' (the MEASURED Fable-limit refusal, as an error result) | 'limittext' (the same as plain text)."""
         lk = _th.Lock()
         def run(prompt, model, effort, cwd, timeout, tools=None, max_usd=None):
             tid, lv, rep, good, bad = PMAP[prompt]
@@ -765,6 +777,16 @@ if os.path.exists(L4) and os.path.exists(os.path.join(ev.ROOT, "tests", "tier4-l
                 return l4_json(model, "API Error: 529 overloaded", lv, err=True), 0
             if act == "budget":
                 return l4_json(model, "partial", lv, err=True, subtype="error_max_budget_usd"), 0
+            if act == "budgetref":
+                return l4_json(model, good, lv, err=True, subtype="error_max_budget_usd"), 0
+            if act == "refusal":
+                return l4_json(model, good, lv, stop_reason="refusal"), 0
+            if act == "maxtok":
+                return l4_json(model, good, lv, stop_reason="max_tokens"), 0
+            if act == "limit":
+                return l4_json(model, "You've hit your Fable limit \u00b7 resets Dec 17, 5am (UTC)", lv, err=True), 0
+            if act == "limittext":
+                return "You\u2019ve hit your Fable limit \u00b7 resets Dec 17, 5am (UTC)", 1
             return l4_json(model, good if act == "ref" else bad, lv), 0
         return run
 
@@ -912,6 +934,259 @@ if os.path.exists(L4) and os.path.exists(os.path.join(ev.ROOT, "tests", "tier4-l
         check("--levels on a non-ladder suite refused", False)
     except SystemExit as e:
         check("--levels on a non-ladder suite refused", "only to a ladder suite" in str(e))
+
+    # ============================================================ EXPANSION-SPEC 8.3: scores, outcome kinds, record fields
+    import hashlib as _hl
+    sys.path.insert(0, os.path.dirname(L4))
+    import ladder as LD
+    # --- ladder.py registry additions (no existing mapping changes)
+    check("8.3 ids: digit suffixes accepted, bad ids refused", LD.parse_id("count2-L3") == ("count2", 3)
+          and LD.parse_id("spec2-L12") == ("spec2", 12) and LD.parse_id("trace-L1") == ("trace", 1)
+          and all(_raises(LD.parse_id, x) for x in ("Count2-L3", "2count-L1", "count2-L", "nosuch-L1", "count2-3", "")))
+    check("8.3 FAMILIES gains count2, logic2, spec2 at the end; OFFSET 0 for them; old offsets unchanged",
+          LD.FAMILIES[:10] == ["trace", "count", "slide", "order", "logic", "induce", "join", "spec", "unlock", "game"]
+          and LD.FAMILIES[10:] == ["count2", "logic2", "spec2"] and all(LD.OFFSET[f] == 0 for f in ("count2", "logic2", "spec2"))
+          and [LD.OFFSET[f] for f in LD.FAMILIES[:10]] == [2, 4, 3, 4, 7, 18, 2, 4, 1, 6])
+    check("8.3 XBASE: UNLOCK and GAME ladder L9-L12 are family 21-24 and 31-34; L1-L8 as before",
+          [LD.fam_level("unlock", L) for L in (1, 8, 9, 10, 12)] == [2, 9, 21, 22, 24]
+          and [LD.fam_level("game", L) for L in (1, 8, 9, 12)] == [7, 14, 31, 34]
+          and LD.fam_level("trace", 9) == 11 and LD.fam_level("count2", 12) == 12
+          and [LD.segment("unlock", 8), LD.segment("unlock", 9), LD.segment("game", 12), LD.segment("count2", 12)] == ["base", "x", "x", "base"])
+    check("8.3 MANIFEST_TOP: 12 for the new families and UNLOCK/GAME, 8 for the rest",
+          [LD.manifest_top(f) for f in LD.FAMILIES] == [8] * 8 + [12] * 5)
+    _t3 = json.loads(_ladder_cli("tasks", "--rep", "1", "--families", "trace", "--levels", "3"))
+    check("8.3 tasks carry fam_level, segment and epoch", len(_t3) == 1 and _t3[0]["fam_level"] == 5
+          and _t3[0]["segment"] == "base" and _t3[0]["epoch"] == LD.rng.EPOCH and _t3[0]["id"] == "trace-L3")
+    check("8.3 evaluate _ID_RE accepts digit suffixes", ev._ID_RE.match("count2-L12").groups() == ("count2", "12")
+          and not ev._ID_RE.match("Count2-L1") and not ev._ID_RE.match("2x-L1"))
+
+    # --- score_reply on a stand-in family with score() (in process; no file is added to the suite)
+    class _FakeFam:
+        ANSWER_KIND = "line"
+        KEY = [3000, 5000, 7000]
+
+        @staticmethod
+        def generate(level, rep):
+            return {"prompt": "stand-in", "key": {"v": _FakeFam.KEY}, "meta": {}}
+
+        @staticmethod
+        def check(key, ans):
+            return _FakeFam.score(key, ans)[0] == 3, "x"
+
+        @staticmethod
+        def score(key, ans):
+            if ans == "boom":
+                raise ValueError("boom")
+            if ans == "big":
+                return 4, 3, {}
+            try:
+                vals = [int(x) for x in ans.split("|")]
+                assert len(vals) == 3
+            except Exception:
+                return 0, 3, {"sub": [0, 0, 0], "parsed": [], "wrong_kind": "unreadable", "num": [], "diag": {}}
+            sub = [int(a == b) for a, b in zip(vals, key["v"])]
+            num = [{"i": i, "rel_err": abs(a - b) / float(max(1, abs(b))), "within_tol": a == b} for i, (a, b) in enumerate(zip(vals, key["v"]))]
+            return sum(sub), 3, {"sub": sub, "parsed": vals, "wrong_kind": None if all(sub) else "number", "num": num,
+                                 "diag": {"odd": set([1])}, "extra": "dropped"}
+    LD._mods["zfake"] = _FakeFam
+    LD._mem[("zfake", 1, "1")] = json.loads(json.dumps(_FakeFam.generate(1, "1")))
+    _sr = lambda text: LD.score_reply("zfake", 1, "1", text)  # noqa: E731
+    d = _sr("work\nANSWER: 3000 | 5000 | 7000\n")
+    check("score_reply: all right = passed, score 1.0, Q 3, no wrong_kind", d["passed"] is True and d["score"] == 1.0
+          and d["sub_right"] == 3 and d["sub_total"] == 3 and d["sub"] == [1, 1, 1] and d["wrong_kind"] is None
+          and d["graded_by"] == "score" and d["readable"] is True and d["id"] == "zfake-L1" and d["segment"] == "base")
+    d = _sr("ANSWER: 3000|5004|7100")
+    check("score_reply: 1 of 3 = not passed, score 0.3333, close added from rel_err (<= 1e-3)", d["passed"] is False
+          and d["score"] == 0.3333 and d["sub_right"] == 1 and d["sub"] == [1, 0, 0] and d["wrong_kind"] == "number"
+          and [x["close"] for x in d["num"]] == [True, True, False] and "extra" not in d and d["parsed"] == [3000, 5004, 7100])
+    d = _sr("ANSWER: 3000|5000|7001")
+    check("score_reply: 2 of 3 = not passed, score 0.6667", d["passed"] is False and d["score"] == 0.6667 and d["sub_right"] == 2)
+    check("score_reply: the dict is plain JSON (a set in diag becomes a string)", json.loads(json.dumps(d))["diag"] == {"odd": "{1}"})
+    d = _sr("I could not decide.")
+    check("score_reply: no ANSWER line = unreadable, right 0 of Q from score() on an empty answer", d["passed"] is False
+          and d["readable"] is False and d["wrong_kind"] == "unreadable" and d["sub_total"] == 3 and d["sub_right"] == 0
+          and d["score"] == 0.0 and d["reason"] == "no ANSWER line")
+    for _bad in ("ANSWER: big", "ANSWER: boom"):
+        d = _sr(_bad)
+        check("score_reply never raises; a bad score() is a grading error: %s" % _bad, d["passed"] is False and d["score"] == 0.0
+              and d["graded_by"] == "error" and d["wrong_kind"] == "grading-error")
+    d = LD.score_reply("nosuch", 1, "1", "ANSWER: 1")
+    check("score_reply on an unknown family: grading error, no exception", d["passed"] is False and d["graded_by"] == "error")
+    del LD._mods["zfake"]
+    # --- score_reply and grade-one --json on a real family without score(): right = check(), Q = 1
+    _tr3 = [v for v in PMAP.values() if v[0] == "trace-L3" and v[2] == "1"][0]
+    d = LD.score_reply("trace", 3, "1", _tr3[3])
+    check("score_reply, family without score(): reference = 1/1", d["passed"] is True and d["sub_total"] == 1 and d["graded_by"] == "check"
+          and d["fam_level"] == 5 and d["score"] == 1.0)
+    d = LD.score_reply("trace", 3, "1", _tr3[4])
+    check("score_reply, family without score(): wrong answer = 0/1, check's reason", d["passed"] is False and d["score"] == 0.0
+          and d["wrong_kind"] == "check-failed" and d["reason"] == LD.grade_reply("trace", 3, "1", _tr3[4])[1])
+    _gf = os.path.join(_h4, "g1.txt")
+    open(_gf, "w").write(_tr3[3])
+    _g = lambda *x: subprocess.run([sys.executable, L4, "grade-one", "--id", "trace-L3", "--rep", "1", "--reply"] + list(x),  # noqa: E731
+                                   capture_output=True, text=True)
+    p1, p2, p3 = _g(_gf, "--json"), _g(_gf, "--json"), _g(_gf)
+    check("grade-one --json: one JSON line, exit 0, byte-identical twice; plain grade-one unchanged", p1.returncode == 0
+          and p1.stdout == p2.stdout and json.loads(p1.stdout)["passed"] is True and json.loads(p1.stdout)["sub_total"] == 1
+          and p3.stdout.strip() == "PASS" and p3.returncode == 0)
+    open(_gf, "w").write(_tr3[4])
+    p1, p3 = _g(_gf, "--json"), _g(_gf)
+    check("grade-one --json on a wrong answer: exit 1, passed false", p1.returncode == 1 and json.loads(p1.stdout)["passed"] is False
+          and p3.stdout.startswith("FAIL ") and p3.returncode == 1)
+    p1 = _g(os.path.join(_h4, "no-such-file.txt"), "--json")
+    check("grade-one --json with no reply file: exit 1, reason 'no reply file'", p1.returncode == 1
+          and json.loads(p1.stdout)["reason"] == "no reply file" and json.loads(p1.stdout)["wrong_kind"] == "unreadable")
+
+    # --- outcome kinds (EXPANSION-SPEC 8.1), from a call record and a grade dict
+    def _gd(right, q, by="score"):
+        return {"passed": right == q, "sub_right": right, "sub_total": q, "graded_by": by, "sub": [1] * right + [0] * (q - right)}
+    _oc = ev.ladder_outcome
+    check("outcome: correct / partial / wrong", _oc({}, _gd(3, 3)) == ("correct", 1.0, True) and _oc({}, _gd(1, 3)) == ("partial", 0.3333, False)
+          and _oc({}, _gd(2, 3)) == ("partial", 0.6667, False) and _oc({}, _gd(0, 3)) == ("wrong", 0.0, False)
+          and _oc({}, _gd(0, 1)) == ("wrong", 0.0, False))
+    check("outcome: timeout scores 0 even with a right text; model refusal first", _oc({"fail_reason": "timeout"}, _gd(1, 1)) == ("timeout", 0.0, False)
+          and _oc({"stop_reason": "refusal"}, _gd(1, 1)) == ("refused", 0.0, False)
+          and _oc({"stop_reason": "refusal", "fail_reason": "timeout"}, _gd(0, 1))[0] == "refused")
+    check("outcome: output-limit graded on the text received; all right passes", _oc({"fail_reason": "budget cut-off"}, _gd(3, 3)) == ("output-limit", 1.0, True)
+          and _oc({"fail_reason": "budget cut-off"}, _gd(2, 3)) == ("output-limit", 0.6667, False)
+          and _oc({"stop_reason": "max_tokens"}, _gd(0, 2)) == ("output-limit", 0.0, False))
+    check("outcome: a grading error is wrong, score 0", _oc({}, dict(_gd(0, 1), graded_by="error")) == ("wrong", 0.0, False))
+    _sf = ev._ladder_score_fields({"fail_reason": "timeout"}, dict(_gd(0, 3), wrong_kind="unreadable"))
+    check("score fields of a timeout: sub zeroed, no wrong_kind", _sf["outcome"] == "timeout" and _sf["sub"] == [0, 0, 0]
+          and _sf["sub_total"] == 3 and _sf["wrong_kind"] is None and _sf["refused_by"] is None and _sf["score"] == 0.0)
+    check("service refusal patterns: the MEASURED Fable message (both apostrophes) and overload; other errors not",
+          ev.SERVICE_REFUSAL_PATTERNS[0].startswith("you") and ev.service_refusal("You've hit your Fable limit · resets Dec 17, 5am (UTC)")
+          and ev.service_refusal("non-JSON output: You’ve hit your Fable limit") and ev.service_refusal("API Error: 529 overloaded")
+          and not ev.service_refusal("claude not found") and not ev.service_refusal("non-JSON output: Traceback (most recent call last)")
+          and not ev.service_refusal(""))
+    # ladder_score_one: junk or out-of-range grader output is a grading error, never an exception
+    _old_lpy = ev.ladder_py
+    for _txt, _nm in (("print('PASS')", "no JSON"), ("print('{\"passed\": true, \"sub_right\": 4, \"sub_total\": 3}')", "right > Q"),
+                      ("print('{\"passed\": true, \"sub_right\": 1, \"sub_total\": 1}')", "good")):
+        _sp = os.path.join(_h4, "fakeladder.py")
+        open(_sp, "w").write("import sys\n" + _txt + "\n")
+        ev.ladder_py = lambda suite, _sp=_sp: _sp
+        d = ev.ladder_score_one("tier4", "trace-L1", 1, _gf)
+        check("ladder_score_one (%s)" % _nm, (d["passed"] is True and d["sub_total"] == 1) if _nm == "good"
+              else (d["passed"] is False and d["graded_by"] == "error"))
+    ev.ladder_py = _old_lpy
+
+    # --- call records of the reference run (dd1): the 8.2 fields, beside the old ones
+    _c3 = json.load(open(os.path.join(_k1, "calls", "trace-L3.json")))
+    _p3 = [pr for pr, v in PMAP.items() if v[0] == "trace-L3" and v[2] == "1"][0]
+    check("call record: schema, task, try, setting, reuse keys", _c3.get("schema") == "t4rec/2" and _c3["family"] == "trace"
+          and _c3["level"] == 3 and _c3["fam_level"] == 5 and _c3["segment"] == "base" and _c3["rep"] == "1" and _c3["try"] == 1
+          and _c3["tiebreak"] is False and _c3["model"] == "lm" and _c3["effort"] == "low" and _c3["parallel"] == 4
+          and _c3["epoch"] == LD.rng.EPOCH and _c3["prompt_sha256"] == _hl.sha256(_p3.encode("utf-8")).hexdigest()
+          and _c3["timeout_s"] == 30 and _c3["max_usd"] == 0.5 and _c3["reused"] is False)
+    check("call record: score beside seconds and tokens", _c3["outcome"] == "correct" and _c3["score"] == 1.0 and _c3["sub_right"] == 1
+          and _c3["sub_total"] == 1 and _c3["wrong_kind"] is None and _c3["thinking_tokens"] == 3 and _c3["output_tokens"] == 30
+          and _c3["input_tokens"] == 103 and abs(_c3["api_s"] - 0.27) < 1e-9 and isinstance(_c3["wall_s"], float)
+          and _c3["cost_estimated"] is False and _c3["cost_ceiling_usd"] is None and _c3["attempt"] == 1 and _c3["refused_by"] is None
+          and _c3["refused_at"] is None and abs(_c3["cost_usd"] - 0.003) < 1e-12 and _c3["usage"]["output_tokens"] == 30)
+    r1 = [x for x in ev.read_runs(dd1) if x["rep"] == 1][0]
+    check("run record: protocol, task_score, task_outcome, task_sub; tasks stays 1.0/0.0", r1["protocol"] == "staged"
+          and r1["task_score"] == dict((t, 1.0) for t in ids8) and r1["task_outcome"] == dict((t, "correct") for t in ids8)
+          and r1["task_sub"] == dict((t, [1, 1]) for t in ids8) and r1["tasks"] == dict((t, 1.0) for t in ids8))
+    _cw = json.load(open(os.path.join(dd3, "answers", "tier4-lm-low-1", "calls", "trace-L4.json")))
+    check("call record of a wrong answer: outcome wrong, score 0, wrong_kind", _cw["outcome"] == "wrong" and _cw["score"] == 0.0
+          and _cw["wrong_kind"] == "check-failed" and _cw["sub_right"] == 0)
+    _k5 = os.path.join(dd5, "answers", "tier4-lm-low-1", "calls")
+    _ct, _cb = json.load(open(os.path.join(_k5, "trace-L2.json"))), json.load(open(os.path.join(_k5, "trace-L3.json")))
+    check("call record of a timeout: outcome timeout, score 0, cost null and estimated", _ct["outcome"] == "timeout" and _ct["score"] == 0.0
+          and _ct["cost_usd"] is None and _ct["cost_estimated"] is True and _ct["thinking_tokens"] == 0 and _ct["wall_s"] >= 0)
+    check("call record of a spending cut-off with no answer: output-limit, score 0, unreadable", _cb["outcome"] == "output-limit"
+          and _cb["score"] == 0.0 and _cb["passed"] is False and _cb["wrong_kind"] == "unreadable")
+    check("no refusal file for an infrastructure error", not any(".refused-" in x for x in os.listdir(os.path.join(dd6, "answers", "tier4-lm-low-1", "calls"))))
+
+    # --- fair protocol: pass = right == Q whatever the kind; refusals and timeouts fail
+    FAIR = TR + ["--protocol", "fair", "--ladder-stop", "0", "--cost-ceiling-usd", "2.5"]
+    _acts = {2: "budgetref", 3: "refusal", 4: "maxtok", 5: "budget", 6: "timeout"}
+    ddf, rs, log = l4_run(lambda tid, lv, rep, n: _acts.get(lv, "ref"), FAIR)
+    r = rs[0]
+    check("fair: output-limit with every sub-answer right passes; refusal, empty cut-off and timeout fail", r["error"] is None
+          and r["protocol"] == "fair" and r["tasks"] == {"trace-L1": 1.0, "trace-L2": 1.0, "trace-L3": 0.0, "trace-L4": 1.0,
+          "trace-L5": 0.0, "trace-L6": 0.0, "trace-L7": 1.0, "trace-L8": 1.0} and r["pass"] == 5 and r["total"] == 8)
+    check("fair: task_outcome per kind", r["task_outcome"] == {"trace-L1": "correct", "trace-L2": "output-limit", "trace-L3": "refused",
+          "trace-L4": "output-limit", "trace-L5": "output-limit", "trace-L6": "timeout", "trace-L7": "correct", "trace-L8": "correct"}
+          and r["task_score"]["trace-L3"] == 0.0 and r["task_score"]["trace-L2"] == 1.0 and r["task_sub"]["trace-L5"] == [0, 1])
+    _kf = os.path.join(ddf, "answers", "tier4-lm-low-1", "calls")
+    _cr = json.load(open(os.path.join(_kf, "trace-L3.json")))
+    check("fair: model refusal recorded as refused_by model, score 0, the reply kept", _cr["outcome"] == "refused"
+          and _cr["refused_by"] == "model" and _cr["score"] == 0.0 and _cr["stop_reason"] == "refusal"
+          and os.path.isfile(os.path.join(ddf, "answers", "tier4-lm-low-1", "replies", "trace-L3.txt")))
+    check("fair: cost ceiling recorded, not used as a cap", json.load(open(os.path.join(_kf, "trace-L1.json")))["cost_ceiling_usd"] == 2.5
+          and all(x[4] is None for x in log))
+    _, rs, log = l4_run(lambda tid, lv, rep, n: _acts.get(lv, "ref"), TR + ["--ladder-stop", "0"])
+    check("staged (default): a spending cut-off still fails the climb", rs[0]["protocol"] == "staged"
+          and rs[0]["task_fail"].get("trace-L2") == "budget cut-off" and rs[0]["task_outcome"]["trace-L2"] == "output-limit")
+
+    # --- service refusal: not a try, a numbered file, called again on resume
+    ddr, rs, log = l4_run(lambda tid, lv, rep, n: "limit" if lv == 3 else "ref", FAIR)
+    _kr = os.path.join(ddr, "answers", "tier4-lm-low-1")
+    _rf = os.path.join(_kr, "calls", "trace-L3.refused-1.json")
+    check("service refusal: run unfinished, refused and incomplete name the task", len(rs) == 1 and rs[0]["error"]
+          and "service refusal" in rs[0]["error"] and list(rs[0].get("refused", {})) == ["trace-L3"] and rs[0]["incomplete"] == ["trace-L3"]
+          and sum(1 for x in log if x[0] == "trace-L3") == 2)
+    _rd = json.load(open(_rf)) if os.path.isfile(_rf) else {}
+    check("service refusal file: outcome refused by service, attempt 1, time, no score; no reply or call file", _rd.get("outcome") == "refused"
+          and _rd.get("refused_by") == "service" and _rd.get("attempt") == 1 and str(_rd.get("refused_at", "")).endswith("Z")
+          and _rd.get("score") is None and "Fable limit" in _rd.get("message", "") and _rd.get("id") == "trace-L3"
+          and not os.path.exists(os.path.join(_kr, "replies", "trace-L3.txt")) and not os.path.exists(os.path.join(_kr, "calls", "trace-L3.json")))
+    _, rs, log = l4_run(lambda tid, lv, rep, n: "limittext" if lv == 3 else "ref", FAIR, dd=ddr, log=log)
+    check("service refusal as plain CLI text: second file numbered 2", os.path.isfile(os.path.join(_kr, "calls", "trace-L3.refused-2.json"))
+          and json.load(open(os.path.join(_kr, "calls", "trace-L3.refused-2.json")))["attempt"] == 2 and rs[-1]["error"])
+    n0 = sum(1 for x in log if x[0] == "trace-L3")
+    _, rs, log = l4_run(lambda tid, lv, rep, n: "ref", FAIR, dd=ddr, log=log)
+    _c3r = json.load(open(os.path.join(_kr, "calls", "trace-L3.json")))
+    check("resume after refusals: the task is called again, attempt 3, run complete", sum(1 for x in log if x[0] == "trace-L3") == n0 + 1
+          and _c3r["attempt"] == 3 and _c3r["outcome"] == "correct" and rs[-1]["error"] is None and rs[-1]["pass"] == 8
+          and "refused" not in rs[-1] and len(rs) == 3)
+    ddo, rs, log = l4_run(lambda tid, lv, rep, n: "apierr" if lv == 2 else "ref", FAIR)
+    check("overload after one retry: a service refusal", os.path.isfile(os.path.join(ddo, "answers", "tier4-lm-low-1", "calls", "trace-L2.refused-1.json"))
+          and rs[0]["incomplete"] == ["trace-L2"] and sum(1 for x in log if x[0] == "trace-L2") == 2)
+
+    # --- --reps 2 then --reps 3: only the tiebreak is called
+    learn(3, "trace", "1-2")
+    ddt, rs, log = l4_run(lambda tid, lv, rep, n: "ref", FAIR + ["--levels", "1-2"], reps="2")
+    n0 = len(log)
+    _, rs, log = l4_run(lambda tid, lv, rep, n: "ref", FAIR + ["--levels", "1-2"], dd=ddt, reps="3", log=log)
+    _tbp = os.path.join(ddt, "answers", "tier4-lm-low-3", "calls", "trace-L1.json")
+    _tb = json.load(open(_tbp)) if os.path.isfile(_tbp) else {}
+    _t1 = json.load(open(os.path.join(ddt, "answers", "tier4-lm-low-1", "calls", "trace-L1.json")))
+    check("--reps 3 after --reps 2: only rep 3 is called; it is try 3, a tiebreak", n0 == 4 and len(log) == 6
+          and all(x[1] == "3" for x in log[4:]) and len(rs) == 3 and _tb["try"] == 3 and _tb["tiebreak"] is True
+          and _t1["tiebreak"] is False and _t1["try"] == 1)
+
+    # --- reuse: a call for another prompt is called again; an old record without the new fields loads and is not rewritten
+    dds, rs, log = l4_run(lambda tid, lv, rep, n: "ref", TR + ["--levels", "1-3"])
+    _ks = os.path.join(dds, "answers", "tier4-lm-low-1", "calls")
+    _c1 = json.load(open(os.path.join(_ks, "trace-L1.json")))
+    _c1["prompt_sha256"] = "0" * 64
+    json.dump(_c1, open(os.path.join(_ks, "trace-L1.json"), "w"))
+    _old = dict((k, v) for k, v in json.load(open(os.path.join(_ks, "trace-L2.json"))).items() if k in (
+        "usage", "thinking", "cost_usd", "duration_ms", "duration_api_ms", "effective_tokens", "requests", "actual_model",
+        "model_mismatch", "subtype", "num_turns", "wall_ms", "id", "family", "level", "rep"))
+    _oldtext = json.dumps(_old)
+    open(os.path.join(_ks, "trace-L2.json"), "w").write(_oldtext)
+    os.remove(os.path.join(dds, "runs.jsonl"))
+    log = []
+    _, rs, log = l4_run(lambda tid, lv, rep, n: "ref", TR + ["--levels", "1-3"], dd=dds, log=log)
+    check("reuse: another prompt's call is called again; an old record is reused as it is", [x[0] for x in log] == ["trace-L1"]
+          and open(os.path.join(_ks, "trace-L2.json")).read() == _oldtext and rs[-1]["error"] is None and rs[-1]["pass"] == 3
+          and rs[-1]["task_outcome"]["trace-L2"] == "correct" and rs[-1]["task_score"]["trace-L2"] == 1.0
+          and json.load(open(os.path.join(_ks, "trace-L1.json")))["prompt_sha256"] != "0" * 64)
+    # old run records (no task_score, ids with digits) still summarize
+    _od = tempfile.mkdtemp(prefix="selftest-old-")
+    with open(os.path.join(_od, "runs.jsonl"), "w") as f:
+        f.write(json.dumps({"model": "m", "effort": "low", "suite": "tier4", "rep": 1, "error": None, "pass": 1, "total": 2,
+                            "tasks": {"count2-L1": 1.0, "count2-L2": 0.0, "trace-L1": 1.0}}) + "\n")
+    lr = ev.ladder_rows(ev.read_runs(_od))
+    check("ladder_rows: old records load; count2 ids counted under count2", [(x["family"], x["horizon"]) for x in lr] == [("count2", 1), ("trace", 1)])
+    with contextlib.redirect_stdout(io.StringIO()) as _h:
+        try: ev.build_parser().parse_args(["run", "--help"])
+        except SystemExit: pass
+    check("run help lists --protocol and --cost-ceiling-usd", "--protocol" in _h.getvalue() and "--cost-ceiling-usd" in _h.getvalue())
 
     for k_, v_ in (("TBR_HOME", _old_home4), ("TIER4_CACHE", _old_cache4)):
         if v_ is None: os.environ.pop(k_, None)
