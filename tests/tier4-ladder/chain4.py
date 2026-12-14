@@ -1002,17 +1002,22 @@ class Fair(object):
 
     # ------------------------------------------------------------ money
     def calls(self, stage=None, seg=None):
-        """[(stage name, call record)] of every call file under OUT (service refusal files left out)."""
+        """[(stage name, call record)] of the call files under OUT (service refusal files left out): of every setting and
+        every family folder (the whole chain counts against the budget, whatever --stages or --segments select), or of one
+        setting and / or one segment."""
         out = []
-        for st in self.stages if stage is None else [s for s in STAGES if s["name"] == stage]:
-            for seg2 in self.segs if seg is None else [seg]:
-                for lv in range(seg2["lo"], seg2["hi"] + 1):
-                    for path in sorted(glob.glob(os.path.join(self.folder(st, seg2["family"], lv), "answers", "*", "calls", "*.json"))):
-                        if ".refused-" in os.path.basename(path):
-                            continue
-                        c = _load_json(path)
-                        if c is not None:
-                            out.append((st["name"], c))
+        for st in STAGES if stage is None else [s for s in STAGES if s["name"] == stage]:
+            if seg is None:
+                folders = sorted(glob.glob(os.path.join(self.out, st["name"], "*", "L*")))
+            else:
+                folders = [self.folder(st, seg["family"], lv) for lv in range(seg["lo"], seg["hi"] + 1)]
+            for folder in folders:
+                for path in sorted(glob.glob(os.path.join(folder, "answers", "*", "calls", "*.json"))):
+                    if ".refused-" in os.path.basename(path):
+                        continue
+                    c = _load_json(path)
+                    if c is not None:
+                        out.append((st["name"], c))
         return out
 
     def spent(self, stage=None, seg=None):
@@ -1223,7 +1228,7 @@ class Fair(object):
 
     def _job(self, st, seg, levels, hard):
         """(status, why) for one setting on one segment: done | refused | budget | failed | stopped."""
-        fam, tried = seg["family"], set()
+        fam, tried, ran = seg["family"], set(), set()
         while True:
             cl = self.climb(st, seg, levels)
             if cl["status"] == "done":
@@ -1233,11 +1238,12 @@ class Fair(object):
             lv = cl["at"]
             s = cl["levels"][lv]
             key = (lv, tuple(s["need"]))
-            if key in tried:
-                if s["state"] == "refused":
-                    return "refused", "L%d waits on a service refusal (not a try); a rerun calls it again" % lv
+            if s["state"] == "refused" and lv in ran:   # one round per run: a usage limit is not asked again at once
+                return "refused", "L%d waits on a service refusal (not a try); a rerun calls it again" % lv
+            if key in tried or (s["state"] == "error" and lv in ran):
                 return "failed", "L%d: evaluate.py left no complete record (see %s.log)" % (lv, self.folder(st, fam, lv))
             tried.add(key)
+            ran.add(lv)
             limit = self.call_limit(st, fam, lv)
             need_usd = len(s["need"]) * limit
             with self._lock:
@@ -1403,14 +1409,18 @@ class Fair(object):
         first = [tries[r] for r in range(1, FAIR_FIRST + 1) if r in tries]
         scores = [t["score"] for t in ts if t["score"] is not None]
         out = {"k": sum(1 for t in ts if t["passed"]), "n": len(ts), "mean_score": _mean(scores),
-               "spread": None, "agree": None, "outcomes": {}, "wrong_kinds": {}, "tiebreak": FAIR_TRIES in tries,
+               "spread": None, "agree": None, "agree_parsed": None, "outcomes": {}, "wrong_kinds": {},
+               "tiebreak": FAIR_TRIES in tries,
                "reused": sum(1 for t in ts if t["call"].get("reused"))}
         if len(first) == FAIR_FIRST and all(t["score"] is not None for t in first):
             out["spread"] = max(t["score"] for t in first) - min(t["score"] for t in first)
-            a, b = (list(t["call"].get("parsed") or []) for t in first)
-            width = max(len(a), len(b))
-            if width:
-                out["agree"] = sum(1 for i in range(min(len(a), len(b))) if a[i] == b[i]) / float(width)
+            # Tries 1 and 2 answer different instances (try t = seed t), so "given identically" is read per sub-answer as
+            # the same right / wrong verdict (`sub`); the literal comparison of the parsed values is kept as agree_parsed.
+            for field, key in (("sub", "agree"), ("parsed", "agree_parsed")):
+                a, b = (list(t["call"].get(field) or []) for t in first)
+                width = max(len(a), len(b))
+                if width:
+                    out[key] = sum(1 for i in range(min(len(a), len(b))) if a[i] == b[i]) / float(width)
         for t in ts:
             kind = t["outcome"] or "unknown"
             out["outcomes"][kind] = out["outcomes"].get(kind, 0) + 1
@@ -1578,8 +1588,11 @@ class Fair(object):
             self.log("    answered only (correct, partial, wrong; conditional on finishing in time): %s" % "  ".join(
                 "%s %s (n %d)" % (n, f3(c["accuracy_answered"]["mean"]), c["accuracy_answered"]["n"])
                 for n, c in sd["settings"].items() if c["ran"]))
-            self.log("    pairwise (row's mean on the levels both ran, tries 1-2): see --json \"pairwise\"")
-        self.log("\nPrecision (tries 1-2) and outcome kinds:")
+            for a in [n for n, c in sd["settings"].items() if c["ran"]]:
+                self.log("    pairwise, %-13s (its mean on the levels both ran, tries 1-2): %s" % (a, "  ".join(
+                    "vs %s %s (%d lv)" % (b, f3(v["mean"]), v["levels"]) for b, v in (
+                        (k.split("|")[1], v) for k, v in sd["pairwise"].items() if k.split("|")[0] == a) if v["levels"])))
+        self.log("\nPrecision (tries 1-2; agreement = share of sub-answers with the same right/wrong verdict) and outcome kinds:")
         for sd in doc["segments"]:
             for n, c in sd["settings"].items():
                 if not c["ran"]:
@@ -1611,6 +1624,293 @@ class Fair(object):
 
 
 # ---------------------------------------------------------------- selftest
+def _fair_selftest(check, tmp):
+    """The fair protocol offline (EXPANSION-SPEC 10.4 C9): the real evaluate.py runs in this process with a stand-in model
+    runner (no model is called); grading is the real `ladder.py grade-one --json`."""
+    import contextlib
+    import io
+    ev = _evaluate_module()
+    keep_env = dict((k, os.environ.get(k)) for k in ("TIER4_CACHE", "TBR_HOME"))
+    os.environ["TIER4_CACHE"] = os.path.join(tmp, "cache")
+    os.environ["TBR_HOME"] = os.path.join(tmp, "home")
+    names = dict(((s["model"], s["effort"]), s["name"]) for s in STAGES)
+    pmap = {}
+    for fam, lvs in (("trace", range(1, 7)), ("game", range(1, 13)), ("count2", range(2, 4))):
+        mod = ladder.family(fam)
+        for lv in lvs:
+            for rep in (1, 2, 3):
+                key = ladder.instance(fam, lv, rep)["key"]
+                wrongs = [w[1] for w in mod.wrong(key)]
+                part = None
+                if hasattr(mod, "score"):
+                    part = next((w for w in wrongs if 0 < mod.score(key, w)[0] < mod.score(key, w)[1]), None)
+                pmap[ladder.full_prompt(fam, lv, rep)] = (fam, lv, rep, {
+                    "ref": ladder.reply_text(fam, mod.reference(key)), "bad": ladder.reply_text(fam, wrongs[0]),
+                    "partial": ladder.reply_text(fam, part) if part else None})
+    st8 = {"log": [], "limit": True, "cost": {}, "scen": {}}
+    lk = threading.Lock()
+
+    def act_of(name, fam, lv, rep):
+        sc = st8["scen"].get((name, fam)) or {}
+        a = (sc.get(lv) or {}).get(rep)
+        if a is None:
+            a = "ref" if lv <= sc.get("thr", 99) else "bad"
+        if a == "limit?":
+            a = "limit" if st8["limit"] else "ref"
+        return a
+
+    def runner(prompt, model, effort, cwd, timeout, tools=None, max_usd=None):
+        fam, lv, rep, texts = pmap[prompt]
+        name = names[(model, effort)]
+        with lk:
+            st8["log"].append((name, fam, lv, rep))
+        a = act_of(name, fam, lv, rep)
+        if a == "timeout":
+            raise subprocess.TimeoutExpired("claude", timeout)
+        text = ("You've hit your Fable limit · resets Dec 17, 5am (UTC)" if a == "limit" else texts[a])
+        cost = st8["cost"].get(name, 0.01)
+        return json.dumps({"type": "result", "subtype": "success", "is_error": a == "limit", "result": text,
+                           "duration_ms": 1000 * lv, "duration_api_ms": 900 * lv, "total_cost_usd": cost, "num_turns": 1,
+                           "usage": {"input_tokens": 100, "cache_creation_input_tokens": 5, "cache_read_input_tokens": 7,
+                                     "output_tokens": 50 * lv, "output_tokens_details": {"thinking_tokens": 40 * lv}},
+                           "modelUsage": {model: {"costUSD": cost}}}), 0
+
+    def calls_of(name, fam=None, lv=None, rep=None):
+        return sum(1 for x in st8["log"] if x[0] == name and (fam is None or x[1] == fam) and (lv is None or x[2] == lv)
+                   and (rep is None or x[3] == rep))
+
+    S = dict((s["name"], s) for s in STAGES)
+    quiet = lambda s: None  # noqa: E731
+    T6 = {"name": "t-trace", "family": "trace", "lo": 1, "hi": 6}
+    C2 = {"name": "t-count2", "family": "count2", "lo": 2, "hi": 3}   # L1: seeds 1 and 2 are one instance
+    GX = next(s for s in FAIR_SEGMENTS if s["name"] == "game-x")
+    GB = next(s for s in FAIR_SEGMENTS if s["name"] == "game-base")
+    yes = lambda f, lv: True  # noqa: E731
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            # ---- A: tiebreak, stop, timeout, service refusal, reuse by sha (4 settings, trace L1-L6; count2 L1-L2)
+            st8["scen"] = {("haiku-low", "trace"): {"thr": 6, 2: {2: "bad"}, 3: {2: "bad", 3: "bad"}},
+                           ("sonnet-medium", "trace"): {"thr": 2, 3: {1: "timeout"}},
+                           ("opus-high", "trace"): {"thr": 6},
+                           ("fable-max", "trace"): {"thr": 4, 2: {1: "limit?"}},
+                           ("haiku-low", "count2"): {"thr": 3, 2: {2: "partial"}}}
+            src = os.path.join(tmp, "older")
+            op = S["opus-high"]
+            for lv, rep, sha, tmo in ((1, 1, None, 1200), (2, 1, "0" * 64, 1200), (3, 2, None, 600)):
+                kd = os.path.join(src, "opus-high", "trace", "answers", "tier4-%s-%s-%d" % (op["model"], op["effort"], rep))
+                os.makedirs(os.path.join(kd, "calls"), exist_ok=True)
+                os.makedirs(os.path.join(kd, "replies"), exist_ok=True)
+                tid = ladder.task_id("trace", lv)
+                with open(os.path.join(kd, "replies", tid + ".txt"), "w", encoding="utf-8") as f:
+                    f.write(pmap[ladder.full_prompt("trace", lv, rep)][3]["ref"])
+                with open(os.path.join(kd, "calls", tid + ".json"), "w", encoding="utf-8") as f:
+                    json.dump({"id": tid, "family": "trace", "level": lv, "rep": str(rep), "schema": "t4rec/2",
+                               "model": op["model"], "effort": op["effort"], "fam_level": ladder.fam_level("trace", lv),
+                               "prompt_sha256": sha or _sha256(ladder.full_prompt("trace", lv, rep)), "timeout_s": tmo,
+                               "cost_usd": 0.77, "usage": {"output_tokens": 9}, "thinking": 3, "wall_ms": 5000}, f)
+            outA = os.path.join(tmp, "fairA")
+            fa = Fair(outA, table=[T6, C2], stages=["haiku-low", "sonnet-medium", "opus-high", "fable-max"], log=quiet,
+                      runner=runner, reuse=[src], verify_fn=yes)
+            check("fair A: run returns 0", fa.run(budget=1000.0, parallel=4) == 0)
+            hl, sm, oh, fm = S["haiku-low"], S["sonnet-medium"], S["opus-high"], S["fable-max"]
+            l1, l2, l3 = (fa.level_state(hl, "trace", lv) for lv in (1, 2, 3))
+            check("tiebreak: two passed tries, no third", l1["state"] == "passed" and (l1["k"], l1["n"]) == (2, 2)
+                  and calls_of("haiku-low", "trace", 1, 3) == 0 and not os.path.exists(fa.keep(hl, "trace", 1, 3)))
+            c3 = l2["tries"][3]["call"]
+            check("tiebreak: a split gets a third try, marked tiebreak, which decides", l2["state"] == "passed"
+                  and (l2["k"], l2["n"]) == (2, 3) and c3.get("tiebreak") is True and c3.get("try") == 3
+                  and l2["tries"][1]["call"].get("tiebreak") is False)
+            check("tiebreak: a split lost on the third try fails the level", l3["state"] == "failed" and (l3["k"], l3["n"]) == (1, 3))
+            check("tiebreak: never on two failed tries, never when both pass", all(
+                fa.level_state(oh, "trace", lv)["n"] == 2 for lv in range(1, 7))
+                and fa.level_state(sm, "trace", 3)["n"] == 2 and calls_of("sonnet-medium", "trace", 3, 3) == 0)
+            check("parallel recorded: 2 for tries 1-2, 1 for the tiebreak", l2["tries"][1]["call"].get("parallel") == 2
+                  and c3.get("parallel") == 1)
+            check("stop: nothing above the first failed level is run", calls_of("haiku-low", "trace") == 8
+                  and not any(os.path.exists(fa.folder(hl, "trace", lv)) for lv in (4, 5, 6))
+                  and calls_of("sonnet-medium", "trace") == 6 and fa.climb(hl, T6)["levels"][4]["state"] == "skipped: stop")
+            check("horizons: split passed, stopped, top", fa.climb(hl, T6)["horizon"] == 2 and fa.climb(sm, T6)["horizon"] == 2
+                  and fa.climb(oh, T6)["horizon"] == 6 and fa.climb(oh, T6)["status"] == "done")
+            t1 = fa.level_state(sm, "trace", 3)["tries"][1]
+            check("timeout: a failed try, score 0, null cost, outcome timeout", t1["passed"] is False and t1["score"] == 0.0
+                  and t1["outcome"] == "timeout" and t1["call"].get("cost_usd") is None and t1["call"].get("cost_estimated") is True)
+            m, g, made, _r = fa.spent(stage="sonnet-medium", seg=T6)
+            check("timeout: charged at the ceiling as ESTIMATED", abs(g - ceiling_usd(sm["model"], 1200)) < 1e-9
+                  and made == 6 and abs(m - 0.05) < 1e-9)
+            f2 = fa.level_state(fm, "trace", 2)
+            cl = fa.climb(fm, T6)
+            check("service refusal: not a try, written apart, the level incomplete, horizon >= L1",
+                  f2["state"] == "refused" and f2["n"] == 1 and f2["need"] == [1] and fa.n_refused(fm, "trace", 2, 1) == 1
+                  and not os.path.exists(os.path.join(fa.keep(fm, "trace", 2, 1), "replies", "trace-L2.txt"))
+                  and cl["status"] == "incomplete" and Fair.label(T6, cl["horizon"], True) == ">= L1"
+                  and not os.path.exists(fa.folder(fm, "trace", 3)))
+            oc = fa.level_state(oh, "trace", 1)["tries"][1]["call"]
+            check("reuse by sha: a call with the same hash and time limit is copied, marked reused, not called again",
+                  oc.get("reused") is True and oc.get("reused_from", "").startswith(src) and calls_of("opus-high", "trace", 1, 1) == 0
+                  and oc.get("outcome") == "correct")
+            check("reuse by sha: another hash or time limit is called again", calls_of("opus-high", "trace", 2, 1) == 1
+                  and calls_of("opus-high", "trace", 3, 2) == 1
+                  and fa.reuse_reason(oh, "trace", 2, 1, os.path.join(src, "opus-high", "trace", "answers", "tier4-%s-%s-1" % (
+                      oh["model"], oh["effort"]), "calls", "trace-L2.json")) == "prompt sha256 differs")
+            m, g, made, reused = fa.spent(stage="opus-high", seg=T6)
+            check("reuse: not counted as spend", (made, reused) == (11, 1) and abs(m - 0.11) < 1e-9 and g == 0.0)
+            c1 = fa.level_state(hl, "count2", 2)
+            check("partial: a partial try fails, is scored right / Q and is broken by a tiebreak", c1["state"] == "passed"
+                  and (c1["k"], c1["n"]) == (2, 3) and c1["tries"][2]["outcome"] == "partial"
+                  and abs(c1["tries"][2]["score"] - 0.6667) < 1e-9)
+            doc = fa.data()
+            ca = doc["segments"][1]["settings"]["haiku-low"]["levels"]["2"]
+            check("report: mean score, spread and agreement of tries 1-2", abs(ca["mean_score"] - (2 + 0.6667) / 3) < 1e-6
+                  and abs(ca["spread"] - 0.3333) < 1e-6 and abs(ca["agree"] - 2 / 3.0) < 1e-6
+                  and ca["outcomes"] == {"correct": 2, "partial": 1})
+            ta = doc["segments"][0]["settings"]
+            check("report: outcome kinds and labels", ta["sonnet-medium"]["levels"]["3"]["outcomes"] == {"timeout": 1, "wrong": 1}
+                  and ta["haiku-low"]["label"] == "L2" and ta["opus-high"]["label"] == "L6" and ta["fable-max"]["label"] == ">= L1"
+                  and ta["haiku-low"]["levels"]["5"]["state"] == "skipped: stop" and ta["opus-high"]["reused"] == 1)
+            check("report: speed kept apart (median seconds and thinking)", ta["haiku-low"]["levels"]["1"]["wall_s_correct"] is not None
+                  and ta["haiku-low"]["levels"]["1"]["thinking_correct"] == 40 and "score" not in str(ta["haiku-low"]["speed"]))
+            check("report: common levels = the levels all four ran tries 1-2 of (fable-max waits at L2)",
+                  doc["segments"][0]["common_levels"] == [1])
+            buf = []
+            Fair(outA, table=[T6, C2], stages=["haiku-low", "sonnet-medium", "opus-high", "fable-max"], log=buf.append,
+                 verify_fn=yes).report()
+            text = "\n".join(buf)
+            check("report text: horizons, waiting level and skipped levels", "horizon L2" in text and ">= L1" in text
+                  and "skipped: stop" in text and "service refusal" in text and "Horizon by segment and setting" in text)
+            # resume: the refused call is made again, nothing else is
+            before = dict((n, calls_of(n)) for n in ("haiku-low", "sonnet-medium", "opus-high"))
+            st8["limit"] = False
+            fa2 = Fair(outA, table=[T6, C2], stages=["haiku-low", "sonnet-medium", "opus-high", "fable-max"], log=quiet,
+                       runner=runner, reuse=[src], verify_fn=yes)
+            fa2.run(budget=1000.0, parallel=4)
+            f2 = fa2.level_state(fm, "trace", 2)
+            check("service refusal: called again on resume, then counted once", calls_of("fable-max", "trace", 2, 1) == 3
+                  and f2["state"] == "passed" and (f2["k"], f2["n"]) == (2, 2) and fa2.climb(fm, T6)["horizon"] == 4)
+            check("resume: no other call is repeated", all(calls_of(n) == v for n, v in before.items()))
+
+            # ---- B: X entered after a failed L8; legacy (chain2) reuse by manifest hash and command-line time limit
+            st8["scen"] = {("haiku-low", "game"): {"thr": 7, 9: {1: "ref", 2: "ref"}}}   # fails L8 and X2 (L10)
+            man = {"epoch": rng.EPOCH, "items": {}}
+            for d, lv, tmo, good_hash in (("c2", 1, 1200, True), ("c2b", 2, 600, True), ("c2", 3, 1200, False), ("c2", 9, 1200, True)):
+                kd = os.path.join(tmp, d, "haiku-low", "game", "answers", "tier4-%s-%s-1" % (hl["model"], hl["effort"]))
+                for sub in ("calls", "replies"):
+                    os.makedirs(os.path.join(kd, sub), exist_ok=True)
+                tid = ladder.task_id("game", lv)
+                with open(os.path.join(kd, "replies", tid + ".txt"), "w", encoding="utf-8") as f:
+                    f.write(pmap[ladder.full_prompt("game", lv, 1)][3]["ref"])
+                with open(os.path.join(kd, "calls", tid + ".json"), "w", encoding="utf-8") as f:
+                    json.dump({"id": tid, "family": "game", "level": lv, "rep": "1", "cost_usd": 0.5, "wall_ms": 100,
+                               "usage": {"output_tokens": 1}, "thinking": 1}, f)
+                with open(os.path.join(tmp, d, "haiku-low", "game.log"), "w", encoding="utf-8") as f:
+                    f.write("\n$ python3 evaluate.py run --suite tier4 --timeout %d --out x\n" % tmo)
+                man["items"]["%s-r1" % tid] = [_sha256(ladder.instance("game", lv, 1)["prompt"]) if good_hash else "f" * 64, "k", 1]
+            with open(os.path.join(tmp, "manifest.json"), "w", encoding="utf-8") as f:
+                json.dump(man, f)
+            outB = os.path.join(tmp, "fairB")
+            fb = Fair(outB, table=[GB, GX], stages=["haiku-low"], log=quiet, runner=runner,
+                      reuse=[os.path.join(tmp, "c2"), os.path.join(tmp, "c2b")], manifest=os.path.join(tmp, "manifest.json"),
+                      verify_fn=yes)
+            fb.run(budget=1000.0, parallel=2)
+            cb, cx = fb.climb(hl, GB), fb.climb(hl, GX)
+            check("X entered after a failed L8", fb.level_state(hl, "game", 8)["state"] == "failed" and cb["horizon"] == 7
+                  and fb.level_state(hl, "game", 9)["n"] == 2 and cx["horizon"] == 9 and Fair.label(GX, cx["horizon"]) == "X1"
+                  and Fair.label(GB, cb["horizon"]) == "L7" and calls_of("haiku-low", "game", 11) == 0)
+            gk = lambda lv: os.path.join(tmp, "c2", "haiku-low", "game", "answers", "tier4-%s-%s-1" % (  # noqa: E731
+                hl["model"], hl["effort"]), "calls", "game-L%d.json" % lv)
+            check("legacy reuse: chain2 call without a hash taken from the manifest hash and the logged time limit",
+                  calls_of("haiku-low", "game", 1, 1) == 0 and fb.level_state(hl, "game", 1)["tries"][1]["call"].get("reused") is True)
+            check("legacy reuse refused: other time limit, other manifest hash, an X level",
+                  calls_of("haiku-low", "game", 2, 1) == 1 and calls_of("haiku-low", "game", 3, 1) == 1
+                  and calls_of("haiku-low", "game", 9, 1) == 1
+                  and fb.reuse_reason(hl, "game", 3, 1, gk(3)) == "manifest hash differs or is missing"
+                  and (fb.reuse_reason(hl, "game", 9, 1, gk(9)) or "").startswith("no prompt hash"))
+            pi = fb.data()["segments"][0]["settings"]["haiku-low"].get("periodic_instances") or []
+            check("report: GAME base L7 rep 1 and L8 rep 2 shown apart", sorted((t["level"], t["rep"]) for t in pi) == [(7, 1), (8, 2)])
+            check("verification: a level that does not verify ends the segment for everyone",
+                  Fair(outB, table=[GX], log=quiet, verify_fn=lambda f, lv: lv < 11).seg_levels(GX) == [9, 10])
+
+            # ---- C: segment-level deferral (all settings together), a started segment continues, the hard stop
+            T3 = {"name": "t3", "family": "trace", "lo": 1, "hi": 3}
+            st8["scen"] = {(n, f): {"thr": 3 if f == "trace" else 12} for n in ("haiku-low", "haiku-max") for f in ("trace", "game")}
+            st8["cost"] = {"haiku-low": 0.5, "haiku-max": 0.5}
+            outC = os.path.join(tmp, "fairC")
+            lines = []
+            fc = Fair(outC, table=[T3, GX], stages=["haiku-low", "haiku-max"], log=lines.append, runner=runner, verify_fn=yes)
+            fc.run(budget=2.0, hard=100.0, parallel=2)
+            hm = S["haiku-max"]
+            check("deferral: the first segment fits and runs for both settings", fc.climb(hl, T3)["horizon"] == 3
+                  and fc.climb(hm, T3)["horizon"] == 3)
+            check("deferral: the next segment is deferred for every setting, none of them starts it",
+                  not fc.seg_started(GX) and not os.path.exists(os.path.join(outC, "haiku-low", "game"))
+                  and not os.path.exists(os.path.join(outC, "haiku-max", "game"))
+                  and "game-x" in fc.deferred() and any("deferred for all settings" in x for x in lines)
+                  and fc.data()["segments"][1]["deferred"])
+            fc2 = Fair(outC, table=[T3, GX], stages=["haiku-low", "haiku-max"], log=quiet, runner=runner, verify_fn=yes)
+            fc2.run(budget=100.0, hard=200.0, parallel=2)
+            check("deferral: a raised budget runs it for both", fc2.climb(hl, GX)["horizon"] == 12 and fc2.climb(hm, GX)["horizon"] == 12
+                  and "game-x" not in fc2.deferred())
+            only = Fair(outC, table=[T3, GX], segments=["game-x"], stages=["haiku-max"], log=quiet, verify_fn=yes)
+            check("money: the whole chain counts, whatever --segments and --stages select",
+                  abs(only.spent()[0] - fc2.spent()[0]) < 1e-9 and only.spent()[2] == 28 and only.spent(seg=GX)[2] == 16)
+            outC2 = os.path.join(tmp, "fairC2")
+            Fair(outC2, table=[GX], stages=["haiku-low"], log=quiet, runner=runner, verify_fn=yes).run(budget=100.0, hard=200.0)
+            fc3 = Fair(outC2, table=[GX], stages=["haiku-low", "haiku-max"], log=quiet, runner=runner, verify_fn=yes)
+            fc3.run(budget=0.01, hard=200.0)
+            cl3 = fc3.climb(hm, GX)
+            check("deferral: a segment once started runs for all settings whatever the budget (got horizon %s, status %s, "
+                  "states %s, deferred %s)" % (cl3["horizon"], cl3["status"], dict((k, v["state"]) for k, v in cl3["levels"].items()),
+                                               sorted(fc3.deferred())), cl3["horizon"] == 12 and "game-x" not in fc3.deferred())
+            outC3 = os.path.join(tmp, "fairC3")
+            fc4 = Fair(outC3, table=[T3], stages=["haiku-low"], log=quiet, runner=runner, verify_fn=yes)
+            fc4.run(budget=100.0, hard=0.9)
+            s2 = fc4.level_state(hl, "trace", 2)
+            d4 = fc4.data()["segments"][0]["settings"]["haiku-low"]
+            check("hard stop: no round that could pass it; the level is incomplete: budget, horizon >= L1",
+                  fc4.level_state(hl, "trace", 1)["state"] == "passed" and s2["state"] == "budget" and s2["n"] == 0
+                  and d4["label"] == ">= L1" and "budget" in d4["levels"]["2"].get("waiting", ""))
+            check("hard stop: no call made at that level", not os.path.isdir(fc4.keep(hl, "trace", 2, 1)))
+            fc5 = Fair(outC3, table=[T3], stages=["haiku-low"], log=quiet, runner=runner, verify_fn=yes)
+            fc5.run(budget=100.0, hard=100.0)
+            check("hard stop: a later run with room finishes the segment", fc5.climb(hl, T3)["horizon"] == 3
+                  and not os.path.exists(fc5._marker(hl, "trace", 2)))
+    finally:
+        for k, v in keep_env.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+    # ---- D: the dry run of variant 7a (EXPANSION-SPEC 12): two segments run, five deferred
+    fd = Fair(os.path.join(tmp, "fairD"), log=quiet)
+    pd = fd.plan_data(200.0)
+    runs = [s["name"] for s in pd["segments"] if s["runs"]]
+    check("dry run: GAME X and COUNT2 run, the other five segments are deferred", runs == ["game-x", "count2"]
+          and len(pd["segments"]) == 7)
+    check("dry run: upper bound = levels x 3 x settings", pd["upper_bound"] == 384 and pd["upper_levels"] == 16
+          and all(s["upper_bound"] == s["levels"] * 3 * 8 for s in pd["segments"]))
+    check("dry run: ESTIMATED about 174 calls and about $197", round(pd["est_calls"]) == 174 and round(pd["est_usd"]) == 197
+          and round(pd["deferred_usd"]) == 492)
+    est = dict((s["name"], s["est"]) for s in pd["settings"])
+    check("dry run: per setting the spec's table ($0.35 ... $25.90)", abs(est["haiku-low"] - 0.35) < 0.01
+          and abs(est["sonnet-medium"] - 6.87) < 0.01 and abs(est["fable-high"] - 28.59) < 0.01 and abs(est["fable-max"] - 25.90) < 0.01)
+    buf = []
+    Fair(os.path.join(tmp, "fairD"), log=buf.append).plan(200.0)
+    check("dry run: prints the upper bound and the ESTIMATED cost",
+          any(x.lstrip().startswith("Upper bound: 384 calls = 16 levels x 3 tries x 8 settings") for x in buf)
+          and any(x.startswith("ESTIMATED: about 174 calls, about $%.2f" % pd["est_usd"]) for x in buf))
+    # ---- E: the real preverify on one X instance (UNLOCK X2, seed 1: selfcheck, solver, one passing input, near-unlocks)
+    pv = preverify_items(os.path.join(tmp, "fairE"), [("unlock", 10, 1), ("nosuch", 9, 1)], parallel=2, log=quiet)
+    check("preverify: UNLOCK X2 seed 1 verifies with its claims", pv["unlock-L10-r1"].get("ok") is True
+          and pv["unlock-L10-r1"]["checks"].get("near-unlocks >= 3") is True
+          and pv["unlock-L10-r1"]["checks"].get("exactly one passing input") is True)
+    check("preverify: a broken item is not verified and is recorded", pv["nosuch-L9-r1"].get("ok") is False
+          and (_load_json(os.path.join(tmp, "fairE", "verified.json")) or {}).get("items", {}).get("nosuch-L9-r1", {}).get("ok") is False)
+    fe = Fair(os.path.join(tmp, "fairE"), table=[{"name": "ux", "family": "unlock", "lo": 9, "hi": 12}], log=quiet)
+    check("preverify: unjudged levels are listed, judged ones used", fe.verified("unlock", 10) is None
+          and fe.unjudged(fe.segs[0]) == [9, 10, 11, 12])
+    check("EXT: UNLOCK and GAME have no staged extension", "unlock" not in EXT and "game" not in EXT
+          and maxlevel("game") == 8 and "count2" not in STAGED_FAMILIES)
+
+
 def selftest():
     global EXT
     bad, n = [], [0]
@@ -1803,6 +2103,12 @@ def selftest():
               and d11["fable-high"]["levels"]["6"]["n"] == 2 and d11["fable-high"]["horizon"] == 7)
         check("the reserve counts the tries", abs(c11.reserve(c11.stages["haiku-low"], "induce")
                                                    - 1.5 * c11.reserve(c11.stages["haiku-low"], "trace")) < 1e-9)
+        try:
+            _fair_selftest(check, os.path.join(tmp, "fair"))
+        except Exception as e:  # a crash is a failure, never a silent pass
+            import traceback
+            traceback.print_exc()
+            check("fair protocol selftest ran to the end (%s: %s)" % (type(e).__name__, e), False)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     for name in bad:
@@ -1812,7 +2118,7 @@ def selftest():
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(description="staged probe chain for the tier4 ladder")
+    p = argparse.ArgumentParser(description="probe chain for the tier4 ladder (staged, or the fair protocol)")
     sub = p.add_subparsers(dest="cmd", required=True)
     for name in ("plan", "run", "report", "spent"):
         s = sub.add_parser(name)
@@ -1820,23 +2126,85 @@ def main(argv=None):
         s.add_argument("--timeout", type=int, default=1200)
         s.add_argument("--stages")
         s.add_argument("--families")
+        s.add_argument("--protocol", choices=["staged", "fair"], default="staged",
+                       help="staged (default: the earlier chains) or fair (EXPANSION-SPEC 7)")
+        s.add_argument("--segments", help="fair: segments to use, in their fixed priority order (default: all; %s)" % ", ".join(
+            x["name"] for x in FAIR_SEGMENTS))
+        if name in ("run", "plan"):
+            s.add_argument("--budget-usd", type=float, required=(name == "run"), default=200.0, dest="budget")
+            s.add_argument("--hard-usd", type=float, dest="hard", help="fair: hard stop inside a segment (default 1.15 x budget)")
         if name == "run":
-            s.add_argument("--budget-usd", type=float, required=True, dest="budget")
-            s.add_argument("--parallel", type=int, default=6)
-        if name == "report":
+            s.add_argument("--parallel", type=int, default=None, help="runs at once (staged default 6; fair: settings, default 8)")
+            s.add_argument("--reuse-from", dest="reuse", help="fair: folders of earlier chains whose calls may be reused by sha")
+            s.add_argument("--dry-run", action="store_true", help="print the plan, the upper bound and the ESTIMATED cost; no call")
+        if name in ("report", "plan"):
             s.add_argument("--json", action="store_true")
+    pv = sub.add_parser("preverify", help="fair: selfcheck and solver hooks on every level above 8, seeds 1-3 -> verified.json")
+    pv.add_argument("--out", required=True)
+    pv.add_argument("--families")
+    pv.add_argument("--levels", default="9-12")
+    pv.add_argument("--seeds", default="1-3")
+    pv.add_argument("--parallel", type=int, default=4)
+    pv.add_argument("--item-timeout", type=int, default=1800, dest="item_timeout")
     sub.add_parser("selftest")
     a = p.parse_args(argv)
     if a.cmd == "selftest":
         return selftest()
     split = lambda t: [x.strip() for x in t.split(",") if x.strip()] if t else None  # noqa: E731
+    if a.cmd == "preverify":
+        fams, lvs, seeds = split(a.families), ladder.parse_range(a.levels, range(9, 13)), ladder.parse_range(a.seeds, (1, 2, 3))
+        items = []
+        for seg in FAIR_SEGMENTS:
+            if fams and seg["family"] not in fams:
+                continue
+            for lv in range(max(seg["lo"], BASE_TOP + 1), seg["hi"] + 1):
+                for sd in seeds:
+                    if lv in lvs and (seg["family"], lv, sd) not in items:
+                        items.append((seg["family"], lv, sd))
+        if not items:
+            print("nothing to preverify (families %s, levels %s)" % (a.families or "all", a.levels))
+            return 2
+        res = preverify_items(os.path.abspath(a.out), items, parallel=a.parallel, timeout=a.item_timeout)
+        bad = sorted(k for k, v in res.items() if not v.get("ok"))
+        print("preverify: %d of %d verified%s; written to %s" % (len(res) - len(bad), len(res),
+              (" (NOT verified: %s)" % ", ".join(bad)) if bad else "", os.path.join(os.path.abspath(a.out), "verified.json")))
+        return 1 if bad else 0
     stages = split(a.stages)
     unknown = [x for x in (stages or []) if x not in [s["name"] for s in STAGES]]
     if unknown:
         print("unknown stage: %s (stages: %s)" % (", ".join(unknown), ", ".join(s["name"] for s in STAGES)))
         return 2
+    if a.protocol == "fair":
+        segs = split(a.segments)
+        bad = [x for x in (segs or []) if x not in [s["name"] for s in FAIR_SEGMENTS]]
+        if bad:
+            print("unknown segment: %s (segments: %s)" % (", ".join(bad), ", ".join(s["name"] for s in FAIR_SEGMENTS)))
+            return 2
+        fc = Fair(a.out, timeout=a.timeout, segments=segs, stages=stages, families=split(a.families),
+                  reuse=split(getattr(a, "reuse", None)))
+        if not fc.segs or not fc.stages:
+            print("no segment or no setting selected")
+            return 2
+        if a.cmd == "plan" or (a.cmd == "run" and a.dry_run):
+            fc.plan(a.budget, a.hard, as_json=getattr(a, "json", False))
+            return 0
+        if a.cmd == "report":
+            fc.report(a.json)
+            return 0
+        if a.cmd == "spent":
+            m, g, calls, reused = fc.spent()
+            print("fair chain spend: %d calls (%d reused, not counted), MEASURED $%.2f list price%s; total to count against "
+                  "the budget: $%.2f" % (calls, reused, m, (", ESTIMATED +$%.2f for calls without a cost" % g) if g else "", m + g))
+            return 0
+        return fc.run(a.budget, a.hard, a.parallel or 8)
+    if a.segments or getattr(a, "reuse", None) or getattr(a, "hard", None) is not None:
+        print("--segments, --reuse-from and --hard-usd belong to --protocol fair")
+        return 2
     c = Chain(a.out, timeout=a.timeout, families=split(a.families), stages=stages)
-    if a.cmd == "plan":
+    if a.cmd == "plan" or (a.cmd == "run" and a.dry_run):
+        if getattr(a, "json", False):
+            print("--json: the staged plan has no JSON form")
+            return 2
         c.plan()
         return 0
     if a.cmd == "report":
@@ -1847,7 +2215,7 @@ def main(argv=None):
         print("chain spend: %d calls, MEASURED $%.2f list price%s; total to count against the budget: $%.2f" % (
             calls, m, (", ESTIMATED +$%.2f for %s" % (g, "timed-out calls")) if g else "", m + g))
         return 0
-    return c.run(a.budget, a.parallel)
+    return c.run(a.budget, a.parallel or 6)
 
 
 if __name__ == "__main__":
