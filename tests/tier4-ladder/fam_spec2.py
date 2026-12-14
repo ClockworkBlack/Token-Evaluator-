@@ -746,8 +746,8 @@ def _skeleton(kn, r):
 
 
 class _Ctx(object):
-    def __init__(self, sts, origs, ctrs, compound, pc=None):
-        self.sts, self.origs, self.ctrs, self.compound, self.pc = sts, origs, ctrs, compound, pc
+    def __init__(self, sts, origs, ctrs, compound, rc=None, t=0):
+        self.sts, self.origs, self.ctrs, self.compound, self.rc, self.t = sts, origs, ctrs, compound, rc, t
 
 
 def _ctr_atom(r, ctrs):
@@ -823,7 +823,8 @@ def _mk_rule(r, ctx, slot, force=False):
         cs = [c for c in have if c >= 2 and c - 1 in have and sum(1 for x in ctx.ctrs if x >= c) >= low]
         if cs and len(cs) >= 1:
             # a rare condition: few records hold such a counter, so little of what the claims track is overwritten
-            return ["r", ["ctr", cs[-1 - r.below(min(2, len(cs)))]], act, -1]
+            ca = ["ctr", r.choice(cs)]
+            return ["r", ca if r.chance(1, 3) else ["and", ca, S._atom(r, ctx.sts)], act, -1]
     elif slot.get("reader"):
         f = r.choice(["add", "sub", "append", "prefix", "togglevip"])
         if f in ("add", "sub"):
@@ -832,7 +833,7 @@ def _mk_rule(r, ctx, slot, force=False):
             act = [f]
         else:
             act = [f, r.choice(S.STRS), S._short(r)]
-        c = ctx.rc[t_of(r)] if ctx.rc else None
+        c = ctx.rc[ctx.t % len(ctx.rc)] if ctx.rc else None
         cond = ["ctr", c] if c is not None else _ctr_atom(r, ctx.ctrs)
         return ["r", cond, act, -1]
     else:
@@ -991,17 +992,27 @@ def _attempt(level, seed, att):
         win = [order[(ui * 53 + i) % n] for i in range(90)]
         sub = [order[(ui * 31 + i) % n] for i in range(120)]
         strict = ui == len(skel) - 1 or bool(slot.get("strict"))
-        pc = None
+        rc = None
         if slot.get("strict"):
-            need_c = []
+            # counter thresholds c for which a rule "if the counter is at least c then ..." tells the main run from
+            # the mutated run of every claim that so far differs only in the counter
+            pend = []
             for cl in claims:
                 if all(set(dl) == {"_c"} for _j, dl in cl["wit"]):
-                    need_c.append(max(max(ctrs[j], dl["_c"]) for j, dl in cl["wit"]))
-            if need_c:
-                pc = min(need_c)
+                    pend.append([(min(ctrs[j], dl["_c"]), max(ctrs[j], dl["_c"])) for j, dl in cl["wit"]])
+            if pend:
+                top_c = max(hi for iv in pend for _lo, hi in iv) + 1
+                cover = []
+                for c in range(1, top_c + 1):
+                    nsat = sum(1 for iv in pend if any(lo < c <= hi for lo, hi in iv))
+                    cover.append((-nsat, c))
+                cover.sort()
+                best = -cover[0][0]
+                rc = [c for ns, c in cover if -ns == best]
+                strict = strict and best == len(pend)
         for t in range(_TRIES_UNIT):
             rr = r.child("u", ui, t)
-            ctx = _Ctx([cur[j] for j in win], [pool[j] for j in win], [ctrs[j] for j in win], kn["compound"], pc)
+            ctx = _Ctx([cur[j] for j in win], [pool[j] for j in win], [ctrs[j] for j in win], kn["compound"], rc, t)
             try:
                 unit = _build(rr, ctx, slot, t)
             except (IndexError, ValueError):
