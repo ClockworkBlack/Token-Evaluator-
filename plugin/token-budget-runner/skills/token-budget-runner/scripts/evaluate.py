@@ -4,6 +4,7 @@
   evaluate.py run --suite tier1|tier2|tier3|tier3tools|tier4|tier4tools|custom --models current|all|id,id --efforts all|low,high
                   [--reps N] [--parallel K] [--timeout S] [--out DIR] [--runner cli|api] [--dry-run] [--max-usd-per-run X]
                   ladder suite (tier4): [--levels 1-8] [--families a,b] [--ladder-stop N] [--inner-parallel K]
+                  [--protocol staged|fair] [--cost-ceiling-usd X]
                   custom: --task TEXT | --task-file F  with --check CMD | --expect TEXT | --judge id:effort
   evaluate.py summarize [DIR] [--advanced] [--json]     (writes routing.json into the run dir)
   evaluate.py estimate  --models ... --efforts ... --suite ... [--reps N] [--levels ...] [--families ...]
@@ -26,7 +27,7 @@ import tempfile
 import threading
 import time
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -927,6 +928,108 @@ def ladder_grade_one(suite, tid, rep, reply_path):
     return False, "grading error: " + (p.stderr or p.stdout or "no output").strip()[-160:]
 
 
+def ladder_score_one(suite, tid, rep, reply_path):
+    """The dict of `ladder.py grade-one --json` (EXPANSION-SPEC 8.3: passed, score, sub_right, sub_total, sub, parsed,
+    wrong_kind, num, diag, reason). Never raises: a grader that hangs or prints junk gives passed False, graded_by 'error'."""
+    bad = {"passed": False, "score": 0.0, "sub_right": 0, "sub_total": 1, "sub": [0], "parsed": [], "wrong_kind": "grading-error",
+           "num": [], "diag": {}, "readable": False, "graded_by": "error"}
+    try:
+        p = subprocess.run([sys.executable, ladder_py(suite), "grade-one", "--id", tid, "--rep", str(rep), "--reply", reply_path,
+                            "--json"], capture_output=True, text=True, timeout=GRADER_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        return dict(bad, reason="grader timeout")
+    except Exception as e:
+        return dict(bad, reason="grading error: %s" % str(e)[:120])
+    for line in reversed(p.stdout.splitlines()):
+        line = line.strip()
+        if line.startswith("{"):
+            try:
+                d = json.loads(line)
+            except ValueError:
+                break
+            if isinstance(d, dict) and isinstance(d.get("passed"), bool) and isinstance(d.get("sub_total"), int) \
+                    and isinstance(d.get("sub_right"), int) and d["sub_total"] >= 1 and 0 <= d["sub_right"] <= d["sub_total"]:
+                d.setdefault("reason", "")
+                return d
+            break
+    return dict(bad, reason="grading error: " + (p.stderr or p.stdout or "no output").strip()[-160:])
+
+
+# Service refusals (EXPANSION-SPEC 7): the service declined the call, so it is NOT a try. It is written to
+# calls/<id>.refused-<n>.json, never as the reply, and a rerun calls it again. Matched (case-insensitive) against the
+# error text of a call that failed after its one retry. The first pattern is the MEASURED message of 2026-12-11
+# ("You've hit your Fable limit · resets Dec 17, 5am (UTC)", work/hardest-evals/probes/shared/FABLE-LIMIT.txt); the others
+# (usage limit, rate limit, overload) are ESTIMATED forms of the same kind of refusal.
+SERVICE_REFUSAL_PATTERNS = (
+    r"you['\u2019]ve hit your [^\n]{0,40}?limit",
+    r"\busage limit\b",
+    r"\brate[ _-]?limit",
+    r"\b429\b",
+    r"\boverloaded",
+    r"\b529\b",
+)
+LADDER_SCHEMA = "t4rec/2"
+OUTCOMES = ("correct", "partial", "wrong", "timeout", "output-limit", "refused")
+
+
+def service_refusal(text):
+    """True when an error text is a service refusal (SERVICE_REFUSAL_PATTERNS)."""
+    return any(re.search(pat, text or "", re.I) for pat in SERVICE_REFUSAL_PATTERNS)
+
+
+def _stop_reason(out):
+    """The stop_reason of the CLI's JSON result, or None."""
+    try:
+        d = json.loads(out)
+    except Exception:
+        return None
+    if isinstance(d, list):
+        d = next((x for x in reversed(d) if isinstance(x, dict) and x.get("type") == "result"), None)
+    v = d.get("stop_reason") if isinstance(d, dict) else None
+    return str(v) if v else None
+
+
+def ladder_outcome(c, g):
+    """(outcome, score, passed) of one ladder call (EXPANSION-SPEC 8.1): c is the call record, g the grade-one --json dict.
+    Kinds, first that applies: refused (the model refused: stop reason `refusal`), timeout, output-limit (spending limit,
+    max turns or the output token limit; graded on the text received), correct (right == Q), partial (0 < right < Q, only
+    when Q >= 2), wrong. passed is right == Q before any rounding, whatever the kind; refused and timeout never pass."""
+    if c.get("refused_by") == "model" or c.get("stop_reason") == "refusal":
+        return "refused", 0.0, False
+    if c.get("fail_reason") == "timeout":
+        return "timeout", 0.0, False
+    right, q = int(g.get("sub_right") or 0), max(1, int(g.get("sub_total") or 1))
+    passed = bool(g.get("passed")) and right == q
+    score = round(right / float(q), 4) if g.get("graded_by") != "error" else 0.0
+    if c.get("fail_reason") in ("budget cut-off", "max turns") or c.get("stop_reason") == "max_tokens":
+        return "output-limit", score, passed
+    if passed:
+        return "correct", 1.0, True
+    if 0 < right < q and q >= 2:
+        return "partial", score, False
+    return "wrong", 0.0, False
+
+
+def _ladder_score_fields(c, g):
+    """The score fields of a call record (EXPANSION-SPEC 8.2) from the call and its grade-one --json dict."""
+    outcome, score, passed = ladder_outcome(c, g)
+    out = {"outcome": outcome, "score": score, "passed": passed, "sub_total": max(1, int(g.get("sub_total") or 1)),
+           "sub_right": int(g.get("sub_right") or 0), "sub": list(g.get("sub") or []), "parsed": list(g.get("parsed") or []),
+           "wrong_kind": g.get("wrong_kind"), "num": list(g.get("num") or []), "diag": dict(g.get("diag") or {}),
+           "graded_by": g.get("graded_by")}
+    if outcome in ("timeout", "refused"):
+        out.update({"sub_right": 0, "sub": [0] * len(out["sub"]), "wrong_kind": None})
+    elif outcome == "correct":
+        out["wrong_kind"] = None
+    out["refused_by"] = "model" if outcome == "refused" else None
+    return out
+
+
+def _sha256(text):
+    import hashlib
+    return hashlib.sha256((text or "").encode("utf-8")).hexdigest()
+
+
 def _write_atomic(path, text):
     tmp = "%s.%d.%d.tmp" % (path, os.getpid(), threading.get_ident())
     with open(tmp, "w", encoding="utf-8") as f:
@@ -956,6 +1059,9 @@ def _ladder_call(a, runner, model, effort, t, kw):
         try:
             out, _rc = runner(t["prompt"], model, effort, work, a.timeout, **kw)
             r = parse_cli_json(out, model)
+            stop_reason = _stop_reason(out)
+            if stop_reason:
+                r["stop_reason"] = stop_reason
         except subprocess.TimeoutExpired:
             return "", {"usage": {k: 0 for k in USAGE_KEYS}, "thinking": 0, "cost_usd": None,
                         "duration_ms": int((time.time() - t0) * 1000), "duration_api_ms": None, "effective_tokens": 0,
@@ -1039,9 +1145,45 @@ def do_ladder_run(a, spec, runner, rundir):
     for t in tasks:
         by_fam.setdefault(t["family"], []).append(t)
     abort = threading.Event()
-    calls, skipped, task_fail, errors = {}, [], {}, {}
+    calls, skipped, task_fail, errors, refused, graded = {}, [], {}, {}, {}, {}
     lock = threading.Lock()
     quiet = getattr(a, "quiet", False)
+    protocol = getattr(a, "protocol", None) or "staged"
+    rec["protocol"] = protocol
+    ceiling = getattr(a, "cost_ceiling_usd", None)
+
+    def n_refused(tid):
+        try:
+            return sum(1 for x in os.listdir(os.path.join(keep, "calls")) if x.startswith(tid + ".refused-") and x.endswith(".json"))
+        except OSError:
+            return 0
+
+    def call_fields(t, c):
+        """The EXPANSION-SPEC 8.2 fields of a new call record (added to the existing ones; existing fields keep their meaning)."""
+        u = c.get("usage") or {}
+        lv = int(t["level"])
+        return {"schema": LADDER_SCHEMA, "fam_level": t.get("fam_level"), "segment": t.get("segment") or "base",
+                "try": int(rep), "tiebreak": protocol == "fair" and int(rep) == 3, "model": model, "effort": effort,
+                "parallel": int(getattr(a, "parallel", 1) or 1), "epoch": t.get("epoch"), "prompt_sha256": _sha256(t["prompt"]),
+                "timeout_s": a.timeout, "max_usd": kw.get("max_usd"), "attempt": n_refused(t["id"]) + 1, "refused_at": None,
+                "refused_by": None, "wall_s": round((c.get("wall_ms") if c.get("wall_ms") is not None else c.get("duration_ms") or 0) / 1000.0, 3),
+                "api_s": round(c["duration_api_ms"] / 1000.0, 3) if c.get("duration_api_ms") is not None else None,
+                "output_tokens": int(u.get("output_tokens") or 0), "thinking_tokens": int(c.get("thinking") or 0),
+                "input_tokens": int(u.get("input_tokens") or 0), "cost_ceiling_usd": ceiling,
+                "cost_estimated": c.get("cost_usd") is None, "reused": False, "level": lv}
+
+    def write_refusal(t, err):
+        """A service refusal: calls/<id>.refused-<n>.json (never the reply file); the task is not a try."""
+        n = n_refused(t["id"]) + 1
+        doc = {"schema": LADDER_SCHEMA, "id": t["id"], "family": t["family"], "level": int(t["level"]), "fam_level": t.get("fam_level"),
+               "segment": t.get("segment") or "base", "rep": str(rep), "try": int(rep), "model": model, "effort": effort,
+               "epoch": t.get("epoch"), "prompt_sha256": _sha256(t["prompt"]), "timeout_s": a.timeout, "max_usd": kw.get("max_usd"),
+               "outcome": "refused", "refused_by": "service", "attempt": n,
+               "refused_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "score": None, "message": str(err)[:300]}
+        try:
+            _write_atomic(os.path.join(keep, "calls", "%s.refused-%d.json" % (t["id"], n)), json.dumps(doc))
+        except OSError:
+            pass
 
     def climb(fam):
         try:
@@ -1061,6 +1203,10 @@ def do_ladder_run(a, spec, runner, rundir):
                     skipped.extend(x["id"] for x in todo[i:])
                 return
             c = _load_call(keep, tid)
+            if c is not None and ((c.get("prompt_sha256") and c["prompt_sha256"] != _sha256(t["prompt"]))
+                                  or (c.get("fam_level") is not None and t.get("fam_level") is not None
+                                      and c["fam_level"] != t["fam_level"])):
+                c = None  # a saved call for another prompt (an edited family or a new epoch) is never graded against this one
             reused = c is not None
             if c is None:
                 if abort.is_set():
@@ -1069,11 +1215,18 @@ def do_ladder_run(a, spec, runner, rundir):
                 if err is not None:  # infrastructure error: one retry
                     reply, c, err = _ladder_call(a, runner, model, effort, t, kw)
                 if err is not None:
-                    with lock:
-                        errors[tid] = err
+                    if service_refusal(err):
+                        write_refusal(t, err)
+                        with lock:
+                            refused[tid] = str(err)[:300]
+                            errors[tid] = "service refusal (not a try; a rerun calls it again): " + str(err)[:250]
+                    else:
+                        with lock:
+                            errors[tid] = err
                     abort.set()
                     return
                 c.update({"id": tid, "family": fam, "level": int(t["level"]), "rep": str(rep)})
+                c.update(call_fields(t, c))
                 try:
                     _write_atomic(os.path.join(keep, "replies", tid + ".txt"), reply)
                     _write_atomic(os.path.join(keep, "calls", tid + ".json"), json.dumps(c))
@@ -1082,11 +1235,24 @@ def do_ladder_run(a, spec, runner, rundir):
                         errors[tid] = "could not save the reply: " + str(e)[:200]
                     abort.set()
                     return
-            ok, why = ladder_grade_one(suite, tid, rep, os.path.join(keep, "replies", tid + ".txt"))
-            if c.get("fail_reason"):
+            g = ladder_score_one(suite, tid, rep, os.path.join(keep, "replies", tid + ".txt"))
+            fields = _ladder_score_fields(c, g)
+            if c.get("schema") == LADDER_SCHEMA and (not reused or "outcome" not in c):
+                c.update(fields)  # a new record gets the score fields; an older record on disk is never rewritten
+                try:
+                    _write_atomic(os.path.join(keep, "calls", tid + ".json"), json.dumps(c))
+                except OSError:
+                    pass
+            ok, why = bool(g["passed"]), g.get("reason") or ""
+            if protocol == "fair":  # EXPANSION-SPEC 7: passed = right == Q whatever the kind; timeout and refusal fail
+                ok = fields["passed"]
+                if not ok and fields["outcome"] in ("timeout", "refused", "output-limit"):
+                    why = c.get("fail_reason") or fields["outcome"]
+            elif c.get("fail_reason"):
                 ok, why = False, c["fail_reason"]
             with lock:
                 calls[tid] = c
+                graded[tid] = fields
                 if c.get("fail_reason"):
                     task_fail[tid] = c["fail_reason"]
             run_of_fails = 0 if ok else run_of_fails + 1
@@ -1101,7 +1267,13 @@ def do_ladder_run(a, spec, runner, rundir):
     _sum_calls(rec, [calls[x] for x in order if x in calls])
     rec["skipped"] = [x for x in order if x in set(skipped)]
     rec["task_fail"] = dict((x, task_fail[x]) for x in order if x in task_fail)
+    rec["task_score"] = dict((x, graded[x]["score"]) for x in order if x in graded)
+    rec["task_outcome"] = dict((x, graded[x]["outcome"]) for x in order if x in graded)
+    rec["task_sub"] = dict((x, [graded[x]["sub_right"], graded[x]["sub_total"]]) for x in order if x in graded)
     rec["wall_ms"] = int((time.time() - t_start) * 1000)
+    if refused:
+        rec["refused"] = dict((x, refused[x]) for x in order if x in refused)
+        rec["incomplete"] = [x for x in order if x in refused]
     if errors:
         first = next((x for x in order if x in errors), sorted(errors)[0])
         rec["error"] = "%s: %s" % (first, errors[first])
@@ -1115,6 +1287,9 @@ def do_ladder_run(a, spec, runner, rundir):
     except Exception as e:
         rec["error"] = "grading failed: " + str(e)[:250]
         return rec
+    if protocol == "fair" and g["tasks"] is not None:  # passed = right == Q of the call as classified (EXPANSION-SPEC 7)
+        g["tasks"] = dict((x, (1.0 if graded[x]["passed"] else 0.0) if x in graded else v) for x, v in g["tasks"].items())
+        g["k"] = int(sum(1 for v in g["tasks"].values() if v == 1.0))
     rec["pass"], rec["total"], rec["pass_raw"] = g["k"], g["n"], g["k"]
     if g["tasks"] is not None:
         rec["tasks"] = g["tasks"]
@@ -1581,7 +1756,7 @@ def routing(rows, min_results=MIN_RESULTS):
     return out
 
 
-_ID_RE = re.compile(r"^([a-z]+)-L(\d+)$")
+_ID_RE = re.compile(r"^([a-z][a-z0-9]*)-L(\d+)$")
 
 
 def horizon_of(per_level):
@@ -1737,6 +1912,11 @@ def build_parser():
                         "for a ladder suite it applies to each call, and a call that hits it is a failed task")
     r.add_argument("--ladder-stop", type=int, default=2, dest="ladder_stop",
                    help="ladder suite: stop a family after N failed levels in a row (default 2; 0 = never stop)")
+    r.add_argument("--protocol", choices=["staged", "fair"], default="staged",
+                   help="ladder suite: staged (default: a timeout or spending cut-off fails the task) or fair (EXPANSION-SPEC 7: "
+                        "a task passes when every sub-answer is right, whatever ended the call; rep 3 is a tiebreak)")
+    r.add_argument("--cost-ceiling-usd", type=float, default=None, dest="cost_ceiling_usd",
+                   help="ladder suite: the per-call cost ceiling to record in each call (cost_ceiling_usd); not a cap")
     r.add_argument("--inner-parallel", type=int, default=4, dest="inner_parallel",
                    help="ladder suite: families climbed at once within one run (default 4); calls in flight = parallel x this")
     r.add_argument("--dry-run", action="store_true", help="print the plan (for a ladder suite the upper bound of calls) and the estimate; no calls")

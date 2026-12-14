@@ -3,3 +3,6 @@
 /home/user/Token-Evaluator-/calibration/v3-cal-1/runs.csv
 design/EXPANSION-SPEC.md
 design/EXPANSION-REVIEW.md
+/home/user/Token-Evaluator-/tests/tier4-ladder/manifest.json
+checks/README.md
+checks/step3-final-tests.log

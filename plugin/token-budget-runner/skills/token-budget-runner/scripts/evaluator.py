@@ -54,6 +54,7 @@ sys.path.insert(0, HERE)
 import token_counter as tc  # noqa: E402
 import bench_suite2  # noqa: E402
 import bench_suite3  # noqa: E402
+import bench_suite4  # noqa: E402
 
 SUITE = "v1"
 LOCK = threading.Lock()
@@ -1076,7 +1077,8 @@ def bench_tasks():
     """The fixed benchmark tasks, ordered by level (1 very simple to 10 extremely hard). Each task: prompt, files,
     allowlist, grader, level, suite. The four v1 tasks are defined here; the six v2 tasks are in bench_suite2.py; the
     v3 tasks (`spare`) are in bench_suite3.py: two that each `replace` a v1 task, and three that are the version
-    without tools (`notools_of`) of the level 4, 5 and 6 tasks. Change no task without a new suite name
+    without tools (`notools_of`) of the level 4, 5 and 6 tasks. The v4 tasks (`spare`, `remake_of`) are in bench_suite4.py:
+    the three v3 tasks that did not separate the models, made again larger. Change no task without a new suite name
     for it: comparisons are only made between runs of the same task text (its hash), and the v1 hashes are the
     December 2026 baseline."""
     tasks = {}
@@ -1136,6 +1138,7 @@ def bench_tasks():
         t["suite"] = SUITE
     tasks.update(bench_suite2.tasks())
     tasks.update(bench_suite3.tasks(csv_files=tasks["csv-merge"]["files"]))
+    tasks.update(bench_suite4.tasks())
     tasks = dict(sorted(tasks.items(), key=lambda kv: (bool(kv[1].get("spare")), kv[1]["level"])))
     for name, t in tasks.items():
         h = hashlib.sha256()

@@ -1,0 +1,11 @@
+C8 ok    0 s
+C12 ok    1641 replies, grade-one --json run twice  286 s
+C11 ok    3501 answers graded  92 s
+C5 ok    312 instances solved independently  1126 s
+check4: wall 1126 s
+check4: 0 failed
+selftest_eval: 238 passed, 0 failed
+219 checks, 219 passed, 0 failed (Python 3.13.18)
+selftest_bench: 51 passed, 0 failed
+selftest_bench3: 278 passed, 0 failed
+chain4 selftest: 100 passed, 0 failed

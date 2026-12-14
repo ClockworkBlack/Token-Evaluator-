@@ -1,0 +1,3 @@
+$ bash -c grep -q 'check4: 0 failed' /home/user/Token-Evaluator-/work/eval-expansion/checks/step3-final-tests.log && grep -q 'selftest_eval: 238 passed, 0 failed' /home/user/Token-Evaluator-/work/eval-expansion/checks/step3-final-tests.log && ! grep -q MISMATCH /home/user/Token-Evaluator-/work/eval-expansion/checks/*.log
+[exit 0] 2026-12-14T23:53:57+00:00
+
