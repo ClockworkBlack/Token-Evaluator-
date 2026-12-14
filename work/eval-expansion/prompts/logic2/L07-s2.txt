@@ -1,0 +1,80 @@
+You have no tools in this conversation and cannot run code: work everything out yourself, as carefully as the task needs.
+A script grades the reply. It reads only the LAST line that starts with `ANSWER:` (for a coding task: the last ```python block instead). Everything else is ignored, and an answer in any other place or form counts as wrong.
+
+# Task
+
+There are 8 houses in a row, numbered 1 to 8 from left to right. There are 7 categories with 8 values each. Every house has exactly one value of each category, and every value belongs to exactly one house. Every value is a different word, so a clue names a value without its category.
+
+Categories and their values (each list in alphabetical order, which says nothing about houses):
+- sport: cricket, cycling, fencing, hockey, judo, polo, rowing, tennis
+- drink: broth, cocoa, coffee, kefir, lemonade, soda, tea, water
+- flower: crocus, dahlia, lily, lotus, orchid, peony, rose, tulip
+- fruit: banana, grape, kiwi, mango, melon, peach, pear, plum
+- job: baker, chemist, dentist, farmer, pilot, plumber, sailor, tailor
+- name: Ada, Clara, Elena, Felix, Greta, Ines, Jonas, Kira
+- hobby: chess, gardening, karaoke, knitting, origami, quilting, sketching, sudoku
+
+The clues use only these phrases, with exactly these meanings (W, X, Y and Z stand for values, k, d, s and c for numbers; the values in one clue are different values):
+- "X and Y are in the same house": X and Y belong to the same house.
+- "X and Y are in different houses": X and Y belong to two different houses.
+- "X is not in house k": X belongs to some house other than house number k.
+- "X is somewhere to the left of Y": the house number of X is smaller than the house number of Y (any amount smaller, at least 1).
+- "X is directly left of Y": the house number of X plus 1 equals the house number of Y.
+- "X is next to Y": the house numbers of X and Y differ by exactly 1 (either may be on the left).
+- "X is not next to Y": the house numbers of X and Y do not differ by exactly 1 (they may be equal or further apart).
+- "there is exactly one house between X and Y": the house numbers of X and Y differ by exactly 2 (either may be on the left).
+- "X is in an odd-numbered house" and "X is in an even-numbered house": the house number of X is odd, respectively even (houses 1, 3, 5, ... are odd).
+- "X and Y are at least d houses apart": the house numbers of X and Y differ by d or more (d is a number given in the clue).
+- "the house numbers of X and Y add up to s": the house number of X plus the house number of Y equals s (s is a number given in the clue).
+- "Y is somewhere between X and Z": the house number of Y is strictly between the house numbers of X and Z (X left of Y left of Z, or Z left of Y left of X).
+- "exactly c of X, Y, Z are to the left of W": among X, Y and Z, exactly c have a house number smaller than the house number of W (c is 0, 1, 2 or 3; a value in the same house as W is not to its left).
+- "exactly one of these is true: A; B": exactly one of the two clues A and B is true and the other is false (A and B are clues of the forms above that compare two values).
+- "if A, then B": it is not the case that A is true and B is false (A and B as for `exactly one of these is true`); when A is false the clue says nothing about B.
+
+Clues (all of them are true, and together they fix exactly one arrangement):
+1. There is exactly one house between broth and tailor.
+2. Exactly 2 of coffee, melon, karaoke are to the left of farmer.
+3. gardening and Ines are at least 3 houses apart.
+4. karaoke and banana are at least 4 houses apart.
+5. sailor and lily are in the same house.
+6. Exactly one of these is true: broth is not next to Jonas; crocus is directly left of polo.
+7. plum and plumber are at least 4 houses apart.
+8. fencing is somewhere between orchid and gardening.
+9. Ines is somewhere between rowing and dentist.
+10. farmer and Kira are at least 4 houses apart.
+11. banana is next to Clara.
+12. cocoa and lily are at least 3 houses apart.
+13. The house numbers of Elena and judo add up to 4.
+14. Exactly 1 of origami, Jonas, lemonade are to the left of cycling.
+15. crocus is next to baker.
+16. origami is next to orchid.
+17. The house numbers of lotus and plum add up to 7.
+18. knitting and dentist are at least 2 houses apart.
+19. Exactly 1 of Kira, coffee, sketching are to the left of banana.
+20. Exactly 2 of origami, sailor, Jonas are to the left of tea.
+21. orchid is next to karaoke.
+22. The house numbers of plumber and quilting add up to 10.
+23. Exactly one of these is true: there is exactly one house between Ada and banana; orchid is somewhere to the left of judo.
+24. mango is somewhere between kefir and pilot.
+25. banana and crocus are at least 2 houses apart.
+26. Exactly 2 of Ada, dentist, soda are to the left of polo.
+27. sketching is not in house 4.
+28. cycling is directly left of broth.
+29. grape and Elena are at least 2 houses apart.
+30. soda is somewhere between kiwi and sketching.
+31. The house numbers of broth and rose add up to 5.
+32. tulip is directly left of grape.
+33. kiwi is directly left of kefir.
+34. peony is in an even-numbered house.
+35. Exactly 0 of cricket, water, Clara are to the left of tulip.
+36. The house numbers of kiwi and dentist add up to 12.
+37. The house numbers of soda and rowing add up to 7.
+38. tulip and cricket are in the same house.
+39. Exactly one of these is true: Clara and cricket are in different houses; Ines and cocoa are in the same house.
+40. The house numbers of sudoku and Felix add up to 12.
+41. orchid is somewhere between hockey and Clara.
+42. plum is not next to sketching.
+43. The house numbers of pear and pilot add up to 10.
+
+Find the arrangement. Answer with a JSON list of 8 lists, one per house from house 1 to house 8; each inner list holds that house's 7 values in the category order sport, drink, flower, fruit, job, name, hobby.
+Finish with one line in that form; with 2 houses and 3 categories it would look like this, for example: `ANSWER: [["a", "b", "c"], ["d", "e", "f"]]`

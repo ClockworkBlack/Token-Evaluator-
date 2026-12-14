@@ -1,0 +1,69 @@
+You have no tools in this conversation and cannot run code: work everything out yourself, as carefully as the task needs.
+A script grades the reply. It reads only the LAST line that starts with `ANSWER:` (for a coding task: the last ```python block instead). Everything else is ignored, and an answer in any other place or form counts as wrong.
+
+# Task
+
+There are 7 houses in a row, numbered 1 to 7 from left to right. There are 7 categories with 7 values each. Every house has exactly one value of each category, and every value belongs to exactly one house. Every value is a different word, so a clue names a value without its category.
+
+Categories and their values (each list in alphabetical order, which says nothing about houses):
+- food: cake, cheese, curry, pie, salad, soup, waffle
+- colour: black, blue, green, orange, pink, teal, yellow
+- job: baker, chemist, farmer, nurse, pilot, plumber, tailor
+- flower: aster, crocus, daisy, iris, orchid, peony, rose
+- sport: archery, cricket, cycling, fencing, golf, polo, skiing
+- pet: ferret, fish, goat, lizard, parrot, snake, turtle
+- instrument: drum, guitar, oboe, organ, piano, trumpet, tuba
+
+The clues use only these phrases, with exactly these meanings (W, X, Y and Z stand for values, k, d, s and c for numbers; the values in one clue are different values):
+- "X and Y are in the same house": X and Y belong to the same house.
+- "X and Y are in different houses": X and Y belong to two different houses.
+- "X is not in house k": X belongs to some house other than house number k.
+- "X is somewhere to the left of Y": the house number of X is smaller than the house number of Y (any amount smaller, at least 1).
+- "X is directly left of Y": the house number of X plus 1 equals the house number of Y.
+- "X is next to Y": the house numbers of X and Y differ by exactly 1 (either may be on the left).
+- "X is not next to Y": the house numbers of X and Y do not differ by exactly 1 (they may be equal or further apart).
+- "there is exactly one house between X and Y": the house numbers of X and Y differ by exactly 2 (either may be on the left).
+- "X is in an odd-numbered house" and "X is in an even-numbered house": the house number of X is odd, respectively even (houses 1, 3, 5, ... are odd).
+- "X and Y are at least d houses apart": the house numbers of X and Y differ by d or more (d is a number given in the clue).
+- "the house numbers of X and Y add up to s": the house number of X plus the house number of Y equals s (s is a number given in the clue).
+- "Y is somewhere between X and Z": the house number of Y is strictly between the house numbers of X and Z (X left of Y left of Z, or Z left of Y left of X).
+- "exactly c of X, Y, Z are to the left of W": among X, Y and Z, exactly c have a house number smaller than the house number of W (c is 0, 1, 2 or 3; a value in the same house as W is not to its left).
+- "exactly one of these is true: A; B": exactly one of the two clues A and B is true and the other is false (A and B are clues of the forms above that compare two values).
+- "if A, then B": it is not the case that A is true and B is false (A and B as for `exactly one of these is true`); when A is false the clue says nothing about B.
+
+Clues (all of them are true, and together they fix exactly one arrangement):
+1. orange is next to pilot.
+2. baker is directly left of archery.
+3. The house numbers of farmer and golf add up to 12.
+4. turtle is somewhere between yellow and peony.
+5. plumber is next to blue.
+6. orchid is somewhere between green and drum.
+7. salad and tailor are at least 2 houses apart.
+8. snake and cricket are at least 5 houses apart.
+9. The house numbers of snake and green add up to 8.
+10. pink is somewhere between rose and fish.
+11. teal and golf are at least 4 houses apart.
+12. Exactly 3 of goat, skiing, black are to the left of oboe.
+13. Exactly one of these is true: piano is directly left of cricket; aster and turtle are in different houses.
+14. cheese and piano are at least 2 houses apart.
+15. Exactly 1 of cycling, waffle, fish are to the left of crocus.
+16. Exactly 3 of fencing, curry, iris are to the left of guitar.
+17. Exactly 1 of fencing, curry, blue are to the left of fish.
+18. pink is somewhere between lizard and guitar.
+19. If chemist and yellow are in the same house, then cricket is next to cake.
+20. cricket is somewhere between daisy and chemist.
+21. ferret is somewhere between piano and soup.
+22. The house numbers of iris and blue add up to 5.
+23. curry is in an even-numbered house.
+24. blue is somewhere between rose and organ.
+25. orange is next to pie.
+26. The house numbers of tailor and curry add up to 9.
+27. The house numbers of soup and goat add up to 7.
+28. The house numbers of daisy and orange add up to 5.
+29. Exactly one of these is true: waffle is not next to farmer; tuba is directly left of baker.
+30. tailor is somewhere between pie and aster.
+31. The house numbers of goat and black add up to 10.
+32. waffle is somewhere between baker and polo.
+
+Find the arrangement. Answer with a JSON list of 7 lists, one per house from house 1 to house 7; each inner list holds that house's 7 values in the category order food, colour, job, flower, sport, pet, instrument.
+Finish with one line in that form; with 2 houses and 3 categories it would look like this, for example: `ANSWER: [["a", "b", "c"], ["d", "e", "f"]]`

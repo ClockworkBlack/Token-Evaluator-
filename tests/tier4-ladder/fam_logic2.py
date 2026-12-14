@@ -17,7 +17,7 @@ Level table (fixed; family level L): L1 5x4 sigma .3 {P A S}; L2 5x5 .4 {P A S B
 L5 7x6 .5; L6 7x7 .6; L7 8x7 .6; L8 8x8 .6; L9 9x8 .7; L10 9x9 .7; L11 10x9 .8; L12 10x10 .8 (all classes from L4);
 L > 12: n and m grow by one in turn (n first): L13 11x10, L14 11x11, L15 12x11, L16 12x12, sigma .8. The table ends at
 L16 because the vocabulary has 12 categories of 12 values. sigma = minimum share of the final clues from the new
-classes (P A S B C E I). Minimum search class: L1-2 any, L3-6 at least g1 (not g0), L7+ see G2 DECISION below.
+classes (P A S B C E I). Minimum search class: L1-2 any, L3-6 at least g1 (not g0), L7+ g2 (see G2 DECISION).
 Max `X is in house k` clues: 1 at L1-2, 0 from L3.
 
 Search classes (the generator's propagator). g0: generalized arc consistency (GAC) of every clue over the house sets,
@@ -29,14 +29,21 @@ applied together, g0 runs, and rounds repeat to a fixed point. g2: not g1 (some 
 more than one thing at a time, i.e. nested case analysis). `meta["rounds"]` is the number of rounds with a removal.
 `g1r3` (fallback class): g1 with `rounds` >= 3.
 
-G2 DECISION (step 3, builder B; measurement and numbers in work/eval-expansion/design/notes/logic2-g2.md): see
-_G2_DECISION below; levels whose decision is "g1r3" carry meta["search_class"] == "g1r3".
+G2 DECISION (step 3, builder B; MEASURED, work/eval-expansion/design/notes/logic2-g2.md): of 80 minimal 7x7 puzzles
+(level 6 table row, sigma .6) 12 are g2 (15%), of 80 minimal 8x8 puzzles (level 8 row) 29 are g2 (36%); with exact
+minimality (no search budget) 5 of 40 and 11 of 30. Both far above 1 in 40, so the g1r3 fallback is NOT used: every
+level from 7 on demands g2 (`_G2_DECISION` is empty; the g1r3 branch of `_class_ok` stays for a later level).
 
-Build (per sub-seed r.child("try", i), i < 40): random solution; true clues drawn by class weights (a clue entailed by
-the g0 domains of those already chosen is redrawn) until exactly one solution (bitmask domains, per-clue GAC, DFS
-counting up to 2); then one pass in seeded order that drops every clue whose removal keeps exactly one solution (base
-clues are offered for removal first, so the new classes survive; the result is minimal); then sigma, the clue limits and
-the search class are checked, else the next sub-seed; after 40 the level is not offered (R1).
+Build (per sub-seed r.child("try", i), i < 40): random solution; true clues drawn by class weights (new classes with
+probability sigma + 15%; a clue entailed by the g0 domains of those already chosen is redrawn) until exactly one
+solution is PROVEN (bitmask domains, per-clue GAC, DFS counting up to 2, within a node budget; an undecided check just
+adds more clues); then one pass in seeded order that drops every clue whose removal is PROVEN to keep exactly one
+solution. A clue is kept when removal gives a second arrangement (found by search, or by one of the counterexample
+arrangements already known) or when the search budget (PRUNE_BUDGET nodes) ends undecided; such clues are listed in
+`meta["undecided"]` (clue numbers as printed), so the clue set is minimal except for them, and the key is certified
+unique in every case. Then sigma, the clue limits and the search class are checked, else the next sub-seed; after 40
+the level is not offered (R1). The budgets keep every level 1-16 under 60 s of CPU on seeds 1-3 (MEASURED, largest
+about 32 s at 11 x 11 .. 12 x 12); levels above 16 are not offered because the vocabulary ends there.
 
 Answer: `ANSWER: [["..", ...], ...]` as LOGIC (tolerant parser; the values of a house may come in any order). Grader:
 Q = m; category c is right iff every house holds its correct value of c; score = right / m; diagnostic cells_right.
@@ -73,8 +80,8 @@ PRUNE_BUDGET = 500
 POOL_BUDGET = 250
 MISREAD_BUDGET = 400
 _SUBSEEDS = 40
-# Minimum search class for levels 7+ (the pre-registered g2 fallback of section 4). "g2" unless the step 3 measurement
-# found fewer than 1 in 40 minimal puzzles of that size to be g2; then "g1r3". Filled in from the measurement note.
+# Minimum search class per level from 7 on: "g2" unless the step 3 measurement found fewer than 1 in 40 minimal puzzles
+# of that size to be g2 (then "g1r3"). Measured 15% and 36%: no level uses the fallback, so the dict is empty.
 _G2_DECISION = {}
 
 _NEW = ("P", "A", "S", "B", "C", "E", "I")

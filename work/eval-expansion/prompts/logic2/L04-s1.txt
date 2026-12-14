@@ -1,0 +1,61 @@
+You have no tools in this conversation and cannot run code: work everything out yourself, as carefully as the task needs.
+A script grades the reply. It reads only the LAST line that starts with `ANSWER:` (for a coding task: the last ```python block instead). Everything else is ignored, and an answer in any other place or form counts as wrong.
+
+# Task
+
+There are 6 houses in a row, numbered 1 to 6 from left to right. There are 6 categories with 6 values each. Every house has exactly one value of each category, and every value belongs to exactly one house. Every value is a different word, so a clue names a value without its category.
+
+Categories and their values (each list in alphabetical order, which says nothing about houses):
+- hobby: karaoke, origami, painting, poetry, sketching, sudoku
+- vehicle: canoe, glider, kayak, sled, truck, yacht
+- drink: broth, juice, lemonade, smoothie, soda, water
+- job: dentist, farmer, pilot, plumber, potter, tailor
+- colour: brown, green, grey, orange, pink, white
+- sport: archery, cricket, golf, judo, rugby, skiing
+
+The clues use only these phrases, with exactly these meanings (W, X, Y and Z stand for values, k, d, s and c for numbers; the values in one clue are different values):
+- "X and Y are in the same house": X and Y belong to the same house.
+- "X and Y are in different houses": X and Y belong to two different houses.
+- "X is not in house k": X belongs to some house other than house number k.
+- "X is somewhere to the left of Y": the house number of X is smaller than the house number of Y (any amount smaller, at least 1).
+- "X is directly left of Y": the house number of X plus 1 equals the house number of Y.
+- "X is next to Y": the house numbers of X and Y differ by exactly 1 (either may be on the left).
+- "X is not next to Y": the house numbers of X and Y do not differ by exactly 1 (they may be equal or further apart).
+- "there is exactly one house between X and Y": the house numbers of X and Y differ by exactly 2 (either may be on the left).
+- "X is in an odd-numbered house" and "X is in an even-numbered house": the house number of X is odd, respectively even (houses 1, 3, 5, ... are odd).
+- "X and Y are at least d houses apart": the house numbers of X and Y differ by d or more (d is a number given in the clue).
+- "the house numbers of X and Y add up to s": the house number of X plus the house number of Y equals s (s is a number given in the clue).
+- "Y is somewhere between X and Z": the house number of Y is strictly between the house numbers of X and Z (X left of Y left of Z, or Z left of Y left of X).
+- "exactly c of X, Y, Z are to the left of W": among X, Y and Z, exactly c have a house number smaller than the house number of W (c is 0, 1, 2 or 3; a value in the same house as W is not to its left).
+- "exactly one of these is true: A; B": exactly one of the two clues A and B is true and the other is false (A and B are clues of the forms above that compare two values).
+- "if A, then B": it is not the case that A is true and B is false (A and B as for `exactly one of these is true`); when A is false the clue says nothing about B.
+
+Clues (all of them are true, and together they fix exactly one arrangement):
+1. orange is directly left of origami.
+2. Exactly one of these is true: yacht and archery are in different houses; origami and soda are in the same house.
+3. poetry and sled are at least 4 houses apart.
+4. If broth and sketching are in the same house, then pilot and canoe are in the same house.
+5. The house numbers of rugby and water add up to 10.
+6. There is exactly one house between truck and broth.
+7. juice is next to rugby.
+8. The house numbers of tailor and green add up to 8.
+9. judo is next to poetry.
+10. There is exactly one house between painting and plumber.
+11. sudoku and green are at least 2 houses apart.
+12. lemonade is directly left of archery.
+13. yacht and dentist are at least 3 houses apart.
+14. The house numbers of pilot and broth add up to 7.
+15. The house numbers of truck and soda add up to 8.
+16. glider is not in house 5.
+17. There is exactly one house between orange and pilot.
+18. Exactly 1 of plumber, skiing, poetry are to the left of glider.
+19. pink is next to truck.
+20. Exactly 0 of yacht, judo, brown are to the left of potter.
+21. There is exactly one house between sketching and juice.
+22. orange and cricket are at least 2 houses apart.
+23. The house numbers of painting and potter add up to 8.
+24. The house numbers of judo and white add up to 8.
+25. The house numbers of skiing and brown add up to 8.
+
+Find the arrangement. Answer with a JSON list of 6 lists, one per house from house 1 to house 6; each inner list holds that house's 6 values in the category order hobby, vehicle, drink, job, colour, sport.
+Finish with one line in that form; with 2 houses and 3 categories it would look like this, for example: `ANSWER: [["a", "b", "c"], ["d", "e", "f"]]`

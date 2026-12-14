@@ -1,0 +1,89 @@
+You have no tools in this conversation and cannot run code: work everything out yourself, as carefully as the task needs.
+A script grades the reply. It reads only the LAST line that starts with `ANSWER:` (for a coding task: the last ```python block instead). Everything else is ignored, and an answer in any other place or form counts as wrong.
+
+# Task
+
+There are 8 houses in a row, numbered 1 to 8 from left to right. There are 8 categories with 8 values each. Every house has exactly one value of each category, and every value belongs to exactly one house. Every value is a different word, so a clue names a value without its category.
+
+Categories and their values (each list in alphabetical order, which says nothing about houses):
+- flower: aster, crocus, dahlia, lily, peony, poppy, rose, tulip
+- vehicle: canoe, kayak, moped, scooter, sled, tractor, truck, yacht
+- hobby: birding, gardening, juggling, karaoke, origami, painting, quilting, sudoku
+- pet: cat, dog, goat, horse, lizard, parrot, rabbit, turtle
+- drink: broth, cider, cocoa, coffee, juice, lemonade, milk, water
+- instrument: cello, flute, guitar, harp, oboe, organ, trumpet, tuba
+- job: baker, farmer, judge, pilot, plumber, potter, sailor, tailor
+- name: Ada, Clara, Dmitri, Elena, Hugo, Jonas, Kira, Lars
+
+The clues use only these phrases, with exactly these meanings (W, X, Y and Z stand for values, k, d, s and c for numbers; the values in one clue are different values):
+- "X and Y are in the same house": X and Y belong to the same house.
+- "X and Y are in different houses": X and Y belong to two different houses.
+- "X is not in house k": X belongs to some house other than house number k.
+- "X is somewhere to the left of Y": the house number of X is smaller than the house number of Y (any amount smaller, at least 1).
+- "X is directly left of Y": the house number of X plus 1 equals the house number of Y.
+- "X is next to Y": the house numbers of X and Y differ by exactly 1 (either may be on the left).
+- "X is not next to Y": the house numbers of X and Y do not differ by exactly 1 (they may be equal or further apart).
+- "there is exactly one house between X and Y": the house numbers of X and Y differ by exactly 2 (either may be on the left).
+- "X is in an odd-numbered house" and "X is in an even-numbered house": the house number of X is odd, respectively even (houses 1, 3, 5, ... are odd).
+- "X and Y are at least d houses apart": the house numbers of X and Y differ by d or more (d is a number given in the clue).
+- "the house numbers of X and Y add up to s": the house number of X plus the house number of Y equals s (s is a number given in the clue).
+- "Y is somewhere between X and Z": the house number of Y is strictly between the house numbers of X and Z (X left of Y left of Z, or Z left of Y left of X).
+- "exactly c of X, Y, Z are to the left of W": among X, Y and Z, exactly c have a house number smaller than the house number of W (c is 0, 1, 2 or 3; a value in the same house as W is not to its left).
+- "exactly one of these is true: A; B": exactly one of the two clues A and B is true and the other is false (A and B are clues of the forms above that compare two values).
+- "if A, then B": it is not the case that A is true and B is false (A and B as for `exactly one of these is true`); when A is false the clue says nothing about B.
+
+Clues (all of them are true, and together they fix exactly one arrangement):
+1. Exactly 3 of karaoke, harp, cat are to the left of lily.
+2. cider and guitar are in the same house.
+3. Exactly 1 of juice, baker, rose are to the left of tractor.
+4. parrot is somewhere between Dmitri and juice.
+5. Exactly 0 of lizard, quilting, potter are to the left of tulip.
+6. potter and rose are at least 3 houses apart.
+7. karaoke and water are at least 4 houses apart.
+8. Exactly 0 of sled, potter, rabbit are to the left of Ada.
+9. The house numbers of Hugo and birding add up to 12.
+10. Exactly one of these is true: lizard and Dmitri are in the same house; cat is directly left of aster.
+11. The house numbers of rose and Kira add up to 9.
+12. Exactly 1 of Kira, lizard, harp are to the left of poppy.
+13. Exactly 1 of dog, oboe, farmer are to the left of origami.
+14. The house numbers of Elena and canoe add up to 12.
+15. Exactly 1 of juice, sled, crocus are to the left of baker.
+16. The house numbers of truck and goat add up to 5.
+17. If lizard and Dmitri are in the same house, then scooter and flute are in the same house.
+18. peony and cocoa are in the same house.
+19. origami and tailor are at least 2 houses apart.
+20. trumpet and cocoa are at least 2 houses apart.
+21. Jonas is somewhere between cocoa and karaoke.
+22. Exactly one of these is true: sled is somewhere to the left of cat; harp is next to Elena.
+23. tulip and tuba are in the same house.
+24. Exactly one of these is true: farmer is next to origami; Clara is somewhere to the left of lizard.
+25. There is exactly one house between broth and sudoku.
+26. The house numbers of yacht and organ add up to 5.
+27. lizard is not next to juggling.
+28. lemonade and rose are at least 6 houses apart.
+29. The house numbers of sudoku and dog add up to 7.
+30. Exactly one of these is true: there is exactly one house between aster and quilting; sailor is directly left of lizard.
+31. If scooter is not next to crocus, then there is exactly one house between turtle and kayak.
+32. Exactly 0 of quilting, organ, judge are to the left of lemonade.
+33. moped and guitar are at least 3 houses apart.
+34. rabbit is directly left of Lars.
+35. parrot is somewhere between Clara and judge.
+36. Exactly one of these is true: there is exactly one house between karaoke and turtle; juggling and kayak are in different houses.
+37. If aster and tailor are in different houses, then dahlia and plumber are in the same house.
+38. tulip is next to guitar.
+39. tuba and aster are at least 3 houses apart.
+40. plumber is somewhere between quilting and rose.
+41. The house numbers of quilting and cocoa add up to 11.
+42. The house numbers of painting and sailor add up to 12.
+43. harp and coffee are in the same house.
+44. Exactly one of these is true: tractor is next to dog; canoe is somewhere to the left of juice.
+45. Exactly 3 of kayak, Kira, poppy are to the left of juggling.
+46. pilot is in an even-numbered house.
+47. Exactly 3 of juice, trumpet, dahlia are to the left of judge.
+48. Exactly one of these is true: cello is not next to Kira; lily is not next to truck.
+49. The house numbers of poppy and cider add up to 7.
+50. The house numbers of karaoke and Clara add up to 5.
+51. There is exactly one house between Jonas and sudoku.
+
+Find the arrangement. Answer with a JSON list of 8 lists, one per house from house 1 to house 8; each inner list holds that house's 8 values in the category order flower, vehicle, hobby, pet, drink, instrument, job, name.
+Finish with one line in that form; with 2 houses and 3 categories it would look like this, for example: `ANSWER: [["a", "b", "c"], ["d", "e", "f"]]`

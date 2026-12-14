@@ -1,0 +1,45 @@
+You have no tools in this conversation and cannot run code: work everything out yourself, as carefully as the task needs.
+A script grades the reply. It reads only the LAST line that starts with `ANSWER:` (for a coding task: the last ```python block instead). Everything else is ignored, and an answer in any other place or form counts as wrong.
+
+# Task
+
+There are 5 houses in a row, numbered 1 to 5 from left to right. There are 5 categories with 5 values each. Every house has exactly one value of each category, and every value belongs to exactly one house. Every value is a different word, so a clue names a value without its category.
+
+Categories and their values (each list in alphabetical order, which says nothing about houses):
+- name: Clara, Dmitri, Greta, Hugo, Jonas
+- sport: cricket, fencing, judo, rugby, tennis
+- food: bread, cake, pie, soup, taco
+- job: miner, nurse, pilot, plumber, potter
+- fruit: apple, cherry, grape, kiwi, melon
+
+The clues use only these phrases, with exactly these meanings (W, X, Y and Z stand for values, k, d, s and c for numbers; the values in one clue are different values):
+- "X and Y are in the same house": X and Y belong to the same house.
+- "X and Y are in different houses": X and Y belong to two different houses.
+- "X is in house k": X belongs to house number k.
+- "X is not in house k": X belongs to some house other than house number k.
+- "X is somewhere to the left of Y": the house number of X is smaller than the house number of Y (any amount smaller, at least 1).
+- "X is directly left of Y": the house number of X plus 1 equals the house number of Y.
+- "X is next to Y": the house numbers of X and Y differ by exactly 1 (either may be on the left).
+- "X is not next to Y": the house numbers of X and Y do not differ by exactly 1 (they may be equal or further apart).
+- "there is exactly one house between X and Y": the house numbers of X and Y differ by exactly 2 (either may be on the left).
+- "X is in an odd-numbered house" and "X is in an even-numbered house": the house number of X is odd, respectively even (houses 1, 3, 5, ... are odd).
+- "X and Y are at least d houses apart": the house numbers of X and Y differ by d or more (d is a number given in the clue).
+- "the house numbers of X and Y add up to s": the house number of X plus the house number of Y equals s (s is a number given in the clue).
+- "Y is somewhere between X and Z": the house number of Y is strictly between the house numbers of X and Z (X left of Y left of Z, or Z left of Y left of X).
+
+Clues (all of them are true, and together they fix exactly one arrangement):
+1. The house numbers of Hugo and apple add up to 7.
+2. rugby is somewhere between taco and potter.
+3. There is exactly one house between bread and pilot.
+4. The house numbers of Dmitri and grape add up to 5.
+5. potter is somewhere between soup and tennis.
+6. The house numbers of potter and Clara add up to 8.
+7. tennis is somewhere between miner and kiwi.
+8. The house numbers of plumber and melon add up to 7.
+9. cake is somewhere between plumber and Greta.
+10. There is exactly one house between apple and miner.
+11. fencing and nurse are at least 3 houses apart.
+12. pilot is directly left of cricket.
+
+Find the arrangement. Answer with a JSON list of 5 lists, one per house from house 1 to house 5; each inner list holds that house's 5 values in the category order name, sport, food, job, fruit.
+Finish with one line in that form; with 2 houses and 3 categories it would look like this, for example: `ANSWER: [["a", "b", "c"], ["d", "e", "f"]]`

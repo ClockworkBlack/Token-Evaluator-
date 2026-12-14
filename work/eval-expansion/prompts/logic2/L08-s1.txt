@@ -1,0 +1,88 @@
+You have no tools in this conversation and cannot run code: work everything out yourself, as carefully as the task needs.
+A script grades the reply. It reads only the LAST line that starts with `ANSWER:` (for a coding task: the last ```python block instead). Everything else is ignored, and an answer in any other place or form counts as wrong.
+
+# Task
+
+There are 8 houses in a row, numbered 1 to 8 from left to right. There are 8 categories with 8 values each. Every house has exactly one value of each category, and every value belongs to exactly one house. Every value is a different word, so a clue names a value without its category.
+
+Categories and their values (each list in alphabetical order, which says nothing about houses):
+- instrument: banjo, cello, flute, harp, organ, piano, trumpet, violin
+- sport: archery, cricket, golf, hockey, polo, rowing, rugby, skiing
+- vehicle: canoe, glider, kayak, scooter, sled, tram, truck, yacht
+- flower: aster, crocus, dahlia, iris, lily, lotus, poppy, tulip
+- drink: cider, cocoa, coffee, juice, milk, soda, tea, water
+- colour: blue, brown, green, grey, pink, purple, red, yellow
+- food: bread, cake, cheese, curry, noodles, pasta, pie, rice
+- hobby: birding, gardening, karaoke, knitting, painting, poetry, quilting, sketching
+
+The clues use only these phrases, with exactly these meanings (W, X, Y and Z stand for values, k, d, s and c for numbers; the values in one clue are different values):
+- "X and Y are in the same house": X and Y belong to the same house.
+- "X and Y are in different houses": X and Y belong to two different houses.
+- "X is not in house k": X belongs to some house other than house number k.
+- "X is somewhere to the left of Y": the house number of X is smaller than the house number of Y (any amount smaller, at least 1).
+- "X is directly left of Y": the house number of X plus 1 equals the house number of Y.
+- "X is next to Y": the house numbers of X and Y differ by exactly 1 (either may be on the left).
+- "X is not next to Y": the house numbers of X and Y do not differ by exactly 1 (they may be equal or further apart).
+- "there is exactly one house between X and Y": the house numbers of X and Y differ by exactly 2 (either may be on the left).
+- "X is in an odd-numbered house" and "X is in an even-numbered house": the house number of X is odd, respectively even (houses 1, 3, 5, ... are odd).
+- "X and Y are at least d houses apart": the house numbers of X and Y differ by d or more (d is a number given in the clue).
+- "the house numbers of X and Y add up to s": the house number of X plus the house number of Y equals s (s is a number given in the clue).
+- "Y is somewhere between X and Z": the house number of Y is strictly between the house numbers of X and Z (X left of Y left of Z, or Z left of Y left of X).
+- "exactly c of X, Y, Z are to the left of W": among X, Y and Z, exactly c have a house number smaller than the house number of W (c is 0, 1, 2 or 3; a value in the same house as W is not to its left).
+- "exactly one of these is true: A; B": exactly one of the two clues A and B is true and the other is false (A and B are clues of the forms above that compare two values).
+- "if A, then B": it is not the case that A is true and B is false (A and B as for `exactly one of these is true`); when A is false the clue says nothing about B.
+
+Clues (all of them are true, and together they fix exactly one arrangement):
+1. Exactly 1 of iris, purple, curry are to the left of golf.
+2. cricket and red are at least 3 houses apart.
+3. organ is directly left of kayak.
+4. Exactly one of these is true: crocus is next to curry; golf is next to milk.
+5. piano is directly left of blue.
+6. karaoke and lotus are at least 2 houses apart.
+7. The house numbers of aster and polo add up to 7.
+8. The house numbers of polo and yellow add up to 10.
+9. lily is next to blue.
+10. pie is somewhere to the left of sketching.
+11. Exactly 1 of curry, harp, coffee are to the left of archery.
+12. Exactly 2 of poppy, poetry, rowing are to the left of harp.
+13. There is exactly one house between soda and skiing.
+14. purple is somewhere between canoe and birding.
+15. The house numbers of juice and tulip add up to 7.
+16. Exactly one of these is true: piano is somewhere to the left of bread; sketching and lotus are in the same house.
+17. crocus is directly left of grey.
+18. coffee and tram are at least 2 houses apart.
+19. Exactly 1 of painting, banjo, tea are to the left of brown.
+20. cheese and truck are at least 6 houses apart.
+21. violin and yacht are at least 4 houses apart.
+22. If polo is somewhere to the left of cider, then red is not next to karaoke.
+23. flute is next to pasta.
+24. The house numbers of violin and skiing add up to 6.
+25. The house numbers of glider and grey add up to 5.
+26. Exactly one of these is true: milk is next to tram; cocoa is next to quilting.
+27. trumpet and pie are at least 2 houses apart.
+28. The house numbers of bread and yacht add up to 12.
+29. lotus and sketching are in the same house.
+30. Exactly one of these is true: tram is directly left of cricket; sketching and grey are in the same house.
+31. sketching is directly left of cider.
+32. cider is somewhere between poppy and archery.
+33. blue is somewhere between flute and cocoa.
+34. juice is somewhere between canoe and green.
+35. tram is in an odd-numbered house.
+36. Exactly 0 of rice, violin, yellow are to the left of quilting.
+37. Exactly 2 of pasta, tea, purple are to the left of tulip.
+38. lotus is somewhere between karaoke and milk.
+39. birding is somewhere between sled and cello.
+40. hockey is somewhere between gardening and cheese.
+41. hockey and harp are at least 2 houses apart.
+42. The house numbers of gardening and trumpet add up to 5.
+43. Exactly one of these is true: cocoa is next to yellow; cricket and pink are in the same house.
+44. The house numbers of noodles and cello add up to 11.
+45. Exactly 2 of yellow, scooter, tulip are to the left of harp.
+46. Exactly one of these is true: cheese is directly left of tea; there is exactly one house between soda and pie.
+47. green and poetry are at least 2 houses apart.
+48. The house numbers of birding and rice add up to 6.
+49. lily and polo are in different houses.
+50. If grey is somewhere to the left of canoe, then yacht is directly left of poppy.
+
+Find the arrangement. Answer with a JSON list of 8 lists, one per house from house 1 to house 8; each inner list holds that house's 8 values in the category order instrument, sport, vehicle, flower, drink, colour, food, hobby.
+Finish with one line in that form; with 2 houses and 3 categories it would look like this, for example: `ANSWER: [["a", "b", "c"], ["d", "e", "f"]]`

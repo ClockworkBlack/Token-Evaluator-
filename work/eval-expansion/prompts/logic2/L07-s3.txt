@@ -1,0 +1,82 @@
+You have no tools in this conversation and cannot run code: work everything out yourself, as carefully as the task needs.
+A script grades the reply. It reads only the LAST line that starts with `ANSWER:` (for a coding task: the last ```python block instead). Everything else is ignored, and an answer in any other place or form counts as wrong.
+
+# Task
+
+There are 8 houses in a row, numbered 1 to 8 from left to right. There are 7 categories with 8 values each. Every house has exactly one value of each category, and every value belongs to exactly one house. Every value is a different word, so a clue names a value without its category.
+
+Categories and their values (each list in alphabetical order, which says nothing about houses):
+- pet: cat, ferret, fish, goat, horse, lizard, rabbit, snake
+- sport: cricket, golf, hockey, judo, rowing, rugby, skiing, tennis
+- colour: black, blue, brown, green, orange, purple, red, white
+- vehicle: bicycle, glider, moped, scooter, sled, tractor, tram, van
+- name: Ada, Dmitri, Elena, Greta, Hugo, Ines, Jonas, Lars
+- instrument: banjo, cello, drum, flute, guitar, oboe, piano, trumpet
+- job: chemist, judge, miner, nurse, plumber, potter, sailor, tailor
+
+The clues use only these phrases, with exactly these meanings (W, X, Y and Z stand for values, k, d, s and c for numbers; the values in one clue are different values):
+- "X and Y are in the same house": X and Y belong to the same house.
+- "X and Y are in different houses": X and Y belong to two different houses.
+- "X is not in house k": X belongs to some house other than house number k.
+- "X is somewhere to the left of Y": the house number of X is smaller than the house number of Y (any amount smaller, at least 1).
+- "X is directly left of Y": the house number of X plus 1 equals the house number of Y.
+- "X is next to Y": the house numbers of X and Y differ by exactly 1 (either may be on the left).
+- "X is not next to Y": the house numbers of X and Y do not differ by exactly 1 (they may be equal or further apart).
+- "there is exactly one house between X and Y": the house numbers of X and Y differ by exactly 2 (either may be on the left).
+- "X is in an odd-numbered house" and "X is in an even-numbered house": the house number of X is odd, respectively even (houses 1, 3, 5, ... are odd).
+- "X and Y are at least d houses apart": the house numbers of X and Y differ by d or more (d is a number given in the clue).
+- "the house numbers of X and Y add up to s": the house number of X plus the house number of Y equals s (s is a number given in the clue).
+- "Y is somewhere between X and Z": the house number of Y is strictly between the house numbers of X and Z (X left of Y left of Z, or Z left of Y left of X).
+- "exactly c of X, Y, Z are to the left of W": among X, Y and Z, exactly c have a house number smaller than the house number of W (c is 0, 1, 2 or 3; a value in the same house as W is not to its left).
+- "exactly one of these is true: A; B": exactly one of the two clues A and B is true and the other is false (A and B are clues of the forms above that compare two values).
+- "if A, then B": it is not the case that A is true and B is false (A and B as for `exactly one of these is true`); when A is false the clue says nothing about B.
+
+Clues (all of them are true, and together they fix exactly one arrangement):
+1. miner is in an even-numbered house.
+2. trumpet and chemist are in the same house.
+3. The house numbers of Dmitri and plumber add up to 12.
+4. white is somewhere between snake and Dmitri.
+5. Exactly 3 of Hugo, banjo, nurse are to the left of skiing.
+6. If there is exactly one house between white and bicycle, then there is exactly one house between rugby and nurse.
+7. golf and van are in the same house.
+8. glider and rabbit are in different houses.
+9. If there is exactly one house between cricket and purple, then ferret is next to sled.
+10. Exactly 0 of purple, bicycle, rugby are to the left of cat.
+11. tram and blue are in the same house.
+12. Exactly 2 of rabbit, van, green are to the left of Hugo.
+13. oboe is somewhere between fish and moped.
+14. The house numbers of moped and tennis add up to 8.
+15. rowing is somewhere between orange and Jonas.
+16. Exactly 3 of brown, Ines, van are to the left of judge.
+17. If sled and banjo are in the same house, then guitar and rugby are in the same house.
+18. There is exactly one house between scooter and green.
+19. miner is not next to goat.
+20. The house numbers of sailor and goat add up to 9.
+21. Lars and drum are in the same house.
+22. If van and guitar are in different houses, then there is exactly one house between chemist and rowing.
+23. If trumpet is not next to rowing, then ferret and cello are in the same house.
+24. tailor and purple are in the same house.
+25. Exactly 3 of hockey, potter, Elena are to the left of goat.
+26. bicycle is in an even-numbered house.
+27. goat is somewhere between Greta and tram.
+28. brown and hockey are in the same house.
+29. Elena is somewhere between red and nurse.
+30. black is next to Ada.
+31. bicycle is somewhere between golf and brown.
+32. van and Ada are at least 2 houses apart.
+33. Exactly 1 of Jonas, hockey, fish are to the left of potter.
+34. The house numbers of Hugo and brown add up to 12.
+35. Exactly 2 of white, hockey, chemist are to the left of Ada.
+36. oboe is in an even-numbered house.
+37. Exactly one of these is true: there is exactly one house between skiing and tractor; rowing is next to oboe.
+38. Jonas is somewhere between chemist and guitar.
+39. The house numbers of lizard and drum add up to 12.
+40. hockey is directly left of flute.
+41. rabbit is next to nurse.
+42. ferret is in an even-numbered house.
+43. There is exactly one house between rabbit and Greta.
+44. moped and judo are at least 3 houses apart.
+45. banjo and cat are in the same house.
+
+Find the arrangement. Answer with a JSON list of 8 lists, one per house from house 1 to house 8; each inner list holds that house's 7 values in the category order pet, sport, colour, vehicle, name, instrument, job.
+Finish with one line in that form; with 2 houses and 3 categories it would look like this, for example: `ANSWER: [["a", "b", "c"], ["d", "e", "f"]]`

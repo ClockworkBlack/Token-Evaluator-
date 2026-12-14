@@ -1,0 +1,74 @@
+You have no tools in this conversation and cannot run code: work everything out yourself, as carefully as the task needs.
+A script grades the reply. It reads only the LAST line that starts with `ANSWER:` (for a coding task: the last ```python block instead). Everything else is ignored, and an answer in any other place or form counts as wrong.
+
+# Task
+
+There are 7 houses in a row, numbered 1 to 7 from left to right. There are 7 categories with 7 values each. Every house has exactly one value of each category, and every value belongs to exactly one house. Every value is a different word, so a clue names a value without its category.
+
+Categories and their values (each list in alphabetical order, which says nothing about houses):
+- flower: aster, crocus, iris, lotus, poppy, rose, tulip
+- instrument: cello, drum, guitar, harp, oboe, organ, piano
+- fruit: apple, cherry, fig, kiwi, mango, melon, pear
+- pet: cat, fish, goat, hamster, lizard, snake, turtle
+- colour: black, green, orange, purple, red, white, yellow
+- name: Ada, Clara, Elena, Ines, Jonas, Kira, Lars
+- hobby: gardening, juggling, karaoke, knitting, origami, quilting, sketching
+
+The clues use only these phrases, with exactly these meanings (W, X, Y and Z stand for values, k, d, s and c for numbers; the values in one clue are different values):
+- "X and Y are in the same house": X and Y belong to the same house.
+- "X and Y are in different houses": X and Y belong to two different houses.
+- "X is not in house k": X belongs to some house other than house number k.
+- "X is somewhere to the left of Y": the house number of X is smaller than the house number of Y (any amount smaller, at least 1).
+- "X is directly left of Y": the house number of X plus 1 equals the house number of Y.
+- "X is next to Y": the house numbers of X and Y differ by exactly 1 (either may be on the left).
+- "X is not next to Y": the house numbers of X and Y do not differ by exactly 1 (they may be equal or further apart).
+- "there is exactly one house between X and Y": the house numbers of X and Y differ by exactly 2 (either may be on the left).
+- "X is in an odd-numbered house" and "X is in an even-numbered house": the house number of X is odd, respectively even (houses 1, 3, 5, ... are odd).
+- "X and Y are at least d houses apart": the house numbers of X and Y differ by d or more (d is a number given in the clue).
+- "the house numbers of X and Y add up to s": the house number of X plus the house number of Y equals s (s is a number given in the clue).
+- "Y is somewhere between X and Z": the house number of Y is strictly between the house numbers of X and Z (X left of Y left of Z, or Z left of Y left of X).
+- "exactly c of X, Y, Z are to the left of W": among X, Y and Z, exactly c have a house number smaller than the house number of W (c is 0, 1, 2 or 3; a value in the same house as W is not to its left).
+- "exactly one of these is true: A; B": exactly one of the two clues A and B is true and the other is false (A and B are clues of the forms above that compare two values).
+- "if A, then B": it is not the case that A is true and B is false (A and B as for `exactly one of these is true`); when A is false the clue says nothing about B.
+
+Clues (all of them are true, and together they fix exactly one arrangement):
+1. goat is somewhere between poppy and oboe.
+2. tulip and lizard are in different houses.
+3. knitting is in an odd-numbered house.
+4. Exactly one of these is true: gardening is next to black; Kira and red are in the same house.
+5. Exactly 0 of Lars, drum, crocus are to the left of turtle.
+6. Exactly 3 of black, organ, juggling are to the left of Clara.
+7. Exactly one of these is true: there is exactly one house between oboe and quilting; there is exactly one house between yellow and fish.
+8. There is exactly one house between mango and green.
+9. guitar is somewhere between iris and cherry.
+10. The house numbers of quilting and piano add up to 7.
+11. Exactly 3 of orange, guitar, Ada are to the left of origami.
+12. Exactly 2 of lizard, tulip, black are to the left of cherry.
+13. The house numbers of Clara and white add up to 9.
+14. harp is somewhere between turtle and purple.
+15. guitar is somewhere between red and Elena.
+16. There is exactly one house between fig and cello.
+17. There is exactly one house between kiwi and sketching.
+18. Exactly one of these is true: pear is next to gardening; Clara is next to rose.
+19. The house numbers of kiwi and aster add up to 6.
+20. The house numbers of Lars and turtle add up to 5.
+21. oboe and Ines are at least 2 houses apart.
+22. orange is somewhere between cat and tulip.
+23. pear and tulip are in the same house.
+24. Exactly one of these is true: kiwi and Ines are in the same house; there is exactly one house between juggling and aster.
+25. Exactly one of these is true: melon is not next to Jonas; origami is directly left of snake.
+26. sketching is in an odd-numbered house.
+27. cherry is in an odd-numbered house.
+28. Clara is in an odd-numbered house.
+29. Kira is in an odd-numbered house.
+30. white and crocus are at least 2 houses apart.
+31. The house numbers of Kira and oboe add up to 8.
+32. The house numbers of hamster and rose add up to 10.
+33. melon is next to goat.
+34. The house numbers of fig and juggling add up to 7.
+35. Exactly 1 of iris, Ines, piano are to the left of kiwi.
+36. poppy is somewhere between yellow and piano.
+37. The house numbers of rose and lizard add up to 5.
+
+Find the arrangement. Answer with a JSON list of 7 lists, one per house from house 1 to house 7; each inner list holds that house's 7 values in the category order flower, instrument, fruit, pet, colour, name, hobby.
+Finish with one line in that form; with 2 houses and 3 categories it would look like this, for example: `ANSWER: [["a", "b", "c"], ["d", "e", "f"]]`

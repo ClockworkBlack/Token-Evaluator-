@@ -1,0 +1,64 @@
+You have no tools in this conversation and cannot run code: work everything out yourself, as carefully as the task needs.
+A script grades the reply. It reads only the LAST line that starts with `ANSWER:` (for a coding task: the last ```python block instead). Everything else is ignored, and an answer in any other place or form counts as wrong.
+
+# Task
+
+There are 6 houses in a row, numbered 1 to 6 from left to right. There are 6 categories with 6 values each. Every house has exactly one value of each category, and every value belongs to exactly one house. Every value is a different word, so a clue names a value without its category.
+
+Categories and their values (each list in alphabetical order, which says nothing about houses):
+- fruit: apple, banana, fig, mango, peach, plum
+- flower: daisy, iris, lily, orchid, rose, tulip
+- sport: archery, cricket, fencing, golf, rowing, rugby
+- colour: blue, brown, grey, purple, teal, yellow
+- drink: cider, cocoa, kefir, lemonade, milk, tea
+- name: Boris, Clara, Dmitri, Ines, Kira, Lars
+
+The clues use only these phrases, with exactly these meanings (W, X, Y and Z stand for values, k, d, s and c for numbers; the values in one clue are different values):
+- "X and Y are in the same house": X and Y belong to the same house.
+- "X and Y are in different houses": X and Y belong to two different houses.
+- "X is not in house k": X belongs to some house other than house number k.
+- "X is somewhere to the left of Y": the house number of X is smaller than the house number of Y (any amount smaller, at least 1).
+- "X is directly left of Y": the house number of X plus 1 equals the house number of Y.
+- "X is next to Y": the house numbers of X and Y differ by exactly 1 (either may be on the left).
+- "X is not next to Y": the house numbers of X and Y do not differ by exactly 1 (they may be equal or further apart).
+- "there is exactly one house between X and Y": the house numbers of X and Y differ by exactly 2 (either may be on the left).
+- "X is in an odd-numbered house" and "X is in an even-numbered house": the house number of X is odd, respectively even (houses 1, 3, 5, ... are odd).
+- "X and Y are at least d houses apart": the house numbers of X and Y differ by d or more (d is a number given in the clue).
+- "the house numbers of X and Y add up to s": the house number of X plus the house number of Y equals s (s is a number given in the clue).
+- "Y is somewhere between X and Z": the house number of Y is strictly between the house numbers of X and Z (X left of Y left of Z, or Z left of Y left of X).
+- "exactly c of X, Y, Z are to the left of W": among X, Y and Z, exactly c have a house number smaller than the house number of W (c is 0, 1, 2 or 3; a value in the same house as W is not to its left).
+- "exactly one of these is true: A; B": exactly one of the two clues A and B is true and the other is false (A and B are clues of the forms above that compare two values).
+- "if A, then B": it is not the case that A is true and B is false (A and B as for `exactly one of these is true`); when A is false the clue says nothing about B.
+
+Clues (all of them are true, and together they fix exactly one arrangement):
+1. Dmitri is in an even-numbered house.
+2. teal is somewhere between plum and kefir.
+3. The house numbers of rowing and Lars add up to 7.
+4. Exactly one of these is true: daisy is directly left of mango; cider and blue are in the same house.
+5. tea is next to Lars.
+6. Exactly one of these is true: purple is not next to fig; apple and rose are in the same house.
+7. If Kira is next to yellow, then golf is directly left of cocoa.
+8. If kefir is not next to yellow, then milk is not next to fig.
+9. Exactly 1 of banana, cider, rugby are to the left of rose.
+10. brown and iris are at least 2 houses apart.
+11. fig is somewhere between rugby and Clara.
+12. Dmitri and cricket are in the same house.
+13. archery is in an even-numbered house.
+14. rugby is somewhere to the left of blue.
+15. apple and golf are at least 2 houses apart.
+16. Exactly 0 of kefir, Dmitri, banana are to the left of grey.
+17. kefir is somewhere between Kira and orchid.
+18. kefir and archery are in the same house.
+19. lemonade is somewhere to the left of archery.
+20. banana is somewhere between rowing and Lars.
+21. orchid is in an even-numbered house.
+22. fig is somewhere between tulip and Kira.
+23. The house numbers of iris and milk add up to 5.
+24. Boris is directly left of golf.
+25. Ines is directly left of fig.
+26. banana is somewhere between cocoa and blue.
+27. Ines is somewhere between yellow and tulip.
+28. grey is somewhere to the left of milk.
+
+Find the arrangement. Answer with a JSON list of 6 lists, one per house from house 1 to house 6; each inner list holds that house's 6 values in the category order fruit, flower, sport, colour, drink, name.
+Finish with one line in that form; with 2 houses and 3 categories it would look like this, for example: `ANSWER: [["a", "b", "c"], ["d", "e", "f"]]`

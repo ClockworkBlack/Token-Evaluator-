@@ -1,0 +1,63 @@
+You have no tools in this conversation and cannot run code: work everything out yourself, as carefully as the task needs.
+A script grades the reply. It reads only the LAST line that starts with `ANSWER:` (for a coding task: the last ```python block instead). Everything else is ignored, and an answer in any other place or form counts as wrong.
+
+# Task
+
+There are 7 houses in a row, numbered 1 to 7 from left to right. There are 6 categories with 7 values each. Every house has exactly one value of each category, and every value belongs to exactly one house. Every value is a different word, so a clue names a value without its category.
+
+Categories and their values (each list in alphabetical order, which says nothing about houses):
+- vehicle: bicycle, canoe, kayak, scooter, tractor, truck, van
+- fruit: apple, cherry, grape, lime, mango, melon, pear
+- instrument: banjo, cello, drum, harp, piano, tuba, violin
+- flower: aster, daisy, iris, lotus, peony, poppy, tulip
+- hobby: chess, karaoke, knitting, origami, painting, sketching, sudoku
+- drink: broth, cider, cocoa, coffee, juice, kefir, lemonade
+
+The clues use only these phrases, with exactly these meanings (W, X, Y and Z stand for values, k, d, s and c for numbers; the values in one clue are different values):
+- "X and Y are in the same house": X and Y belong to the same house.
+- "X and Y are in different houses": X and Y belong to two different houses.
+- "X is not in house k": X belongs to some house other than house number k.
+- "X is somewhere to the left of Y": the house number of X is smaller than the house number of Y (any amount smaller, at least 1).
+- "X is directly left of Y": the house number of X plus 1 equals the house number of Y.
+- "X is next to Y": the house numbers of X and Y differ by exactly 1 (either may be on the left).
+- "X is not next to Y": the house numbers of X and Y do not differ by exactly 1 (they may be equal or further apart).
+- "there is exactly one house between X and Y": the house numbers of X and Y differ by exactly 2 (either may be on the left).
+- "X is in an odd-numbered house" and "X is in an even-numbered house": the house number of X is odd, respectively even (houses 1, 3, 5, ... are odd).
+- "X and Y are at least d houses apart": the house numbers of X and Y differ by d or more (d is a number given in the clue).
+- "the house numbers of X and Y add up to s": the house number of X plus the house number of Y equals s (s is a number given in the clue).
+- "Y is somewhere between X and Z": the house number of Y is strictly between the house numbers of X and Z (X left of Y left of Z, or Z left of Y left of X).
+- "exactly c of X, Y, Z are to the left of W": among X, Y and Z, exactly c have a house number smaller than the house number of W (c is 0, 1, 2 or 3; a value in the same house as W is not to its left).
+- "exactly one of these is true: A; B": exactly one of the two clues A and B is true and the other is false (A and B are clues of the forms above that compare two values).
+- "if A, then B": it is not the case that A is true and B is false (A and B as for `exactly one of these is true`); when A is false the clue says nothing about B.
+
+Clues (all of them are true, and together they fix exactly one arrangement):
+1. iris and violin are at least 2 houses apart.
+2. lotus is somewhere between sudoku and drum.
+3. The house numbers of tuba and painting add up to 7.
+4. truck is directly left of harp.
+5. apple is directly left of scooter.
+6. The house numbers of cherry and cider add up to 10.
+7. The house numbers of lime and piano add up to 11.
+8. If mango and coffee are in different houses, then cider is not next to lotus.
+9. daisy is directly left of banjo.
+10. van and cocoa are in the same house.
+11. There is exactly one house between violin and aster.
+12. van and sudoku are in the same house.
+13. Exactly 1 of drum, lotus, cherry are to the left of coffee.
+14. The house numbers of sketching and drum add up to 4.
+15. Exactly 0 of origami, cello, poppy are to the left of truck.
+16. tulip is in an even-numbered house.
+17. There is exactly one house between knitting and lime.
+18. iris is somewhere between coffee and piano.
+19. origami and harp are in the same house.
+20. Exactly one of these is true: painting and violin are in different houses; kefir is directly left of canoe.
+21. tractor is next to karaoke.
+22. The house numbers of violin and kayak add up to 9.
+23. There is exactly one house between broth and lotus.
+24. Exactly one of these is true: lotus is somewhere to the left of grape; sketching is somewhere to the left of poppy.
+25. pear is somewhere between coffee and origami.
+26. Exactly 3 of violin, tulip, kayak are to the left of juice.
+27. cherry and daisy are in the same house.
+
+Find the arrangement. Answer with a JSON list of 7 lists, one per house from house 1 to house 7; each inner list holds that house's 6 values in the category order vehicle, fruit, instrument, flower, hobby, drink.
+Finish with one line in that form; with 2 houses and 3 categories it would look like this, for example: `ANSWER: [["a", "b", "c"], ["d", "e", "f"]]`

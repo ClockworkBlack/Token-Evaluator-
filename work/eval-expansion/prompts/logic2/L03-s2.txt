@@ -1,0 +1,52 @@
+You have no tools in this conversation and cannot run code: work everything out yourself, as carefully as the task needs.
+A script grades the reply. It reads only the LAST line that starts with `ANSWER:` (for a coding task: the last ```python block instead). Everything else is ignored, and an answer in any other place or form counts as wrong.
+
+# Task
+
+There are 6 houses in a row, numbered 1 to 6 from left to right. There are 5 categories with 6 values each. Every house has exactly one value of each category, and every value belongs to exactly one house. Every value is a different word, so a clue names a value without its category.
+
+Categories and their values (each list in alphabetical order, which says nothing about houses):
+- flower: aster, crocus, dahlia, lily, orchid, peony
+- name: Dmitri, Elena, Felix, Ines, Kira, Lars
+- hobby: gardening, knitting, origami, painting, poetry, sketching
+- sport: cricket, fencing, golf, hockey, polo, rowing
+- job: baker, dentist, judge, pilot, potter, tailor
+
+The clues use only these phrases, with exactly these meanings (W, X, Y and Z stand for values, k, d, s and c for numbers; the values in one clue are different values):
+- "X and Y are in the same house": X and Y belong to the same house.
+- "X and Y are in different houses": X and Y belong to two different houses.
+- "X is not in house k": X belongs to some house other than house number k.
+- "X is somewhere to the left of Y": the house number of X is smaller than the house number of Y (any amount smaller, at least 1).
+- "X is directly left of Y": the house number of X plus 1 equals the house number of Y.
+- "X is next to Y": the house numbers of X and Y differ by exactly 1 (either may be on the left).
+- "X is not next to Y": the house numbers of X and Y do not differ by exactly 1 (they may be equal or further apart).
+- "there is exactly one house between X and Y": the house numbers of X and Y differ by exactly 2 (either may be on the left).
+- "X is in an odd-numbered house" and "X is in an even-numbered house": the house number of X is odd, respectively even (houses 1, 3, 5, ... are odd).
+- "X and Y are at least d houses apart": the house numbers of X and Y differ by d or more (d is a number given in the clue).
+- "the house numbers of X and Y add up to s": the house number of X plus the house number of Y equals s (s is a number given in the clue).
+- "Y is somewhere between X and Z": the house number of Y is strictly between the house numbers of X and Z (X left of Y left of Z, or Z left of Y left of X).
+- "exactly c of X, Y, Z are to the left of W": among X, Y and Z, exactly c have a house number smaller than the house number of W (c is 0, 1, 2 or 3; a value in the same house as W is not to its left).
+
+Clues (all of them are true, and together they fix exactly one arrangement):
+1. Kira is somewhere between fencing and dentist.
+2. The house numbers of baker and polo add up to 7.
+3. Exactly 1 of sketching, lily, pilot are to the left of Kira.
+4. The house numbers of hockey and painting add up to 9.
+5. gardening is next to Elena.
+6. The house numbers of Kira and crocus add up to 8.
+7. The house numbers of judge and polo add up to 4.
+8. The house numbers of painting and tailor add up to 8.
+9. origami is somewhere to the left of aster.
+10. knitting is directly left of lily.
+11. knitting and Lars are at least 2 houses apart.
+12. The house numbers of Elena and dentist add up to 8.
+13. hockey is somewhere between pilot and lily.
+14. There is exactly one house between Kira and baker.
+15. dentist and orchid are in the same house.
+16. Exactly 2 of gardening, peony, Dmitri are to the left of tailor.
+17. The house numbers of origami and Lars add up to 7.
+18. cricket is somewhere between baker and peony.
+19. Ines is somewhere between baker and golf.
+
+Find the arrangement. Answer with a JSON list of 6 lists, one per house from house 1 to house 6; each inner list holds that house's 5 values in the category order flower, name, hobby, sport, job.
+Finish with one line in that form; with 2 houses and 3 categories it would look like this, for example: `ANSWER: [["a", "b", "c"], ["d", "e", "f"]]`

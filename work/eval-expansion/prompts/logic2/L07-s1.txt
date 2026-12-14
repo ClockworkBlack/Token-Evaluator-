@@ -1,0 +1,81 @@
+You have no tools in this conversation and cannot run code: work everything out yourself, as carefully as the task needs.
+A script grades the reply. It reads only the LAST line that starts with `ANSWER:` (for a coding task: the last ```python block instead). Everything else is ignored, and an answer in any other place or form counts as wrong.
+
+# Task
+
+There are 8 houses in a row, numbered 1 to 8 from left to right. There are 7 categories with 8 values each. Every house has exactly one value of each category, and every value belongs to exactly one house. Every value is a different word, so a clue names a value without its category.
+
+Categories and their values (each list in alphabetical order, which says nothing about houses):
+- sport: archery, cycling, fencing, golf, judo, polo, skiing, tennis
+- pet: cat, fish, hamster, horse, lizard, rabbit, snake, turtle
+- food: bread, noodles, pasta, pie, rice, salad, taco, waffle
+- vehicle: canoe, kayak, moped, scooter, sled, tractor, tram, truck
+- colour: black, blue, brown, grey, orange, pink, teal, yellow
+- job: baker, farmer, judge, nurse, pilot, plumber, potter, sailor
+- instrument: banjo, cello, drum, guitar, harp, organ, trumpet, violin
+
+The clues use only these phrases, with exactly these meanings (W, X, Y and Z stand for values, k, d, s and c for numbers; the values in one clue are different values):
+- "X and Y are in the same house": X and Y belong to the same house.
+- "X and Y are in different houses": X and Y belong to two different houses.
+- "X is not in house k": X belongs to some house other than house number k.
+- "X is somewhere to the left of Y": the house number of X is smaller than the house number of Y (any amount smaller, at least 1).
+- "X is directly left of Y": the house number of X plus 1 equals the house number of Y.
+- "X is next to Y": the house numbers of X and Y differ by exactly 1 (either may be on the left).
+- "X is not next to Y": the house numbers of X and Y do not differ by exactly 1 (they may be equal or further apart).
+- "there is exactly one house between X and Y": the house numbers of X and Y differ by exactly 2 (either may be on the left).
+- "X is in an odd-numbered house" and "X is in an even-numbered house": the house number of X is odd, respectively even (houses 1, 3, 5, ... are odd).
+- "X and Y are at least d houses apart": the house numbers of X and Y differ by d or more (d is a number given in the clue).
+- "the house numbers of X and Y add up to s": the house number of X plus the house number of Y equals s (s is a number given in the clue).
+- "Y is somewhere between X and Z": the house number of Y is strictly between the house numbers of X and Z (X left of Y left of Z, or Z left of Y left of X).
+- "exactly c of X, Y, Z are to the left of W": among X, Y and Z, exactly c have a house number smaller than the house number of W (c is 0, 1, 2 or 3; a value in the same house as W is not to its left).
+- "exactly one of these is true: A; B": exactly one of the two clues A and B is true and the other is false (A and B are clues of the forms above that compare two values).
+- "if A, then B": it is not the case that A is true and B is false (A and B as for `exactly one of these is true`); when A is false the clue says nothing about B.
+
+Clues (all of them are true, and together they fix exactly one arrangement):
+1. Exactly 0 of plumber, horse, organ are to the left of tractor.
+2. archery is directly left of baker.
+3. skiing is somewhere between farmer and organ.
+4. Exactly one of these is true: cat and tennis are in different houses; archery and pink are in different houses.
+5. The house numbers of plumber and pie add up to 8.
+6. teal is in an odd-numbered house.
+7. teal is somewhere between bread and guitar.
+8. lizard and harp are at least 2 houses apart.
+9. moped and cycling are in the same house.
+10. tractor is in an even-numbered house.
+11. There is exactly one house between noodles and skiing.
+12. cat and pilot are at least 2 houses apart.
+13. skiing is directly left of potter.
+14. polo and bread are at least 2 houses apart.
+15. There is exactly one house between banjo and snake.
+16. If farmer and pie are in the same house, then black is directly left of tram.
+17. skiing and fish are at least 2 houses apart.
+18. lizard and truck are at least 2 houses apart.
+19. sailor and tram are in the same house.
+20. The house numbers of rice and scooter add up to 11.
+21. Exactly 0 of pie, black, farmer are to the left of lizard.
+22. If hamster and harp are in the same house, then horse is somewhere to the left of trumpet.
+23. The house numbers of pink and organ add up to 11.
+24. Exactly 1 of skiing, potter, moped are to the left of trumpet.
+25. canoe and pie are in the same house.
+26. hamster is somewhere between pasta and sled.
+27. salad is next to banjo.
+28. judo is directly left of fish.
+29. lizard is somewhere between tennis and blue.
+30. cello is directly left of pie.
+31. Exactly 2 of cycling, guitar, sled are to the left of nurse.
+32. The house numbers of cat and harp add up to 8.
+33. The house numbers of violin and waffle add up to 8.
+34. yellow and kayak are at least 3 houses apart.
+35. The house numbers of moped and turtle add up to 9.
+36. farmer is somewhere between blue and cycling.
+37. Exactly 0 of drum, teal, skiing are to the left of lizard.
+38. The house numbers of rice and grey add up to 5.
+39. pink is somewhere between cat and cycling.
+40. hamster is directly left of plumber.
+41. There is exactly one house between orange and noodles.
+42. Exactly 2 of cycling, guitar, hamster are to the left of salad.
+43. Exactly 0 of blue, organ, kayak are to the left of fencing.
+44. potter and waffle are at least 4 houses apart.
+
+Find the arrangement. Answer with a JSON list of 8 lists, one per house from house 1 to house 8; each inner list holds that house's 7 values in the category order sport, pet, food, vehicle, colour, job, instrument.
+Finish with one line in that form; with 2 houses and 3 categories it would look like this, for example: `ANSWER: [["a", "b", "c"], ["d", "e", "f"]]`

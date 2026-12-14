@@ -1,0 +1,64 @@
+You have no tools in this conversation and cannot run code: work everything out yourself, as carefully as the task needs.
+A script grades the reply. It reads only the LAST line that starts with `ANSWER:` (for a coding task: the last ```python block instead). Everything else is ignored, and an answer in any other place or form counts as wrong.
+
+# Task
+
+There are 7 houses in a row, numbered 1 to 7 from left to right. There are 6 categories with 7 values each. Every house has exactly one value of each category, and every value belongs to exactly one house. Every value is a different word, so a clue names a value without its category.
+
+Categories and their values (each list in alphabetical order, which says nothing about houses):
+- sport: cricket, fencing, golf, judo, rowing, skiing, tennis
+- pet: cat, fish, hamster, horse, rabbit, snake, turtle
+- vehicle: canoe, glider, kayak, moped, scooter, tractor, tram
+- hobby: birding, karaoke, origami, poetry, quilting, sketching, sudoku
+- food: cake, curry, noodles, salad, soup, taco, waffle
+- name: Ada, Boris, Clara, Felix, Ines, Jonas, Lars
+
+The clues use only these phrases, with exactly these meanings (W, X, Y and Z stand for values, k, d, s and c for numbers; the values in one clue are different values):
+- "X and Y are in the same house": X and Y belong to the same house.
+- "X and Y are in different houses": X and Y belong to two different houses.
+- "X is not in house k": X belongs to some house other than house number k.
+- "X is somewhere to the left of Y": the house number of X is smaller than the house number of Y (any amount smaller, at least 1).
+- "X is directly left of Y": the house number of X plus 1 equals the house number of Y.
+- "X is next to Y": the house numbers of X and Y differ by exactly 1 (either may be on the left).
+- "X is not next to Y": the house numbers of X and Y do not differ by exactly 1 (they may be equal or further apart).
+- "there is exactly one house between X and Y": the house numbers of X and Y differ by exactly 2 (either may be on the left).
+- "X is in an odd-numbered house" and "X is in an even-numbered house": the house number of X is odd, respectively even (houses 1, 3, 5, ... are odd).
+- "X and Y are at least d houses apart": the house numbers of X and Y differ by d or more (d is a number given in the clue).
+- "the house numbers of X and Y add up to s": the house number of X plus the house number of Y equals s (s is a number given in the clue).
+- "Y is somewhere between X and Z": the house number of Y is strictly between the house numbers of X and Z (X left of Y left of Z, or Z left of Y left of X).
+- "exactly c of X, Y, Z are to the left of W": among X, Y and Z, exactly c have a house number smaller than the house number of W (c is 0, 1, 2 or 3; a value in the same house as W is not to its left).
+- "exactly one of these is true: A; B": exactly one of the two clues A and B is true and the other is false (A and B are clues of the forms above that compare two values).
+- "if A, then B": it is not the case that A is true and B is false (A and B as for `exactly one of these is true`); when A is false the clue says nothing about B.
+
+Clues (all of them are true, and together they fix exactly one arrangement):
+1. tram is somewhere between sudoku and Jonas.
+2. Exactly 2 of moped, judo, sudoku are to the left of waffle.
+3. Clara and karaoke are in the same house.
+4. noodles and Felix are in the same house.
+5. The house numbers of rowing and Ada add up to 12.
+6. fish is directly left of judo.
+7. fencing and Ines are at least 4 houses apart.
+8. Exactly 1 of sketching, noodles, judo are to the left of cat.
+9. soup is somewhere between birding and scooter.
+10. The house numbers of sudoku and hamster add up to 8.
+11. origami is directly left of hamster.
+12. Ada and origami are at least 4 houses apart.
+13. There is exactly one house between tennis and cat.
+14. karaoke and cricket are in the same house.
+15. poetry is somewhere to the left of glider.
+16. If tractor is not next to Clara, then glider is next to fencing.
+17. The house numbers of Felix and golf add up to 4.
+18. sketching and Clara are at least 5 houses apart.
+19. Exactly one of these is true: glider is not next to Clara; moped and turtle are in different houses.
+20. snake is next to Boris.
+21. Exactly 2 of salad, Lars, snake are to the left of glider.
+22. hamster is directly left of canoe.
+23. taco and Boris are at least 2 houses apart.
+24. cake is directly left of poetry.
+25. Clara is somewhere between curry and horse.
+26. snake is somewhere between kayak and Ines.
+27. The house numbers of Ada and tractor add up to 8.
+28. Ada is somewhere between fencing and sketching.
+
+Find the arrangement. Answer with a JSON list of 7 lists, one per house from house 1 to house 7; each inner list holds that house's 6 values in the category order sport, pet, vehicle, hobby, food, name.
+Finish with one line in that form; with 2 houses and 3 categories it would look like this, for example: `ANSWER: [["a", "b", "c"], ["d", "e", "f"]]`
