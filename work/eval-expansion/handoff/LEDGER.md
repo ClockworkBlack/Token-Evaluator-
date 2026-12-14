@@ -2,3 +2,4 @@ step | status | spend | files | time
 1 | done | MEASURED 2.92 usd list price (session log, 43 requests, to the gate) | /home/user/Token-Evaluator-/RESULTS.md | 2026-12-14T19:57:42+00:00
 2 | started | - | - | 2026-12-14T19:59:28+00:00
 4 | done | MEASURED plan reading 2026-12-14 ~20:05 UTC: weekly 1% used, resets 2026-12-20 11:00 UTC; 5-hour window not reported by this account; Fable limit not shown by the probe (to be learned from the first Fable call in step 7, recorded refused if refused) | - | 2026-12-14T20:02:05+00:00
+5 | started | - | - | 2026-12-14T20:02:27+00:00
