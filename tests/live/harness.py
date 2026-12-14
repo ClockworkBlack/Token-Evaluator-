@@ -45,8 +45,8 @@ def counter(session_id, recs=None):
         for i in range(4):
             m[i] += r["v"][i]
     return {"requests": len(mine), "total": [sum(r["v"][i] for r in mine) for i in range(4)],
-            "effective": round(sum(tc.effective(r["v"], r["model"]) for r in mine)), "by_model": by_model,
-            "usd": round(sum(tc.list_usd(r["v"], r["model"]) or 0 for r in mine), 6),
+            "effective": round(sum(tc.rec_effective(r) for r in mine)), "by_model": by_model,
+            "usd": round(sum(tc.rec_usd(r) or 0 for r in mine), 6),
             "efforts": sorted(set(str(r.get("effort")) for r in mine))}
 
 
@@ -58,7 +58,7 @@ def local_totals(recs=None):
         m = out.setdefault(r["model"], [0, 0, 0, 0, 0.0])
         for i in range(4):
             m[i] += r["v"][i]
-        m[4] += tc.effective(r["v"], r["model"])
+        m[4] += tc.rec_effective(r)
     return dict((k, v[:4] + [round(v[4])]) for k, v in out.items())
 
 

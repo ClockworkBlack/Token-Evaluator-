@@ -217,7 +217,7 @@ def project(usage, base, targets, runs, duration_ms=None):
                 secs = new["output"] * ms_t / 1000.0
         rows.append({"model": cfg[0], "effort": cfg[1], "base": is_base, "has_data": has,
                      "output_ratio": round(r, 3), "output_tokens": round(new["output"]),
-                     "effective_tokens": round(units.effective_tokens(new)),
+                     "effective_tokens": round(units.effective_tokens(new, cfg[0])),
                      "usd": units.cost_usd(new, cfg[0]), "energy_wh": energy_wh(cfg[0], new["output"], models),
                      "seconds": secs, "n_runs": (stats.get(cfg) or {}).get("n", 0),
                      "note": "this run" if is_base else ("" if has else NO_DATA)})
@@ -426,7 +426,7 @@ def before_skill(all_recs, first_start):
     by = {}
     for r in all_recs:
         if r["tool"] == "claude" and lo <= r["ts"] < first_start:
-            by[r["session"]] = by.get(r["session"], 0.0) + tc.effective(r["v"])
+            by[r["session"]] = by.get(r["session"], 0.0) + tc.rec_effective(r)
     if len(by) < 3:
         return {"sessions": len(by), "average": None}
     return {"sessions": len(by), "average": sum(by.values()) / len(by)}
@@ -496,16 +496,18 @@ def build_summary(a):
     measured = bool(mine)
     if measured:
         usage = sum_usage(mine)
-        effective = units.effective_tokens(usage)
+        # Each request weighed and priced as its own model and usage block say (cache reads weigh 0.1 to 0.025 by
+        # model; fast mode, US-only inference, long prompts and web searches where the log shows them).
+        effective = sum(tc.rec_effective(r) for r in mine)
         by_model = {}
         for r in mine:
-            by_model[r["model"]] = by_model.get(r["model"], 0.0) + tc.effective(r["v"])
+            by_model[r["model"]] = by_model.get(r["model"], 0.0) + tc.rec_effective(r)
         dom_model = max(by_model, key=by_model.get)
         usd = 0.0
-        for m in by_model:
-            part = sum_usage([r for r in mine if r["model"] == m])
-            c = units.cost_usd(part, m)
+        for r in mine:
+            c = tc.rec_usd(r)
             usd = None if (usd is None or c is None) else usd + c
+        split = tc.breakdown(mine)
         sessions = len({r["session"] for r in mine})
         active = active_seconds(mine)
         requests = len(mine)
@@ -513,6 +515,7 @@ def build_summary(a):
         effective = ledger_total
         usage = usage_from_effective(effective) if effective else {}
         dom_model, usd, sessions, active, requests = None, None, None, None, None
+        split = []
     # model/effort of the base: the plan step that spent the most, else the dominant model
     base_cfg = None
     if plan["steps"]:
@@ -584,6 +587,8 @@ def build_summary(a):
             "steps_done": len(steps_done), "steps_planned": len([s for s in plan["steps"] if s != "0"]),
             "measured": measured, "effective_tokens": effective, "ledger_tokens": ledger_total, "usd": usd,
             "sessions": sessions, "requests": requests, "usage": usage, "base": list(base_cfg),
+            "by_model_effort": split, "thinking_tokens": sum(x["thinking"] for x in split),
+            "web_searches": sum(x["web_searches"] for x in split),
             "estimate_total": est_total or None, "actual_total": act_total or None, "estimate_ratio": est_ratio,
             "steps": [{"step": s, "name": plan["steps"].get(s, {}).get("name"), "config": plan["steps"].get(s, {}).get("config"),
                        "estimate": plan["steps"].get(s, {}).get("estimate"), "actual": done[s]["spend"]} for s in steps_done],
@@ -648,6 +653,9 @@ def render_summary(s, a, pref):
         for st in s["steps"]:
             L.append("  step %s %-30s %-14s est %s actual %s" % (st["step"], (st["name"] or "")[:30], st["config"] or "-",
                                                                 units.human(st["estimate"]) if st["estimate"] else "-", units.human(st["actual"] or 0)))
+    if s.get("by_model_effort"):
+        L += ["", "By model and effort (MEASURED: every request of the task, helpers included; thinking is part of output)"]
+        L += tc.breakdown_lines(s["by_model_effort"])
     if s["whatif"]:
         L += ["", "What if it had run on another setting?", whatif_table(s["whatif"], pref, adv), ""]
         L += whatif_notes(s["whatif"], pref, adv)
@@ -853,7 +861,7 @@ def plan_jump_findings(readings, recs):
             continue
         if delta <= 0:
             continue
-        eff = sum(tc.effective(r["v"]) for r in claude if prev["_ts"] < r["ts"] <= cur["_ts"])
+        eff = sum(tc.rec_effective(r) for r in claude if prev["_ts"] < r["ts"] <= cur["_ts"])
         samples.append({"from": prev["_ts"], "to": cur["_ts"], "delta": delta, "eff": eff})
     found = []
     hm = lambda t: t.astimezone().strftime("%H:%M")
@@ -879,7 +887,7 @@ def session_outliers(recs):
     for r in recs:
         if r["tool"] == "claude":
             by.setdefault(r["session"], []).append(r)
-    rows = [(sid, sum(tc.effective(r["v"]) for r in rs) / len(rs), len(rs), rs[0]["project"])
+    rows = [(sid, sum(tc.rec_effective(r) for r in rs) / len(rs), len(rs), rs[0]["project"])
             for sid, rs in by.items() if len(rs) >= 3]
     if len(rows) < 5:
         return [], len(rows)
@@ -942,7 +950,7 @@ def cache_rewrites(recs, min_write=10000):
             cw, cr = cur["v"][1], cur["v"][2]
             if gap > ttl and cw >= min_write and cr < cw:
                 events.append({"session": sid, "gap_s": gap, "written": cw,
-                               "extra_effective": cw * ((2.0 if cur["v"][5] else 1.25) - 0.1)})
+                               "extra_effective": cw * ((2.0 if cur["v"][5] else 1.25) - tc.rate(cur["model"])[0])})
     return events
 
 
@@ -960,7 +968,7 @@ def audit_data(a):
         p["tokens"] += sum(r["v"][:4])
         p["requests"] += 1
         p["sessions"].add(r["session"])
-        p["effective"] += tc.effective(r["v"])
+        p["effective"] += tc.rec_effective(r)
     projects = sorted(proj.values(), key=lambda p: (-p["effective"], -p["tokens"]))
     total = sum(p["effective"] for p in projects)
     for p in projects:

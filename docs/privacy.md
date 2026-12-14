@@ -25,6 +25,7 @@ python3 ~/.claude/skills/token-budget-runner/scripts/prefs.py where
 - It does not write your data into the skill folder or into this repo.
 - It does not send your data anywhere. The scripts only read your local Claude Code logs and write files on your computer. They use Python's standard library and no network packages.
 - Two things do use your Claude account, and only when you ask: `token_counter.py limits --probe` (one small request to read your plan usage) and `evaluate.py run` (it runs your chosen tasks on real models, which spends plan usage).
+- One command can send text to Anthropic, and only with `--exact`: `token_counter.py count FILE --exact` asks Anthropic's token counting endpoint how many tokens the file is, through the `anthropic` package or the `ant` command if you have one installed and signed in. Without `--exact` it estimates on your computer and sends nothing.
 - Claude itself still sees what you type in a session, as it always does.
 
 ## Friends who clone or install the repo

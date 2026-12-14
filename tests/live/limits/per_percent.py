@@ -72,8 +72,8 @@ def usage(recs, start, end):
         m = per.setdefault(r["model"], {"requests": 0, "tokens": 0, "weighted": 0.0, "usd": 0.0})
         m["requests"] += 1
         m["tokens"] += sum(r["v"][:4])
-        m["weighted"] += tc.effective(r["v"], r["model"])
-        m["usd"] += tc.list_usd(r["v"], r["model"]) or 0.0
+        m["weighted"] += tc.rec_effective(r)
+        m["usd"] += tc.rec_usd(r) or 0.0
     for m in per.values():
         m["weighted"], m["usd"] = round(m["weighted"]), round(m["usd"], 4)
     total = dict((k, round(sum(m[k] for m in per.values()), 4)) for k in ("requests", "tokens", "weighted", "usd"))

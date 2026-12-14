@@ -2,7 +2,7 @@ import json, sys
 sys.path.insert(0, __import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "..", "..", "skill", "token-budget-runner", "scripts"))
 import tbr
 RUNS = json.load(open(__import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "runs.json")))
-# A cache read costs 0.1 of a fresh input token on Haiku 5.5 and 0.05 on Sonnet 5.5 (token_counter.RATES).
+# A cache read costs 0.1 of a fresh input token on Haiku 5.5 and 0.05 on Sonnet 5.5 (scripts/models.json).
 READ = lambda name: 0.05 if "(sonnet)" in name else 0.1
 print("%-34s %4s %10s %10s %7s %10s %8s  %9s %7s %8s" % ("session", "T", "predicted", "actual", "error", "high", "covered", "eff pred", "error", "covered"))
 errs = []

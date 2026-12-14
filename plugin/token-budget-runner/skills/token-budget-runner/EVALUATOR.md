@@ -29,7 +29,7 @@ Plans differ in which windows they report. The Ultra-labelled account this was b
 
 ## 2. What one percent is worth
 
-The free way is `evaluator.py percent`. It finds every whole-point step in the readings you already have and adds up the local usage between the two moments the reading ticked over. It reports a range, from requests certainly inside to requests possibly inside. A step is hidden as too coarse (`--coarse` shows it) when nothing is certainly inside it, or when what may be inside exceeds what certainly is by more than 25%. `--save` files the results in history.
+The free way is `evaluator.py percent`. It finds every whole-point step in the readings you already have and adds up the local usage between the two moments the reading ticked over. It reports a range, from requests certainly inside to requests possibly inside. A step is hidden as too coarse (`--coarse` shows it) when nothing is certainly inside it, or when what may be inside exceeds what certainly is by more than 25%. `--save` files the results in history. `--detail` lists, under each point, the tokens, weighted tokens, thinking tokens and dollars by model and effort, so you can see what filled that percent.
 
 The active way is `evaluator.py calibrate --points 1`:
 
@@ -100,7 +100,7 @@ python3 scripts/evaluator.py compare --period month
 | bugfix | two bugs in a small module | hidden tests must pass |
 | explain | a ~400-word explanation | length between 250 and 650 words |
 
-Each run records whether it passed, plus its requests, tokens, weighted tokens and list price, all read from Claude Code's own session log. It also records the model, the effort Claude Code actually logged, the context and output capacities, the plan label and the Claude Code version.
+Each run records whether it passed, plus its requests, tokens, output and thinking tokens, weighted tokens and list price, all read from Claude Code's own session log, with the split by model and effort when a run used more than one. It also records the model, the effort Claude Code actually logged, the context and output capacities, the plan label and the Claude Code version.
 
 Each task has a hash of its prompt, files and permissions. `compare` compares only runs with the same hash, so a changed task never looks like a changed price.
 
@@ -137,7 +137,7 @@ Claude Code deletes logs older than `cleanupPeriodDays` (30 by default). To keep
 
 `evaluator.py export --to DIR [--label NAME] [--git] [--push]` writes:
 
-- `usage_daily.csv`: tokens, weighted tokens and dollars per day, model and effort;
+- `usage_daily.csv`: tokens, weighted tokens, dollars, thinking tokens and web searches per day, model and effort;
 - `readings.jsonl`: plan readings, numbers only;
 - the history files, merged without duplicates;
 - a README.
