@@ -176,16 +176,41 @@ real. `bench` prints a table of passes by check after the usual summary, and `te
 adds `score`, `checks_passed` and `grade_note` to `runs.csv`, a table of checks per task and a mean score by model
 and effort to `summary.md`. Rows of the older tasks have none of these fields and the reports are unchanged for them.
 
-**Status of the levels: ESTIMATED.** The levels of these five tasks are estimates until they have been measured.
-Everything above is checked offline (reference answers, planted traps, bug-by-bug checks, grader formats and the
-whole `bench` path against a stub model), but how hard they are for a real model is only known from live runs, and
-none have been made yet. The plan is the one that set the baseline levels: three runs each of Haiku at low effort
-and Sonnet at medium effort on the five tasks (30 runs; estimated at a few dollars of list price, from the baseline's
-medians for the tasks they resemble, and the no-tools ones are output-heavy, one request and many reasoning tokens).
-If a task is passed by everything or by nothing, it is adjusted (a new suite name, because a task is never changed
-under its old one) before a full baseline is run on it. Without tools, expect a different shape of tokens from the tool
-versions: in the baseline the no-tools tasks took one request and 25,000 (ledger) to 67,000 (inventory) output tokens
-at the median, and the tool tasks (csv-merge, definition, bugfix) four to seven requests and 1,100 to 2,800.
+**Status of the levels.** The probe `v3-cal-1` (MEASURED, `calibration/v3-cal-1/`: Haiku at low effort and Sonnet at
+medium effort, 3 repeats, the five tasks, 30 runs, $1.47 of list price) read the levels by this rule: a task passed by
+both settings every time, or by neither ever, does not separate them.
+
+| Task | Haiku low passed (score) | Sonnet medium passed (score) | Level |
+|---|---|---|---|
+| definition-audit-notools | 1/3 (70%) | 3/3 (100%) | 4: MEASURED, separates |
+| bugfix-library-notools | 2/3 (98%) | 3/3 (100%) | 5: MEASURED, separates narrowly (one check, `late_fee_cap`, 2/3) |
+| definition-audit, bugfix-library, csv-merge-notools | 3/3 (100%) | 3/3 (100%) | do not separate: re-made as suite v4 below |
+
+Haiku's misses on the no-tools audit were precision misses in figures exact to the cent, not refusals or timeouts. The
+MEASURED levels hold for those two settings only; the levels of the three tasks that did not separate are replaced by
+the v4 ones. Everything else above is checked offline (reference answers, planted traps, bug-by-bug checks, grader
+formats and the whole `bench` path against a stub model). Without tools, expect a different shape of tokens from the
+tool versions: in the baseline the no-tools tasks took one request and 25,000 (ledger) to 67,000 (inventory) output
+tokens at the median, and the tool tasks (csv-merge, definition, bugfix) four to seven requests and 1,100 to 2,800.
+
+### Suite v4: the three v3 tasks that did not separate, made again
+
+`definition-audit`, `bugfix-library` and `csv-merge-notools` were passed by Haiku at low effort and Sonnet at medium effort
+in every run of `v3-cal-1`. Under a new suite name (a task is never changed under its old one, and the v3 hashes stay)
+`scripts/bench_suite4.py` makes each again, bigger and more structured, never in other words: the prompts of the audit and
+the library task are the v3 words. All three are `spare`, so `--tasks all`, `ladder2` and `notools` are unchanged; run
+them by name. Every size and every level here is **ESTIMATED** until the probe `v3-cal-2` has run them (Haiku low and
+Sonnet medium, 3 repeats, 18 runs; the same reading rule).
+
+| Level | Task | What changed from the v3 task (ESTIMATED level) | Checks |
+|---|---|---|---|
+| 4 | definition-audit-v4 | 626 invoice rows and 68 credit notes (v3: 265 and 26); 16 numbered rules (v3: 12): invoices under 5.00 net USD do not count, a quarterly plan spread over 3 months, a cap on the credit notes of one invoice by date, credit notes of zero or less ignored, test accounts left out only from a date in the changelog; 33 known mistakes (v3: 21); the same eight figures to the cent | the same nine |
+| 5 | bugfix-library-v4 | 18 seeded bugs (v3: 11), two visible; seven new functions in four new modules (`terms`, `amounts`, `periods`, `ranking`) with the README as the spec; the eleven v3 bugs are unchanged | 21: one per bug, the visible tests, a regression check and `files_intact` |
+| 6 | csv-merge-notools-v4 | three files of 180 rows (v3: 60), six regions named in a column (v3: three, one per file), one row in nine with no units and one in four with a padded price (v3: one in twelve and one in seven); no tools | six totals exact to the cent, and `answer_found` |
+
+The same fairness rules hold, checked by `selftest_bench3.py`: a package with one bug fails exactly that bug's check; each
+of the 33 known mistakes changes at least one figure and no two change them alike; the audit is worked out twice by
+independent programs and the CSV totals twice by independent methods; any correct fix or method passes.
 
 A run of many settings is long, so `bench` is built to be stopped and continued:
 

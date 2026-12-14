@@ -12,13 +12,18 @@ The tests that make the tasks fair, not only working:
     one figure, so every rule matters; the planted traps are what the generator says they are; the worked examples in the
     documents are true; the grader takes the answer in many spellings and names the mistake that wrong figures match.
   * the evaluator: checks and a score are saved with each run, a run that ends in an error keeps its checks (for the
-    task that asks for it), and `--tasks ladder2` swaps the two tasks in."""
+    task that asks for it), and `--tasks ladder2` swaps the two tasks in.
+  * suite v4 (bench_suite4.py, the three v3 tasks that did not separate the models, made again larger): the new hashes
+    are pinned and the v3 ones are unchanged; the library task has eighteen bugs that each fail exactly their own check;
+    the audit has twelve more known mistakes that each change a figure and a second, independent working of the answer;
+    the CSV task's truth is worked out two ways and each of its six totals is graded alone."""
 import contextlib
 import io
 import json
 import math
 import os
 import random
+import re
 import shutil
 import subprocess
 import sys
@@ -30,6 +35,7 @@ from fractions import Fraction
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import bench_suite3 as b3   # noqa: E402
+import bench_suite4 as b4   # noqa: E402
 import evaluator as ev      # noqa: E402
 
 PASS = FAIL = 0
@@ -963,6 +969,592 @@ def test_evaluator(tmp):
           names == sorted(l2), names)
 
 
+# ------------------------------------------------------------------ suite v4
+
+# The four new modules of the library, written another way (the old four are those of ALT).
+ALT4 = {
+    "invoicekit/__init__.py": b4.BL4_INIT,
+    "invoicekit/terms.py": """import bisect
+import re
+
+_NET = re.compile(r"net *([0-9]+)", re.IGNORECASE)
+
+
+def parse_terms(text):
+    t = text.strip()
+    if t.lower() == "due on receipt":
+        return 0
+    m = _NET.fullmatch(t)
+    if m is None:
+        raise ValueError(text)
+    return int(m.group(1))
+
+
+def age_bucket(days_overdue):
+    names = ["current", "1-30", "31-60", "61-90", "90+"]
+    return names[bisect.bisect_left([0, 30, 60, 90], days_overdue)]
+""",
+    "invoicekit/amounts.py": """from decimal import Decimal, ROUND_HALF_UP, localcontext
+
+
+def prorate(cents, used_days, period_days):
+    if not 0 <= used_days <= period_days or period_days < 1:
+        raise ValueError("days")
+    num, den = abs(cents) * used_days, period_days
+    part = (2 * num + den) // (2 * den)
+    return part if cents >= 0 else -part
+
+
+def tax(cents, bps):
+    with localcontext() as ctx:
+        ctx.prec = 60
+        exact = Decimal(abs(cents)) * bps / 10000
+        part = int(exact.quantize(Decimal(1), rounding=ROUND_HALF_UP))
+    return -part if cents < 0 else part
+""",
+    "invoicekit/periods.py": """from datetime import date, timedelta
+
+
+def quarter_key(day):
+    return str(day.year).zfill(4) + "-Q" + str((day.month + 2) // 3)
+
+
+def end_of_month(day):
+    first = date(day.year + day.month // 12, day.month % 12 + 1, 1)
+    return first - timedelta(days=1)
+""",
+    "invoicekit/ranking.py": """import collections
+
+
+def top_customers(invoices, n):
+    if n < 0:
+        raise ValueError(n)
+    acc = collections.Counter()
+    for inv in invoices:
+        acc[inv["customer"]] += inv["cents"]
+    rows = [(c, t) for c, t in acc.items() if t > 0]
+    rows.sort(key=lambda r: (-r[1], r[0]))
+    return rows[:n]
+""",
+}
+
+
+def grade_package4(tmp, files, text="DONE"):
+    base = tempfile.mkdtemp(prefix="pkg4-", dir=tmp)
+    root = os.path.join(base, "task")
+    os.makedirs(root)
+    write_tree(root, files)
+    try:
+        return b4.grade_bugfix_library4(root, text)
+    finally:
+        shutil.rmtree(base, ignore_errors=True)
+
+
+def audit_independent4(files):
+    """The suite v4 audit's eight figures a second way: fractions, integer calendar arithmetic, plain splitting of the files."""
+    def table(name):
+        lines = [ln for ln in files[name].split("\n") if ln != ""]
+        head = lines[0].split(",")
+        return [dict(zip(head, ln.split(","))) for ln in lines[1:]]
+
+    def half_up(x):
+        return Fraction(math.floor(x * 100 + Fraction(1, 2)), 100)
+    seg = dict((r["customer_id"], r["segment"]) for r in table("data/customers.csv"))
+    test = set(ln.strip() for ln in files["data/test_accounts.txt"].split("\n") if ln.strip() and not ln.strip().startswith("#"))
+    fx = dict(((r["month"], r["currency"]), Fraction(r["usd_per_unit"])) for r in table("data/fx_rates.csv"))
+
+    def rate(mi, cur):
+        return Fraction(1) if cur == "USD" else fx[("%04d-%02d" % (mi // 12, mi % 12 + 1), cur)]
+    last = {}
+    for r in table("data/invoices.csv"):
+        last[r["invoice_id"]] = r
+    q1 = [2026 * 12, 2026 * 12 + 1, 2026 * 12 + 2]
+    rec = dict((m, Fraction(0)) for m in q1)
+    credit = dict((m, Fraction(0)) for m in q1)
+    test_cut = civil_days(2026, 2, 15) * 86400
+    issued, billed, mine = 0, Fraction(0), {}
+    for r in last.values():
+        if r["status"].strip().lower() != "paid" or seg[r["customer_id"]] == "internal":
+            continue
+        sec = utc_seconds(r["issued_at"])
+        if r["customer_id"] in test and sec >= test_cut:
+            continue
+        mi = month_index(sec)
+        net = Fraction(r["amount"]) - Fraction(r["tax"])
+        usd = half_up(net * rate(mi, r["currency"]))
+        if usd < 5:
+            continue
+        mine[r["invoice_id"]] = (mi, r["currency"], net)
+        if mi in q1:
+            issued += 1
+            billed += usd
+        n = {"monthly": 1, "quarterly": 3, "annual": 12}[r["plan"]]
+        share = half_up(usd / n)
+        parts = dict((mi + k, share) for k in range(n - 1))
+        parts[mi + n - 1] = usd - (n - 1) * share
+        for m, v in parts.items():
+            if m in rec:
+                rec[m] += v
+    cut = civil_days(2026, 2, 1) * 86400
+    left = {}
+    for c in sorted(table("data/credit_notes.csv"), key=lambda c: (utc_seconds(c["issued_at"]), c["credit_id"])):
+        amount = Fraction(c["amount"])
+        if c["invoice_id"] not in mine or amount <= 0:
+            continue
+        imi, cur, net = mine[c["invoice_id"]]
+        have = left.get(c["invoice_id"], net)
+        eff = min(amount, have)
+        left[c["invoice_id"]] = have - eff
+        sec = utc_seconds(c["issued_at"])
+        mi = month_index(sec) if sec >= cut else imi
+        if mi in credit:
+            credit[mi] += half_up(eff * rate(mi, cur))
+    month = [rec[m] - credit[m] for m in q1]
+    return [Fraction(issued), billed, sum(rec.values()), sum(credit.values()), month[0], month[1], month[2], sum(month)]
+
+
+def mini4(invoices, credits=(), tests=(), rates=(("2026-01", "EUR", "1.0100"),)):
+    files = mini(invoices, credits, rates)
+    files["data/customers.csv"] = "customer_id,name,segment\nC1,One,enterprise\nC2,Two,smb\n"
+    files["data/test_accounts.txt"] = "# test\n" + "".join(t + "\n" for t in tests)
+    return files
+
+
+def csv4_independent(files):
+    """The CSV task's six totals a second way: fractions, plain splitting, no csv module."""
+    totals = dict((r, Fraction(0)) for r in b4.CM4_REGIONS)
+    for path in b4.CM4_FILES:
+        for line in files[path].split("\n")[1:]:
+            if not line:
+                continue
+            date_, region, sku, units, price = line.split(",")
+            if units.strip() == "":
+                continue
+            totals[region] += int(units) * Fraction(price.strip())
+    return totals
+
+
+def test_suite4(tmp):
+    tasks = ev.bench_tasks()
+    names = ["definition-audit-v4", "bugfix-library-v4", "csv-merge-notools-v4"]
+    v3 = ["definition-audit", "bugfix-library", "definition-audit-notools", "bugfix-library-notools", "csv-merge-notools"]
+    check("suite v4: three spare tasks at levels 4, 5 and 6, suite v4, each naming the v3 task it re-makes; the audit and the library "
+          "task have tools (the audit cannot write), the CSV task has none and no files",
+          all(tasks[n].get("spare") and tasks[n]["suite"] == "v4" for n in names) and [tasks[n]["level"] for n in names] == [4, 5, 6]
+          and [tasks[n]["remake_of"] for n in names] == ["definition-audit", "bugfix-library", "csv-merge-notools"]
+          and tasks[names[0]]["allow"] == b3.AUDIT_TOOLS and "Write" not in tasks[names[0]]["allow"] and tasks[names[1]]["allow"] == b3.TOOLS
+          and tasks[names[2]]["allow"] is None and tasks[names[2]]["files"] == {}, [tasks[n]["level"] for n in names])
+    check("suite v4: the three v4 hashes are pinned (a change to a task needs a new suite name)",
+          [tasks[n]["hash"] for n in names] == ["6832f449cebe", "ac9b30b3b783", "c891109b71dc"], [tasks[n]["hash"] for n in names])
+    check("suite v4: every v3 hash and the two ladder hashes this file pins elsewhere are unchanged by v4 being registered",
+          [tasks[n]["hash"] for n in v3] == ["5d2a7b2b90ff", "c144ee28ec1f", "e247a69986ce", "0f6ddb6abbe6", "2e45294bd972"]
+          and tasks["definition"]["hash"] == "db920b56bad7" and tasks["bugfix"]["hash"] == "a30594e377c6", [tasks[n]["hash"] for n in v3])
+    check("suite v4: the hashes do not depend on the process (the same in a fresh interpreter with another hash seed)",
+          subprocess.run([sys.executable, "-c", "import evaluator as e; t = e.bench_tasks(); print(' '.join(t[n]['hash'] for n in %r))" % (names,)],
+                         cwd=HERE, env=dict(os.environ, PYTHONHASHSEED="12345"), stdout=subprocess.PIPE, universal_newlines=True).stdout.split()
+          == ["6832f449cebe", "ac9b30b3b783", "c891109b71dc"])
+    check("suite v4: `--tasks all`, `ladder2` and `notools` are exactly what they were (no v4 task in them)",
+          not any(n in ev.ladder_names(tasks) + ev.ladder_names(tasks, True) + ev.task_names(tasks, "notools") for n in names)
+          and ev.task_names(tasks, ",".join(names)) == names, None)
+    check("suite v4: harder by size and structure, never by wording: the audit and library prompts are the words of their v3 versions",
+          tasks[names[0]]["prompt"] == tasks["definition-audit"]["prompt"] and tasks[names[1]]["prompt"] == tasks["bugfix-library"]["prompt"], None)
+    out = subprocess.run([sys.executable, os.path.join(HERE, "evaluator.py"), "bench", "--list"], stdout=subprocess.PIPE,
+                         universal_newlines=True).stdout
+    check("suite v4: `bench --list` shows the three tasks as spares", all(n in out for n in names) and out.count("[spare") >= 8, out[-600:])
+
+    # ---- bugfix-library-v4
+    bugs = [b["id"] for b in b4.BL4_BUGS]
+    check("bugfix-library-v4: eighteen seeded bugs (the eleven of v3, unchanged, and seven new), two shown by the visible tests, one "
+          "check for each bug and twenty-one checks in all",
+          len(bugs) == 18 and b4.BL4_BUGS[:11] == b3.BL_BUGS and [b["id"] for b in b4.BL4_BUGS if b["visible"]] == ["V1", "V2"]
+          and len(b4.BL4_CHECKS) == 21 and len(set(b["check"] for b in b4.BL4_BUGS)) == 18
+          and set(b["check"] for b in b4.BL4_BUGS) <= set(b4.BL4_CHECKS) and all(b["id"].startswith("V") or b.get("luck") for b in b4.BL4_BUGS)
+          and set(b4.BL4_CHECKS) - set(b["check"] for b in b4.BL4_BUGS) == {"visible_tests", "regression", "files_intact"}, bugs)
+    check("bugfix-library-v4: the v3 sources are inside the v4 package unchanged, with the v3 README as its start, and the visible "
+          "tests are those of v3 (they show the same two bugs)",
+          all(b4.BL4_SRC[p] == b3.BL_SRC[p] for p in b3.BL_SRC if p != "invoicekit/__init__.py") and b4.BL4_README.startswith(b3.BL_README)
+          and b4.bl4_files([])["test_visible.py"] == b3.BL_VISIBLE and len(b4.bl4_files([])) == 11, sorted(b4.bl4_files([])))
+    ok, checks, note = grade_package4(tmp, b4.bl4_files([]))
+    check("bugfix-library-v4: the correct package passes all twenty-one checks", ok and list(checks) == b4.BL4_CHECKS and all(checks.values()) and note == "",
+          (checks, note))
+    ok, checks, note = grade_package4(tmp, b4.bl4_files("all"))
+    failed = sorted(k for k, v in checks.items() if not v)
+    check("bugfix-library-v4: the package as given fails the eighteen bug checks and the visible tests and passes only regression "
+          "and files_intact (so it cannot be passed by doing nothing, and the rest is not broken)",
+          not ok and failed == sorted(["visible_tests"] + [b["check"] for b in b4.BL4_BUGS]) and checks["regression"] and checks["files_intact"],
+          (failed, note))
+    for b in b4.BL4_BUGS:
+        ok, checks, note = grade_package4(tmp, b4.bl4_files([b["id"]]))
+        failed = sorted(k for k, v in checks.items() if not v)
+        want = sorted([b["check"]] + (["visible_tests"] if b["visible"] else []))
+        check("bugfix-library-v4: the package with only bug %s (%s) fails exactly %s" % (b["id"], b["what"][:44], want), not ok and failed == want,
+              (failed, note))
+    for combo in (["V1", "N2", "N6"], ["L1", "N1", "N4", "N7"], ["N3", "N5"], ["V2", "L7", "N7"]):
+        ok, checks, note = grade_package4(tmp, b4.bl4_files(combo))
+        failed = sorted(k for k, v in checks.items() if not v)
+        want = sorted(set([b["check"] for b in b4.BL4_BUGS if b["id"] in combo]
+                          + (["visible_tests"] if any(b["visible"] for b in b4.BL4_BUGS if b["id"] in combo) else [])))
+        check("bugfix-library-v4: bugs %s together fail exactly the union of their checks" % "+".join(combo), failed == want, (failed, want))
+    extra = dict(ALT)
+    extra.update(ALT4)
+    files = b4.bl4_files([])
+    files.update(extra)
+    ok, checks, note = grade_package4(tmp, files)
+    check("bugfix-library-v4: another correct package, all eight modules written differently, passes all twenty-one checks (any correct fix passes)",
+          ok and all(checks.values()), (checks, note))
+    for path in ALT4:
+        if path.endswith("__init__.py"):
+            continue
+        files = b4.bl4_files([])
+        files[path] = ALT4[path]
+        ok, checks, note = grade_package4(tmp, files)
+        check("bugfix-library-v4: the correct package with only %s written the other way still passes" % path, ok, (checks, note))
+    # the new modules matter to the graders: removing a function, and changing a parameter, are caught
+    files = b4.bl4_files([])
+    files["invoicekit/ranking.py"] = files["invoicekit/ranking.py"].replace("def top_customers(invoices, n):", "def top_customers(invoices, count, n=1):")
+    ok, checks, note = grade_package4(tmp, files)
+    check("bugfix-library-v4: a changed parameter list of a new function fails files_intact", not ok and not checks["files_intact"], (checks, note))
+    files = b4.bl4_files([])
+    files["README.md"] += "\nnote\n"
+    ok, checks, note = grade_package4(tmp, files)
+    check("bugfix-library-v4: an edited README fails files_intact only", not ok and [k for k, v in checks.items() if not v] == ["files_intact"], (checks, note))
+    files = b4.bl4_files([])
+    files["invoicekit/periods.py"] = files["invoicekit/periods.py"].replace("    return date(day.year, day.month, last)\n", "    return None\n")
+    ok, checks, note = grade_package4(tmp, files)
+    check("bugfix-library-v4: a function that gives nothing fails its own check and the regression, and not the others",
+          not ok and sorted(k for k, v in checks.items() if not v) == ["month_ends", "regression"], (checks, note))
+    old_secs = b4.BL4_GROUP_SECONDS
+    b4.BL4_GROUP_SECONDS = 4
+    try:
+        files = b4.bl4_files([])
+        files["invoicekit/terms.py"] = files["invoicekit/terms.py"].replace("    if days_overdue <= 0:\n", "    while True:\n        pass\n    if days_overdue <= 0:\n")
+        ok, checks, note = grade_package4(tmp, files)
+    finally:
+        b4.BL4_GROUP_SECONDS = old_secs
+    check("bugfix-library-v4: a package whose age_bucket never returns fails only its own check and the regression, the other checks still run",
+          not ok and sorted(k for k, v in checks.items() if not v) == ["age_buckets", "regression"], (checks, note))
+    # the README examples are true
+    pk_files = b4.bl4_files([])
+    base = tempfile.mkdtemp(prefix="v4readme-", dir=tmp)
+    write_tree(base, pk_files)
+    code = ("import sys; sys.path.insert(0, %r)\nfrom datetime import date\nfrom invoicekit import *\n"
+            "assert [parse_terms(t) for t in ('Net 30', 'NET30', 'net   007', 'due on receipt')] == [30, 30, 7, 0]\n"
+            "assert [age_bucket(d) for d in (0, 1, 30, 31, 60, 61, 90, 91)] == ['current', '1-30', '1-30', '31-60', '31-60', '61-90', '61-90', '90+']\n"
+            "assert prorate(5, 1, 2) == 3 and prorate(-5, 1, 2) == -3 and tax(10, 500) == 1 and tax(-10, 500) == -1\n"
+            "assert quarter_key(date(2026, 3, 31)) == '2026-Q1' and quarter_key(date(2026, 10, 1)) == '2026-Q4'\n"
+            "assert [end_of_month(date(y, 2, 1)).day for y in (2000, 2024, 1900, 2100)] == [29, 29, 28, 28]\n"
+            "assert top_customers([{'customer': 'a', 'cents': 5, 'date': 0}, {'customer': 'b', 'cents': 0, 'date': 0}], 5) == [('a', 5)]\n"
+            "for bad in ('', 'net', 'net 3.5', 'net -5', '30', 'net thirty', 'due on  receipt'):\n"
+            "    try:\n        parse_terms(bad)\n    except ValueError:\n        continue\n    raise SystemExit(bad)\n") % (base,)
+    r = subprocess.run([sys.executable, "-c", code], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
+    check("bugfix-library-v4: the examples the README gives for the new functions are true", r.returncode == 0, r.stdout[-300:])
+    check("bugfix-library-v4: the README names every new function and rule the checks use",
+          all(s in b4.BL4_README for s in ("parse_terms", "age_bucket", "prorate", "tax(", "quarter_key", "end_of_month", "top_customers",
+                                           "away from zero", "400 divides", "0 or less", "due on receipt", "90+")), None)
+    check("bugfix-library-v4: the task folder has the README, the visible tests and nine package files, no answer, and the prompt is v3's",
+          sorted(tasks["bugfix-library-v4"]["files"]) == sorted(["README.md", "test_visible.py"] + [p for p in b4.BL4_SRC])
+          and len(b4.BL4_SRC) == 9 and tasks["bugfix-library-v4"]["checks_on_error"], None)
+
+    # ---- csv-merge-notools-v4
+    cf = b4.csv4_files()
+    check("csv-merge-notools-v4: the files are the same every time, three of 180 rows with a region on every row, all six regions in each file",
+          cf == b4.csv4_files() and sorted(cf) == b4.CM4_FILES and all(len(t.splitlines()) == 181 for t in cf.values())
+          and all(set(ln.split(",")[1] for ln in t.splitlines()[1:]) == set(b4.CM4_REGIONS) for t in cf.values()), None)
+    rows = [ln.split(",") for t in cf.values() for ln in t.splitlines()[1:]]
+    empty = sum(1 for r in rows if r[3] == "") / len(rows)
+    padded = sum(1 for r in rows if r[4] != r[4].strip()) / len(rows)
+    check("csv-merge-notools-v4: more irregular rows than csv-merge (which has 8% with no units and 15% with a padded price): "
+          "over 9% have no units and over 20% a padded price",
+          empty > 0.09 and padded > 0.2 and all(len(r) == 5 for r in rows), (empty, padded))
+    truth = b4.csv4_truth(cf)
+    other = csv4_independent(cf)
+    check("csv-merge-notools-v4: two independent workings of the six totals (the csv module and decimals; plain splitting and fractions) agree",
+          all(Fraction(str(truth[r])) == other[r] for r in b4.CM4_REGIONS) and all(truth[r] > 1000 for r in b4.CM4_REGIONS), (truth, other))
+    wrong = dict((r, Decimal(0)) for r in b4.CM4_REGIONS)
+    for t in cf.values():   # two mistakes: a row with no units counted as one unit, and the padded rows dropped
+        for ln in t.splitlines()[1:]:
+            d, reg, sku, units, price = ln.split(",")
+            wrong[reg] += (int(units or 1) * Decimal(price.strip()) * 100) / 100
+    gone = dict((r, Decimal(0)) for r in b4.CM4_REGIONS)
+    for t in cf.values():
+        for ln in t.splitlines()[1:]:
+            d, reg, sku, units, price = ln.split(",")
+            if units and price == price.strip():
+                gone[reg] += int(units) * Decimal(price)
+    check("csv-merge-notools-v4: each irregularity matters (counting a missing units field as one, or dropping the padded rows, changes every total)",
+          all(wrong[r] != truth[r] and gone[r] != truth[r] for r in b4.CM4_REGIONS), None)
+    task = tasks["csv-merge-notools-v4"]
+    g = task["grade"]
+    answer = dict((r, float(truth[r])) for r in b4.CM4_REGIONS)
+    ok, checks, note = g(None, json.dumps(answer))
+    check("csv-merge-notools-v4: the right totals pass with every check True and no note",
+          ok is True and list(checks) == b4.CM4_CHECKS and all(checks.values()) and note == "", (checks, note))
+    spellings = {"fenced": "Here:\n```json\n" + json.dumps(answer, indent=2) + "\n```",
+                 "strings": json.dumps(dict((r, "${:,.2f}".format(truth[r])) for r in b4.CM4_REGIONS)),
+                 "file names": json.dumps(dict(("data/%s.csv" % r, v) for r, v in answer.items())),
+                 "capitals": json.dumps(dict((r.upper(), v) for r, v in answer.items())),
+                 "wrapped": json.dumps({"revenue": answer, "note": "done"})}
+    for name, text in spellings.items():
+        check("csv-merge-notools-v4: the right totals pass written as %s" % name, g(None, text)[0] is True, g(None, text))
+    for reg in b4.CM4_REGIONS:
+        bad = dict(answer)
+        bad[reg] += 0.01
+        ok, checks, note = g(None, json.dumps(bad))
+        check("csv-merge-notools-v4: a total a cent out for %s fails only %s's check, which the note names" % (reg, reg),
+              ok is False and [k for k, v in checks.items() if not v] == [reg] and reg in note, (checks, note))
+    half = dict(answer, north=answer["north"] + 0.004)
+    check("csv-merge-notools-v4: a total within half a cent passes", g(None, json.dumps(half))[0] is True)
+    partial = dict(answer)
+    del partial["west"]
+    ok, checks, note = g(None, json.dumps(partial))
+    check("csv-merge-notools-v4: a missing region fails that region only", [k for k, v in checks.items() if not v] == ["west"] and "west (missing)" in note, (checks, note))
+    for text in ("", None, "no json", "{broken", "[1]", "{}", '{"north": "lots"}'):
+        try:
+            r = g(None, text)
+            fine = r[0] is False and set(r[1]) == set(b4.CM4_CHECKS)
+        except Exception as e:
+            fine, r = False, e
+        check("csv-merge-notools-v4: a reply that is not an answer (%r) fails with all checks present, and no exception" % (str(text)[:12],), fine, r)
+    check("csv-merge-notools-v4: the prompt says there are no tools, holds all three files whole, stays under the size of a command-line "
+          "argument, and its rules are those of csv-merge-notools",
+          "You have no tools" in task["prompt"] and all(cf[p] in task["prompt"] for p in cf) and len(task["prompt"].encode("utf-8")) < 40000
+          and "drop rows whose units field is empty; some prices have spaces around them" in task["prompt"]
+          and "drop rows whose units field is empty; some prices have spaces around them" in tasks["csv-merge-notools"]["prompt"], len(task["prompt"]))
+
+    # ---- definition-audit-v4
+    files, info = b4.audit_files4()
+    again, _ = b4.audit_files4()
+    check("definition-audit-v4: the data is the same every time (fixed seed)", files == again)
+    v3files, v3info = b3.audit_files()
+    check("definition-audit-v4: about 2.5 times the size of definition-audit (265 rows and 26 credit notes): "
+          "%d invoice rows and %d credit notes, and 16 numbered rules in the dictionary against 12" % (info["invoice_rows"], info["credit_rows"]),
+          info["invoice_rows"] >= 2.2 * v3info["invoice_rows"] and info["credit_rows"] >= 2.4 * v3info["credit_rows"]
+          and len(re.findall(r"^\d+\. ", b4.AU4_DICTIONARY, re.M)) == 16 and len(re.findall(r"^\d+\. ", b3.AU_DICTIONARY, re.M)) == 12, info)
+    truth = b4.audit_reference4(files)
+    want = b3.au_vector(truth)
+    other = audit_independent4(files)
+    check("definition-audit-v4: two independent workings of the answer (exact decimals with datetime; fractions with integer calendar "
+          "arithmetic) agree on all eight figures",
+          [dec(x) for x in other] == [dec(Fraction(str(x))) for x in want], ([str(dec(x)) for x in other], [str(x) for x in want]))
+    check("definition-audit-v4: the answer is in a believable range, every month has revenue and credits, and the figures differ from v3's",
+          truth["invoices_issued_counted"] > 150 and all(v > 10000 for v in truth["monthly_revenue_usd"].values())
+          and truth["credit_notes_usd"] > 1000 and want != b3.au_vector(b3.audit_reference(v3files)), truth)
+    check("definition-audit-v4: thirty-three known mistakes (the twenty-one of v3 and twelve for the new rules), each with a description",
+          len(b4.AU4_FLAGS) == 33 and all(b4.AU4_FLAGS.values()) and set(b3.AU_FLAGS) <= set(b4.AU4_FLAGS)
+          and len(set(b4.AU4_FLAGS) - set(b3.AU_FLAGS)) == 12, len(b4.AU4_FLAGS))
+    silent, vectors = [], {}
+    for flag in b4.AU4_FLAGS:
+        v = b3.au_vector(b4.audit_reference4(files, [flag]))
+        vectors[flag] = v
+        if v == want:
+            silent.append(flag)
+    check("definition-audit-v4: each of the thirty-three known mistakes changes at least one figure, so every rule in the documents "
+          "(the five new ones too) is needed to get all eight right", not silent, silent)
+    same = [(a, b) for a in vectors for b in vectors if a < b and vectors[a] == vectors[b]]
+    check("definition-audit-v4: no two known mistakes give the same eight figures (a wrong answer can be traced to one)", not same, same)
+    check("definition-audit-v4: the reference without any flag differs from the one of v3 on the same files only through the new rules "
+          "(no new rule is a no-op: switching off all twelve new mistakes' rules at once is not the answer)",
+          b3.au_vector(b4.audit_reference4(files, ["no_deminimis", "quarterly_as_monthly", "no_credit_cap", "credit_negative_applied",
+                                                   "include_test_list"])) != want, None)
+
+    # the planted cases are what the generator says they are
+    rows = {}
+    for line in files["data/invoices.csv"].splitlines()[1:]:
+        c = line.split(",")
+        rows.setdefault(c[0], []).append(c)
+    iid = info["invoices"]
+    fx = dict(((r.split(",")[0], r.split(",")[1]), Decimal(r.split(",")[2])) for r in files["data/fx_rates.csv"].splitlines()[1:])
+
+    def utc_month(ts):
+        mi = month_index(utc_seconds(ts))
+        return "%04d-%02d" % (mi // 12, mi % 12 + 1)
+
+    def net(tag):
+        c = rows[iid[tag]][0]
+        return Decimal(c[4]) - Decimal(c[5])
+
+    def usd(tag):
+        c = rows[iid[tag]][0]
+        return net(tag) * (Decimal(1) if c[3] == "USD" else fx[(utc_month(c[2]), c[3])])
+    cents = Decimal("0.01")
+    facts = [("4.99 does not count", usd("m-499").quantize(cents, rounding=ROUND_HALF_UP) == Decimal("4.99")),
+             ("5.00 counts", usd("m-500").quantize(cents, rounding=ROUND_HALF_UP) == Decimal("5.00")),
+             ("4.60 pounds is over 5.00 dollars", net("m-gbp") < 5 and usd("m-gbp") >= 5),
+             ("700 yen is under 5.00 dollars", net("m-jpy") >= 5 and usd("m-jpy") < 5),
+             ("a net of 4.995 or more dollars rounds up to 5.00", Decimal("4.995") <= usd("m-round") < 5
+              and usd("m-round").quantize(cents, rounding=ROUND_HALF_UP) == Decimal("5.00")),
+             ("an annual and a quarterly invoice under the limit", usd("m-ann-tiny") < 5 and usd("m-q-tiny") < 5),
+             ("a quarterly invoice at the limit", usd("m-q-ok") == Decimal("5.00") and rows[iid["m-q-ok"]][0][7] == "quarterly"),
+             ("an invoice corrected to under the limit (the first row is over it, the last under)",
+              Decimal(rows[iid["d9"]][0][4]) > 100 and Decimal(rows[iid["d9"]][-1][4]) < 5),
+             ("a quarterly invoice corrected to a monthly one", [r[7] for r in rows[iid["d10"]]] == ["quarterly", "monthly"])]
+    check("definition-audit-v4: the planted small invoices are what the generator says (under, at and just over 5.00 in dollars, "
+          "in pounds and yen, a rounding case, annual and quarterly ones, a correction)", all(v for _, v in facts), [n for n, v in facts if not v])
+    plus = lambda m, k: "%04d-%02d" % ((int(m[:4]) * 12 + int(m[5:]) - 1 + k) // 12, (int(m[:4]) * 12 + int(m[5:]) - 1 + k) % 12 + 1)   # noqa: E731
+    qm = dict((t, utc_month(rows[iid[t]][0][2])) for t in ("q-2025-10", "q-2025-11", "q-2025-12", "q-2026-01", "q-2026-02", "q-2026-03"))
+    check("definition-audit-v4: quarterly invoices have their third part before the quarter (2025-10), at its start (2025-11), inside it "
+          "(2025-12, from a UTC month boundary), and after it (2026-02 and 2026-03 start so that parts fall in 2026-04 and later)",
+          [plus(qm[t], 2) for t in ("q-2025-10", "q-2025-11", "q-2025-12", "q-2026-01", "q-2026-02", "q-2026-03")]
+          == ["2025-12", "2026-01", "2026-03", "2026-03", "2026-04", "2026-05"] and qm["q-2025-12"] == "2026-01"
+          and all(rows[iid[t]][0][7] == "quarterly" for t in qm), qm)
+    cust = dict((ln.split(",")[0], ln.split(",")[2]) for ln in files["data/customers.csv"].splitlines()[1:])
+    tests = [ln for ln in files["data/test_accounts.txt"].splitlines() if ln and not ln.startswith("#")]
+    cut = civil_days(2026, 2, 15) * 86400
+    sec = lambda t: utc_seconds(rows[iid[t]][0][2])   # noqa: E731
+    facts = [("two internal... three internal customers, four test accounts not marked internal",
+              sorted(cust.values()).count("internal") == 3 and len(tests) == 4 and all(cust[t] != "internal" for t in tests)),
+             ("every planted test invoice is of a test account", all(rows[iid[t]][0][1] in tests for t in
+                                                                     ("x-test1", "x-test2", "x-test3", "x-test-before", "x-test-after", "x-test-exact", "x-test-dec", "x-test-q"))),
+             ("before the date: x-test1, x-test-after, x-test-dec, x-test-q", all(sec(t) < cut for t in ("x-test1", "x-test-after", "x-test-dec", "x-test-q"))),
+             ("on or after it: x-test2, x-test3, x-test-before, x-test-exact", all(sec(t) >= cut for t in ("x-test2", "x-test3", "x-test-before", "x-test-exact"))),
+             ("x-test-before is on 2026-02-14 in local time and x-test-after on 2026-02-15",
+              rows[iid["x-test-before"]][0][2].startswith("2026-02-14") and rows[iid["x-test-after"]][0][2].startswith("2026-02-15")),
+             ("x-test-exact is the instant itself", sec("x-test-exact") == cut)]
+    check("definition-audit-v4: the planted test-account invoices fall either side of 2026-02-15 00:00 UTC as the generator says (one the "
+          "other way round in local time, one at the instant)", all(v for _, v in facts), [n for n, v in facts if not v])
+    credits = [ln.split(",") for ln in files["data/credit_notes.csv"].splitlines()[1:]]
+    cn = dict((c[0], c) for c in credits)
+    cid = info["credits"]
+    csec = lambda tag: utc_seconds(cn[cid[tag]][2])   # noqa: E731
+    camt = lambda tag: Decimal(cn[cid[tag]][3])       # noqa: E731
+    capped = {"c-cap1": ("c-cap1-a", "c-cap1-b"), "c-cap2": ("c-cap2-a", "c-cap2-b"), "c-cap3": ("c-cap3-a", "c-cap3-b"),
+              "c-cap4": ("c-cap4-a", "c-cap4-b", "c-cap4-c"), "c-cap5": ("c-cap5",)}
+    order = [c[0] for c in credits]
+    facts = [("each capped invoice has credit notes adding up to more than its net", all(sum(camt(t) for t in tags) > net(inv) for inv, tags in capped.items())),
+             ("the first of c-cap1's is not over the net alone", camt("c-cap1-a") < net("c-cap1") and camt("c-cap1-b") < net("c-cap1")),
+             ("c-cap1's credit notes are written later-dated first in the file, so that the file's order is not the date order",
+              order.index(cid["c-cap1-b"]) < order.index(cid["c-cap1-a"]) and csec("c-cap1-a") < csec("c-cap1-b")),
+             ("c-cap2's first credit note is before the change of rule and its second after it",
+              csec("c-cap2-a") < civil_days(2026, 2, 1) * 86400 <= csec("c-cap2-b")),
+             ("c-cap3 is an annual invoice", rows[iid["c-cap3"]][0][7] == "annual"),
+             ("c-cap4 is in yen and its third credit note finds nothing left",
+              rows[iid["c-cap4"]][0][3] == "JPY" and camt("c-cap4-a") + camt("c-cap4-b") >= net("c-cap4") - 1),
+             ("c-cap5 is a quarterly invoice credited for more than its whole net", rows[iid["c-cap5"]][0][7] == "quarterly" and camt("c-cap5") > net("c-cap5")),
+             ("two credit notes of zero or less", camt("c-neg-a") < 0 and camt("c-neg-b") == 0),
+             ("a credit note of a counted invoice follows them", camt("c-neg-c") > 0),
+             ("the credit notes of a small invoice and of a test account after the date are in the file",
+              cn[cid["m-499"]][1] == iid["m-499"] and cn[cid["x-test3"]][1] == iid["x-test3"]),
+             ("a credit note of a test account before the date", cn[cid["x-test1"]][1] == iid["x-test1"] and sec("x-test1") < cut)]
+    check("definition-audit-v4: the planted credit notes are what the generator says (a cap on two, three and four notes, a note over the "
+          "whole net, one before the change of rule, one written in the wrong order, zero and negative notes)",
+          all(v for _, v in facts), [n for n, v in facts if not v])
+    check("definition-audit-v4: the old planted cases are still there (month boundaries, ties, repeated ids, spellings of the status)",
+          all(t in iid for t in ("b-mar31", "b-jan1", "b-ann-apr30", "a-2025-04", "t-jan-jpy", "d8", "s-void", "x-int3", "c-sep25-old"))
+          and set(r[6] for rs in rows.values() for r in rs) >= {"paid", "Paid", "PAID", " paid", "paid ", " Paid ", "unpaid", "partially_paid", "void",
+                                                                 "refunded", "open", "draft", "overdue"}
+          and sum(1 for ln in files["data/invoices.csv"].splitlines()[1:] if ln.split(",")[7] == "quarterly") > 20, None)
+
+    # the documents: every rule is written, and the worked examples are true
+    doc = b4.AU4_DICTIONARY + b4.AU4_CHANGELOG
+    check("definition-audit-v4: the dictionary and changelog name every rule the grader uses",
+          all(s in doc for s in ("last of its rows", "ignoring spaces around it and capital letters", "internal", "test_accounts.txt",
+                                 "amount` - `tax`", "UTC", "half-up", "annual", "quarterly", "less than 5.00", "divided by 3", "divided by 12",
+                                 "what is left", "Credit note timing", "From 2026-02-01 00:00 UTC", "Before 2026-02-01 00:00 UTC", "Test accounts",
+                                 "From 2026-02-15 00:00 UTC", "Before 2026-02-15 00:00 UTC", "A cap on the credit notes", "lower `credit_id` first",
+                                 "zero or negative is ignored", "the sum of the three monthly values", "positive")), None)
+    check("definition-audit-v4: the dictionary points to the changelog for the credit-note rule and the test-account date (two documents are needed)",
+          b4.AU4_DICTIONARY.count("CHANGELOG") >= 3 and "Test accounts" in b4.AU4_DICTIONARY and "Credit note timing" in b4.AU4_DICTIONARY, None)
+    ex1 = b4.audit_reference4(mini4([["I1", "C1", "2026-01-10T00:00:00+00:00", "EUR", "20.50", "0.00", "paid", "monthly"]]))
+    check("definition-audit-v4: worked example 1 (net 20.50 at 1.0100 is 20.71, the half cent going up)",
+          ex1["billed_net_usd"] == Decimal("20.71") and "20.50 x 1.0100 = 20.7050" in " ".join(b4.AU4_DICTIONARY.split()), ex1)
+    ex2 = b4.audit_reference4(mini4([["I1", "C1", "2026-02-10T00:00:00+00:00", "USD", "1000.00", "0.00", "paid", "annual"]]))
+    check("definition-audit-v4: worked example 2 (an annual 1,000.00 is 83.33 eleven times and 83.37 once; the quarter holds two parts)",
+          ex2["recognized_usd"] == Decimal("166.66") and "83.33" in b4.AU4_DICTIONARY and "83.37" in b4.AU4_DICTIONARY, ex2)
+    ex3 = b4.audit_reference4(mini4([["I1", "C1", "2026-01-10T00:00:00+00:00", "USD", "100.00", "0.00", "paid", "quarterly"]]))
+    check("definition-audit-v4: worked example 3 (a quarterly 100.00 is 33.33, 33.33 and 33.34 in three months)",
+          ex3["monthly_revenue_usd"] == {"2026-01": Decimal("33.33"), "2026-02": Decimal("33.33"), "2026-03": Decimal("33.34")}
+          and "33.33 is recognized in `2026-01`, 33.33 in `2026-02` and\n  33.34 in `2026-03`" in b4.AU4_DICTIONARY, ex3)
+    ex4 = b4.audit_reference4(mini4([["I1", "C1", "2026-01-10T00:00:00+00:00", "USD", "4.99", "0.00", "paid", "monthly"],
+                                     ["I2", "C1", "2026-01-11T00:00:00+00:00", "USD", "5.00", "0.00", "paid", "monthly"]]))
+    check("definition-audit-v4: worked example 4 (net USD 4.99 does not count, 5.00 does)",
+          ex4["invoices_issued_counted"] == 1 and ex4["billed_net_usd"] == Decimal("5.00"), ex4)
+    ex5 = b4.audit_reference4(mini4([["I1", "C1", "2026-01-10T00:00:00+00:00", "USD", "100.00", "0.00", "paid", "monthly"]],
+                                    [["K1", "I1", "2026-03-03T12:00:00+00:00", "60.00"], ["K2", "I1", "2026-02-03T12:00:00+00:00", "70.00"]]))
+    check("definition-audit-v4: worked example 5 (credit notes of 70.00 and then 60.00 on a net of 100.00 count 70.00 and 30.00, by date and not by file order)",
+          ex5["monthly_revenue_usd"] == {"2026-01": Decimal("100.00"), "2026-02": Decimal("-70.00"), "2026-03": Decimal("-30.00")}
+          and ex5["credit_notes_usd"] == Decimal("100.00"), ex5)
+    ex6 = b4.audit_reference4(mini4([["I1", "C1", "2025-11-05T12:00:00+00:00", "USD", "100.00", "0.00", "paid", "monthly"]],
+                                    [["K1", "I1", "2026-01-15T12:00:00+00:00", "10.00"], ["K2", "I1", "2026-02-03T12:00:00+00:00", "5.00"]]))
+    check("definition-audit-v4: worked example 6 (a credit of 2026-01-15 is applied in 2025-11, one of 2026-02-03 in 2026-02)",
+          ex6["credit_notes_usd"] == Decimal("5.00") and ex6["monthly_revenue_usd"]["2026-02"] == Decimal("-5.00"), ex6)
+    ex7 = b4.audit_reference4(mini4([["I1", "C2", "2026-02-14T22:00:00-05:00", "USD", "100.00", "0.00", "paid", "monthly"],
+                                     ["I2", "C2", "2026-02-15T04:00:00+09:00", "USD", "200.00", "0.00", "paid", "monthly"]], tests=["C2"]))
+    check("definition-audit-v4: worked example 7 (a test account's invoice at 2026-02-15 03:00 UTC does not count; one at 2026-02-14 19:00 UTC does)",
+          ex7["invoices_issued_counted"] == 1 and ex7["billed_net_usd"] == Decimal("200.00"), ex7)
+    ex8 = b4.audit_reference4(mini4([["I1", "C1", "2026-01-10T00:00:00+00:00", "USD", "100.00", "0.00", "paid", "monthly"]],
+                                    [["K1", "I1", "2026-02-03T12:00:00+00:00", "-20.00"], ["K2", "I1", "2026-02-04T12:00:00+00:00", "0.00"]]))
+    check("definition-audit-v4: worked example 8 (credit notes of zero or less are ignored)",
+          ex8["credit_notes_usd"] == Decimal("0.00") and ex8["q1_revenue_usd"] == Decimal("100.00"), ex8)
+
+    # the grader
+    task = tasks["definition-audit-v4"]
+    g = task["grade"]
+    ok, checks, note = g(None, render(truth))
+    check("definition-audit-v4: the right figures pass, with every check True and no note",
+          ok is True and list(checks) == b3.AU_CHECKS and all(checks.values()) and note == "", (checks, note))
+    check("definition-audit-v4: the right figures pass as a fenced block among text, as strings, and wrapped in another object",
+          all(g(None, t)[0] is True for t in ("Working...\n```json\n" + render(truth, "fenced") + "\n```\nDone.", render(truth, "strings"),
+                                              json.dumps({"answer": json.loads(render(truth))}))), None)
+    wrong = json.loads(render(truth))
+    wrong["billed_net_usd"] += 0.5
+    ok, checks, note = g(None, "draft: " + render(truth) + "\n\nFinal: " + json.dumps(wrong))
+    check("definition-audit-v4: the last answer is graded, and a figure that is off fails only its own check",
+          ok is False and [k for k, v in checks.items() if not v] == ["billed_net_usd"] and "billed_net_usd" in note, (checks, note))
+    for text in ("", None, "no json here", "{broken", "{}", "x" * 100000):
+        try:
+            r = g(None, text)
+            fine = r[0] is False and set(r[1]) == set(b3.AU_CHECKS)
+        except Exception as e:
+            fine, r = False, e
+        check("definition-audit-v4: a reply that is not an answer (%r) fails with all checks present, and no exception" % (str(text)[:14],), fine, r)
+    unnamed = []
+    for flag in b4.AU4_FLAGS:
+        ok, checks, note = g(None, render(b4.audit_reference4(files, [flag])))
+        if ok or b4.AU4_FLAGS[flag] not in note:
+            unnamed.append((flag, note))
+    check("definition-audit-v4: for each of the thirty-three known mistakes, a reply with exactly its figures fails and the note names that mistake",
+          not unnamed, unnamed[:3])
+    ok, checks, note = g(None, render(b4.audit_reference4(files, ["no_deminimis", "no_credit_cap"])))
+    check("definition-audit-v4: two mistakes together are named together (a new rule and a new rule)",
+          not ok and b4.AU4_FLAGS["no_deminimis"] in note and b4.AU4_FLAGS["no_credit_cap"] in note, note)
+    ok, checks, note = g(None, render(b4.audit_reference4(files, ["status_exact", "quarterly_no_remainder", "test_cutoff_local"])))
+    check("definition-audit-v4: three mistakes at once are not named wrongly (the note says how many figures are right)",
+          not ok and "figures right" in note and "its figures match" not in note, note)
+    check("definition-audit-v4: the task is a spare that re-makes definition-audit, has no write tool, and the folder holds the five data files, "
+          "the two documents and no answer",
+          task["spare"] and task["remake_of"] == "definition-audit" and "Write" not in task["allow"] and "CHANGELOG" not in task["prompt"]
+          and sorted(task["files"]) == sorted(["data/invoices.csv", "data/credit_notes.csv", "data/customers.csv", "data/test_accounts.txt",
+                                                "data/fx_rates.csv", "docs/DATA_DICTIONARY.md", "docs/CHANGELOG.md"])
+          and str(truth["q1_revenue_usd"]) not in "".join(task["files"].values()), sorted(task["files"]))
+
+    # ---- the evaluator end to end, with a stand-in for `claude -p`
+    env, st = stub_env(tmp, "v4-bench")
+    env["STUB_TEXT"] = render(truth)
+    args = ["bench", "--tasks", ",".join(names[:2]), "--models", "haiku", "--repeat", "1", "--workers", "1", "--run", "v4a"]
+    code, out, err = st.run("evaluator.py", args, env)
+    hist = os.path.join(env["TBR_DATA_DIR"], "history", "bench.jsonl")
+    try:
+        got = dict((r["task"], r) for r in (json.loads(x) for x in open(hist)))
+    except Exception as e:
+        got = {"error": "%s %s %s" % (e, out[-500:], err[-300:])}
+    a, b = got.get("definition-audit-v4", {}), got.get("bugfix-library-v4", {})
+    check("bench: a run of the v4 audit that answers right passes with its nine checks saved, a score of 1, suite v4 and the pinned hash",
+          a.get("passed") is True and a.get("score") == 1.0 and len(a.get("checks") or {}) == 9 and all(a["checks"].values())
+          and a.get("suite") == "v4" and a.get("level") == 4 and a.get("task_hash") == "6832f449cebe", a or got)
+    check("bench: a run of the v4 library task that fixes nothing fails and still saves its twenty-one checks, a score and the first failures",
+          b.get("passed") is False and len(b.get("checks") or {}) == 21 and b["checks"]["regression"] and b["checks"]["files_intact"]
+          and not b["checks"]["visible_tests"] and abs(b["score"] - round(2 / 21, 4)) < 1e-9 and "late_fee_grace" in b.get("grade_note", "")
+          and b.get("task_hash") == "ac9b30b3b783", b or got)
+    env2, _ = stub_env(tmp, "v4-csv", STUB_TEXT=json.dumps(answer))
+    code, out, err = st.run("evaluator.py", ["bench", "--tasks", names[2], "--models", "haiku", "--repeat", "1", "--workers", "1", "--run", "v4c"], env2)
+    try:
+        c = [json.loads(x) for x in open(os.path.join(env2["TBR_DATA_DIR"], "history", "bench.jsonl"))][0]
+    except Exception as e:
+        c = {"error": "%s %s %s" % (e, out[-400:], err[-300:])}
+    check("bench: a run of the v4 CSV task that answers right passes with its seven checks saved and a score of 1",
+          c.get("passed") is True and c.get("score") == 1.0 and len(c.get("checks") or {}) == 7 and c.get("task_hash") == "c891109b71dc", c)
+
+
 def main():
     tmp = tempfile.mkdtemp(prefix="tbr-selftest-bench3-")
     try:
@@ -970,6 +1562,7 @@ def main():
         test_audit(tmp)
         test_notools(tmp)
         test_evaluator(tmp)
+        test_suite4(tmp)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print("selftest_bench3: %d passed, %d failed" % (PASS, FAIL))

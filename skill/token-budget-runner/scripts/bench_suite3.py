@@ -24,8 +24,11 @@ The rules these tasks follow, so that they are fair as well as harder (EVALUATOR
   * Passing means every check passes. The checks are recorded either way, so a run that fails still shows what it
     got right (`score`) and, for the audit, which known mistake its figures match.
 
-The difficulty of both tasks is ESTIMATED until they have been run live on a cheap model and a mid model; the levels
-(4 and 5) are the places they take in the ladder, to be moved by those runs (EVALUATOR.md). The hash of each task
+The difficulty of both tasks was ESTIMATED until they were run live on a cheap model and a mid model; the probe
+v3-cal-1 (calibration/v3-cal-1, 2026-12-14) has now run them (Haiku low and Sonnet medium, 3 repeats): both of these tool
+versions were passed every time by both settings and do not separate them, so they are re-made as definition-audit-v4 and
+bugfix-library-v4 in bench_suite4.py (they, and their hashes, stay as they are here). The levels (4 and 5) are the places
+they take in the ladder (EVALUATOR.md). The hash of each task
 covers its prompt, files and permissions, as for every task; a change needs a new suite name.
 
 Both tasks are `spare` (not part of `--tasks all`, which stays the ten v1/v2 tasks of the December baseline) and say
@@ -39,6 +42,11 @@ Without tools (`--tasks notools`, three more spare tasks, each naming the task i
                                       prompt and the reply gives the corrected files in fenced blocks
   level 6  csv-merge-notools          csv-merge's own three files pasted into the prompt; each region's revenue in a JSON
                                       reply (three checks)
+
+Level status (v3-cal-1, MEASURED, Haiku low against Sonnet medium, 3 repeats each): definition-audit-notools at level 4
+and bugfix-library-notools at level 5 separate them (Haiku passed 1 of 3 and 2 of 3, Sonnet 3 of 3 each time), so those two
+levels are MEASURED; csv-merge-notools was passed by both every time, so it is re-made as csv-merge-notools-v4 in
+bench_suite4.py (ESTIMATED).
 
 They run with no tools at all, so the model works the answer out by reasoning, as in the baseline's ledger and inventory
 tasks. The data, the documents, the hidden checks and the tolerances are those of the tool versions, so what separates a
@@ -1825,11 +1833,13 @@ def tasks(csv_files=None):
         "kind": "checked: fix eleven seeded bugs in a small package from its README (two show in the visible tests); "
                 "fourteen hidden checks"}
     small, _info = audit_files(bulk=False)
+    # level 4 of this task is MEASURED (v3-cal-1: Haiku low 1/3, Sonnet medium 3/3): it separates the two settings
     out["definition-audit-notools"] = {
         "level": 4, "spare": True, "notools_of": "definition-audit", "prompt": audit_prompt_notools(small), "files": {},
         "allow": None, "grade": make_grade_audit(small),
         "kind": "checked, no tools: the audit of definition-audit on its planted cases only (66 invoice rows, 17 credit "
                 "notes), all pasted into the prompt; eight figures exact to the cent"}
+    # level 5 of this task is MEASURED (v3-cal-1: Haiku low 2/3, Sonnet medium 3/3, one check apart): it separates, narrowly
     out["bugfix-library-notools"] = {
         "level": 5, "spare": True, "notools_of": "bugfix-library", "prompt": bl_prompt_notools(bl_files()), "files": {},
         "allow": None, "grade": grade_bugfix_library_notools,

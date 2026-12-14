@@ -25,6 +25,17 @@ Two-way key: the generator's closure interpreter (used by the search) against ex
 every passing input, all one-value changes of them, inputs reaching every gate and 300 random inputs, and against the
 recursive checked interpreter that check() uses; the count re-done by brute force through the exec'd text when
 D <= 200,000; value bounds by interval analysis of the rule objects plus a checked run.
+
+X segment (family levels 21-24 = ladder L9-L12): the size of family level 4 (4 inputs, 0..14, 5 gates, D = 50,625) at every
+X level, so only structure differs. Exactly ONE passing input (the prompt says so: "Exactly one input in this range makes
+it return True"). Layout: front blocks = min(k - ceil(k/2), v - 1) = 2 (two inputs each), 3 final blocks of pure checks.
+NEAR-UNLOCKS = inputs that pass every gate but the last (their run reaches the last `return False` line and returns False
+there), counted exactly: X1 1 to 3, X2 >= 3, X3 >= 6, X4 >= 10. X3+: a flat front (each front gate passes 1/5 to 1/3 of what
+reaches it). X4: every gate condition reads both s and t, one loop and one if/else (loop and if/else appear only at X4).
+Bounds (check4 C10): search size T <= 19,725; full prompt <= 2,471 characters and <= the X1 prompt of the same seed + 150
+(X1 itself is at least 1,200 characters so that X4's loop and if/else fit). At most 400 sub-seeds per (level, seed).
+`score` returns wrong_kind `near-unlock`, `early-fail` (diag gates_passed of gates), `out-of-range` or `unreadable`;
+`work` is T. Lower levels are unchanged.
 """
 import itertools
 import re
@@ -44,11 +55,24 @@ LIMIT = 10 ** 6          # every intermediate value stays within -LIMIT..LIMIT
 SCALE = 10 ** 6          # fixed point for share targets (no floats in any decision)
 NCAP = 30000             # cap on the inputs that pass every front gate
 BRUTE_MAX = 200000       # selfcheck brute-forces the whole domain through the exec'd text up to this D
+_XLEVEL = {21: 1, 22: 2, 23: 3, 24: 4}      # X segment: family level -> X step (ladder L9-L12 via XBASE)
+_XSIZE = 4               # the X levels use the size knobs of family level 4 (4 inputs, 0..14, 5 gates)
+_NEAR_MIN = {1: 0, 2: 3, 3: 6, 4: 10}       # near-unlocks at least (X1: at most 3, see _NEAR_KEEP)
+_NEAR_KEEP = {1: (2, 4), 2: (4, 40), 3: (7, 40), 4: (11, 40)}   # inputs reaching the last gate (= near-unlocks + 1)
+_NEAR_TK = {1: (2, 4), 2: (5, 8), 3: (9, 14), 4: (14, 22)}      # target for that count
+T_MAX_X = 19725          # X levels: search size at most the smallest T of family level 4 (check4 C10)
+LEN_MAX_X = 2471         # X levels: full prompt (header included) at most the longest base prompt
+LEN_SLACK_X = 150        # ... and at most the X1 prompt of the same seed + this
+LEN_MIN_X1 = 1200        # X1 is not a very short program (X4's loop and if/else must fit within X1 + LEN_SLACK_X)
+_HEADER_CHARS = 354      # len(ladder.HEADER); selfcheck asserts it
+_X1_LEN = {}
 
 
 def knobs(level):
     level = max(1, int(level))
-    if level in _TABLE:
+    if level in _XLEVEL:
+        v, rr, k = _TABLE[_XSIZE]
+    elif level in _TABLE:
         v, rr, k = _TABLE[level]
     else:
         v, rr, k = _TABLE[8]
@@ -69,9 +93,10 @@ def knobs(level):
     return {"inputs": v, "range": rr, "gates": k, "D": (rr + 1) ** v}
 
 
-def _layout(v, k):
-    """Input groups of the front blocks (first group has two inputs) and the number of final blocks."""
-    nf = min(k - (k + 2) // 3, v - 1)
+def _layout(v, k, x=False):
+    """Input groups of the front blocks (first group has two inputs) and the number of final blocks. The X regime
+    has min(k - ceil(k/2), v - 1) front blocks (2 of 5 gates, so 3 pure checks at the end)."""
+    nf = min(k - (k + 1) // 2, v - 1) if x else min(k - (k + 2) // 3, v - 1)
     groups = [1] * nf
     for x in range(v - nf):
         groups[x % nf] += 1
@@ -623,6 +648,8 @@ def _loop(r, ctx):
     order = ["s", "t"] if r.chance(1, 2) else ["t", "s"]
     ival = V("i") if r.chance(1, 2) else ["*", V("i"), N(r.between(2, 5))]
     body = [_upd(r, order[0], mods[order[0]], [], allin, order[1], True, ctx["prod"], n_old=0, extra=ival)]
+    if ctx.get("short"):    # X regime: a one-statement loop body keeps the prompt within the length bound
+        return ["for", n, body]
     body.append(_upd(r, order[1], mods[order[1]], [], allin, order[0], True, ctx["prod"], n_old=1))
     return ["for", n, body]
 
@@ -641,6 +668,10 @@ def _ifelse(r, ctx, new, old):
         cond = ["cmp", ">", ["+", V("t"), V(x)], V("s")]
     y1, y2 = ("s", "t") if r.chance(1, 2) else ("t", "s")
     y3 = y1 if r.chance(1, 2) else y2
+    if ctx.get("short"):    # X regime: two short branches (no extra input terms)
+        a = _upd(r, y1, mods[y1], [], old + new, y2, True, ctx["prod"], n_old=0)
+        b = _upd(r, y3, mods[y3], [], old + new, "s" if y3 == "t" else "t", True, ctx["prod"], n_old=0)
+        return ["if", cond, [a], [b]]
     a = _upd(r, y1, mods[y1], [], old + new, y2, True, ctx["prod"], n_old=r.between(0, 1))
     b = _upd(r, y3, mods[y3], [], old + new, "s" if y3 == "t" else "t", True, ctx["prod"], n_old=1)
     return ["if", cond, [a], [b]]
@@ -687,12 +718,14 @@ def _expand(vals, cnt, p, side, tk, r):
     return i, j, keep
 
 
-def _tune(r, children, pe, slot, xs_c, rel_c, tk, last):
+def _tune(r, children, pe, slot, xs_c, rel_c, tk, last, lastmax=3, window=None, short=False):
     """A gate (fail condition) that the planted input passes, with an exact share in 1/40..1/2 of `children`,
     keeping close to tk of them (the last gate: 1 to 3)."""
     n = len(children)
     tpls = [("W", x) for x in xs_c] + [("NW", x) for x in xs_c] + [("LO", x) for x in xs_c] + \
            [("HI", x) for x in xs_c] + [("MOD", x) for x in xs_c] + [("REL", x) for x in rel_c] * 2
+    if short:   # X4: compact gate conditions only (no `or` / `not (... and ...)`, except `!=` for the last gate)
+        tpls = [t for t in tpls if t[0] not in ("NW",) and (last or t[0] != "W")]
     r.shuffle(tpls)
     cache, best = {}, None
     for kind, x in tpls[:14]:
@@ -720,7 +753,7 @@ def _tune(r, children, pe, slot, xs_c, rel_c, tk, last):
             r.shuffle(ms)
             for m in ms:
                 keep = sum(c for z, c in cnt.items() if z % m == zstar % m)
-                if not _in_bounds(keep, n) or (last and keep > 3):
+                if not _in_bounds(keep, n) or (last and keep > lastmax):
                     continue
                 hi, lo = max(keep, tk), min(keep, tk)
                 if bm is None or hi * bm[2] < bm[1] * lo:
@@ -730,7 +763,7 @@ def _tune(r, children, pe, slot, xs_c, rel_c, tk, last):
         else:
             side = {"W": "both", "NW": "both", "LO": "up", "HI": "down", "REL": r.choice(["up", "down"])}[kind]
             i, j, keep = _expand(vals, cnt, p, side, tk, r)
-            if not _in_bounds(keep, n) or (last and keep > 3) or (i == 0 and j == len(vals) - 1):
+            if not _in_bounds(keep, n) or (last and keep > lastmax) or (i == 0 and j == len(vals) - 1):
                 continue
             lo_c = ["cmp", "<", x, N(vals[i])] if kind != "REL" else None
             hi_c = ["cmp", ">", x, N(vals[j])] if kind != "REL" else None
@@ -758,7 +791,7 @@ def _tune(r, children, pe, slot, xs_c, rel_c, tk, last):
                 cond = ["not", ["and", ["cmp", ">=", x, N(vals[i])], ["cmp", "<=", x, N(vals[j])]]]
             else:
                 cond = ["or", lo_c, hi_c]
-        if cond is None:
+        if cond is None or (window is not None and not window[0] <= keep <= window[1]):
             continue
         if last:
             return cond, keep
@@ -881,6 +914,179 @@ def _build(level, seed):
     raise RuntimeError("unlock: no instance for level %s seed %s" % (level, seed))
 
 
+def _reads_st(cond):
+    text = _cx(cond)
+    return re.search(r"\bs\b", text) is not None and re.search(r"\bt\b", text) is not None
+
+
+def _build_x(level, seed):
+    """The X regime (family levels 21-24): same size as family level 4, exactly one passing input, front blocks =
+    min(k - ceil(k/2), v - 1), near-unlocks (inputs that reach the last gate and fail there) counted exactly, a flat
+    front from X3, every gate reading both s and t, one loop and one if/else at X4. Up to 400 sub-seeds."""
+    x = _XLEVEL[level]
+    kn = knobs(level)
+    v, rr, k = kn["inputs"], kn["range"], kn["gates"]
+    params = _NAMES[:v]
+    groups, nfinal = _layout(v, k, True)
+    nf = len(groups)
+    slot = _slots(params)
+    root = R("tier4", EPOCH, NAME, level, seed)
+    weights = [3 + j for j in range(nf)]
+    tb = [sum((rr + 1) ** (y + 1) for y in range(len(g))) for g in groups]
+    smax0 = (T_MAX_X - tb[0]) // tb[1]            # block-0 survivors allowed by the T bound (nf = 2)
+    for attempt in range(400):
+        r = root.child("try", attempt)
+        plant = [r.between(0, rr) for _ in range(v)]
+        ms = r.sample(_PRIMES, 2)
+        q = r.between(7, 12)
+        ntarget = min(NCAP, 3 * q ** nfinal // 2)
+        etarget = r.between(*_NEAR_TK[x])
+        ctx = {"two": True, "prod": True, "mods": {"s": ms[0], "t": ms[1]}, "params": params, "level": level,
+               "prod_at": r.below(nf),
+               "if_at": 1 + r.below(nf - 1) if x == 4 else -1,
+               "loop_at": nf + r.below(nfinal) if x == 4 else -1, "short": x == 4}
+        pop = [[0] * (v + 3)]
+        penv = [0] * (v + 3)
+        blocks, used, ok, nfront = [], [], True, 0
+        for j in range(k):
+            new = groups[j] if j < nf else []
+            later = sum(len(g) for g in groups[j + 1:])
+            done = False
+            for tries in range(10):
+                rb = r.child("block", j, tries)
+                body = _body(rb, ctx, j, new, used)
+                run = _cs(body, slot)
+                children = []
+                sl = [slot[xx] for xx in new]
+                if not sl:
+                    for e0 in pop:
+                        e = e0[:]
+                        run(e)
+                        children.append(e)
+                else:
+                    for e0 in pop:
+                        for combo in itertools.product(range(rr + 1), repeat=len(sl)):
+                            e = e0[:]
+                            for s_, xv in zip(sl, combo):
+                                e[s_] = xv
+                            run(e)
+                            children.append(e)
+                pe = penv[:]
+                for xx in new:
+                    pe[slot[xx]] = plant[params.index(xx)]
+                run(pe)
+                nc = len(children)
+                window, lastmax = None, 3
+                if j < nf:
+                    if x >= 3:      # flat front: every front gate passes 1/5 to 1/3 of what reaches it
+                        tk = max(1, nc * rb.between(22, 31) // 100)
+                        window = ((nc + 4) // 5, nc // 3)
+                    else:
+                        p = _target(rb, ntarget, nc * (rr + 1) ** later, weights[j], sum(weights[j:]))
+                        tk = max(1, nc * p // SCALE)
+                elif j == k - 2:
+                    tk = etarget
+                    window = _NEAR_KEEP[x]
+                elif j < k - 1:
+                    tk = max(1, nc * _target(rb, etarget, nc, 1, k - 1 - j) // SCALE)
+                else:
+                    tk, lastmax = 1, 1
+                deps = dict((xx, frozenset([xx])) for xx in used + new)
+                for blk in blocks:
+                    _ds(blk[1], deps)
+                _ds(body, deps)
+                xs_all, rel_all = _xcands(True, used + new)
+                xs_c = [xe for xe in xs_all if len(_dx(xe, deps)) >= 2 and all(y in _dx(xe, deps) for y in new)]
+                rel_c = [xe for xe in rel_all if len(_dx(xe[0], deps) | _dx(xe[1], deps)) >= 2 and
+                         all(y in (_dx(xe[0], deps) | _dx(xe[1], deps)) for y in new)]
+                if x == 4:          # every gate condition reads both s and t
+                    xs_c = [xe for xe in xs_c if _reads_st(["cmp", "<", xe, N(0)])]
+                    rel_c = [xe for xe in rel_c if _reads_st(["cmp", "<", xe[0], xe[1]])]
+                gate, keep = _tune(rb, children, pe, slot, xs_c, rel_c, tk, j == k - 1, lastmax, window, x == 4)
+                if gate is None:
+                    continue
+                g = _cc(gate, slot)
+                surv = [e for e in children if not g(e)]
+                if g(pe) or len(surv) != keep:
+                    raise AssertionError("unlock: gate tuning disagrees with the compiled gate")
+                if j == 0 and len(surv) > smax0:
+                    continue
+                blocks.append([list(new), body, gate])
+                pop, penv, done = surv, pe, True
+                break
+            if not done:
+                ok = False
+                break
+            used = used + list(new)
+            if j == nf - 1:
+                nfront = len(pop)
+        if not ok or len(pop) != 1 or 4 * len(pop) > nfront:
+            continue
+        key = {"v": v, "R": rr, "params": params, "blocks": blocks}
+        if _structure(key):
+            continue
+        if x == 4 and not all(_reads_st(b[2]) for b in blocks):
+            continue
+        peak, nonneg = _bounds(key)
+        if peak > LIMIT or not nonneg:
+            continue
+        sols, tvis, shares, probe = _search(key, probes=64)
+        if sorted(sols) != sorted(e[:v] for e in pop) or plant not in sols:
+            raise AssertionError("unlock: the exact search disagrees with the construction")
+        near = shares[-1][1] - shares[-1][0]
+        if tvis > T_MAX_X or near < _NEAR_MIN[x] or (x == 1 and near > _NEAR_KEEP[1][1] - 1):
+            continue
+        key = dict(key, T=tvis)
+        prompt = _prompt_x(level, seed, key)
+        if _HEADER_CHARS + len(prompt.rstrip("\n")) + 1 > LEN_MAX_X:
+            continue
+        if x > 1 and len(prompt) > _x1_len(seed) + LEN_SLACK_X:
+            continue
+        if x == 1 and len(prompt) < LEN_MIN_X1:
+            continue
+        return key, sols, tvis, shares, nfront, peak, near, probe[-1], prompt
+    raise RuntimeError("unlock: no instance for level %s seed %s" % (level, seed))
+
+
+def _x1_len(seed):
+    if seed not in _X1_LEN:
+        _X1_LEN[seed] = len(generate(21, seed)["prompt"])
+    return _X1_LEN[seed]
+
+
+def _prompt_x(level, seed, key):
+    v, rr = key["v"], key["R"]
+    code = _render(key["params"], key["blocks"])
+    ex = R("tier4", EPOCH, NAME, level, seed).child("example")
+    example = [ex.between(0, rr) for _ in range(v + 1)]
+    names = ", ".join(key["params"])
+    ops = "`%` and `//` are" if "//" in code else "`%` is"
+    loop = " `range(n)` gives i = 0, 1, ..., n - 1." if "range(" in code else ""
+    return ("Find an input for which this Python 3 function returns True.\n\n```python\n%s\n```\n\n"
+            "The function takes %d whole numbers %s, each from 0 to %d inclusive. Exactly one input in this range "
+            "makes it return True; almost every other input makes it return False. It is plain "
+            "Python 3 on whole numbers; %s only ever applied to numbers that are 0 or more.%s\n\n"
+            "Give one input that makes the function return True, as a list of the %d numbers in the order of the "
+            "parameters (%s). Any such input is accepted.\n"
+            "Finish with one line in this form (the example has %d numbers, so it is only a format example): "
+            "`ANSWER: %s`\n") % (code, v, names, rr, ops, loop, v, names, v + 1, _fmt(example))
+
+
+def _wrongs_x(key, ref, nears):
+    out = []
+    v, rr = key["v"], key["R"]
+    picks = [nears[0], nears[-1]] if len(nears) >= 2 else list(nears)
+    for n_ in picks:
+        out.append(["an input that passes every gate but the last", _fmt(n_)])
+    alt = list(ref)
+    alt[-1] = (alt[-1] + 1) % (rr + 1)
+    out.append(["the passing input with one value moved by 1", _fmt(alt)])
+    alt = list(ref)
+    alt[0] = rr + 1
+    out.append(["a value out of range", _fmt(alt)])
+    return out
+
+
 def _fmt(vals):
     return "[%s]" % ", ".join(str(x) for x in vals)
 
@@ -908,6 +1114,15 @@ def _wrongs(key, ref):
 
 def generate(level, seed):
     kn = knobs(level)
+    if level in _XLEVEL:
+        key, sols, tvis, shares, nfront, peak, near, reach, prompt = _build_x(level, seed)
+        ref = sols[0]
+        nears = [list(e) for e in reach if list(e) != list(ref)]
+        key = dict(key, ref=ref, wrong=_wrongs_x(key, ref, nears))
+        code = _render(key["params"], key["blocks"])
+        meta = dict(kn, passing=1, T=tvis, front_survivors=nfront, shares=shares, peak=peak,
+                    lines=code.count("\n") + 1, chars=len(prompt), x=_XLEVEL[level], near_unlocks=near)
+        return {"prompt": prompt, "key": key, "meta": meta}
     key, sols, tvis, shares, nfront, peak = _build(level, seed)
     v, rr = key["v"], key["R"]
     code = _render(key["params"], key["blocks"])
@@ -965,6 +1180,46 @@ def wrong(key):
     return [(lab, ans) for lab, ans in key["wrong"]]
 
 
+def _gates_passed(key, values):
+    """How many gates the run passes before a `return False` (all of them: the function returns True)."""
+    env = dict(zip(key["params"], values))
+    for j, (new, body, gate) in enumerate(key["blocks"]):
+        _exs(body, env)
+        if _evc(gate, env):
+            return j
+    return len(key["blocks"])
+
+
+def score(key, answer):
+    """(right, Q, detail). Q = 1. detail: sub, parsed (the model's own input), wrong_kind (`near-unlock` = the run
+    reaches the last gate and fails there, `early-fail`, `out-of-range`, `unreadable`), num, diag (gates_passed and
+    gates of the model's own input). Never holds the expected input; never raises."""
+    k = len(key["blocks"])
+    out = {"sub": [0], "parsed": [], "wrong_kind": "unreadable", "num": [], "diag": {"gates_passed": None, "gates": k}}
+    try:
+        vals = _parse(answer)
+        if vals is None or len(vals) != key["v"]:
+            return 0, 1, out
+        out["parsed"] = vals
+        if any(x < 0 or x > key["R"] for x in vals):
+            out["wrong_kind"] = "out-of-range"
+            return 0, 1, out
+        gp = _gates_passed(key, vals)
+        out["diag"]["gates_passed"] = gp
+        if gp == k:
+            out["sub"], out["wrong_kind"] = [1], None
+            return 1, 1, out
+        out["wrong_kind"] = "near-unlock" if gp == k - 1 else "early-fail"
+        return 0, 1, out
+    except Exception:
+        return 0, 1, out
+
+
+def work(key):
+    """Partial assignments visited by the exact depth-first count (meta T)."""
+    return key["T"] if "T" in key else _search(key)[1]
+
+
 def selfcheck(levels=(1, 2, 3, 4), seeds=(1, 2)):
     fails = []
     for level in levels:
@@ -989,7 +1244,8 @@ def selfcheck(levels=(1, 2, 3, 4), seeds=(1, 2)):
             sols, tvis, shares, probe = _search(key, probes=6)
             if len(sols) != meta["passing"] or tvis != meta["T"] or shares != meta["shares"]:
                 fails.append(tag + ": the search disagrees with meta")
-            if not 1 <= len(sols) <= 3:
+            xl = _XLEVEL.get(level)
+            if not (len(sols) == 1 if xl else 1 <= len(sols) <= 3):
                 fails.append(tag + ": %d passing inputs" % len(sols))
             rs = R("tier4", EPOCH, NAME, "selfcheck", level, seed)
             tests = [list(s) for s in sols] + [x for pr in probe for x in pr]
@@ -1055,8 +1311,53 @@ def selfcheck(levels=(1, 2, 3, 4), seeds=(1, 2)):
             code = m.group(1)
             if level >= 4 and not re.search(r"\b[a-z] \* [a-z]\b", code.replace("i * ", "")):
                 fails.append(tag + ": no product of two inputs")
-            if level >= 5 and ("for i in range(" not in code or "\n    else:" not in code):
+            has_loop_if = "for i in range(" in code and "\n    else:" in code
+            if xl:
+                if has_loop_if != (xl == 4) or ("for i in range(" in code) != (xl == 4) or ("\n    else:" in code) != (xl == 4):
+                    fails.append(tag + ": loop and if/else must be present exactly at X4")
+            elif level >= 5 and not has_loop_if:
                 fails.append(tag + ": loop or if/else missing")
+            if xl:
+                full = _HEADER_CHARS + len(prompt.rstrip("\n")) + 1
+                try:
+                    import ladder
+                    if len(ladder.HEADER) != _HEADER_CHARS:
+                        fails.append(tag + ": _HEADER_CHARS is stale")
+                except Exception:
+                    pass
+                if full > LEN_MAX_X:
+                    fails.append(tag + ": full prompt %d > %d" % (full, LEN_MAX_X))
+                if xl > 1 and len(prompt) > _x1_len(seed) + LEN_SLACK_X:
+                    fails.append(tag + ": prompt longer than X1 + %d" % LEN_SLACK_X)
+                if tvis > T_MAX_X:
+                    fails.append(tag + ": T %d > %d" % (tvis, T_MAX_X))
+                if "Exactly one input in this range makes it return True" not in prompt:
+                    fails.append(tag + ": the X sentence is missing")
+                if len(_layout(v, len(key["blocks"]), True)[0]) != 2 or [len(g) for g in _layout(v, 5, True)[0]] != [2, 2]:
+                    fails.append(tag + ": X layout is not 2 front blocks of 2 inputs")
+                near = shares[-1][1] - shares[-1][0]
+                if near != meta["near_unlocks"] or near < _NEAR_MIN[xl] or (xl == 1 and near > 3):
+                    fails.append(tag + ": near-unlocks %d out of range for X%d" % (near, xl))
+                nf_gates = len(_layout(v, len(key["blocks"]), True)[0])
+                if xl >= 3:
+                    for j in range(nf_gates):
+                        ps, rc = shares[j]
+                        if not (5 * ps >= rc and 3 * ps <= rc):
+                            fails.append(tag + ": front gate %d share %d/%d outside 1/5..1/3" % (j + 1, ps, rc))
+                if xl == 4 and not all(_reads_st(b[2]) for b in key["blocks"]):
+                    fails.append(tag + ": a gate does not read both s and t")
+                sc = score(key, reference(key))
+                if sc[0] != 1 or sc[2]["wrong_kind"] is not None:
+                    fails.append(tag + ": score of the reference is not 1")
+                kinds = [score(key, ans)[2]["wrong_kind"] for _, ans in ws]
+                if "near-unlock" not in kinds or "out-of-range" not in kinds:
+                    fails.append(tag + ": wrong answers lack a near-unlock or an out-of-range one")
+                nb = sum(1 for inp in itertools.product(range(rr + 1), repeat=v)
+                         if _gates_passed(key, inp) == len(key["blocks"]) - 1)
+                if nb != near:
+                    fails.append(tag + ": brute-force near-unlock count %d differs from %d" % (nb, near))
+                if work(key) != tvis:
+                    fails.append(tag + ": work() differs from T")
     return fails
 
 

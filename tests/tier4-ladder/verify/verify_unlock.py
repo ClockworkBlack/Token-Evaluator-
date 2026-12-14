@@ -230,3 +230,105 @@ def audit(prompt_text):
             if not (isinstance(n.right, ast.Constant) and n.right.value > 0):
                 issues.append("divisor not a positive constant: %s" % ast.unparse(n))
     return issues
+
+
+# ---------------------------------------------------------------- UNLOCK X: near-unlocks and passing count
+# Definition (solver packet unlock_x, spec 10.2): a near-unlock is an in-range input whose run reaches the
+# last `return False` line of the function and returns False there. "Last" is taken in source order (the
+# greatest line number). The count is exact: every input of the box is run, nothing is pruned.
+_NEAR = "__unlock_near__"
+_BOX_CAP = 5_000_000  # whole-box enumeration only; refuse larger boxes rather than sample
+
+
+def _last_return_false(fn):
+    rets = [n for n in ast.walk(fn) if isinstance(n, ast.Return) and isinstance(n.value, ast.Constant)
+            and n.value.value is False]
+    if not rets:
+        raise ValueError("no `return False` line in check()")
+    last = max(n.lineno for n in rets)
+    on_line = [n for n in ast.walk(fn) if isinstance(n, ast.Return) and n.lineno == last]
+    assert len(on_line) == 1, "more than one return on the last `return False` line"
+    return on_line[0]
+
+
+def _instrumented(prompt_text):
+    """check() with the last `return False` replaced by `return <_NEAR>`; nothing else changes."""
+    src, fn, params, lo, hi = _parse(prompt_text)
+    mod = ast.parse(src)
+    f = mod.body[0]
+    tgt = _last_return_false(f)
+    tgt.value = ast.Constant(_NEAR)
+    for n in ast.walk(f):
+        if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store):
+            assert n.id != _NEAR
+    ast.fix_missing_locations(mod)
+    env = {"__builtins__": {}, **_BUILTINS}
+    exec(compile(mod, "<unlock-near>", "exec"), env)
+    return env["check"], params, lo, hi, tgt.lineno
+
+
+def x_counts(prompt_text):
+    """Run check() on every in-range input. Returns a dict: passing (list of inputs returning True),
+    near (number of near-unlocks), false_other (returned False elsewhere), other (any other return
+    value, e.g. None), raised, total, last_false_line (1-based line inside the ```python block)."""
+    chk, params, lo, hi, line = _instrumented(prompt_text)
+    vals = range(lo, hi + 1)
+    total = len(vals) ** len(params)
+    if total > _BOX_CAP:
+        raise ValueError("input box too large for exhaustive counting: %d" % total)
+    out = {"passing": [], "near": 0, "false_other": 0, "other": 0, "raised": 0, "total": total,
+           "last_false_line": line}
+    for x in itertools.product(vals, repeat=len(params)):
+        try:
+            r = chk(*x)
+        except Exception:
+            out["raised"] += 1
+            continue
+        if r is True:
+            out["passing"].append(list(x))
+        elif r == _NEAR:
+            out["near"] += 1
+        elif r is False:
+            out["false_other"] += 1
+        else:
+            out["other"] += 1
+    return out
+
+
+def near_unlocks(prompt_text):
+    """Exact number of in-range inputs whose run reaches the last `return False` line and returns
+    False there."""
+    return x_counts(prompt_text)["near"]
+
+
+def _x_cli(d):
+    import glob
+    import os
+    import time
+    files = sorted(glob.glob(os.path.join(d, "*.txt")))
+    for f in files:
+        p = open(f).read()
+        t0 = time.time()
+        ans = solve(p).splitlines()[-1]
+        c = x_counts(p)
+        pruned = passing_inputs(p, limit=10)
+        dt = time.time() - t0
+        flags = []
+        if sorted(c["passing"]) != pruned:
+            flags.append("MISMATCH pruned=%s" % pruned)
+        if c["other"] or c["raised"]:
+            flags.append("other=%d raised=%d" % (c["other"], c["raised"]))
+        iss = audit(p)
+        if iss:
+            flags.append("audit: " + "; ".join(iss))
+        print("%s  %s  passing=%d  near_unlocks=%d  %.2fs%s" % (
+            os.path.basename(f), ans, len(c["passing"]), c["near"], dt,
+            ("  " + " | ".join(flags)) if flags else ""))
+
+
+if __name__ == "__main__":
+    import sys
+    if len(sys.argv) == 3 and sys.argv[1] == "--x":
+        _x_cli(sys.argv[2])
+    else:
+        sys.exit("usage: python3 verify_unlock.py --x DIR")

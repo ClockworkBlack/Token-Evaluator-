@@ -1,0 +1,18 @@
+You have no tools in this conversation and cannot run code: work everything out yourself, as carefully as the task needs.
+A script grades the reply. It reads only the LAST line that starts with `ANSWER:` (for a coding task: the last ```python block instead). Everything else is ignored, and an answer in any other place or form counts as wrong.
+
+# Task
+
+You and an opponent play a game with heaps of stones. The players move in turn. A move consists of choosing ONE heap and doing one of the following with it:
+- take away exactly 3, 6 or 8 stones from it (you can take a number only if the heap has at least that many stones);
+- split it into two non-empty heaps of DIFFERENT sizes. A heap of 1 or 2 stones cannot be split; a heap of 6 stones can become 1 + 5 or 2 + 4, but not 3 + 3. The two parts are ordinary heaps from then on, and either can be chosen in a later move.
+Nothing else is a move, and a move changes exactly one heap. A heap that reaches 0 stones is gone.
+If no action is allowed on a heap (here: a heap of 1 or 2 stones), the heap simply stays as it is and nobody can move in it.
+The player who cannot make any move on their turn loses (so the player who makes the last move wins).
+
+The heaps now: H1 = 50, H2 = 46, H3 = 45, H4 = 32, H5 = 36, H6 = 27.
+
+It is your turn. At least one move wins against perfect play. Give one winning move: a move after which you can force a win however the opponent plays.
+
+Give the heap and what becomes of it. After a take, give the number of stones left in that heap (0 if you take the whole heap): `H7 -> 6` would mean heap H7 is left with 6 stones. For a split, give the two new heaps: `H7 -> 2 + 7`. (There is no heap H7 here; this only shows the form.)
+Finish with one line, for example: `ANSWER: H7 -> 6`

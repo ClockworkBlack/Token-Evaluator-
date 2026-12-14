@@ -31,6 +31,17 @@ sorted tuples of heap sizes (no Grundy numbers) must find the same set of winnin
 is small enough (without splitting: always, i.e. levels 1-4 completely, up to 160 stones in all; with splitting: up to
 34 stones in all, which no level-5+ instance meets, as level 5 starts at 38), otherwise on three scaled-down sibling
 positions with exactly the same rules (same take set, same splitting rule, at most 30 stones in all).
+
+X segment (family levels 31-34 = ladder L9-L12, harder at one fixed size, the size of family level 8: 6 heaps, N = 50,
+take set of 3 from 1..9, splitting; one heap of exactly 50, the others distinct in 25..49; exactly one winning move):
+X1 (31) APERIODIC: no (preperiod p0, period p) with p0 + 2p <= N + 1 fits g(0..N). X2 (32) DECOYS >= 2: moves legal under
+the real rules and under a misreading mi (m1 takes only; m2 equal splits also allowed; m3 any take 1..largest of the set),
+not winning, that leave value 0 under mi's own values (counted as distinct moves over all misreadings). X3 (33) decoys >= 3,
+take set without 1, the winning move a split. X4 (34) decoys >= 4, every heap value >= 2 and all different. Each step keeps
+the earlier ones. The prompt wording is the base wording. At most 400 rule sets per (level, seed). Bounds (check4 C10):
+full prompt <= 1790 characters and <= the X1 prompt of the same seed + 150; table work W = sum over n = 0..N of the legal
+moves on one heap of n stones <= 849 (measured about 730-745). `score` classifies a wrong answer in tie order decoy-m1,
+decoy-m2, decoy-m3, legal-losing, illegal, unreadable; `work` is W with N = the largest heap. Lower levels are unchanged.
 """
 import re
 
@@ -45,6 +56,15 @@ MAX_LEVEL = 18           # the highest level whose generate stays under 30 s (se
 # level: (heaps, N, take-set size, splitting, takes drawn from 1..m)
 _TABLE = {1: (2, 7, 2, False, 2), 2: (3, 12, 2, False, 5), 3: (3, 20, 3, False, 7), 4: (4, 30, 3, False, 9),
           5: (4, 16, 2, True, 4), 6: (5, 24, 2, True, 5), 7: (5, 36, 3, True, 7), 8: (6, 50, 3, True, 9)}
+_XL = {31: 1, 32: 2, 33: 3, 34: 4}       # X segment: family level -> X step (ladder L9-L12 via XBASE)
+_XSIZE = 8               # the X levels use the size knobs of family level 8 (6 heaps, N = 50, 3 takes, splitting)
+_DECOYS_MIN = {1: 0, 2: 2, 3: 3, 4: 4}
+W_MAX_X = 849            # X levels: table work at most the smallest W of family level 3 (check4 C10)
+LEN_MAX_X = 1790         # X levels: full prompt (header included) at most the longest base prompt
+LEN_SLACK_X = 150        # ... and at most the X1 prompt of the same seed + this
+_HEADER_CHARS = 354      # len(ladder.HEADER); selfcheck asserts it
+_X1_LEN = {}
+_MIS = ("m1", "m2", "m3")
 BF_TOTAL_SPLIT = 34      # brute force on the real instance up to this many stones when splitting is allowed
 BF_TOTAL_PLAIN = 160     # ... and without splitting
 SIBLING_TOTAL = 30
@@ -53,7 +73,9 @@ _BF_MAX_STATES = 400000
 
 def knobs(level):
     level = max(1, int(level))
-    if level in _TABLE:
+    if level in _XL:
+        h, n, k, split, m = _TABLE[_XSIZE]
+    elif level in _TABLE:
         h, n, k, split, m = _TABLE[level]
     else:
         h, n, k, split, m = 6 + (level - 8) // 2, int(round(50 * 1.4 ** (level - 8))), 3, True, 9
@@ -292,9 +314,8 @@ def _wrongs(heaps, takes, split, opts, wins):
     return out
 
 
-def generate(level, seed):
-    kn, takes, heaps, g, opts, wins, need = _position(level, seed)
-    h, split = len(heaps), kn["split"]
+def _prompt(heaps, takes, split):
+    h = len(heaps)
     lines = ["You and an opponent play a game with heaps of stones. The players move in turn. A move consists of "
              "choosing ONE heap and doing one of the following with it:",
              "- take away exactly %s stones from it (you can take a number only if the heap has at least that many "
@@ -324,10 +345,155 @@ def generate(level, seed):
     lines.append(form)
     lines.append("Finish with one line, for example: `ANSWER: H%d -> 6`" % ex)
     prompt = "\n".join(lines) + "\n"
+    return prompt
+
+
+def generate(level, seed):
+    if level in _XL:
+        return _generate_x(level, seed)
+    kn, takes, heaps, g, opts, wins, need = _position(level, seed)
+    h, split = len(heaps), kn["split"]
+    prompt = _prompt(heaps, takes, split)
     key = {"heaps": heaps, "takes": takes, "split": split, "wins": wins,
            "wrong": _wrongs(heaps, takes, split, opts, wins)}
     meta = dict(kn, take_set=takes, moves=sum(len(opts[n]) for n in heaps), min_moves=need, winners=len(wins),
                 chars=len(prompt))
+    return {"prompt": prompt, "key": key, "meta": meta}
+
+
+# ---------------------------------------------------------------- X segment (family levels 31-34)
+def _periodic(g):
+    """True when some (preperiod p0, period p >= 1) with p0 + 2p <= N + 1 fits g(0..N) (N = len(g) - 1): g(i) = g(i + p)
+    for every i >= p0 with i + p <= N."""
+    top = len(g) - 1
+    for p in range(1, (top + 1) // 2 + 1):
+        for p0 in range(0, top + 2 - 2 * p):
+            if all(g[i] == g[i + p] for i in range(p0, top - p + 1)):
+                return True
+    return False
+
+
+def _mis_tables(n_max, takes):
+    """Grundy values under the three plausible misreadings: m1 takes only (no splits); m2 splits into equal parts also
+    allowed; m3 any take from 1 to the largest in the set (unequal splits as in the real rules)."""
+    out = {}
+    for tag in _MIS:
+        tk = list(range(1, max(takes) + 1)) if tag == "m3" else takes
+        g = [0] * (n_max + 1)
+        for n in range(n_max + 1):
+            reach = set(g[n - t] for t in tk if t <= n)
+            if tag == "m2":
+                reach.update(g[a] ^ g[n - a] for a in range(1, n // 2 + 1))
+            elif tag == "m3":
+                reach.update(g[a] ^ g[n - a] for a in range(1, (n + 1) // 2) if a != n - a)
+            m = 0
+            while m in reach:
+                m += 1
+            g[n] = m
+        out[tag] = g
+    return out
+
+
+def _decoys(heaps, g, opts, tabs, wins):
+    """{misreading: [moves]}: a move legal under BOTH the real rules and the misreading, that does not win, yet leaves
+    value 0 under the misreading's own values (m1 reads only takes as legal)."""
+    out = dict((tag, []) for tag in _MIS)
+    for tag in _MIS:
+        gm = tabs[tag]
+        x = 0
+        for n in heaps:
+            x ^= gm[n]
+        for i, n in enumerate(heaps):
+            for mv, _ in opts[n]:
+                if tag == "m1" and len(mv) != 1:
+                    continue
+                v = gm[mv[0]] if len(mv) == 1 else gm[mv[0]] ^ gm[mv[1]]
+                move = [i + 1] + list(mv)
+                if x ^ gm[n] ^ v == 0 and move not in wins:
+                    out[tag].append(move)
+    return out
+
+
+def _count_decoys(dec):
+    return len(set(tuple(m) for tag in _MIS for m in dec[tag]))
+
+
+def _x1_len(seed):
+    if seed not in _X1_LEN:
+        _X1_LEN[seed] = len(generate(31, seed)["prompt"])
+    return _X1_LEN[seed]
+
+
+def _position_x(level, seed):
+    x = _XL[level]
+    kn = knobs(level)
+    h, big, k, split, m = kn["heaps"], kn["N"], kn["takes"], kn["split"], kn["take_max"]
+    lo = (big + 1) // 2
+    root = R("tier4", EPOCH, NAME, level, seed)
+    want = "split" if x >= 3 or root.child("shape").chance(1, 2) else "take"
+    for a in range(400):         # sub-seeds (rule sets)
+        takes = sorted(root.child("rules", a).sample(range(2 if x >= 3 else 1, m + 1), k))
+        g, opts = _table(big, takes, split)
+        if _periodic(g):
+            continue
+        tabs = _mis_tables(big, takes)
+        need = min(6, sum(sorted(len(opts[n]) for n in range(lo, big + 1))[-h:]))
+        for b in range(400):
+            r = root.child("pos", a, b)
+            heaps = r.sample(range(lo, big), h - 1)
+            heaps.insert(r.below(h), big)
+            xx, wins = _wins_dp(heaps, g, opts)
+            if xx == 0 or len(wins) != 1:
+                continue
+            if x >= 3 and len(wins[0]) != 3:
+                continue
+            if x < 3 and (len(wins[0]) == 3) != (want == "split"):
+                continue
+            if x == 4:
+                vals = [g[n] for n in heaps]
+                if min(vals) < 2 or len(set(vals)) != len(vals):
+                    continue
+            dec = _decoys(heaps, g, opts, tabs, wins)
+            if _count_decoys(dec) < _DECOYS_MIN[x]:
+                continue
+            prompt = _prompt(heaps, takes, split)
+            if _HEADER_CHARS + len(prompt.rstrip("\n")) + 1 > LEN_MAX_X:
+                continue
+            if x > 1 and len(prompt) > _x1_len(seed) + LEN_SLACK_X:
+                continue
+            return kn, takes, heaps, g, opts, wins, need, dec, prompt
+    raise RuntimeError("game: no position for level %s seed %s" % (level, seed))
+
+
+def _wrongs_x(heaps, takes, opts, wins, dec):
+    out = []
+    labels = {"m1": "a decoy under the reading 'takes only, no splits'",
+              "m2": "a decoy under the reading 'equal splits are allowed too'",
+              "m3": "a decoy under the reading 'any take up to the largest in the set'"}
+    for tag in _MIS:
+        if dec[tag]:
+            out.append([labels[tag], _canon(dec[tag][len(dec[tag]) // 2])])
+    win_heap = wins[0][0]
+    anydec = set(tuple(mv) for tag in _MIS for mv in dec[tag])
+    legal = [[i + 1] + list(mv) for i, n in enumerate(heaps) for mv, _ in opts[n]]
+    other = [mv for mv in legal if mv[0] != win_heap and mv not in wins and tuple(mv) not in anydec]
+    if not other:
+        other = [mv for mv in legal if mv[0] != win_heap and mv not in wins]
+    out.append(["a legal move in another heap that loses", _canon(other[len(other) // 2])])
+    n = heaps[win_heap - 1]
+    bad = [t for t in range(1, n + 1) if t not in takes]
+    out.append(["an illegal take (amount not allowed)", _canon([win_heap, n - bad[0]])])
+    return out
+
+
+def _generate_x(level, seed):
+    kn, takes, heaps, g, opts, wins, need, dec, prompt = _position_x(level, seed)
+    key = {"heaps": heaps, "takes": takes, "split": True, "wins": wins, "decoys": dec,
+           "wrong": _wrongs_x(heaps, takes, opts, wins, dec)}
+    meta = dict(kn, take_set=takes, moves=sum(len(opts[n]) for n in heaps), min_moves=need, winners=len(wins),
+                chars=len(prompt), x=_XL[level], decoys=_count_decoys(dec),
+                decoys_by_reading=dict((t, len(dec[t])) for t in _MIS), periodic=_periodic(g),
+                W=sum(len(opts[n]) for n in range(kn["N"] + 1)), values=[g[n] for n in heaps])
     return {"prompt": prompt, "key": key, "meta": meta}
 
 
@@ -391,6 +557,71 @@ def wrong(key):
     return [(lab, ans) for lab, ans in key["wrong"]]
 
 
+def _legal_norm(key, mv):
+    """The move as the rules see it ([i, left] or [i, a, b] with a < b), or None when it is illegal."""
+    heaps, takes = key["heaps"], key["takes"]
+    i = mv[0]
+    if not 1 <= i <= len(heaps):
+        return None
+    n = heaps[i - 1]
+    if len(mv) == 2:
+        if mv[1] >= n or n - mv[1] not in takes:
+            return None
+        return [i, mv[1]]
+    if not key["split"]:
+        return None
+    a, b = sorted(mv[1:])
+    if a < 1 or a + b != n or a == b:
+        return None
+    return [i, a, b]
+
+
+def _tables_of(key):
+    n_max = max(key["heaps"])
+    g, opts = _table(n_max, key["takes"], key["split"])
+    return g, opts
+
+
+def score(key, answer):
+    """(right, Q, detail). Q = 1. detail: sub, parsed (the model's own move), wrong_kind in tie order `decoy-m1`,
+    `decoy-m2`, `decoy-m3`, `legal-losing`, `illegal`, `unreadable`, num, diag (decoy: the misreading whose value the
+    move leaves at 0; periodic: whether the instance's value table is periodic). Never holds the expected move."""
+    out = {"sub": [0], "parsed": [], "wrong_kind": "unreadable", "num": [], "diag": {"decoy": None, "periodic": None}}
+    try:
+        g, opts = _tables_of(key)
+        out["diag"]["periodic"] = _periodic(g)
+        mv = _parse(answer)
+        if mv is None:
+            return 0, 1, out
+        out["parsed"] = mv
+        nm = _legal_norm(key, mv)
+        if nm is None:
+            out["wrong_kind"] = "illegal"
+            return 0, 1, out
+        out["parsed"] = nm
+        if nm in [list(w) for w in key["wins"]]:
+            out["sub"], out["wrong_kind"] = [1], None
+            return 1, 1, out
+        out["wrong_kind"] = "legal-losing"
+        if key["split"]:
+            dec = key.get("decoys") or _decoys(key["heaps"], g, opts, _mis_tables(max(key["heaps"]), key["takes"]),
+                                               [list(w) for w in key["wins"]])
+            for tag in _MIS:
+                if nm in [list(m) for m in dec[tag]]:
+                    out["wrong_kind"] = "decoy-" + tag
+                    out["diag"]["decoy"] = tag
+                    break
+        return 0, 1, out
+    except Exception:
+        return 0, 1, out
+
+
+def work(key):
+    """Sum for n = 0..N of the number of legal moves on one heap of n stones (N = the largest heap)."""
+    g, opts = _tables_of(key)
+    return sum(len(o) for o in opts)
+
+
 def _lenient(mv):
     i = mv[0]
     if len(mv) == 2:
@@ -410,6 +641,118 @@ def shape(level, seeds=range(1, 31)):
             largest += 1
         kinds.update("split" if len(w) == 3 else "take" for w in key["wins"])
     return largest / float(len(list(seeds))), sorted(kinds)
+
+
+def _g_rec(n_max, takes, kind):
+    """Second, recursive computation of the values; kind real, m1, m2 or m3 (see _mis_tables)."""
+    tk = list(range(1, max(takes) + 1)) if kind == "m3" else list(takes)
+    memo = {}
+
+    def gr(n):
+        if n not in memo:
+            reach = set()
+            for t in tk:
+                if t <= n:
+                    reach.add(gr(n - t))
+            if kind in ("real", "m3"):
+                for a in range(1, n):
+                    if a < n - a:
+                        reach.add(gr(a) ^ gr(n - a))
+            elif kind == "m2":
+                for a in range(1, n):
+                    if a <= n - a:
+                        reach.add(gr(a) ^ gr(n - a))
+            v = 0
+            while v in reach:
+                v += 1
+            memo[n] = v
+        return memo[n]
+    for n in range(n_max + 1):
+        gr(n)
+    return [memo[n] for n in range(n_max + 1)]
+
+
+def _selfcheck_x(level, seed, inst, kn):
+    """Extra checks for the X levels: size, aperiodicity, decoys, per-step structure, bounds, scoring."""
+    fails = []
+    x = _XL[level]
+    key, prompt, meta = inst["key"], inst["prompt"], inst["meta"]
+    heaps, takes, wins = key["heaps"], key["takes"], key["wins"]
+    big = kn["N"]
+    if (len(heaps), kn["N"], len(takes), kn["split"]) != (6, 50, 3, True):
+        fails.append("size differs from family level 8")
+    if big not in heaps or not all(25 <= n <= 50 for n in heaps) or len(set(heaps)) != len(heaps):
+        fails.append("heaps must be distinct in 25..50 with one heap of exactly 50")
+    if len(wins) != 1:
+        fails.append("%d winning moves" % len(wins))
+    g = _g_rec(big, takes, "real")
+    if g != _table(big, takes, True)[0]:
+        fails.append("the two value computations differ")
+    pa = any(all(g[i] == g[i + p] for i in range(p0, big - p + 1))
+             for p in range(1, 26) for p0 in range(0, big + 2 - 2 * p))
+    if pa or meta["periodic"]:
+        fails.append("the value table fits a (preperiod, period) with p0 + 2p <= N + 1")
+    # decoys again, by building the resulting position and reading the misreading's own values
+    gm = dict((t, _g_rec(big, takes, t)) for t in _MIS)
+    dec2 = dict((t, []) for t in _MIS)
+    for t in _MIS:
+        for i, n in enumerate(heaps):
+            mvs = [[i + 1, n - tt] for tt in takes if tt <= n]
+            if t != "m1":
+                mvs += [[i + 1, aa, n - aa] for aa in range(1, n) if aa < n - aa]
+            for mv in mvs:
+                rest = heaps[:i] + heaps[i + 1:] + list(mv[1:])
+                tot = 0
+                for n2 in rest:
+                    tot ^= gm[t][n2]
+                if tot == 0 and mv not in wins:
+                    dec2[t].append(mv)
+    if dict((t, sorted(key["decoys"][t])) for t in _MIS) != dict((t, sorted(dec2[t])) for t in _MIS):
+        fails.append("decoys differ from the independent computation")
+    nd = len(set(tuple(m) for t in _MIS for m in dec2[t]))
+    if nd < _DECOYS_MIN[x] or nd != meta["decoys"]:
+        fails.append("decoys %d (need %d)" % (nd, _DECOYS_MIN[x]))
+    if x >= 3 and (1 in takes or len(wins[0]) != 3):
+        fails.append("X3+: the take set must not contain 1 and the winning move must be a split")
+    if x == 4:
+        vals = [g[n] for n in heaps]
+        if min(vals) < 2 or len(set(vals)) != 6:
+            fails.append("X4: heap values must be >= 2 and pairwise different")
+    full = _HEADER_CHARS + len(prompt.rstrip("\n")) + 1
+    try:
+        import ladder
+        if len(ladder.HEADER) != _HEADER_CHARS:
+            fails.append("_HEADER_CHARS is stale")
+    except Exception:
+        pass
+    if full > LEN_MAX_X:
+        fails.append("full prompt %d > %d" % (full, LEN_MAX_X))
+    if x > 1 and len(prompt) > _x1_len(seed) + LEN_SLACK_X:
+        fails.append("prompt longer than X1 + %d" % LEN_SLACK_X)
+    w = work(key)
+    w1 = generate(31, seed)["meta"]["W"]
+    if w > W_MAX_X or w != meta["W"] or abs(w - w1) * 10 > w1:
+        fails.append("work %d (X1 %d, bound %d)" % (w, w1, W_MAX_X))
+    if len(reference(key)) > 14:
+        fails.append("reference answer longer than 14 characters")
+    sc = score(key, reference(key))
+    if sc[0] != 1 or sc[2]["wrong_kind"] is not None or sc[2]["diag"]["periodic"]:
+        fails.append("score of the reference")
+    seen = set()
+    for lab, ans in key["wrong"]:
+        r_, q_, d_ = score(key, ans)
+        seen.add(d_["wrong_kind"])
+        if r_ != 0 or q_ != 1:
+            fails.append("wrong answer scored right (%s)" % lab)
+    for t in _MIS:
+        if key["decoys"][t] and "decoy-" + t not in seen and not any(
+                key["decoys"][u] for u in _MIS[:_MIS.index(t)]) :
+            fails.append("no wrong answer of kind decoy-%s" % t)
+    if "legal-losing" not in seen or "illegal" not in seen:
+        fails.append("wrong answers lack legal-losing or illegal")
+    if score(key, "banana")[2]["wrong_kind"] != "unreadable":
+        fails.append("unreadable not recognised")
+    return fails
 
 
 def selfcheck(levels=(1, 2, 3, 4), seeds=(1, 2)):
@@ -449,6 +792,8 @@ def selfcheck(levels=(1, 2, 3, 4), seeds=(1, 2)):
                         fails.append(tag + ": lenient form rejected: %r" % form)
                 if _canon(w) in prompt:
                     fails.append(tag + ": a winning move occurs in the prompt")
+            if level in _XL:
+                fails.extend(tag + ": " + x for x in _selfcheck_x(level, seed, a, kn))
             ws = wrong(key)
             if len(ws) < 2:
                 fails.append(tag + ": fewer than 2 wrong answers")
@@ -473,7 +818,7 @@ def selfcheck(levels=(1, 2, 3, 4), seeds=(1, 2)):
         share, kinds = shape(level)
         if share >= 0.7:
             fails.append("%s L%s: the winning heap is the largest in %d%% of 30 seeds" % (NAME, level, share * 100))
-        if "take" not in kinds or (kn["split"] and "split" not in kinds):
+        if ("take" not in kinds and _XL.get(level, 0) < 3) or (kn["split"] and "split" not in kinds):
             fails.append("%s L%s: winning moves over 30 seeds lack a kind: %s" % (NAME, level, kinds))
     return fails
 

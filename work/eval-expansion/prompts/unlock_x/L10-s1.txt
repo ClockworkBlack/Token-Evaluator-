@@ -1,0 +1,28 @@
+You have no tools in this conversation and cannot run code: work everything out yourself, as carefully as the task needs.
+A script grades the reply. It reads only the LAST line that starts with `ANSWER:` (for a coding task: the last ```python block instead). Everything else is ignored, and an answer in any other place or form counts as wrong.
+
+# Task
+
+Find an input for which this Python 3 function returns True.
+
+```python
+def check(a, b, c, d):
+    s = (a * b + 9) % 47
+    t = (s + abs(b - a) + 18) % 89
+    if not ((abs(s - t) >= 22) and (abs(s - t) <= 24)): return False
+    s = (s * 3 + c + min(d, c) + t + 19) % 47
+    t = (t * 5 + s + abs(b - c) + 2) % 89
+    if (t + b < 19) or (t + b > 23): return False
+    t = (t * 2 + s * 7 + 9) % 89
+    if (t + a < 5) or (t + a > 14): return False
+    t = (t * 9 + s + c * 2 + 18) % 89
+    if not ((t + d >= 63) and (t + d <= 65)): return False
+    t = (t * 6 + s * 4 + d * a + 11) % 89
+    if t % 8 != 3: return False
+    return True
+```
+
+The function takes 4 whole numbers a, b, c, d, each from 0 to 14 inclusive. Exactly one input in this range makes it return True; almost every other input makes it return False. It is plain Python 3 on whole numbers; `%` is only ever applied to numbers that are 0 or more.
+
+Give one input that makes the function return True, as a list of the 4 numbers in the order of the parameters (a, b, c, d). Any such input is accepted.
+Finish with one line in this form (the example has 5 numbers, so it is only a format example): `ANSWER: [7, 1, 4, 7, 7]`
