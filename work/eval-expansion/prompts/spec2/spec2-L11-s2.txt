@@ -1,0 +1,242 @@
+You have no tools in this conversation and cannot run code: work everything out yourself, as carefully as the task needs.
+A script grades the reply. It reads only the LAST line that starts with `ANSWER:` (for a coding task: the last ```python block instead). Everything else is ignored, and an answer in any other place or form counts as wrong.
+
+# Task
+
+Write a Python 3 function `transform(rec)` that applies the numbered rules below, in order, to one record and returns the result. You cannot run code here. A grader runs your function on several hundred hidden records and compares every returned value exactly, so translate each rule with care.
+
+The record is a dict with exactly these eight keys:
+- `qty`, `price` (in cents) and `score`: int. `qty` and `price` start non-negative; `score` may be negative.
+- `name` and `code`: str, only ASCII letters, digits, spaces and hyphens; may have leading, trailing or repeated spaces; may be empty.
+- `tags`: list of str, lowercase words; may be empty; may hold the same word more than once.
+- `vip`: bool.
+- `region`: str, one of "north", "south", "east", "west", "central".
+Example input: {"qty": 12, "price": 1999, "score": -4, "name": " Ada  LIN", "code": "kx-07", "tags": ["red", "new", "red"], "vip": False, "region": "north"}
+
+How the rules work:
+- The rules are applied in the order given, one after another, except where a group or a repeat (below) says otherwise. Each rule sees the values left by the rules before it.
+- "Rule n: if C then A." does A when condition C is true for the current values and changes nothing when it is false. "Rule n: always A." does A.
+- `transform` returns a dict with exactly the eight keys, each value of the same type as in the input: int stays int (never float, never bool), `vip` stays a bool, `tags` stays a list of str. It may change and return `rec` itself or build a new dict.
+- Integers have no size limit; never round or cap a value unless a rule says so.
+- In what follows F and G stand for the int fields (`qty`, `price`, `score`), S and T for the string fields (`name`, `code`); N, A, B, D, c, j, n are integers written in the rule; "x", "y" and "z" are strings written in the rule.
+
+Conditions (all string comparisons are case-sensitive; a length counts characters, spaces included):
+- `F is at least N`: F >= N. `F is at most N`: F <= N. `F is more than N`: F > N. `F is less than N`: F < N. `F is exactly N`: F == N.
+- `F is between A and B (inclusive)`: A <= F and F <= B.
+- `F is even` / `F is odd`: the remainder of F divided by 2 is 0 / is 1 (0 is even, -3 is odd).
+- `F is divisible by D`: F divided by D leaves remainder 0 (0 and negative multiples of D count).
+- `S starts with "x"`: the first characters of S are exactly "x". `S contains "x"`: "x" occurs in S as a contiguous piece.
+- `the length of S is at least N` (and likewise with at most, more than, less than, exactly): compares the number of characters of S with N.
+- `tags include "x"`: "x" is an element of tags.
+- `the number of tags is at least N` (and likewise): compares the length of the list tags, repeats counted, with N.
+- `vip is true` / `vip is false`.
+- `region is one of ["x", "y"]`: region equals one of the listed strings.
+- `(C1) and (C2)`, `(C1) or (C2)`, `not (C1)`: the usual logic; every part is judged on the same current values.
+
+Actions:
+- `add c to F`, `subtract c from F`, `multiply F by c`, `set F to c`.
+- `add the value of G to F`: F becomes F + G (G is unchanged). `add the length of S to F`: F becomes F + the length of S. `add the number of tags to F`: F becomes F + the length of tags.
+- `floor-divide F by c`: F becomes the largest integer that is at most F / c, so it rounds toward negative infinity (-7 floor-divided by 2 is -4).
+- `replace F by F modulo c`: F becomes the remainder r of F divided by c with 0 <= r < c, also when F is negative (-7 modulo 3 is 2), as Python's % operator.
+- `clamp F to the range A to B`: if F < A it becomes A; if F > B it becomes B; otherwise it is unchanged.
+- `swap the values of F and G` (also used with the two string fields `name` and `code`): exchange the two values.
+- `uppercase S` / `lowercase S`: every letter of S becomes upper case / lower case; other characters stay.
+- `strip S`: remove all leading and all trailing spaces of S.
+- `append "x" to S`: S becomes S followed by "x". `prefix S with "x"`: S becomes "x" followed by S.
+- `in S, replace every "x" with "y"`: scan S from left to right and replace each occurrence of "x" by "y", without overlaps; inserted text is not scanned again (as Python's str.replace). `in S, delete every "x"`: the same with nothing as the replacement.
+- `remove all spaces from S`.
+- `collapse spaces in S`: every run of two or more consecutive spaces becomes a single space (a run at the start or end also becomes a single space; it is not removed).
+- `truncate S to n characters`: keep only the first n characters of S (no change if S has n characters or fewer).
+- `reverse S`: the characters of S in reverse order.
+- `left-pad S with "z" to n characters`: put "z" in front of S, repeatedly, until S has n characters (no change if it already has n or more).
+- `add the tag "x"`: append "x" to the end of tags, unless tags already include "x" (then no change).
+- `remove the tag "x"`: remove every occurrence of "x" from tags (no change if there is none).
+- `sort tags`: put tags in ascending alphabetical order (as Python's sorted on strings). `reverse tags`: reverse the order of the list.
+- `keep the first c tags`: drop every element after the c-th (no change if there are c or fewer).
+- `de-duplicate tags`: keep only the first occurrence of each tag, in their order.
+- `set vip to true` / `set vip to false`. `toggle vip`: true becomes false and false becomes true.
+- `set region to "x"`.
+
+
+The counter, original values and expressions:
+- The counter is one integer. It is 0 when `transform` is called, is kept across all rules and all repeat rounds of that one call, is not part of the record and is not returned. A new call starts again from 0.
+- `add j to the counter`: the counter becomes the counter plus j. `set F to the counter`: F becomes the current value of the counter. `the counter is at least c` (a condition): the counter >= c.
+- Inside a condition, `the original F` (likewise `the original S`, `the length of the original S`, `the original tags`, `the number of the original tags`, `the original vip`, `the original region`) means the value that field had when `transform` was called, before any rule ran. The rest of the condition is read as usual with that value.
+- `set F to G * a + H // b - c` (F, G, H are int fields, G and H may be F itself; a, b, c are integers): first G * a is computed, then H // b (floor division as above, rounding toward negative infinity), the two are added and c is subtracted; every field is read BEFORE F changes; then F becomes the result.
+- `set code to the first c characters of name followed by the last digit of qty`: code becomes the first c characters of name (spaces count as characters; all of name if it is shorter) followed by one decimal digit character, the last digit of qty, which is abs(qty) modulo 10.
+
+Tag loops:
+- `For each tag, in order: if TC, TA.` is a rule of its own. It builds a NEW list, empty at the start, from the list tags as it is when the rule starts, reading that list from its first tag to its last. For each tag t: if TC is true for t, TA is applied to t; otherwise t is appended to the new list unchanged. After the last tag the new list becomes tags.
+- TC is one of: `the tag starts with "x"`, `the tag ends with "x"`, `the tag has at least n characters`, `the tag has at most n characters`, `the tag contains the letter "x"`, `the tag is one of ["x", "y"]` (case-sensitive; "contains the letter" means the character occurs in the tag).
+- TA is one of: `uppercase it` (the upper-cased t is appended), `replace it by "w"` (the string "w" is appended instead of t), `remove it` (nothing is appended), `append "s" to it` (t followed by "s" is appended), `keep it once` (t is appended only if the new list does not yet contain an equal tag at that moment; otherwise nothing is appended).
+
+Groups and repeats:
+- A line `Rules a to b form a group: only the first rule of the group whose condition is true is applied.` stands once, right before rule a. The rules a to b are looked at in order; the first one whose condition is true for the current values (a rule written with "always" counts as true) is applied; no other rule of the group is applied. If no condition is true, nothing happens. Only the rule that is applied changes the values; later members are not applied even if their conditions are true.
+- A line `Repeat rules a to b, in order, while C, at most r rounds.` stands once, right before rule a. Rules a to b are applied ONLY by the repeat, at the position of rule a (the rules after rule b come next), and not again afterwards. One round applies rules a to b in order. Before each round the condition C is checked on the current values and the current counter; if it is false the repeat ends (so it may run 0 rounds). The repeat also ends after r rounds even if C is still true. A group may stand inside the rules of a repeat, and then it is applied inside every round; a repeat never stands inside a group or inside another repeat.
+
+The rules:
+
+Rule 1: if price is more than 961 then add 1 to the counter.
+Rule 2: if the counter is at least 1 then add 8 to qty.
+Rule 3: if (qty is at least 16) or (the counter is at least 1) then add the tag "bulk".
+Rule 4: always subtract 18 from price.
+Rules 5 to 10 form a group: only the first rule of the group whose condition is true is applied.
+Rule 5: if the counter is at least 1 then add the value of qty to price.
+Rule 6: if tags include "red" then add the value of score to qty.
+Rule 7: if the number of tags is less than 4 then collapse spaces in name.
+Rule 8: if not (qty is at most 27) then swap the values of name and code.
+Rule 9: if region is one of ["west"] then lowercase code.
+Rule 10: if region is one of ["north", "east"] then add the tag "old".
+Rule 11: if the original price is divisible by 5 then subtract 5 from price.
+Rule 12: if qty is more than 22 then set code to the first 3 characters of name followed by the last digit of qty.
+Rule 13: if qty is at most 25 then reverse name.
+Rule 14: if ((qty is exactly 44) or (tags include "old")) or (the original qty is divisible by 5) then add the value of price to qty.
+Rule 15: always left-pad name with "-" to 20 characters.
+Rule 16: if code contains "2" then in name, replace every "--" with "aQ".
+Rule 17: For each tag, in order: if the tag contains the letter "e", uppercase it.
+Rule 18: if score is at least -1 then add 25 to qty.
+Rule 19: if region is one of ["south"] then add 1 to the counter.
+Rule 20: if the counter is at least 1 then prefix code with "z".
+Rule 21: if not (the number of tags is less than 2) then multiply qty by 2.
+Rule 22: if score is more than 39 then left-pad code with "x" to 7 characters.
+Rule 23: always remove all spaces from code.
+Rule 24: always collapse spaces in name.
+Rule 25: if score is at least 20 then set price to score * 2 + score // 2 - 17.
+Rule 26: if not (qty is more than 76) then append "1ab" to name.
+Rule 27: always swap the values of price and qty.
+Rule 28: if not (the length of name is less than 23) then add 3 to the counter.
+Rule 29: if the counter is at least 1 then toggle vip.
+Rule 30: if score is more than -34 then floor-divide qty by 4.
+Rule 31: always add the tag "sale".
+Rule 32: if code contains "z" then multiply qty by 3.
+Rule 33: if price is more than 70 then add the number of tags to qty.
+Rule 34: if price is at most 44 then prefix name with "1".
+Repeat rules 35 to 37, in order, while score is less than 33, at most 4 rounds.
+Rule 35: always add the number of tags to price.
+Rule 36: if not (price is less than 68) then swap the values of code and name.
+Rule 37: always add 19 to score.
+Rule 38: if qty is odd then add 2 to score.
+Rule 39: always add the number of tags to qty.
+Rule 40: if qty is less than 65 then floor-divide price by 5.
+Rule 41: if tags include "RED" then reverse name.
+Rule 42: always append "1QR" to name.
+Rule 43: if not (the length of name is at most 21) then add 1 to the counter.
+Rule 44: if the counter is at least 1 then add 8 to qty.
+Rule 45: if (the original qty is even) and (vip is true) then set score to price * 3 + score // 2 - 6.
+Rule 46: if code starts with "--" then add 21 to score.
+Rule 47: if (score is more than 38) and (qty is between 47 and 167 (inclusive)) then keep the first 3 tags.
+Rule 48: always toggle vip.
+Rule 49: if code contains "8" then prefix name with "K-c".
+Rule 50: always multiply qty by 3.
+Rule 51: if score is exactly 58 then set score to 38.
+Rule 52: if (score is less than 32) and (the number of the original tags is at most 4) then set price to the counter.
+Rule 53: if score is divisible by 4 then subtract 21 from price.
+Rule 54: if price is odd then uppercase code.
+Rules 55 to 60 form a group: only the first rule of the group whose condition is true is applied.
+Rule 55: if the counter is at least 4 then sort tags.
+Rule 56: if tags include "NEW" then in code, replace every "zl" with "Qb".
+Rule 57: if not (score is at most 63) then add the number of tags to score.
+Rule 58: if the number of tags is exactly 2 then add the tag "promo".
+Rule 59: if name contains "QaQ" then append "y" to code.
+Rule 60: if score is less than 57 then sort tags.
+Rule 61: if (the length of the original code is at least 4) or (tags include "bulk") then set qty to qty * 3 + score // 5 - 2.
+Rule 62: if price is divisible by 5 then swap the values of code and name.
+Rule 63: always append "0-c" to name.
+Rule 64: For each tag, in order: if the tag contains the letter "e", replace it by "red".
+Rule 65: if score is even then set score to qty * 3 + price // 4 - 15.
+Rule 66: For each tag, in order: if the tag starts with "o", replace it by "bulk".
+Repeat rules 67 to 75, in order, while price is less than 148, at most 6 rounds.
+Rule 67: if price is at least 60 then prefix code with "1".
+Rules 68 to 73 form a group: only the first rule of the group whose condition is true is applied.
+Rule 68: if score is divisible by 6 then lowercase name.
+Rule 69: if qty is even then add the tag "bulk".
+Rule 70: if the number of tags is exactly 6 then add 11 to price.
+Rule 71: if price is less than 32 then swap the values of code and name.
+Rule 72: if the number of tags is more than 3 then add the tag "old".
+Rule 73: always add 6 to score.
+Rule 74: always add 24 to price.
+Rule 75: if qty is more than 671 then add the value of score to price.
+Rule 76: if the number of tags is at most 2 then prefix code with "-19".
+Rule 77: always remove the tag "bulk".
+Rule 78: if qty is divisible by 6 then in code, replace every "--" with "-9".
+Rules 79 to 84 form a group: only the first rule of the group whose condition is true is applied.
+Rule 79: if price is at most 203 then add 13 to qty.
+Rule 80: if qty is divisible by 5 then add the tag "new".
+Rule 81: if tags include "RED" then reverse name.
+Rule 82: if region is one of ["north", "west"] then add the tag "green".
+Rule 83: if the number of tags is at least 4 then clamp score to the range 1477 to 25406.
+Rule 84: if ((qty is divisible by 6) or (the counter is at least 2)) and (the original price is even) then set price to 21779.
+Rule 85: For each tag, in order: if the tag is one of ["GREEN"], replace it by "old".
+Rule 86: if price is exactly 162 then set code to the first 2 characters of name followed by the last digit of qty.
+Rule 87: if vip is false then prefix name with "0Ra".
+Rule 88: if the length of code is more than 20 then set code to the first 2 characters of name followed by the last digit of qty.
+Rule 89: if price is divisible by 4 then reverse tags.
+Rule 90: if region is one of ["south", "west", "central"] then add 22 to score.
+Rule 91: if (region is one of ["west"]) and (price is more than 159) then add 3 to the counter.
+Rule 92: if the counter is at least 3 then append "yy" to code.
+Rule 93: always set price to price * 4 + qty // 3 - 14.
+Rule 94: if the counter is at least 1 then set qty to score * 2 + qty // 4 - 12.
+Rule 95: always in name, replace every "-" with "Rx".
+Rule 96: always set region to "central".
+Rule 97: if not (vip is true) then set score to 63.
+Rule 98: if qty is at least 189 then append "R" to code.
+Rule 99: if (the length of code is exactly 5) and (tags include "RED") then floor-divide qty by 3.
+Rule 100: For each tag, in order: if the tag ends with "W", append "cR9" to it.
+Rule 101: For each tag, in order: if the tag is one of ["NEWcR9"], append "cb1" to it.
+Repeat rules 102 to 110, in order, while qty is more than 2257, at most 5 rounds.
+Rules 102 to 107 form a group: only the first rule of the group whose condition is true is applied.
+Rule 102: if qty is divisible by 5 then add 22 to qty.
+Rule 103: if vip is true then toggle vip.
+Rule 104: if (the length of code is at least 9) or (score is even) then subtract 17 from price.
+Rule 105: if code starts with "0R" then prefix name with "z1Q".
+Rule 106: if code contains "3R" then add 13 to qty.
+Rule 107: if (the original region is one of ["west"]) and (region is one of ["north", "west", "central"]) then prefix name with "ab1".
+Rule 108: if code contains "yy" then add 25 to price.
+Rule 109: For each tag, in order: if the tag ends with "UE", keep it once.
+Rule 110: always subtract 2789 from qty.
+Rule 111: if the counter is at least 4 then add 6 to price.
+Rule 112: For each tag, in order: if the tag starts with "ol", keep it once.
+Rule 113: For each tag, in order: if the tag has at most 3 characters, uppercase it.
+Rule 114: always reverse tags.
+Rule 115: if (the number of tags is at least 4) or (code contains "0R8") then add 2 to the counter.
+Rule 116: if the counter is at least 2 then prefix code with "K".
+Rule 117: For each tag, in order: if the tag starts with "R", append "yQa" to it.
+Rule 118: if the number of tags is exactly 2 then de-duplicate tags.
+Rule 119: For each tag, in order: if the tag has at least 5 characters, append "b" to it.
+Rule 120: if (code contains "3y") or (the length of code is at least 9) then append "RK" to name.
+Rule 121: if the original score is between -32 and -18 (inclusive) then subtract 7 from qty.
+Rule 122: if not (the length of code is at most 6) then add the length of code to qty.
+Rule 123: For each tag, in order: if the tag has at most 3 characters, append "Kyy" to it.
+Repeat rules 124 to 132, in order, while score is more than 63, at most 4 rounds.
+Rule 124: always subtract 361 from score.
+Rules 125 to 130 form a group: only the first rule of the group whose condition is true is applied.
+Rule 125: if not (qty is divisible by 3) then add 13 to qty.
+Rule 126: if tags include "OLDKyy" then append "K9" to code.
+Rule 127: if price is even then lowercase code.
+Rule 128: if the length of code is at most 14 then swap the values of name and code.
+Rule 129: if tags include "SALE" then append "99x" to code.
+Rule 130: if the original qty is even then prefix name with "1".
+Rule 131: if price is odd then prefix code with "xQ".
+Rule 132: For each tag, in order: if the tag ends with "ft", replace it by "flash".
+Rule 133: if the counter is at least 4 then subtract 15 from qty.
+Rule 134: For each tag, in order: if the tag ends with "yy", replace it by "blue".
+Rule 135: always remove all spaces from name.
+Rule 136: if price is even then add the tag "promo".
+Rule 137: if code contains "ovi" then reverse tags.
+Rule 138: always add the length of code to score.
+Rule 139: if the original qty is more than 8 then add 9 to qty.
+Rule 140: if the number of tags is exactly 5 then set score to score * 3 + qty // 3 - 19.
+Rule 141: if score is less than 73 then add 14 to qty.
+Rule 142: if (the counter is at least 3) and (the length of name is exactly 13) then set score to the counter.
+Rule 143: if the length of code is at most 7 then lowercase code.
+Rule 144: always subtract 15 from qty.
+Rule 145: if (the counter is at least 6) and (code contains "Z") then set score to the counter.
+Rule 146: For each tag, in order: if the tag is one of ["blue"], append "bQy" to it.
+Rule 147: always multiply qty by 2.
+Rule 148: if the counter is at least 3 then prefix name with "0".
+Rule 149: if (the counter is at least 6) and (code starts with "K-") then set qty to the counter.
+Rule 150: if the counter is at least 3 then add 25 to score.
+Rule 151: For each tag, in order: if the tag has at most 4 characters, keep it once.
+Rule 152: if the counter is at least 3 then toggle vip.
+
+Finish with one ```python code block that defines `transform(rec)` (standard library only; helper functions are fine). The grader runs only the last ```python block in your reply.

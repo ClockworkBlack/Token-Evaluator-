@@ -71,6 +71,7 @@ MAX_LEVEL = 16
 PNEW_EXTRA = 15
 PRUNE_BUDGET = 1000
 POOL_BUDGET = 1000
+MISREAD_BUDGET = 400
 _SUBSEEDS = 40
 # Minimum search class for levels 7+ (the pre-registered g2 fallback of section 4). "g2" unless the step 3 measurement
 # found fewer than 1 in 40 minimal puzzles of that size to be g2; then "g1r3". Filled in from the measurement note.
@@ -795,13 +796,36 @@ def _build(r, level):
     order = rp.shuffle(list(range(len(clues))))
     keep = [True] * len(clues)
     undecided = []
+    # counterexamples: arrangements other than the solution, with the set of clues each one violates. A clue is needed
+    # when some counterexample violates only that clue among those still kept (no search required).
+    alts = []
+
+    def add_alt(s_):
+        v = set(i for i, c in enumerate(clues) if not _holds(c, s_))
+        if v:
+            alts.append(v)
+
+    for cat in range(m):
+        for h1 in range(n):
+            for h2 in range(h1 + 1, n):
+                s_ = list(pos)
+                a_, b_ = pos.index(h1, cat * n), pos.index(h2, cat * n)
+                s_[a_], s_[b_] = h2, h1
+                add_alt(s_)
+    kept = set(range(len(clues)))
     for i in order:
+        if any(len(v & kept) == 1 and i in v for v in alts):
+            continue
         keep[i] = False
         res = _Prop(n, m, [c for j, c in enumerate(clues) if keep[j]]).solve(2, pos, PRUNE_BUDGET)
         if res is None or len(res) != 1:
             keep[i] = True
             if res is None:
                 undecided.append(i)
+            else:
+                add_alt(res[0] if res[0] != pos else res[1])
+        else:
+            kept.discard(i)
     final = [c for j, c in enumerate(clues) if keep[j]]
     r.child("shuffle").shuffle(final)
     und = [k + 1 for k, c in enumerate(final) if any(c == clues[i] for i in undecided)]
@@ -925,7 +949,7 @@ def _misreads(p):
     for var, kind, label in _MISREAD:
         if kind not in kinds:
             continue
-        for s in _Prop(n, m, p["clues"], variant=var).solve(2):
+        for s in (_Prop(n, m, p["clues"], variant=var).solve(2, p["pos"], MISREAD_BUDGET) or []):
             if s != p["pos"]:
                 houses = [[None] * m for _ in range(n)]
                 for v, h in enumerate(s):
