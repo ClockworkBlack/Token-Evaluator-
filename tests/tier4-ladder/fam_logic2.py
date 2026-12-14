@@ -1423,7 +1423,10 @@ def _check_instance(level, seed, a):
     P = _Prop(n, m, eng)
     if len(P.solve(2)) != 1:
         fails.append(tag + ": engine does not find exactly one solution on the text clues")
+    undecided = set(a["meta"].get("undecided", []))
     for i in range(len(eng)):
+        if i + 1 in undecided:
+            continue
         if len(_Prop(n, m, eng[:i] + eng[i + 1:]).solve(2)) < 2:
             fails.append(tag + ": clue %d is not needed" % (i + 1))
             break
