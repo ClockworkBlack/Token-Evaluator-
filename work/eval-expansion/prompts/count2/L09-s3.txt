@@ -1,0 +1,17 @@
+You have no tools in this conversation and cannot run code: work everything out yourself, as carefully as the task needs.
+A script grades the reply. It reads only the LAST line that starts with `ANSWER:` (for a coding task: the last ```python block instead). Everything else is ignored, and an answer in any other place or form counts as wrong.
+
+# Task
+
+Consider words of length 16 written with the letters A, B, C, D (each position holds one of them, and a letter may repeat).
+These are the forbidden blocks: CC, CBBA, CBAA, CAC, AD.
+Quota: the letter A occurs exactly 2 times in the word.
+Quota: the letter B occurs exactly 2 times in the word.
+
+Count the words w1 w2 ... w16 (wi is the letter at position i) in each of three ways. Every count obeys the quotas above, if there are any.
+1. LINE: no forbidden block occurs as consecutive letters of the word read from w1 to w16 (overlapping occurrences included).
+2. RING: no forbidden block occurs when the word is read around a circle, where w16 is followed by w1; a block may start at any of the 16 positions and run across the join from w16 to w1. Rotations of a word are different words and are counted separately.
+3. NECKLACE: the words counted in RING, counted up to rotation: a word and all its rotations count once (two words are the same necklace when one is a rotation of the other).
+
+Give the three exact whole numbers, in the order LINE, RING, NECKLACE.
+Finish with one line holding just the three numbers separated by `|`, for example: `ANSWER: 123456 | 7890 | 321` (this only shows the form).
