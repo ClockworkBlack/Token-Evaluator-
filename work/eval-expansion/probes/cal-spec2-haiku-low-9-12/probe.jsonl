@@ -1,0 +1,1 @@
+{"id": "spec2-L9", "family": "spec2", "level": 9, "rep": "1", "model": "claude-haiku-5-5", "effort": "low", "pass": true, "why": "ok: all 300 hidden tests pass", "error": null, "cost_usd": 0.006145159999999999, "output_tokens": 9309, "thinking": 6390, "seconds": 31.9, "actual_model": "claude-haiku-5-5"}

@@ -1,0 +1,5 @@
+I solved this by hand by fixing Ines and moped in the same house (clue 7), then checking each case against the clues. Only one arrangement survives all 15.
+
+Every clue checks out against this arrangement.
+
+ANSWER: [["Dmitri", "judo", "bicycle", "chemist", "cheese"], ["Kira", "skiing", "yacht", "pilot", "cake"], ["Ada", "tennis", "van", "farmer", "curry"], ["Lars", "fencing", "tram", "sailor", "rice"], ["Ines", "rugby", "moped", "plumber", "pie"]]

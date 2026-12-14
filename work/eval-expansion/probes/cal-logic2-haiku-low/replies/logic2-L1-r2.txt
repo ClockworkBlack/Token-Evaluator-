@@ -1,0 +1,9 @@
+I solved this by hand, using the clues that tie salad, archery, and drum together and that fix the order of salad, fig, and taco. The only arrangement consistent with all 15 clues is below. I checked each clue against it.
+
+- House 1: archery, drum, salad, mango
+- House 2: rowing, tuba, cake, banana
+- House 3: judo, harp, noodles, fig
+- House 4: cycling, guitar, soup, plum
+- House 5: cricket, violin, taco, cherry
+
+ANSWER: [["archery", "drum", "salad", "mango"], ["rowing", "tuba", "cake", "banana"], ["judo", "harp", "noodles", "fig"], ["cycling", "guitar", "soup", "plum"], ["cricket", "violin", "taco", "cherry"]]

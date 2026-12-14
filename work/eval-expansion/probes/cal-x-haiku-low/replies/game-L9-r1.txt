@@ -1,0 +1,5 @@
+I computed Grundy values for heaps 0 to 50 by hand. The current XOR is 2 ⊕ 4 ⊕ 2 ⊕ 8 ⊕ 3 ⊕ 5 = 10, which is nonzero, so the position is a win for the player to move. Taking 9 from H4 (50 stones) leaves 41, which has Grundy value 2. The new XOR is 2 ⊕ 4 ⊕ 2 ⊕ 2 ⊕ 3 ⊕ 5 = 0, a losing position for the opponent. No other single-heap move reaches XOR 0, so this is the only winning move I found.
+
+The hand calculation was error-prone, so treat this answer as checked but not machine-verified.
+
+ANSWER: H4 -> 41

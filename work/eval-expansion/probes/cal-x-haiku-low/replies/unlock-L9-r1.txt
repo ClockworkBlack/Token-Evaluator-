@@ -1,0 +1,11 @@
+I worked through the function by hand, since I have no code execution here. The input a=14, b=12, c=12, d=0 returns True. I traced each step:
+
+- **Step 1:** s = 193 % 97 = 96, t = 130 % 73 = 57. The check t < a+43 means 57 < 57 is false, so it passes.
+- **Step 2:** s = 579 % 97 = 94, t = 414 % 73 = 49. The check s < 93 is false, so it passes.
+- **Step 3:** s = 1011 % 97 = 41, t = 701 % 73 = 44. max(41, 44) = 44, and 44 % 10 = 4, so it passes.
+- **Step 4:** s = 385 % 97 = 94, t = 421 % 73 = 56. (94 + 12) % 13 = 2, so it passes.
+- **Step 5:** s = 734 % 97 = 55, t = 291 % 73 = 72. (72 + 14) % 5 = 1, so it passes.
+
+Every check passes, so the function returns True.
+
+ANSWER: [14, 12, 12, 0]

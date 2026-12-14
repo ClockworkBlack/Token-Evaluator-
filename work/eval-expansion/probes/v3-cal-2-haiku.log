@@ -4,3 +4,5 @@ Each run is saved as soon as it finishes; `--run v3-cal-2` again continues where
   L4  definition-audit-v4 haiku   low     run 2: passed, 529,229 tokens (in 20, cache write 32,171, cache read 487,308, out 9,730), $0.0162, 40.6s
   L5  bugfix-library-v4 haiku   low     run 1: FAILED, 368,751 tokens (in 14, cache write 30,907, cache read 327,736, out 10,094), $0.0145, 41.0s
   L4  definition-audit-v4 haiku   low     run 3: passed, 589,494 tokens (in 22, cache write 31,933, cache read 548,045, out 9,494), $0.0166, 40.0s
+  L5  bugfix-library-v4 haiku   low     run 2: FAILED, 549,012 tokens (in 18, cache write 41,075, cache read 488,191, out 19,728), $0.0230, 79.3s
+  L6  csv-merge-notools-v4 haiku   low     run 1: FAILED, 52,490 tokens (in 2, cache write 12,850, cache read 2,366, out 37,272), $0.0212, 117.2s

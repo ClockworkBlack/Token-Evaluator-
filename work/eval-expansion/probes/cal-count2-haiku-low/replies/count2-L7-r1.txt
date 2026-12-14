@@ -1,0 +1,11 @@
+The three counts are LINE = 1223037, RING = 1033476, and NECKLACE = 86187. I did the work by hand with no code, so these rest on a transfer-matrix count and a few cross-checks rather than an executed script.
+
+**Approach.** With exactly two A's, the non-A letters form three segments over {B,C,D}. The only forbidden block containing A is CDCA, so the sole cross-A constraint is that a segment followed by an A must not end in CDC. Within a segment, the forbidden blocks are CC, DBB and BDDC.
+
+- **Segment counts.** A state-machine DP over {B,C,D} gives f(n) for n = 0..10: 1, 3, 8, 21, 53, 134, 338, 852, 2148, 5415, 13651. The n = 3 and n = 4 values were checked by direct enumeration (21 and 53).
+- **Segments followed by A.** g(n) = f(n) − (words ending in CDC): 1, 3, 8, 20, 51, 128, 324, 816, 2057, 5186, 13073.
+- **LINE.** The last segment is not followed by A, so it uses f. LINE = Σ over n0+n1+n2=10 of g(n0)·g(n1)·f(n2) = 1223037.
+- **RING.** On the circle both segments are followed by an A, so both use g. Summing over ordered placements of the two A's gives RING = (12/2)·Σ g(p)g(10−p) = 6 · 172246 = 1033476.
+- **NECKLACE.** By Burnside, only rotation 0 and rotation 6 have fixed words. Rotation 6 fixes words with period 6 and one A per block, which is 6·g(5) = 768. So NECKLACE = (1033476 + 768)/12 = 86187.
+
+ANSWER: 1223037 | 1033476 | 86187

@@ -1,0 +1,14 @@
+**LINE = 11, RING = 3, NECKLACE = 2.**
+
+**LINE.** With no BB, every B is isolated. Any A-run followed by a B must have length 0 or 1, or the B is preceded by AA. So a word with m ≥ 1 B's has the form X₀ B X₁ B … B X_m, where:
+- each internal run X₁…X_{m−1} has length exactly 1,
+- the leading run X₀ has length 0 or 1,
+- the trailing run X_m has any length L ≥ 0.
+
+The length condition gives x₀ + L = 11 − 2m. For m = 1…5 there are exactly 2 choices (x₀ = 0 or 1). For m ≥ 6 there are none. The all-A word adds 1, so the total is 1 + 2·5 = 11.
+
+**RING.** Cyclically, no BB means every gap of A's between consecutive B's is nonempty, and no AAB means each gap is at most 1. So every gap is exactly 1. With m B's the length is 2m = 10, so m = 5. The only words are the all-A word (1) and the alternating word, which has period 2 and so has 2 distinct rotations. Total 3.
+
+**NECKLACE.** The all-A word is one necklace. The two alternating words are rotations of each other, so they form one necklace. Total 2.
+
+ANSWER: 11 | 3 | 2
