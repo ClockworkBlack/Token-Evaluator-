@@ -12,5 +12,16 @@
     "opened_status": "OPEN",
     "opened_checked_at": "2026-12-14T19:43:30",
     "opened_why": "status running"
+  },
+  {
+    "n": 2,
+    "name": "Token-Evaluator- \u00b7 resume 2 \u00b7 Expand the\u2026 \u00b7 fable/high and fable/max (claude -p)",
+    "path": "/home/user/Token-Evaluator-/work/eval-expansion/handoff/handovers/2026-12-14-expand-the-evaluation-suites-fair-separa-2.md",
+    "format": "document",
+    "model": "fable",
+    "effort": "high and fable/max (claude -p)",
+    "time": "2026-12-14T19:58:21",
+    "session_id": null,
+    "from_session_id": "session_01SzSEKwJaxkz3PqSWGgKNoN"
   }
 ]
