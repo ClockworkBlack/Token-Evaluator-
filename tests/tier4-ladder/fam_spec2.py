@@ -17,8 +17,10 @@ repeats, counter rules, expression rules): 1: 6,1,0,0,0,0,0,1; 2: 9,1,1,0,0,0,0,
 12: 205,20,12,8(6),5(6),4,15,12; above 12: K, tag loops, original refs, groups, counter rules and expression rules x1.35
 per level (rounded), repeats +1 and groups inside repeats +1 per level, group size 6, r <= 6. A repeat body is a driver
 rule, two further rules and the groups placed in it; every rule of the K counts once. Hidden tests: 300, and max(300, K)
-above level 12. Counter rules = rules whose action reads or writes the counter ("add j to the counter", "set F to the
-counter", a repeat's own counter step); about half that many further conditions read it ("the counter is at least c").
+above level 12. Counter rules = rules whose action adds to or reads the counter ("add j to the counter", "set F to the
+counter", a repeat's own counter step); further conditions read it ("the counter is at least c"): the reading rules
+after each counter step, one condition in about every second rule of the table's counter count, and counter-driven
+repeats.
 
 Coverage (asserted while generating; a structure that cannot be covered is regenerated with the next sub-seed):
  * every rule condition is true on some hidden test and false on another; every group member is the first true member
@@ -32,8 +34,12 @@ Coverage (asserted while generating; a structure that cannot be covered is regen
    alongside the real one through every later unit; a candidate unit is redrawn unless it leaves every earlier claim a
    live witness. At the end every claim must still differ in the returned record, and the hidden tests are a greedy
    cover of the witnesses and the events, filled up with further pool records.
-Generation is one left-to-right pass over the pool; the first unit is a conditional counter step (so counters differ) and
-the last is a "set F to the counter" rule (so counter steps are read). Builds levels 1-16 within the R1 limits.
+Generation is one left-to-right pass over a pool of records; the first unit is a conditional counter step (increment 1,
+so counters differ), every counter step is followed by a reading rule ("if the counter is at least c then <action that
+changes the record>", c chosen so that it tells the real run from the mutated run of each claim that so far differs
+only in the counter) and the last units are such readers too, so no counter step is left unread; "set F to the counter" rules
+carry a rare condition (a large counter) and rule bodies inside repeats use non-overwriting actions only, so that the
+claims survive them. Builds levels 1-16 within the R1 limits.
 check(): as SPEC (the answer runs in a child process, `python3 -I`, 20 s for all tests, every value compared exactly,
 types included). score(): right = number of hidden tests whose returned dict is exactly the expected one.
 Reference: Python source emitted from the program. Wrong: one mutant per claim class present (group applied as "every
@@ -650,9 +656,6 @@ def _all_mutants(prog):
 
 
 # ---------------------------------------------------------------- generation
-_DBG = {}
-
-
 class _Fail(Exception):
     pass
 
@@ -673,7 +676,7 @@ def _skeleton(kn, r):
     nxe = nx - nxc
     kinds = ["tag"] * nt + ["xe"] * nxe + ["xc"] * nxc + ["cadd"] * max(0, nadd_free - 1)
     if top_n + 2 * nr < len(kinds) + nset + nadd_free + nd + 1:
-        raise ValueError("level too small for its special rules")
+        raise _Fail("level too small for its special rules")
     first = {"t": "r", "k": "cadd", "orig": 0, "ctr": 0, "first": 1} if nadd_free >= 1 else None
     last = None
     body_n = top_n + 2 * nr - (1 if first else 0)
@@ -736,18 +739,18 @@ def _skeleton(kn, r):
             if not (j < len(top) and plain(top[j])):
                 k = next((x for x in range(j, len(top)) if plain(top[x])), None)
                 if k is None:
-                    raise ValueError("no unit left to read the counter")
+                    raise _Fail("no unit left to read the counter")
                 top.insert(j, top.pop(k))
             rd = top[j]
             rd["reader"] = rd["strict"] = rd["safe"] = 1
             i = j
         i += 1
     # closers: the last three top-level units are readers as well (the very last one is strict)
-    ends = [x for x in range(len(top)) if top[x]["t"] == "r" and top[x]["k"] == "plain" and not top[x].get("orig")
-            and not top[x].get("reader")]
+    ends = [] if nc < 2 else [x for x in range(len(top)) if top[x]["t"] == "r" and top[x]["k"] == "plain"
+                              and not top[x].get("orig") and not top[x].get("reader")]
     for x in ends[-3:]:
         top[x]["reader"] = top[x]["strict"] = top[x]["safe"] = 1
-    if not (top[-1]["t"] == "r" and top[-1].get("reader")):
+    if ends and not (top[-1]["t"] == "r" and top[-1].get("reader")):
         k = next(x for x in range(len(top) - 1, -1, -1) if top[x]["t"] == "r" and top[x].get("reader"))
         top.append(top.pop(k))
     return top
@@ -767,18 +770,22 @@ def _ctr_atom(r, ctrs):
 
 
 def _cond_for(r, ctx, slot, force):
-    if not force and r.chance(1, 4):
+    if not (force or slot.get("orig") or slot.get("ctr")) and r.chance(1, 4):
         return None
     c = S._make_cond(r, ctx.sts, ctx.compound)
+    extra = []
     if slot.get("orig"):
-        o = ["orig", S._atom(r, ctx.origs)]
-        c = o if r.chance(1, 3) else [r.choice(["and", "or"]), c, o] if r.chance(1, 2) else [r.choice(["and", "or"]),
-                                                                                              o, c]
+        extra.append(["orig", S._atom(r, ctx.origs)])
     if slot.get("ctr"):
-        t = _ctr_atom(r, ctx.ctrs)
-        c = t if r.chance(1, 4) else [r.choice(["and", "or"]), c, t] if r.chance(1, 2) else [r.choice(["and", "or"]),
-                                                                                              t, c]
-    return c
+        extra.append(_ctr_atom(r, ctx.ctrs))
+    if not extra:
+        return c
+    parts = extra if r.chance(1, 3) else [c] + extra
+    r.shuffle(parts)
+    out = parts[0]
+    for q in parts[1:]:
+        out = [r.choice(["and", "or"]), out, q]
+    return out
 
 
 def _mk_tag(r, ctx):
@@ -820,7 +827,7 @@ def _mk_rule(r, ctx, slot, force=False):
         f, g, h = r.choice(NUMS), r.choice(NUMS), r.choice(NUMS)
         act = ["xe", f, g, r.between(2, 4), h, r.between(2, 5), r.between(1, 20)]
     elif kind == "xc":
-        act = ["xc", r.between(1, 4)]
+        act = ["xc", r.between(2, 4)]
     elif kind == "cadd":
         act = ["cadd", 1 if slot.get("first") else r.choice([1, 1, 2, 3])]
         force = True
@@ -829,7 +836,7 @@ def _mk_rule(r, ctx, slot, force=False):
         have = sorted(set(ctx.ctrs))
         low = max(3, len(ctx.ctrs) // 20)
         cs = [c for c in have if c >= 2 and c - 1 in have and sum(1 for x in ctx.ctrs if x >= c) >= low]
-        if cs and len(cs) >= 1:
+        if cs and not slot.get("orig"):
             # a rare condition: few records hold such a counter, so little of what the claims track is overwritten
             ca = ["ctr", r.choice(cs)]
             return ["r", ca if r.chance(1, 3) else ["and", ca, S._atom(r, ctx.sts)], act, -1]

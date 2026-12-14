@@ -69,7 +69,8 @@ ANSWER_KIND = "line"
 
 MAX_LEVEL = 16
 PNEW_EXTRA = 15
-PRUNE_BUDGET = 300
+PRUNE_BUDGET = 1000
+POOL_BUDGET = 1000
 _SUBSEEDS = 40
 # Minimum search class for levels 7+ (the pre-registered g2 fallback of section 4). "g2" unless the step 3 measurement
 # found fewer than 1 in 40 minimal puzzles of that size to be g2; then "g1r3". Filled in from the measurement note.
@@ -786,7 +787,8 @@ def _build(r, level):
             raise RuntimeError("logic2: a true clue contradicted")
         if len(clues) < n or len(clues) % step:
             continue
-        if len(_Prop(n, m, clues).solve(2)) == 1:
+        res = _Prop(n, m, clues).solve(2, pos, POOL_BUDGET)
+        if res is not None and len(res) == 1:
             break
         guard = 0
     rp = r.child("prune")  # one pass in seeded order

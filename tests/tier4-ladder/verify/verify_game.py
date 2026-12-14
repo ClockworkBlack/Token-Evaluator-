@@ -12,6 +12,9 @@ Two methods that must agree (a disagreement raises RuntimeError):
     16 with splits; L5 takes 1-18 s) and times out at 20 s from level 6 on (5 heaps, heap 18-24, splits).
  2. Sprague-Grundy values per heap (mex over takes and over splits a xor b), a winning move is
     one after which the xor of the heap values is 0. Always run.
+
+GAME X levels (L9-L12): see the section at the end (period_free, decoys, all_winning_moves, analyse_x).
+CLI: python3 verify_game.py --x DIR [--no-search]   (--no-search skips the 20 s search, Grundy only)
 """
 import re
 import time
@@ -273,19 +276,21 @@ def analyse_x(text, run_method1=True):
     g = grundy_values(real, max(heaps))
     wins = all_winning_moves(takes, split, heaps)
     m1note = "grundy only"
-    if run_method1:
-        try:
-            wm = winning_moves(text)  # method 1 (search, time budget) vs method 2 (existing code)
-            m1note = "search agrees" if winning_moves.last_method1_ran else "search timed out"
-        except MemoryError:
-            wm = sorted(_method2(takes, split, heaps))
-            m1note = "search out of memory"
-        if wm != wins:
-            raise RuntimeError("new Grundy code disagrees with existing method: %r vs %r" % (wins, wm))
+    old2 = sorted(_method2(takes, split, heaps))  # the existing Grundy code (method 2)
+    if old2 != wins:
+        raise RuntimeError("new Grundy code disagrees with existing method 2: %r vs %r" % (wins, old2))
     if not wins:
         ans = "(none)"
     elif run_method1:
-        ans = solve(text).splitlines()[-1]  # the existing entry point, on the X prompt
+        try:
+            # the existing entry point on the X prompt: runs search (time budget) + Grundy, raises on disagreement
+            ans = solve(text).splitlines()[-1]
+            m1note = "search agrees" if winning_moves.last_method1_ran else "search timed out"
+        except MemoryError:
+            ans = "ANSWER: " + wins[0]
+            m1note = "search out of memory"
+        if ans != "ANSWER: " + wins[0]:
+            raise RuntimeError("solve() answer %r is not the first winning move %r" % (ans, wins[0]))
     else:
         ans = "ANSWER: " + wins[0]  # same choice solve() makes (first of the sorted list)
     dec = decoys(takes, split, heaps)
