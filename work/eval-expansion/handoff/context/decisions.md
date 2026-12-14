@@ -4,3 +4,6 @@ Make It Go, 2026-12-14. Planning session (depth 0, fable/high, context 77% of a 
 
 --- 2026-12-14T19:43:30+00:00 ---
 2026-12-14 19:44 UTC. Orchestrator session opened at depth 1 (get_session: SESSION_STATUS_RUNNING, connected, served by claude-opus-5-5, parent = this session). The installed plugin's handover.py verify-open does not read get_session's real shape (the record nested under "ccr", statuses spelled SESSION_STATUS_*): it printed UNKNOWN twice and asked for a retry. Not retried: a second create_session would have made a duplicate. Recorded OPEN with the plain status instead. The fix already exists on branch claude/tender-brahmagupta-vrjbk7 (handover.py reads the ccr shape); step 1's merge brings it in. The planning session stops work here.
+
+--- 2026-12-14T19:58:48+00:00 ---
+2026-12-14 20:00 UTC, resume 1 (opus/high, depth 1). Step 1 done and pushed. handover.py auto proposed the next session as fable with effort 'high and fable/max (claude -p)': it reads the model column of step 8, whose Fable runs are claude -p calls, not the session. Corrected by hand to opus/high in the resume-2 handover. Also: tbr.py setup --apply was refused by the auto-mode permission classifier here; resume 2 is told not to retry it.
