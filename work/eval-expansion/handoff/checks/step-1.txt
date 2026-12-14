@@ -1,0 +1,15 @@
+$ bash -c cd skill/token-budget-runner/scripts && python3 selftest.py >/dev/null && python3 selftest_eval.py >/dev/null && python3 selftest_bench.py >/dev/null && python3 selftest_bench3.py >/dev/null && python3 selftest_charts.py >/dev/null && cd ../../.. && for b in magical-ritchie-mm5f44 eager-galileo-9g5zpo tender-brahmagupta-vrjbk7; do git merge-base --is-ancestor origin/claude/$b HEAD || exit 1; done
+bash: line 1: cd: skill/token-budget-runner/scripts: No such file or directory
+[exit 1] 2026-12-14T19:54:15+00:00
+
+$ bash -c R=/home/user/Token-Evaluator-; cd $R/skill/token-budget-runner/scripts && for t in selftest.py selftest_eval.py selftest_bench.py selftest_bench3.py selftest_charts.py; do python3 $t | tail -1; test ${PIPESTATUS[0]} -eq 0 || exit 1; done; cd $R && for b in magical-ritchie-mm5f44 eager-galileo-9g5zpo tender-brahmagupta-vrjbk7; do git merge-base --is-ancestor origin/claude/$b HEAD || exit 1; echo "ancestor $b"; done
+219 checks, 219 passed, 0 failed (Python 3.13.18)
+selftest_eval: 189 passed, 0 failed
+selftest_bench: 51 passed, 0 failed
+selftest_bench3: 168 passed, 0 failed
+165 passed, 0 failed
+ancestor magical-ritchie-mm5f44
+ancestor eager-galileo-9g5zpo
+ancestor tender-brahmagupta-vrjbk7
+[exit 0] 2026-12-14T19:57:39+00:00
+
