@@ -1,0 +1,11 @@
+I worked this out by hand without running code, so I traced the full function for the candidate below and checked each step.
+
+Input (a, b, c, d) = (5, 8, 11, 7):
+
+1. **First stage:** a·b = 40, so s = 58 % 43 = 15 and t = (15 + 20 + 11) % 41 = 5. Then s + t = 20, which is divisible by 4.
+2. **Second stage:** t = (25 + |5−11| + 56//5 + 15 + 3) % 41 = 60 % 41 = 19. Then s = (90 + 114 + 12) % 43 = 1. Since 1 + 7 < 19, the first branch runs: s = (2 + 57 + 18) % 43 = 34. The minimum of 34 and 19 is 19, so the check passes.
+3. **Third stage:** s = (204 + 95 + |5−7| + 17) % 43 = 17. Then |17 − 19| % 13 = 2, so the check passes.
+4. **Loop:** s goes 17 → 10 → 19 → 22 → 38. Since t + 18 = 37 is not greater than 38, the check passes.
+5. **Final stage:** s = (76 + 133 + 6) % 43 = 0 and t = (95 + 0 + 8 + 15) % 41 = 36. Then (0 + 36) % 7 = 1, so the function returns True.
+
+ANSWER: [5, 8, 11, 7]

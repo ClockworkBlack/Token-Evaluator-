@@ -1,0 +1,11 @@
+I worked this out by hand, with no code run, so the numbers rest on the derivation below.
+
+**LINE (27264).** Every forbidden block contains an A, so the two A's split the word into three B/C blocks S0 A S1 A S2, with lengths a+b+c=10. The after-A constraint (ACC and ABC) means a block following an A must not start with CC or BC. Let f(n) be the number of B/C strings of length n with that property: f(0)=1, f(1)=2, and f(n)=2^(n-1) for n≥2. BABA can only occur when S1="B" and S0 ends in B. Summing over the cases b=0, b=1 and b≥2 gives 6656 + 4736 + 15872 = 27264.
+
+**RING (21504).** Cyclically, the gaps x and y between the two A's satisfy x+y=10. Let N(x) be the number of valid fillings for a given gap pair: N(x) = f(x)f(y), minus the BABA cases. The BABA cases arise when x=1 (or y=1) with a B in the single-letter gap and a B just before the first A. Those cases are 128 each, using the count of length-9 allowed strings ending in B. Summing N(x) over x=0..10 gives 3584. Each word is counted twice across the 12 starting positions, so RING = 12·3584/2 = 21504.
+
+**NECKLACE (1800).** By Burnside's lemma, with 12 rotations, only the identity and the rotation by 6 fix any valid word, because two A's cannot form a repeated block of period 4 or less. Words with period 6 have gap pattern (5,5), giving 6·f(5)=96 fixed words. So the count is (21504 + 96)/12 = 1800.
+
+Reading used: "counted up to rotation" means orbits under the 12 cyclic rotations, with the cyclic validity rule from RING.
+
+ANSWER: 27264 | 21504 | 1800

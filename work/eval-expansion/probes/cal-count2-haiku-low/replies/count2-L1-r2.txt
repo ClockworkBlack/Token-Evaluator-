@@ -1,0 +1,15 @@
+The three counts are 55, 47 and 8.
+
+**LINE:** Binary strings of length n with no two adjacent A's satisfy a(n) = a(n-1) + a(n-2), with a(1) = 2 and a(2) = 3. This gives 2, 3, 5, 8, 13, 21, 34, 55, so a(8) = 55.
+
+**RING:** Cyclic strings of length n with no cyclic AA are counted by the Lucas number L(n). Checking small cases: L(1) = 1 (only B, since A would be followed by itself) and L(2) = 3 (AB, BA, BB). The Lucas sequence 1, 3, 4, 7, 11, 18, 29, 47 gives L(8) = 47.
+
+**NECKLACE:** Apply Burnside's lemma to the 47 valid cyclic words under the 8 rotations. A rotation by k has gcd(k, 8) = d, and its fixed valid words are determined by a length-d block that must itself be valid cyclically, so the fixed count is L(d).
+- k = 0 (d = 8): 47
+- k = 1, 3, 5, 7 (d = 1): 1 each, total 4
+- k = 2, 6 (d = 2): 3 each, total 6
+- k = 4 (d = 4): 7
+
+The sum is 47 + 4 + 6 + 7 = 64, and 64 / 8 = 8.
+
+ANSWER: 55 | 47 | 8

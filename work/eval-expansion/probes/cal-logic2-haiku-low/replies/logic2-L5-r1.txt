@@ -1,0 +1,7 @@
+The arrangement is unique, and I checked all 29 clues against it.
+
+- Clues 19 and 2 force Kira into house 5 and tram into house 7. Clue 10 puts goat in house 6, and clue 23 forces van into house 6.
+- Clue 28 then makes rabbit the house-2 pet and puts farmer in the truck house.
+- The remaining clues fix the rest, and Boris directly left of chemist is the one true part of clue 3.
+
+ANSWER: [["bicycle", "soup", "Boris", "potter", "gardening", "turtle"], ["moped", "cake", "Jonas", "chemist", "birding", "rabbit"], ["glider", "curry", "Felix", "miner", "knitting", "parrot"], ["truck", "bread", "Ines", "farmer", "sudoku", "lizard"], ["canoe", "pie", "Kira", "tailor", "origami", "snake"], ["van", "taco", "Hugo", "dentist", "juggling", "goat"], ["tram", "pasta", "Clara", "pilot", "poetry", "horse"]]

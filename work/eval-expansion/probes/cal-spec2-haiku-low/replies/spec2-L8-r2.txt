@@ -1,0 +1,263 @@
+The function applies the 62 rules in order, keeping a counter across the whole call. Groups apply only their first true member, and repeats re-check their condition before each round. I could not run it here, so it is checked by reading only.
+
+```python
+import re
+
+
+def transform(rec):
+    qty = rec["qty"]
+    price = rec["price"]
+    score = rec["score"]
+    name = rec["name"]
+    code = rec["code"]
+    tags = list(rec["tags"])
+    vip = rec["vip"]
+    region = rec["region"]
+
+    # original values
+    o_qty = rec["qty"]
+    o_price = rec["price"]
+    o_score = rec["score"]
+
+    cnt = 0  # the counter
+
+    # Rule 1
+    if 101 <= price <= 1148:
+        cnt += 1
+    # Rule 2
+    if cnt >= 1:
+        price -= 19
+    # Rule 3
+    score = cnt
+    # Rule 4
+    if score <= 0:
+        qty += 3
+    # Rule 5
+    name = name.replace("Ka", "c")
+    # Rule 6
+    name = name.lower()
+    # Rule 7
+    if not (region in ["south"]):
+        score = price * 4 + score // 4 - 12
+    # Rule 8
+    qty, price = price, qty
+    # Rule 9
+    new_tags = []
+    for t in tags:
+        if t in ["old", "sale"]:
+            new_tags.append("bulk")
+        else:
+            new_tags.append(t)
+    tags = new_tags
+    # Rule 10
+    if o_score >= 42:
+        price += 3
+    # Rule 11
+    if "gift" in tags:
+        price += 2
+    # Rule 12
+    if ("bulk" in tags) or (len(name) == 14):
+        qty = cnt
+
+    # Repeat rules 13 to 15, while qty > 1, at most 2 rounds
+    rounds = 0
+    while rounds < 2 and qty > 1:
+        rounds += 1
+        # Rule 13
+        if cnt >= 1:
+            score += price
+        # Rule 14
+        qty -= 478
+        # Rule 15
+        if len(tags) > 1:
+            qty += len(tags)
+
+    # Rule 16
+    if len(tags) <= 0:
+        qty += 24
+    # Rule 17
+    if (13 <= price <= 14) and (score % 5 == 0):
+        qty -= 8
+    # Rule 18
+    new_tags = []
+    for t in tags:
+        if t.endswith("ed"):
+            new_tags.append(t.upper())
+        else:
+            new_tags.append(t)
+    tags = new_tags
+    # Rule 19
+    if (o_score % 2 == 1) and (price >= 14):
+        qty -= 25
+    # Rule 20
+    if len(code) >= 3:
+        code = code + "yQ1"
+
+    # Repeat rules 21 to 28, while price < 46, at most 3 rounds
+    rounds = 0
+    while rounds < 3 and price < 46:
+        rounds += 1
+        # Group rules 21 to 25: first true one applies
+        if region in ["south", "west"]:
+            # Rule 21
+            if "blue" not in tags:
+                tags.append("blue")
+        elif price % 6 == 0:
+            # Rule 22
+            qty += 22
+        elif not vip:
+            # Rule 23
+            price *= 2
+        elif price % 4 == 0:
+            # Rule 24
+            score, price = price, score
+        else:
+            # Rule 25
+            price += score
+        # Rule 26
+        price += 10
+        # Rule 27
+        new_tags = []
+        for t in tags:
+            if t.startswith("bu"):
+                new_tags.append(t + "9R")
+            else:
+                new_tags.append(t)
+        tags = new_tags
+        # Rule 28
+        new_tags = []
+        for t in tags:
+            if t in ["RED"]:
+                new_tags.append("green")
+            else:
+                new_tags.append(t)
+        tags = new_tags
+
+    # Rule 29
+    if cnt >= 1:
+        name = name + "K"
+    # Rule 30
+    tags = [t for t in tags if t not in ["bulk", "green"]]
+    # Rule 31
+    if score >= 1:
+        score, qty = qty, score
+    # Rule 32
+    if (qty > 0) or (not vip):
+        score += 16
+    # Rule 33
+    if code.startswith("8"):
+        name = name.upper()
+    # Rule 34
+    if 58 <= price <= 62:
+        code = name[:4] + str(abs(qty) % 10)
+    # Rule 35
+    if region in ["north", "east", "central"]:
+        tags = [t for t in tags if t != "new"]
+    # Rule 36
+    if ((len(code) >= 7) or (len(name) <= 6)) and (o_price % 2 == 0):
+        tags = [t for t in tags if t != "blue"]
+    # Rule 37
+    if (53 <= price <= 54) or (cnt >= 1):
+        cnt += 1
+    # Rule 38
+    if cnt >= 1:
+        vip = not vip
+    # Rule 39
+    if (score >= 17) and (price % 2 == 1):
+        qty += len(code)
+    # Rule 40
+    new_tags = []
+    for t in tags:
+        if t == "blue":
+            new_tags.append("gift")
+        else:
+            new_tags.append(t)
+    tags = new_tags
+    # Rule 41
+    if not (region in ["north", "south"]):
+        tags = tags[::-1]
+
+    # Group rules 42 to 46: first true one applies
+    if vip:
+        # Rule 42
+        name = re.sub(r" {2,}", " ", name)
+    elif o_qty % 4 == 0:
+        # Rule 43
+        qty -= 13
+    elif cnt >= 2:
+        # Rule 44
+        tags = sorted(tags)
+    elif region in ["south", "east", "central"]:
+        # Rule 45
+        vip = not vip
+    else:
+        # Rule 46
+        name = name + "ab"
+
+    # Rule 47
+    if o_qty > 36:
+        qty = -1
+    # Rule 48
+    price = score * 3 + price // 5 - 17
+    # Rule 49
+    if 1 <= qty <= 10:
+        price = score * 3 + price // 3 - 15
+    # Rule 50
+    if code.startswith("5"):
+        if "red" not in tags:
+            tags.append("red")
+    # Rule 51
+    if cnt >= 2:
+        vip = not vip
+
+    # Group rules 52 to 56: first true one applies
+    if score > 39:
+        # Rule 52
+        score += 16
+    elif name.startswith("r"):
+        # Rule 53
+        price -= 1
+    elif qty <= 0:
+        # Rule 54
+        name = name.upper()
+    elif price % 2 == 0:
+        # Rule 55
+        qty += len(tags)
+    else:
+        # Rule 56
+        code = code + "a"
+
+    # Rule 57
+    score = qty * 4 + qty // 2 - 17
+    # Rule 58
+    new_tags = []
+    for t in tags:
+        if len(t) >= 4:
+            new_tags.append(t + "9")
+        else:
+            new_tags.append(t)
+    tags = new_tags
+    # Rule 59
+    if cnt >= 2:
+        vip = not vip
+    # Rule 60
+    if price < -28:
+        cnt += 1
+    # Rule 61
+    if cnt >= 3:
+        score -= 19
+    # Rule 62
+    if cnt >= 1:
+        qty -= 10
+
+    return {
+        "qty": int(qty),
+        "price": int(price),
+        "score": int(score),
+        "name": str(name),
+        "code": str(code),
+        "tags": list(tags),
+        "vip": bool(vip),
+        "region": str(region),
+    }
+```

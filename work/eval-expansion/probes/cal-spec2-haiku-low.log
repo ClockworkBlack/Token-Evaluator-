@@ -13,3 +13,8 @@
   spec2-L5   rep 2  PASS     17s  $0.0034  out 4458  
   spec2-L6   rep 2  PASS     18s  $0.0035  out 4736  
   spec2-L7   rep 2  PASS     20s  $0.0041  out 5756  
+  spec2-L8   rep 2  PASS     33s  $0.0058  out 8931  
+
+claude-haiku-5-5 low: passes per level (reps 1-2)
+  spec2   L1 2/2 L2 2/2 L3 2/2 L4 2/2 L5 2/2 L6 2/2 L7 2/2 L8 2/2   horizon L8
+calls 16, errors 0, list price $0.052 (MEASURED), records in /home/user/Token-Evaluator-/work/eval-expansion/probes/cal-spec2-haiku-low

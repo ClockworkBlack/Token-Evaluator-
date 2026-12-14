@@ -1,0 +1,12 @@
+The arrangement satisfies all 25 clues, checked one by one against the final table.
+
+| House | hobby | vehicle | drink | job | colour | sport |
+|---|---|---|---|---|---|---|
+| 1 | poetry | kayak | smoothie | dentist | orange | golf |
+| 2 | origami | glider | soda | potter | brown | judo |
+| 3 | karaoke | canoe | lemonade | pilot | green | cricket |
+| 4 | sketching | yacht | broth | plumber | grey | archery |
+| 5 | sudoku | sled | water | tailor | pink | rugby |
+| 6 | painting | truck | juice | farmer | white | skiing |
+
+ANSWER: [["poetry", "kayak", "smoothie", "dentist", "orange", "golf"], ["origami", "glider", "soda", "potter", "brown", "judo"], ["karaoke", "canoe", "lemonade", "pilot", "green", "cricket"], ["sketching", "yacht", "broth", "plumber", "grey", "archery"], ["sudoku", "sled", "water", "tailor", "pink", "rugby"], ["painting", "truck", "juice", "farmer", "white", "skiing"]]
