@@ -1,0 +1,77 @@
+The function applies the 13 rules in order, using an `elif` chain for the Rule 3-5 group so only the first true condition fires. `orig_price` is captured before any rule runs, so Rule 4 can read the original price.
+
+```python
+def transform(rec):
+    qty = rec["qty"]
+    price = rec["price"]
+    score = rec["score"]
+    name = rec["name"]
+    code = rec["code"]
+    tags = list(rec["tags"])
+    vip = rec["vip"]
+    region = rec["region"]
+    orig_price = rec["price"]
+
+    # Rule 1: for each tag, if it ends with "e", uppercase it
+    tags = [t.upper() if t.endswith("e") else t for t in tags]
+
+    # Rule 2: if score is between -45 and 4 inclusive, subtract 5 from price
+    if -45 <= score <= 4:
+        price = price - 5
+
+    # Rules 3-5 form a group: only the first true condition is applied
+    if len(code) <= 2:
+        # Rule 3
+        name = name.replace("i", "0")
+    elif (not (len(tags) < 4)) or (orig_price > 1043):
+        # Rule 4
+        code = "Q-Q" + code
+    elif vip is True:
+        # Rule 5
+        tags = tags[:2]
+
+    # Rule 6: for each tag, if it ends with "k", uppercase it
+    tags = [t.upper() if t.endswith("k") else t for t in tags]
+
+    # Rule 7: if score is exactly -24, set score to price * 2 + score // 5 - 14
+    if score == -24:
+        score = price * 2 + score // 5 - 14
+
+    # Rule 8: if len(name) <= 8, strip name
+    if len(name) <= 8:
+        name = name.strip()
+
+    # Rule 9: if score >= 50, truncate code to 3 characters
+    if score >= 50:
+        code = code[:3]
+
+    # Rule 10: if region is "east", replace every "7h" in code with "0b"
+    if region == "east":
+        code = code.replace("7h", "0b")
+
+    # Rule 11: if vip is false, set price to qty * 3 + price // 5 - 7
+    if not vip:
+        price = qty * 3 + price // 5 - 7
+
+    # Rule 12: if more than 4 tags, de-duplicate keeping first occurrences
+    if len(tags) > 4:
+        seen = []
+        for t in tags:
+            if t not in seen:
+                seen.append(t)
+        tags = seen
+
+    # Rule 13: always add 2 to qty
+    qty = qty + 2
+
+    return {
+        "qty": int(qty),
+        "price": int(price),
+        "score": int(score),
+        "name": name,
+        "code": code,
+        "tags": list(tags),
+        "vip": bool(vip),
+        "region": region,
+    }
+```

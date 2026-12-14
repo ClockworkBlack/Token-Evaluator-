@@ -1,0 +1,7 @@
+I could not find a verified input. Working this by hand, I only checked a small slice of the 15⁴ = 50,625 possibilities, and none of them passed.
+
+For a=0, b=1, I worked through d=14 for every c. Each case failed at the `s + d >= 62` check or the `t3 ∈ {39,40,41}` window check. The search is far too large to finish without running code.
+
+The candidate below is a placeholder, not a solution. I traced it to the window check and it fails there (t3 = 45, but it must be 39–41).
+
+ANSWER: [0, 1, 7, 14]

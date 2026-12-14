@@ -1,0 +1,1 @@
+{"id": "logic2-L1", "family": "logic2", "level": 1, "rep": "1", "model": "claude-haiku-5-5", "effort": "low", "pass": true, "why": "ok", "error": null, "cost_usd": 0.00205676, "output_tokens": 3043, "thinking": 2689, "seconds": 11.9, "actual_model": "claude-haiku-5-5"}

@@ -1,0 +1,4 @@
+  spec2-L1   rep 1  PASS      7s  $0.0018  out 1523  
+  spec2-L2   rep 1  PASS     10s  $0.0022  out 2398  
+  spec2-L3   rep 1  PASS     13s  $0.0027  out 3202  
+  spec2-L4   rep 1  PASS     16s  $0.0031  out 3989  

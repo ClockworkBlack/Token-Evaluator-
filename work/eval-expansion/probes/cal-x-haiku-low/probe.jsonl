@@ -1,0 +1,1 @@
+{"id": "unlock-L11", "family": "unlock", "level": 11, "rep": "1", "model": "claude-haiku-5-5", "effort": "low", "pass": false, "why": "the function returns False for this input", "error": null, "cost_usd": 0.00253116, "output_tokens": 4231, "thinking": 4039, "seconds": 19.3, "actual_model": "claude-haiku-5-5"}

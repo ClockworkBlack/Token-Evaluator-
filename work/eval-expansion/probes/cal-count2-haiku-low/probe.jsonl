@@ -1,0 +1,1 @@
+{"id": "count2-L1", "family": "count2", "level": 1, "rep": "1", "model": "claude-haiku-5-5", "effort": "low", "pass": true, "why": "ok", "error": null, "cost_usd": 0.00138646, "output_tokens": 1996, "thinking": 1545, "seconds": 10.2, "actual_model": "claude-haiku-5-5"}

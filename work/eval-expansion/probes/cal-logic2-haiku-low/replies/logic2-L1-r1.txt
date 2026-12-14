@@ -1,0 +1,11 @@
+The solution follows from the clues in this order: clue 4 puts the sailor in house 3, clues 8 and 14 with clue 11 fix Felix in house 2, sketching in house 5, and the potter in house 1, and the remaining clues settle the rest. I checked all 14 clues against this arrangement.
+
+| House | Hobby | Name | Food | Job |
+|---|---|---|---|---|
+| 1 | knitting | Kira | rice | potter |
+| 2 | poetry | Felix | waffle | nurse |
+| 3 | gardening | Lars | salad | sailor |
+| 4 | juggling | Dmitri | cake | baker |
+| 5 | sketching | Jonas | soup | dentist |
+
+ANSWER: [["knitting", "Kira", "rice", "potter"], ["poetry", "Felix", "waffle", "nurse"], ["gardening", "Lars", "salad", "sailor"], ["juggling", "Dmitri", "cake", "baker"], ["sketching", "Jonas", "soup", "dentist"]]

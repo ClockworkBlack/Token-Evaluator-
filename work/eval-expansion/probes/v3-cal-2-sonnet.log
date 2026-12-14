@@ -1,0 +1,5 @@
+Benchmark run v3-cal-2: 9 runs (definition-audit-v4,bugfix-library-v4,csv-merge-notools-v4 x sonnet x medium x 3). This spends real usage.
+Each run is saved as soon as it finishes; `--run v3-cal-2` again continues where this stops. No new run starts once any plan window reads 90.0% or more, or the account is on extra usage.
+  L5  bugfix-library-v4 sonnet  medium  run 1: passed, 226,271 tokens (in 10, cache write 20,236, cache read 203,093, out 2,932), $0.1306, 22.3s
+  L4  definition-audit-v4 sonnet  medium  run 2: passed, 502,087 tokens (in 22, cache write 20,244, cache read 478,540, out 3,281), $0.1617, 23.7s
+  L4  definition-audit-v4 sonnet  medium  run 1: passed, 276,603 tokens (in 12, cache write 21,414, cache read 251,313, out 3,864), $0.1495, 24.0s

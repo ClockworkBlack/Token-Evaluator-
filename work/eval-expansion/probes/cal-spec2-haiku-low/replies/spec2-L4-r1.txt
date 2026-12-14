@@ -1,0 +1,98 @@
+```python
+def transform(rec):
+    qty = rec["qty"]
+    price = rec["price"]
+    score = rec["score"]
+    name = rec["name"]
+    code = rec["code"]
+    tags = list(rec["tags"])
+    vip = rec["vip"]
+    region = rec["region"]
+
+    # Original values, as they were when transform was called
+    oqty = rec["qty"]
+    oprice = rec["price"]
+
+    counter = 0
+
+    # Rule 1
+    if len(tags) > 2:
+        counter += 1
+
+    # Rule 2
+    if counter >= 1:
+        score -= 18
+
+    # Rule 3
+    name = name + "a"
+
+    # Rules 4 to 6: group, first true condition only
+    if len(tags) < 3:
+        code = code.upper()
+    elif price < 777:
+        price += 25
+    elif len(tags) == 4 or qty % 6 == 0:
+        name = name.replace("su", "")
+
+    # Rule 7
+    qty = score * 4 + price // 3 - 10
+
+    # Rule 8
+    if len(tags) <= 3:
+        qty = qty + score
+
+    # Rule 9
+    qty = qty * 2 + price // 5 - 19
+
+    # Rule 10
+    if counter >= 1 and oprice % 6 == 0:
+        vip = not vip
+
+    # Rule 11
+    if "bulk" in tags:
+        name = name.replace(" ", "")
+
+    # Rule 12
+    if oqty > 6 or ("gift" in tags and len(name) < 8):
+        score -= 25
+
+    # Rule 13
+    if counter >= 1:
+        vip = not vip
+
+    # Rule 14
+    tags = [t + "KK-" if t in ("green", "red") else t for t in tags]
+
+    # Rule 15
+    if code.startswith("6GK") or region in ("north", "central"):
+        qty = counter
+
+    # Rule 16
+    new_tags = []
+    for t in tags:
+        if t.endswith("t"):
+            if t not in new_tags:
+                new_tags.append(t)
+        else:
+            new_tags.append(t)
+    tags = new_tags
+
+    # Rule 17
+    if counter >= 1:
+        qty += 17
+
+    # Rule 18
+    if counter >= 1:
+        code = "Kz-" + code
+
+    return {
+        "qty": int(qty),
+        "price": int(price),
+        "score": int(score),
+        "name": str(name),
+        "code": str(code),
+        "tags": list(tags),
+        "vip": bool(vip),
+        "region": str(region),
+    }
+```

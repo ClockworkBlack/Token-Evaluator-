@@ -7,3 +7,4 @@ step | status | spend | files | time
 2 | done | ESTIMATED ~$11 (two opus/high subagents, ~535k subagent tokens MEASURED by the harness) | design/EXPANSION-SPEC.md, design/EXPANSION-REVIEW.md | 2026-12-14T20:39:08+00:00
 3 | started | - | - | 2026-12-14T20:39:24+00:00
 3 | done | ESTIMATED ~$40-55 list price (13 subagents: 5 sonnet/medium builders, 8 opus/high harness/solver/reviewer; ~3.4M subagent tokens MEASURED by the harness) | /home/user/Token-Evaluator-/tests/tier4-ladder/manifest.json, checks/README.md, checks/step3-final-tests.log | 2026-12-14T23:53:57+00:00
+6 | started | - | - | 2026-12-14T23:55:35+00:00

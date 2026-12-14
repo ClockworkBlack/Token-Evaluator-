@@ -1,0 +1,2 @@
+Benchmark run v3-cal-2: 9 runs (definition-audit-v4,bugfix-library-v4,csv-merge-notools-v4 x haiku x low x 3). This spends real usage.
+Each run is saved as soon as it finishes; `--run v3-cal-2` again continues where this stops. No new run starts once any plan window reads 90.0% or more, or the account is on extra usage.

@@ -1,0 +1,54 @@
+Rules 1 to 6 apply in order, and each rule reads the values left by the ones before it. Rule 3 reads `score` and `price` before `price` changes. Rule 5 swaps the three listed tags for `"blue"`, so Rule 1's `"promo"` is replaced afterwards. The returned dict is built fresh, with the tags list copied.
+
+```python
+def transform(rec):
+    qty = rec["qty"]
+    price = rec["price"]
+    score = rec["score"]
+    name = rec["name"]
+    code = rec["code"]
+    tags = list(rec["tags"])
+    vip = rec["vip"]
+    region = rec["region"]
+
+    # Rule 1: if qty is exactly 49 then add the tag "promo".
+    if qty == 49:
+        if "promo" not in tags:
+            tags.append("promo")
+
+    # Rule 2: if score is exactly -47 then add 17 to score.
+    if score == -47:
+        score = score + 17
+
+    # Rule 3: if score is even then set price to price * 2 + score // 4 - 1.
+    if score % 2 == 0:
+        price = price * 2 + score // 4 - 1
+
+    # Rule 4: if price is divisible by 6 then add 16 to score.
+    if price % 6 == 0:
+        score = score + 16
+
+    # Rule 5: For each tag, in order: if the tag is one of ["new", "promo", "red"], replace it by "blue".
+    new_tags = []
+    for t in tags:
+        if t in ("new", "promo", "red"):
+            new_tags.append("blue")
+        else:
+            new_tags.append(t)
+    tags = new_tags
+
+    # Rule 6: if qty is between 35 and 39 (inclusive) then add 14 to price.
+    if 35 <= qty <= 39:
+        price = price + 14
+
+    return {
+        "qty": int(qty),
+        "price": int(price),
+        "score": int(score),
+        "name": str(name),
+        "code": str(code),
+        "tags": [str(t) for t in tags],
+        "vip": bool(vip),
+        "region": str(region),
+    }
+```

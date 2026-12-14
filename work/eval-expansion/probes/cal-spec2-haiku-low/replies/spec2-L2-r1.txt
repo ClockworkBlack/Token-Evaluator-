@@ -1,0 +1,67 @@
+```python
+def transform(rec):
+    # Capture the original score before any rule runs (used by Rule 3).
+    orig_score = rec["score"]
+
+    qty = rec["qty"]
+    price = rec["price"]
+    score = rec["score"]
+    name = rec["name"]
+    code = rec["code"]
+    tags = list(rec["tags"])
+    vip = rec["vip"]
+    region = rec["region"]
+
+    # Rule 1: For each tag, in order: if the tag is one of ["new", "old"], append "9-" to it.
+    new_tags = []
+    for t in tags:
+        if t in ["new", "old"]:
+            new_tags.append(t + "9-")
+        else:
+            new_tags.append(t)
+    tags = new_tags
+
+    # Rule 2: if price is at least 922 then floor-divide score by 4.
+    if price >= 922:
+        score = score // 4
+
+    # Rule 3: if (the original score is at most 16) and (score is even)
+    #         then set price to score * 3 + price // 3 - 13.
+    if orig_score <= 16 and score % 2 == 0:
+        price = score * 3 + price // 3 - 13
+
+    # Rule 4: if score is at most -9 then strip name.
+    if score <= -9:
+        name = name.strip(" ")
+
+    # Rule 5: if the number of tags is at most 4 then add 22 to score.
+    if len(tags) <= 4:
+        score += 22
+
+    # Rule 6: if qty is at most 49 then set vip to true.
+    if qty <= 49:
+        vip = True
+
+    # Rule 7: if the number of tags is at most 3 then subtract 16 from qty.
+    if len(tags) <= 3:
+        qty -= 16
+
+    # Rule 8: if price is at least 1055 then add 6 to price.
+    if price >= 1055:
+        price += 6
+
+    # Rule 9: if code contains "9" then add the value of qty to score.
+    if "9" in code:
+        score += qty
+
+    return {
+        "qty": int(qty),
+        "price": int(price),
+        "score": int(score),
+        "name": str(name),
+        "code": str(code),
+        "tags": list(tags),
+        "vip": bool(vip),
+        "region": str(region),
+    }
+```
