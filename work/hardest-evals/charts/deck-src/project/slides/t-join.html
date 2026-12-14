@@ -1,0 +1,24 @@
+<section id="t-join" class="s" data-transition="fade">
+<p class="eyebrow">TASK 6 OF 9 · JOIN · LADDER LEVEL 2</p>
+<h2>Find products below reorder level</h2>
+<p class="find">All six settings that ran passed. Fewest: Opus 5.5 high, 6,517. Most: Haiku 5.5 max, 118,314, about 18 times as many.</p>
+<div class="cols" style="gap:64px">
+<div class="col" style="width:800px;gap:20px">
+<p class="body" style="font-size:26px;line-height:1.35">The model gets a table of 16 products and a log of 200 stock events across 4 warehouses, with times in different time zones. It must apply the stated rules (real time order, events before the cutoff, voids, counts, cases) and list the products below their reorder level.</p>
+<p class="small">Graded: a script compares the set of product codes with the key. Size: 13,343 characters, about 3,812 tokens (ESTIMATED).</p>
+<div class="exc"><p class="mono">A warehouse system logs stock events for 16 SKUs in 4 warehouses (VALLEY, RIVER, WEST, NORTH). Work out the stock position at a cutoff time. […]<br>E0885 2026-11-09T19:29:14-03:00 RECV K-626 WEST 56<br>E0888 2026-11-09T15:58:51-07:00 RECV K-320 VALLEY 6c<br>[…]</p></div>
+</div>
+<div class="bars" style="width:800px;gap:6px">
+<div class="brow2"><div class="bcol"><span class="blab2">Haiku 5.5 · low</span><span class="bsub2">98 s · $0.02</span></div><div class="btrack2"><div class="bfill l-haiku" style="width:71px"></div></div><span class="bval2">29,933</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Haiku 5.5 · max</span><span class="bsub2">384 s · $0.06</span></div><div class="btrack2"><div class="bfill f-haiku" style="width:280px"></div></div><span class="bval2">118,314</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Sonnet 5.5 · medium</span><span class="bsub2">42 s · $0.11</span></div><div class="btrack2"><div class="bfill l-sonnet" style="width:17px"></div></div><span class="bval2">7,351</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Sonnet 5.5 · max</span><span class="bsub2">261 s · $0.58</span></div><div class="btrack2"><div class="bfill f-sonnet" style="width:128px"></div></div><span class="bval2">54,122</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Opus 5.5 · high</span><span class="bsub2">46 s · $0.21</span></div><div class="btrack2"><div class="bfill l-opus" style="width:15px"></div></div><span class="bval2">6,517</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Opus 5.5 · max</span><span class="bsub2">254 s · $0.77</span></div><div class="btrack2"><div class="bfill f-opus" style="width:90px"></div></div><span class="bval2">37,879</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Fable 5.2 · high</span><span class="bsub2">usage limit until Dec 17</span></div><div class="btrack2"><span class="bnote">not run (Fable limit)</span></div><span class="bval2">—</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Fable 5.2 · max</span><span class="bsub2">usage limit until Dec 17</span></div><div class="btrack2"><span class="bnote">not run (Fable limit)</span></div><span class="bval2">—</span></div>
+</div>
+</div>
+<p class="foot"><span>MEASURED · one run per setting · output tokens, thinking included · bars scaled to this slide's largest</span><span class="pg"></span></p>
+<aside>Why it takes tokens: the model has to convert every timestamp to a common time, sort the events, and keep a running stock for each product in each warehouse, with exact arithmetic on every line.</aside>
+</section>

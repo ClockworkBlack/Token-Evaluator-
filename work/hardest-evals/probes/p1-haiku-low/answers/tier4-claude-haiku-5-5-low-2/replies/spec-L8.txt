@@ -1,0 +1,425 @@
+```python
+import re
+
+
+def transform(rec):
+    qty = rec["qty"]
+    price = rec["price"]
+    score = rec["score"]
+    name = rec["name"]
+    code = rec["code"]
+    tags = list(rec["tags"])
+    vip = rec["vip"]
+    region = rec["region"]
+    # Rules with index k are applied only when k >= nxt.
+    nxt = 0
+
+    def done():
+        return {
+            "qty": qty,
+            "price": price,
+            "score": score,
+            "name": name,
+            "code": code,
+            "tags": list(tags),
+            "vip": bool(vip),
+            "region": region,
+        }
+
+    # Rule 1
+    if 1 >= nxt and 35 <= qty <= 51:
+        nxt = 1 + 3 + 1
+    # Rule 2
+    if 2 >= nxt and len(tags) > 3:
+        price = price % 4
+    # Rule 3
+    if 3 >= nxt and region == "central":
+        vip = False
+    # Rule 4
+    if 4 >= nxt and not name.startswith("RI"):
+        code = code[::-1]
+    # Rule 5
+    if 5 >= nxt:
+        qty = qty // 4
+    # Rule 6
+    if 6 >= nxt and len(tags) <= 4:
+        code = code.replace("0", "1c")
+    # Rule 7
+    if 7 >= nxt:
+        name = name + "cb"
+    # Rule 8
+    if 8 >= nxt:
+        code = code.rjust(6, "0")
+    # Rule 9
+    if 9 >= nxt and len(name) == 9:
+        return done()
+    # Rule 10
+    if 10 >= nxt and qty == 11:
+        code = code[::-1]
+    # Rule 11
+    if 11 >= nxt:
+        code = re.sub(" {2,}", " ", code)
+    # Rule 12
+    if 12 >= nxt and qty >= 4:
+        nxt = 12 + 2 + 1
+    # Rule 13
+    if 13 >= nxt and name.startswith("p"):
+        score = score // 3
+    # Rule 14
+    if 14 >= nxt:
+        price = price + qty
+    # Rule 15
+    if 15 >= nxt:
+        name = name + "K"
+    # Rule 16
+    if 16 >= nxt:
+        score = score - 20
+    # Rule 17
+    if 17 >= nxt and price >= 281:
+        price = price - 15
+    # Rule 18
+    if 18 >= nxt and -61 <= score <= -46:
+        if "new" not in tags:
+            tags.append("new")
+    # Rule 19
+    if 19 >= nxt and not (qty > 9):
+        code = code.replace("b", "x")
+    # Rule 20
+    if 20 >= nxt and region in ("south", "east", "central"):
+        price = price + 13
+    # Rule 21
+    if 21 >= nxt and score % 5 == 0:
+        tags = tags[:2]
+    # Rule 22
+    if 22 >= nxt and len(code) < 7:
+        nxt = 22 + 3 + 1
+    # Rule 23
+    if 23 >= nxt:
+        qty = qty + 16
+    # Rule 24
+    if 24 >= nxt:
+        price = price * 2
+    # Rule 25
+    if 25 >= nxt and region in ("north", "south"):
+        code, name = name, code
+    # Rule 26
+    if 26 >= nxt:
+        qty = qty - 2
+    # Rule 27
+    if 27 >= nxt:
+        name, code = code, name
+    # Rule 28
+    if 28 >= nxt:
+        code = code.replace("s", "")
+    # Rule 29
+    if 29 >= nxt and "pe" in code:
+        nxt = 29 + 2 + 1
+    # Rule 30
+    if 30 >= nxt and len(name) < 6:
+        qty = qty + 19
+    # Rule 31
+    if 31 >= nxt and -57 <= score <= 9:
+        qty = qty - 18
+    # Rule 32
+    if 32 >= nxt and score % 2 == 1:
+        price = price - 2
+    # Rule 33
+    if 33 >= nxt:
+        name = name[::-1]
+    # Rule 34
+    if 34 >= nxt and name.startswith("00"):
+        code = re.sub(" {2,}", " ", code)
+    # Rule 35
+    if 35 >= nxt:
+        name = name + "R"
+    # Rule 36
+    if 36 >= nxt:
+        code = code.replace("cb", "1")
+    # Rule 37
+    if 37 >= nxt and "sale" in tags:
+        nxt = 37 + 2 + 1
+    # Rule 38
+    if 38 >= nxt:
+        score = score - 19
+    # Rule 39
+    if 39 >= nxt:
+        name = name.strip(" ")
+    # Rule 40
+    if 40 >= nxt and score % 4 == 0:
+        tags = [t for t in tags if t != "sale"]
+    # Rule 41
+    if 41 >= nxt and len(code) <= 7:
+        name = name[:6]
+    # Rule 42
+    if 42 >= nxt:
+        score = score * 3
+    # Rule 43
+    if 43 >= nxt and not vip:
+        tags = [t for t in tags if t != "red"]
+    # Rule 44
+    if 44 >= nxt and not (qty == -1):
+        vip = not vip
+    # Rule 45
+    if 45 >= nxt and vip:
+        score = score + 14
+    # Rule 46
+    if 46 >= nxt and region in ("north", "south", "west"):
+        code, name = name, code
+    # Rule 47
+    if 47 >= nxt:
+        score = score + 5
+    # Rule 48
+    if 48 >= nxt:
+        price = price // 5
+    # Rule 49
+    if 49 >= nxt and 7 <= price <= 239:
+        name = name + "xx"
+    # Rule 50
+    if 50 >= nxt and region == "west":
+        nxt = 50 + 2 + 1
+    # Rule 51
+    if 51 >= nxt and name.startswith("ka"):
+        score, qty = qty, score
+    # Rule 52
+    if 52 >= nxt:
+        vip = not vip
+    # Rule 53
+    if 53 >= nxt:
+        name = name.upper()
+    # Rule 54
+    if 54 >= nxt and ((not vip) or score % 4 == 0):
+        qty = qty + 24
+    # Rule 55
+    if 55 >= nxt:
+        tags = [t for t in tags if t != "old"]
+    # Rule 56
+    if 56 >= nxt and len(tags) > 1 and qty < 26:
+        price = 139
+    # Rule 57
+    if 57 >= nxt and vip:
+        price = price - 20
+    # Rule 58
+    if 58 >= nxt:
+        name = name[::-1]
+    # Rule 59
+    if 59 >= nxt:
+        vip = False
+    # Rule 60
+    if 60 >= nxt and "FB" in name:
+        code = code + "Kzx"
+    # Rule 61
+    if 61 >= nxt:
+        qty = 49
+    # Rule 62
+    if 62 >= nxt:
+        tags = [t for t in tags if t != "blue"]
+    # Rule 63
+    if 63 >= nxt:
+        name = name + "c-b"
+    # Rule 64
+    if 64 >= nxt and score > 25:
+        qty = qty + len(code)
+    # Rule 65
+    if 65 >= nxt and "new" in tags:
+        price, score = score, price
+    # Rule 66
+    if 66 >= nxt:
+        code = code + "9c0"
+    # Rule 67
+    if 67 >= nxt:
+        score, price = price, score
+    # Rule 68
+    if 68 >= nxt and score % 3 == 0:
+        score = score - 13
+    # Rule 69
+    if 69 >= nxt and code.startswith("BO1"):
+        price = price // 5
+    # Rule 70
+    if 70 >= nxt:
+        code = code.rjust(10, "-")
+    # Rule 71
+    if 71 >= nxt:
+        region = "north"
+    # Rule 72
+    if 72 >= nxt:
+        price = price * 2
+    # Rule 73
+    if 73 >= nxt and code.startswith("3E"):
+        nxt = 73 + 2 + 1
+    # Rule 74
+    if 74 >= nxt:
+        score = score % 11
+    # Rule 75
+    if 75 >= nxt and len(code) >= 20:
+        name = name.rjust(29, "0")
+    # Rule 76
+    if 76 >= nxt:
+        vip = not vip
+    # Rule 77
+    if 77 >= nxt:
+        name, code = code, name
+    # Rule 78
+    if 78 >= nxt:
+        name = name + "x"
+    # Rule 79
+    if 79 >= nxt:
+        qty = qty + 23
+    # Rule 80
+    if 80 >= nxt and qty > 76:
+        code = code.upper()
+    # Rule 81
+    if 81 >= nxt and len(name) < 18:
+        price = price + qty
+    # Rule 82
+    if 82 >= nxt:
+        if "green" not in tags:
+            tags.append("green")
+    # Rule 83
+    if 83 >= nxt and score % 2 == 0:
+        price = price + 11
+    # Rule 84
+    if 84 >= nxt:
+        name = name.replace(" ", "")
+    # Rule 85
+    if 85 >= nxt and price % 2 == 0 and name.startswith("H"):
+        region = "central"
+    # Rule 86
+    if 86 >= nxt:
+        if "flash" not in tags:
+            tags.append("flash")
+    # Rule 87
+    if 87 >= nxt and len(tags) > 4:
+        vip = False
+    # Rule 88
+    if 88 >= nxt and code.startswith("X"):
+        score = score + 1
+    # Rule 89
+    if 89 >= nxt and qty < 77:
+        qty = qty * 2
+    # Rule 90
+    if 90 >= nxt and score >= 8:
+        name = name[:16]
+    # Rule 91
+    if 91 >= nxt and not ("0" in code):
+        if price < -94:
+            price = -94
+        elif price > 87:
+            price = 87
+    # Rule 92
+    if 92 >= nxt:
+        qty = qty // 5
+    # Rule 93
+    if 93 >= nxt and len(code) < 16:
+        tags = [t for t in tags if t != "sale"]
+    # Rule 94
+    if 94 >= nxt and vip:
+        name = name.replace("0", "")
+    # Rule 95
+    if 95 >= nxt:
+        tags = tags[::-1]
+    # Rule 96
+    if 96 >= nxt and len(tags) >= 5:
+        price = price // 3
+    # Rule 97
+    if 97 >= nxt and ((7 <= score <= 10) or len(tags) >= 3):
+        return done()
+    # Rule 98
+    if 98 >= nxt:
+        name = name.upper()
+    # Rule 99
+    if 99 >= nxt:
+        score = score // 3
+    # Rule 100
+    if 100 >= nxt:
+        qty = qty - 13
+    # Rule 101
+    if 101 >= nxt:
+        code = code.replace(" ", "")
+    # Rule 102
+    if 102 >= nxt and price >= 75:
+        qty = qty - 19
+    # Rule 103
+    if 103 >= nxt and score % 2 == 0 and vip:
+        price = price - 13
+    # Rule 104
+    if 104 >= nxt and len(name) <= 16:
+        code, name = name, code
+    # Rule 105
+    if 105 >= nxt and region == "central":
+        price = price - 17
+    # Rule 106
+    if 106 >= nxt and "b" in name:
+        return done()
+    # Rule 107
+    if 107 >= nxt and score > 2:
+        if "red" not in tags:
+            tags.append("red")
+    # Rule 108
+    if 108 >= nxt and "5R" in code:
+        code = code + "R01"
+    # Rule 109
+    if 109 >= nxt and (len(code) <= 13 or score > 2):
+        qty = qty - 6
+    # Rule 110
+    if 110 >= nxt and price == -310:
+        vip = not vip
+    # Rule 111
+    if 111 >= nxt and code.startswith("7EF"):
+        code = code.lower()
+    # Rule 112
+    if 112 >= nxt and len(tags) > 2:
+        code = code + "09"
+    # Rule 113
+    if 113 >= nxt and len(tags) == 2:
+        nxt = 113 + 3 + 1
+    # Rule 114
+    if 114 >= nxt and qty <= -23:
+        qty = qty // 2
+    # Rule 115
+    if 115 >= nxt and len(code) <= 12:
+        price = 280
+    # Rule 116
+    if 116 >= nxt:
+        qty = qty // 2
+    # Rule 117
+    if 117 >= nxt:
+        price = price + 11
+    # Rule 118
+    if 118 >= nxt and "XK" in name:
+        name = name[:7]
+    # Rule 119
+    if 119 >= nxt:
+        qty = qty % 4
+    # Rule 120
+    if 120 >= nxt and not (score > 0):
+        code, name = name, code
+    # Rule 121
+    if 121 >= nxt and score <= 1:
+        return done()
+    # Rule 122
+    if 122 >= nxt:
+        name = name + "byQ"
+    # Rule 123
+    if 123 >= nxt and qty <= 2:
+        nxt = 123 + 2 + 1
+    # Rule 124
+    if 124 >= nxt and len(code) <= 28:
+        score = score + len(code)
+    # Rule 125
+    if 125 >= nxt:
+        if "gift" not in tags:
+            tags.append("gift")
+    # Rule 126
+    if 126 >= nxt and len(tags) < 3:
+        name = name.rjust(23, "-")
+    # Rule 127
+    if 127 >= nxt and not (qty > 2):
+        code = code + "K1"
+    # Rule 128
+    if 128 >= nxt:
+        price = price - 5
+
+    return done()
+```
+
+ANSWER: see the final python block above

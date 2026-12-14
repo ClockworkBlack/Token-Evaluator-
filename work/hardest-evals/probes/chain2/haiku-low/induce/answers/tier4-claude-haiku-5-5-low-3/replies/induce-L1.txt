@@ -1,0 +1,17 @@
+I found a 4-operation pipeline that fits all six examples: SWAP, then SORTABS, then CLIP4, then DIFFS. I checked each example by hand, and every one matches.
+
+- **Ex 1:** [4,-3,3,-9,-3,9,-8,12] → SWAP → SORTABS → CLIP4 → DIFFS = [6,-6,7,-8,0,8,0] ✓
+- **Ex 2:** [-7,-2,-6,11,9,12,2,10] → … → [4,-6,0,8,0,0,0] ✓
+- **Ex 3:** [4,4,3,-5,0] → … → [3,1,0,-8] ✓
+- **Ex 4:** [-5,-2,12,5,8] → … → [-2,8,0,0] ✓
+- **Ex 5:** [-9,9,0,-2,-3,12] → … → [-2,-1,7,-8,8] ✓
+- **Ex 6:** [-6,4,7,5,11] → … → [0,-8,8,0] ✓
+
+Applying the same pipeline to the test inputs:
+
+- **A** [5,11,4,9,-8,7,2] → SWAP [11,5,4,9,-8,7,2] → SORTABS [2,4,5,7,-8,9,11] → CLIP4 [2,4,4,4,-4,4,4] → DIFFS **[2,0,0,-8,8,0]**
+- **B** [8,6,9,10,2] → SWAP [6,8,9,10,2] → SORTABS [2,6,8,9,10] → CLIP4 [2,4,4,4,4] → DIFFS **[2,0,0,0]**
+
+The task guarantees the answer is unique, so I did not search for other pipelines.
+
+ANSWER: [[2, 0, 0, -8, 8, 0], [2, 0, 0, 0]]

@@ -1,0 +1,14 @@
+The hidden rule is DROPMAX followed by MOD5. It fits all six examples, and the guarantee says it is the only 2-operation pipeline that does.
+
+- **Example 2** (the first one I checked): DROPMAX removes the 11, giving [10, 2, 10, 5, 0, -4]. MOD5 then gives [0, 2, 0, 0, 0, 1], which matches.
+- **Examples 1, 3–6**: the same two steps reproduce each expected output.
+
+**Test A:** [-8, 8, 11, -8, -3, -6, 7, 0]
+- DROPMAX removes 11: [-8, 8, -8, -3, -6, 7, 0]
+- MOD5: [2, 3, 2, 2, 4, 2, 0]
+
+**Test B:** [-8, 0, -1, 6, 9, -9, -8]
+- DROPMAX removes 9: [-8, 0, -1, 6, -9, -8]
+- MOD5: [2, 0, 4, 1, 1, 2]
+
+ANSWER: [[2, 3, 2, 2, 4, 2, 0], [2, 0, 4, 1, 1, 2]]

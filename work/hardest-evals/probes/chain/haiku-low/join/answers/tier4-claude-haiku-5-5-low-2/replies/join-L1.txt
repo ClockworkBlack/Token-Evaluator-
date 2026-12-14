@@ -1,0 +1,9 @@
+I worked through the log by hand: converted each timestamp to UTC, dropped events at or after 09:15 UTC and the voided lines, then replayed each SKU's events in time order. Three SKUs end below their reorder level:
+
+- **K-481**: 36 (WEST) + 62 (RIVER) + 74 (CENTRAL) = 172, against a reorder level of 173. The RIVER count at 21:37 UTC resets that warehouse to 62.
+- **K-725**: 34 (WEST) + 3 (RIVER) + 20 (CENTRAL) = 57, against 59.
+- **K-830**: 63 (WEST) + 22 (RIVER) + 129 (CENTRAL) = 214, against 219.
+
+K-382 lands exactly on its reorder level (80 vs 80), so it does not count as strictly below. The other nine SKUs are at or above their levels.
+
+ANSWER: K-481, K-725, K-830

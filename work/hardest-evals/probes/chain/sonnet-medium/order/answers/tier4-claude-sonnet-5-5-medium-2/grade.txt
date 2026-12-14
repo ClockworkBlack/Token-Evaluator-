@@ -1,0 +1,3 @@
+tier4-claude-sonnet-5-5-medium-2 6/6  order-L3 ok  order-L4 ok  order-L5 ok  order-L6 ok  order-L7 ok  order-L8 ok
+TASKS {"order-L3": 1.0, "order-L4": 1.0, "order-L5": 1.0, "order-L6": 1.0, "order-L7": 1.0, "order-L8": 1.0}
+SCORE 6/6

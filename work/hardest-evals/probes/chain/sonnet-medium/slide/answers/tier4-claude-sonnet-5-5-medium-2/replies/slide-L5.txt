@@ -1,0 +1,8 @@
+I found a 25-move solution and checked it by simulating every move from the start to the goal.
+
+The sequence splits into three parts:
+1. `LDLURULDR` (9 moves) reaches `1 6 2 / 7 _ 4 / 8 3 5`.
+2. `RDLLUR` (6 moves) reaches `1 6 2 / 4 _ 5 / 7 8 3`.
+3. `RDLUURDLDR` (10 moves) reaches `1 2 3 / 4 5 6 / 7 8 _`.
+
+ANSWER: LDLURULDRRDLLURRDLUURDLDR

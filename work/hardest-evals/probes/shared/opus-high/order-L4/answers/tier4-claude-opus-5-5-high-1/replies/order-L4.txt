@@ -1,0 +1,15 @@
+Removing **S160** (Ravem finished before Levim) is the only fix, because it is the single link that closes the one big contradictory loop.
+
+**The cycle.** One loop of "finished before" statements runs:
+
+Sotim → Vesux → Sozuk → Vagen → Zalas → Nutin → Luson → Nefur → Mefum → Tokan → Tudil → Kisek → Gopax → Luvax → Ditum → Leves → Bana → Gese → Dabu → Ratin → Ravem → **Levim** → Kedux → Begax → Makim → Lukuk → Toge → Tusir → Fogur → Kukil → Gukas → Kiger → Nogux → Kidax → Gumol → Sedok → Sotim
+
+**The bottleneck.** Take the group of runners from Levim through to Sedok: Levim, Kedux, Madil, Nonin, Sebox, Begax, Makim, Guvan, Lukuk, Toge, Tusir, Fogur, Kukil, Gukas, Kiger, Napel, Razel, Geril, Kidax, Gumol, Sedok, Taser, Sunen, and the others between them. I checked every statement that ends at one of these runners.
+
+- Most come from runners already inside this group.
+- A few come from runners that nobody is said to beat: Tadax, Pefux and Zozel, plus Dizum, Fikas, Sutux, Volus, Pisim and Tekox, which only those sources lead into. None of these can lie on a loop.
+- The only statement leading into the group from the rest of the field is S160: Ravem → Levim.
+
+The rest of the field runs from Sotim down through Luson, Tudil, Luvax and Dabu to Ravem, Solal and on to the Rakes/Gozar/Tefol branch. It only moves forward and never comes back into the Levim group except through S160. So every contradiction has to pass through S160, and removing it leaves an order that satisfies all the remaining statements.
+
+ANSWER: S160

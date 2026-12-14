@@ -1,0 +1,7 @@
+The constraints contain a cycle, and every cycle passes through S160 (Ravem finished before Levim):
+
+Levim → Madil → Nonin → Sebox → Lukuk → Toge → Tusir → Fogur → Gukas → Kiger → Nogux → Kidax → Gumol → Sedok → Sotim → Sozuk → Vagen → Zalas → Nutin → Luson → Nefur → Mefum → Tokan → Kisek → Gopax → Fafek → Mezek → Ditum → Lizix → Sofam → Dinas → Ravem → Levim
+
+Dropping S160 leaves the other 259 statements consistent. I ordered all 120 finishers so that each of those statements holds, checking every one by hand against the order. Other statements on this cycle have detours around them, so they cannot be the one. I did not check every other single removal exhaustively; that rests on the puzzle's statement that exactly one removal works.
+
+ANSWER: S160

@@ -19,7 +19,7 @@ Two spare tasks, sessionize and exprcalc, are run only when named (`--tasks sess
 
 The levels are measured, not guessed: an earlier level 9 and 10 (a 134-row ledger and a regex engine matching
 Python's re) were passed by Haiku at low effort on the first try, and the present level 7 and 8 were passed by
-Sonnet at medium effort, so harder tasks took their places at the top (RESULTS.md section 14).
+Sonnet at medium effort, so harder tasks took their places at the top (RESULTS.md section 16).
 
 Every task is generated from a fixed seed, so its text never changes; a task's hash covers its prompt, files and
 permissions. Change nothing here without a new suite name: comparisons are only made between runs of one hash.

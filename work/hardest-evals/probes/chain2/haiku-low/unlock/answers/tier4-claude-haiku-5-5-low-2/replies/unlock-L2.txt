@@ -1,0 +1,15 @@
+I worked this out by hand, without running code. I searched the input space by first using the early constraints to prune candidates, then tracing the function for the survivors.
+
+Tracing a=7, b=12, c=6:
+- s = (7 + 12 + 15) % 101 = 34, which is in [31, 36].
+- t = (34·6 + 12·8 + 11) % 83 = 311 % 83 = 62.
+- s = (34·8 + |6−7| + 62·2 + 12) % 101 = 409 % 101 = 5.
+- t = (62·7 + 5·4 + 18) % 83 = 472 % 83 = 57.
+- s + b = 17, which is not greater than 23, so the check passes.
+- t = (57·6 + 5 + 7·4 + 6) % 83 = 381 % 83 = 49.
+- min(5, 49) = 5, which is in [5, 6].
+- t = (49·9 + 5 + 9) % 83 = 455 % 83 = 40.
+- s = (5·6 + 40·4 + 18) % 101 = 208 % 101 = 6.
+- s + b = 18, which passes the final check, so the function returns True.
+
+ANSWER: [7, 12, 6]

@@ -1,0 +1,1026 @@
+The function below applies all 328 rules in order, with a skip counter for the skip rules and early returns for the two stop rules (29 and 221). I checked the translation by reading it, since I could not run it here.
+
+```python
+import re
+
+
+def _pad(s, z, n):
+    while len(s) < n:
+        s = z + s
+    return s
+
+
+def _collapse(s):
+    return re.sub(' {2,}', ' ', s)
+
+
+def _dedup(t):
+    res = []
+    for x in t:
+        if x not in res:
+            res.append(x)
+    return res
+
+
+def transform(rec):
+    q = rec['qty']
+    p = rec['price']
+    sc = rec['score']
+    nm = rec['name']
+    cd = rec['code']
+    tg = list(rec['tags'])
+    v = rec['vip']
+    rg = rec['region']
+    sk = 0
+
+    def out():
+        return {'qty': q, 'price': p, 'score': sc, 'name': nm, 'code': cd,
+                'tags': list(tg), 'vip': v, 'region': rg}
+
+    # Rule 1
+    if sk: sk -= 1
+    elif not sc >= 38: sc += 3
+    # Rule 2
+    if sk: sk -= 1
+    else: cd = cd.replace('J', 'Q-')
+    # Rule 3
+    if sk: sk -= 1
+    elif nm.startswith('r') and v: sc += p
+    # Rule 4
+    if sk: sk -= 1
+    elif not len(tg) <= 2: tg.reverse()
+    # Rule 5
+    if sk: sk -= 1
+    else: cd = 'K' + cd
+    # Rule 6
+    if sk: sk -= 1
+    elif 'flash' not in tg: tg.append('flash')
+    # Rule 7
+    if sk: sk -= 1
+    elif len(cd) >= 9 and rg in ('north', 'east'): p = p // 4
+    # Rule 8
+    if sk: sk -= 1
+    else: tg = _dedup(tg)
+    # Rule 9
+    if sk: sk -= 1
+    elif q <= 30: sc = 54
+    # Rule 10
+    if sk: sk -= 1
+    elif rg in ('south', 'east', 'west') and cd.startswith('K3'): tg = [t for t in tg if t != 'green']
+    # Rule 11
+    if sk: sk -= 1
+    elif len(cd) < 9 or not v: p += 6
+    # Rule 12
+    if sk: sk -= 1
+    else: q = q // 5
+    # Rule 13
+    if sk: sk -= 1
+    elif sc % 2 == 0: p = p // 2
+    # Rule 14
+    if sk: sk -= 1
+    elif len(cd) <= 5: q, p = p, q
+    # Rule 15
+    if sk: sk -= 1
+    else: nm = nm.strip(' ')
+    # Rule 16
+    if sk: sk -= 1
+    elif v: q -= 19
+    # Rule 17
+    if sk: sk -= 1
+    elif 'green' in tg: sc += len(tg)
+    # Rule 18
+    if sk: sk -= 1
+    elif cd.startswith('K-a'): cd = _pad(cd, 'x', 5)
+    # Rule 19
+    if sk: sk -= 1
+    else: cd = _collapse(cd)
+    # Rule 20
+    if sk: sk -= 1
+    else: cd += '00K'
+    # Rule 21
+    if sk: sk -= 1
+    elif sc > 52: nm = nm.replace('r', 'R')
+    # Rule 22
+    if sk: sk -= 1
+    else: p += len(cd)
+    # Rule 23
+    if sk: sk -= 1
+    elif q % 4 == 0: v = True
+    # Rule 24
+    if sk: sk -= 1
+    elif p == 389: sc = sc // 2
+    # Rule 25
+    if sk: sk -= 1
+    elif 'A' in nm or q == 160: cd = '-' + cd
+    # Rule 26
+    if sk: sk -= 1
+    elif '35h' not in cd: sc += q
+    # Rule 27
+    if sk: sk -= 1
+    elif q > 463: q = q // 2
+    # Rule 28
+    if sk: sk -= 1
+    elif len(cd) <= 11: q = q % 14
+    # Rule 29
+    if sk: sk -= 1
+    elif nm.startswith('DAR'): return out()
+    # Rule 30
+    if sk: sk -= 1
+    elif v and 'bulk' not in tg: tg.append('bulk')
+    # Rule 31
+    if sk: sk -= 1
+    elif nm.startswith('bo'): tg = [t for t in tg if t != 'blue']
+    # Rule 32
+    if sk: sk -= 1
+    elif p % 2 == 0 and 'new' not in tg: tg.append('new')
+    # Rule 33
+    if sk: sk -= 1
+    elif p <= 99: p += 14
+    # Rule 34
+    if sk: sk -= 1
+    elif q > 5: p += 15
+    # Rule 35
+    if sk: sk -= 1
+    elif len(nm) == 10: cd = _pad(cd, '0', 13)
+    # Rule 36
+    if sk: sk -= 1
+    elif 'TO' in nm: sc, p = p, sc
+    # Rule 37
+    if sk: sk -= 1
+    elif len(tg) < 3 and 'red' not in tg: tg.append('red')
+    # Rule 38
+    if sk: sk -= 1
+    elif 'gift' in tg: sk = 1
+    # Rule 39
+    if sk: sk -= 1
+    elif rg in ('east', 'west', 'central'): sc = sc // 5
+    # Rule 40
+    if sk: sk -= 1
+    elif len(nm) <= 10: q *= 2
+    # Rule 41
+    if sk: sk -= 1
+    else: nm = _pad(nm, 'x', 16)
+    # Rule 42
+    if sk: sk -= 1
+    elif 'xxx' in nm: nm = nm.replace('da', '1z')
+    # Rule 43
+    if sk: sk -= 1
+    elif q % 2 == 0: cd += '19c'
+    # Rule 44
+    if sk: sk -= 1
+    else: sc = sc // 5
+    # Rule 45
+    if sk: sk -= 1
+    else: p += len(cd)
+    # Rule 46
+    if sk: sk -= 1
+    elif q >= -7: cd = '1Q' + cd
+    # Rule 47
+    if sk: sk -= 1
+    elif '19c' in cd: rg = 'central'
+    # Rule 48
+    if sk: sk -= 1
+    elif p > 640: tg = sorted(tg)
+    # Rule 49
+    if sk: sk -= 1
+    elif len(tg) == 3: sk = 2
+    # Rule 50
+    if sk: sk -= 1
+    elif p > 316: nm = nm.lower()
+    # Rule 51
+    if sk: sk -= 1
+    elif len(tg) == 5: sc += len(tg)
+    # Rule 52
+    if sk: sk -= 1
+    else: p *= 2
+    # Rule 53
+    if sk: sk -= 1
+    elif len(cd) < 17 and 'green' not in tg: tg.append('green')
+    # Rule 54
+    if sk: sk -= 1
+    else: nm = nm.replace('M', 'by')
+    # Rule 55
+    if sk: sk -= 1
+    else: tg = [t for t in tg if t != 'gift']
+    # Rule 56
+    if sk: sk -= 1
+    elif q % 4 == 0: v = True
+    # Rule 57
+    if sk: sk -= 1
+    elif nm.startswith('x'): sc += 2
+    # Rule 58
+    if sk: sk -= 1
+    elif 'QK' in cd: nm = nm.replace('ra', 'bz')
+    # Rule 59
+    if sk: sk -= 1
+    elif 'bulk' in tg: cd = cd[:7]
+    # Rule 60
+    if sk: sk -= 1
+    elif 'PET' not in nm: cd = '9by' + cd
+    # Rule 61
+    if sk: sk -= 1
+    elif '1QK' in cd: v = not v
+    # Rule 62
+    if sk: sk -= 1
+    elif q < 7: nm = _collapse(nm)
+    # Rule 63
+    if sk: sk -= 1
+    else: p += 18
+    # Rule 64
+    if sk: sk -= 1
+    elif q <= 6: q += 25
+    # Rule 65
+    if sk: sk -= 1
+    else: p += 9
+    # Rule 66
+    if sk: sk -= 1
+    elif 12 <= q <= 25 and len(cd) <= 14: sc += 16
+    # Rule 67
+    if sk: sk -= 1
+    elif sc >= 39: sk = 2
+    # Rule 68
+    if sk: sk -= 1
+    elif sc == 1: q += 15
+    # Rule 69
+    if sk: sk -= 1
+    elif '0' in cd: sc -= 5
+    # Rule 70
+    if sk: sk -= 1
+    elif 17 <= q <= 30: p += 5
+    # Rule 71
+    if sk: sk -= 1
+    elif 'green' in tg: sk = 3
+    # Rule 72
+    if sk: sk -= 1
+    elif len(tg) > 3 or 23 <= q <= 26: nm = nm.replace(' ', '')
+    # Rule 73
+    if sk: sk -= 1
+    else: q -= 3
+    # Rule 74
+    if sk: sk -= 1
+    else: cd = 'K' + cd
+    # Rule 75
+    if sk: sk -= 1
+    elif q > 11: p -= 24
+    # Rule 76
+    if sk: sk -= 1
+    elif rg in ('north', 'west'): rg = 'north'
+    # Rule 77
+    if sk: sk -= 1
+    else: sc += 18
+    # Rule 78
+    if sk: sk -= 1
+    elif len(tg) <= 6: q = q // 4
+    # Rule 79
+    if sk: sk -= 1
+    elif p % 2 == 1: q = 5
+    # Rule 80
+    if sk: sk -= 1
+    elif not (41 <= sc <= 128): nm, cd = cd, nm
+    # Rule 81
+    if sk: sk -= 1
+    elif rg == 'central': sc = sc // 3
+    # Rule 82
+    if sk: sk -= 1
+    elif rg != 'north': nm = _collapse(nm)
+    # Rule 83
+    if sk: sk -= 1
+    elif sc == 31 and v: sc += len(nm)
+    # Rule 84
+    if sk: sk -= 1
+    elif q < 6 and len(tg) < 4: sc += 6
+    # Rule 85
+    if sk: sk -= 1
+    elif p > 200 and len(tg) < 6: q -= 15
+    # Rule 86
+    if sk: sk -= 1
+    elif q < 5: nm = '---' + nm
+    # Rule 87
+    if sk: sk -= 1
+    elif p <= 1124: q += len(cd)
+    # Rule 88
+    if sk: sk -= 1
+    elif sc > 15: sc += 1
+    # Rule 89
+    if sk: sk -= 1
+    elif len(tg) >= 5: v = True
+    # Rule 90
+    if sk: sk -= 1
+    elif not p > 1444: sk = 2
+    # Rule 91
+    if sk: sk -= 1
+    elif 'red' not in tg: tg.append('red')
+    # Rule 92
+    if sk: sk -= 1
+    elif sc % 2 == 0: tg.reverse()
+    # Rule 93
+    if sk: sk -= 1
+    else: p = p // 2
+    # Rule 94
+    if sk: sk -= 1
+    else: nm += 'K'
+    # Rule 95
+    if sk: sk -= 1
+    elif '8g' in nm: cd = '11' + cd
+    # Rule 96
+    if sk: sk -= 1
+    else: cd = cd.strip(' ')
+    # Rule 97
+    if sk: sk -= 1
+    elif q % 2 == 0: q += 1
+    # Rule 98
+    if sk: sk -= 1
+    elif len(tg) < 4 and p % 2 == 0: q += 22
+    # Rule 99
+    if sk: sk -= 1
+    elif (not v) or ('-0' in cd): q -= 18
+    # Rule 100
+    if sk: sk -= 1
+    elif len(tg) > 6: nm = nm.replace(' ', '')
+    # Rule 101
+    if sk: sk -= 1
+    elif len(tg) > 5: q = q // 3
+    # Rule 102
+    if sk: sk -= 1
+    elif len(tg) <= 3: v = not v
+    # Rule 103
+    if sk: sk -= 1
+    elif p == 656: p = 60
+    # Rule 104
+    if sk: sk -= 1
+    else: nm = '1y' + nm
+    # Rule 105
+    if sk: sk -= 1
+    elif 'gift' not in tg: tg.append('gift')
+    # Rule 106
+    if sk: sk -= 1
+    elif q >= 15: sc, q = q, sc
+    # Rule 107
+    if sk: sk -= 1
+    elif rg not in ('east', 'west'): p += q
+    # Rule 108
+    if sk: sk -= 1
+    else: p = p // 2
+    # Rule 109
+    if sk: sk -= 1
+    elif p == 187: p *= 3
+    # Rule 110
+    if sk: sk -= 1
+    elif 32 <= p <= 107: sk = 3
+    # Rule 111
+    if sk: sk -= 1
+    elif p > 282: q = q % 6
+    # Rule 112
+    if sk: sk -= 1
+    else: tg = [t for t in tg if t != 'blue']
+    # Rule 113
+    if sk: sk -= 1
+    elif p <= 184: cd = cd.replace('x', '9c')
+    # Rule 114
+    if sk: sk -= 1
+    elif sc > 37: sc += len(nm)
+    # Rule 115
+    if sk: sk -= 1
+    elif 'green' in tg and nm.startswith('1'): sk = 3
+    # Rule 116
+    if sk: sk -= 1
+    elif len(cd) >= 18: nm = nm.replace('0', 'yy')
+    # Rule 117
+    if sk: sk -= 1
+    elif len(cd) <= 20: sc += len(cd)
+    # Rule 118
+    if sk: sk -= 1
+    elif not sc <= 38: nm = 'K0' + nm
+    # Rule 119
+    if sk: sk -= 1
+    elif 'new' not in tg: tg.append('new')
+    # Rule 120
+    if sk: sk -= 1
+    else: nm = nm[::-1]
+    # Rule 121
+    if sk: sk -= 1
+    else: nm += 'bKa'
+    # Rule 122
+    if sk: sk -= 1
+    elif v: nm = nm.replace(' ', '')
+    # Rule 123
+    if sk: sk -= 1
+    elif sc % 2 == 1: q = q // 2
+    # Rule 124
+    if sk: sk -= 1
+    elif not len(tg) <= 7: nm = nm.replace('1b', 'R')
+    # Rule 125
+    if sk: sk -= 1
+    else: cd += 'c1'
+    # Rule 126
+    if sk: sk -= 1
+    elif q % 2 == 0: p, sc = sc, p
+    # Rule 127
+    if sk: sk -= 1
+    elif len(cd) > 18: nm += 'zx'
+    # Rule 128
+    if sk: sk -= 1
+    else: nm = nm[::-1]
+    # Rule 129
+    if sk: sk -= 1
+    elif q < 19: p += q
+    # Rule 130
+    if sk: sk -= 1
+    elif len(nm) <= 16: tg = tg[:2]
+    # Rule 131
+    if sk: sk -= 1
+    elif sc <= 66: cd = 'y-' + cd
+    # Rule 132
+    if sk: sk -= 1
+    elif q >= 9: cd += 'y'
+    # Rule 133
+    if sk: sk -= 1
+    elif len(cd) > 22: sc *= 2
+    # Rule 134
+    if sk: sk -= 1
+    elif v: nm = _pad(nm, '0', 21)
+    # Rule 135
+    if sk: sk -= 1
+    elif rg in ('north', 'south'): nm = _collapse(nm)
+    # Rule 136
+    if sk: sk -= 1
+    elif p == 184: sk = 3
+    # Rule 137
+    if sk: sk -= 1
+    elif not v: sc = sc // 2
+    # Rule 138
+    if sk: sk -= 1
+    elif sc % 5 == 0: nm = nm.replace(' ', '')
+    # Rule 139
+    if sk: sk -= 1
+    elif v: nm, cd = cd, nm
+    # Rule 140
+    if sk: sk -= 1
+    elif cd.startswith('y-') and 'xxx' in nm: nm = nm.replace('xx', '9x')
+    # Rule 141
+    if sk: sk -= 1
+    elif len(nm) >= 23: nm = nm.replace('x', '')
+    # Rule 142
+    if sk: sk -= 1
+    elif p <= 285: sc -= 20
+    # Rule 143
+    if sk: sk -= 1
+    elif q % 2 == 1: nm, cd = cd, nm
+    # Rule 144
+    if sk: sk -= 1
+    elif q >= 13: q *= 3
+    # Rule 145
+    if sk: sk -= 1
+    else: cd = cd[::-1]
+    # Rule 146
+    if sk: sk -= 1
+    elif p > 211 and '1' in cd: p += q
+    # Rule 147
+    if sk: sk -= 1
+    elif rg == 'south': nm = _pad(nm, '0', 32)
+    # Rule 148
+    if sk: sk -= 1
+    else: q *= 3
+    # Rule 149
+    if sk: sk -= 1
+    elif sc >= 26: cd += '9zK'
+    # Rule 150
+    if sk: sk -= 1
+    elif q % 2 == 0: q *= 2
+    # Rule 151
+    if sk: sk -= 1
+    else: q = q % 14
+    # Rule 152
+    if sk: sk -= 1
+    elif q > 9 and 'sale' not in tg: tg.append('sale')
+    # Rule 153
+    if sk: sk -= 1
+    elif p <= 104: q += 21
+    # Rule 154
+    if sk: sk -= 1
+    elif p >= 87 and '-' in nm: cd = cd.replace(' ', '')
+    # Rule 155
+    if sk: sk -= 1
+    else: nm = _pad(nm, '-', 25)
+    # Rule 156
+    if sk: sk -= 1
+    else: q += len(tg)
+    # Rule 157
+    if sk: sk -= 1
+    else: cd = 'a' + cd
+    # Rule 158
+    if sk: sk -= 1
+    elif '-' in nm: nm += 'z'
+    # Rule 159
+    if sk: sk -= 1
+    else: cd = 'axz' + cd
+    # Rule 160
+    if sk: sk -= 1
+    else: sc *= 3
+    # Rule 161
+    if sk: sk -= 1
+    elif 'ra' in nm: p *= 3
+    # Rule 162
+    if sk: sk -= 1
+    elif p % 4 == 0: q += len(tg)
+    # Rule 163
+    if sk: sk -= 1
+    elif p > 298: sc += 21
+    # Rule 164
+    if sk: sk -= 1
+    elif q <= 13: q += 10
+    # Rule 165
+    if sk: sk -= 1
+    elif len(cd) > 26: p += 13
+    # Rule 166
+    if sk: sk -= 1
+    elif v: sk = 2
+    # Rule 167
+    if sk: sk -= 1
+    elif 'a1' in cd: tg.reverse()
+    # Rule 168
+    if sk: sk -= 1
+    elif len(tg) >= 4: sc *= 3
+    # Rule 169
+    if sk: sk -= 1
+    elif p % 6 == 0: q -= 25
+    # Rule 170
+    if sk: sk -= 1
+    elif len(tg) > 5: cd += 'xz'
+    # Rule 171
+    if sk: sk -= 1
+    else: tg = [t for t in tg if t != 'gift']
+    # Rule 172
+    if sk: sk -= 1
+    elif q % 3 == 0: cd = 'aaz' + cd
+    # Rule 173
+    if sk: sk -= 1
+    elif sc == 78: sc *= 2
+    # Rule 174
+    if sk: sk -= 1
+    elif v: p += len(tg)
+    # Rule 175
+    if sk: sk -= 1
+    elif sc % 4 == 0: sk = 2
+    # Rule 176
+    if sk: sk -= 1
+    elif len(tg) > 2: rg = 'west'
+    # Rule 177
+    if sk: sk -= 1
+    elif 'old' not in tg: tg.append('old')
+    # Rule 178
+    if sk: sk -= 1
+    elif not len(tg) <= 4: q += 24
+    # Rule 179
+    if sk: sk -= 1
+    elif p > 207: sk = 3
+    # Rule 180
+    if sk: sk -= 1
+    else: cd = 'KxQ' + cd
+    # Rule 181
+    if sk: sk -= 1
+    elif 88 <= p <= 103: sk = 2
+    # Rule 182
+    if sk: sk -= 1
+    elif 'bulk' in tg: cd, nm = nm, cd
+    # Rule 183
+    if sk: sk -= 1
+    elif p >= 219: v = not v
+    # Rule 184
+    if sk: sk -= 1
+    elif 'new' in tg: sc += len(nm)
+    # Rule 185
+    if sk: sk -= 1
+    else: sc += len(tg)
+    # Rule 186
+    if sk: sk -= 1
+    elif not p > 211: sk = 1
+    # Rule 187
+    if sk: sk -= 1
+    else: nm = nm.replace('-', 'b')
+    # Rule 188
+    if sk: sk -= 1
+    elif len(cd) >= 26 and 'old' not in tg: tg.append('old')
+    # Rule 189
+    if sk: sk -= 1
+    elif -6 <= sc <= 188: sc -= 8
+    # Rule 190
+    if sk: sk -= 1
+    elif len(tg) >= 5: p += len(cd)
+    # Rule 191
+    if sk: sk -= 1
+    elif v: sc += 20
+    # Rule 192
+    if sk: sk -= 1
+    elif len(cd) > 26: cd = cd[::-1]
+    # Rule 193
+    if sk: sk -= 1
+    elif cd.startswith('a'): p *= 2
+    # Rule 194
+    if sk: sk -= 1
+    elif q <= 50: nm = '--' + nm
+    # Rule 195
+    if sk: sk -= 1
+    elif sc > 73: cd = 'K' + cd
+    # Rule 196
+    if sk: sk -= 1
+    elif p == 340: cd, nm = nm, cd
+    # Rule 197
+    if sk: sk -= 1
+    elif 'old' in tg: nm = nm.replace(' ', '')
+    # Rule 198
+    if sk: sk -= 1
+    elif rg in ('north', 'west', 'central'): tg.reverse()
+    # Rule 199
+    if sk: sk -= 1
+    elif 'new' in tg: sc *= 2
+    # Rule 200
+    if sk: sk -= 1
+    elif q > 24: cd += '0Q'
+    # Rule 201
+    if sk: sk -= 1
+    elif 'green' in tg: sc, p = p, sc
+    # Rule 202
+    if sk: sk -= 1
+    elif not v: sk = 2
+    # Rule 203
+    if sk: sk -= 1
+    elif not sc < 124: tg = [t for t in tg if t != 'new']
+    # Rule 204
+    if sk: sk -= 1
+    elif sc == 174: nm = '0' + nm
+    # Rule 205
+    if sk: sk -= 1
+    elif len(tg) > 5: q = q // 5
+    # Rule 206
+    if sk: sk -= 1
+    elif rg in ('south', 'east'): sc = sc // 3
+    # Rule 207
+    if sk: sk -= 1
+    elif p <= 112: cd = _collapse(cd)
+    # Rule 208
+    if sk: sk -= 1
+    else: q += p
+    # Rule 209
+    if sk: sk -= 1
+    else: p += len(nm)
+    # Rule 210
+    if sk: sk -= 1
+    else: sc -= 24
+    # Rule 211
+    if sk: sk -= 1
+    elif p <= 340: sc = sc // 2
+    # Rule 212
+    if sk: sk -= 1
+    elif nm.startswith('-'): q = q % 3
+    # Rule 213
+    if sk: sk -= 1
+    elif not len(tg) <= 3: p += len(cd)
+    # Rule 214
+    if sk: sk -= 1
+    elif len(nm) > 35: p = min(max(p, 85), 2695)
+    # Rule 215
+    if sk: sk -= 1
+    elif len(tg) < 4: cd = cd.upper()
+    # Rule 216
+    if sk: sk -= 1
+    elif q > 247: v = not v
+    # Rule 217
+    if sk: sk -= 1
+    elif 81 <= q <= 128: q = q // 5
+    # Rule 218
+    if sk: sk -= 1
+    elif q % 2 == 0: p += len(tg)
+    # Rule 219
+    if sk: sk -= 1
+    elif q % 2 == 0: tg.reverse()
+    # Rule 220
+    if sk: sk -= 1
+    else: cd, nm = nm, cd
+    # Rule 221
+    if sk: sk -= 1
+    elif p == 31: return out()
+    # Rule 222
+    if sk: sk -= 1
+    elif q < 185: p += 24
+    # Rule 223
+    if sk: sk -= 1
+    elif 'gift' not in tg: tg.append('gift')
+    # Rule 224
+    if sk: sk -= 1
+    elif sc < 347: v = not v
+    # Rule 225
+    if sk: sk -= 1
+    elif len(tg) <= 4: sc, q = q, sc
+    # Rule 226
+    if sk: sk -= 1
+    elif 220 <= sc <= 285: nm, cd = cd, nm
+    # Rule 227
+    if sk: sk -= 1
+    elif len(tg) > 6 and sc % 4 == 0: q, p = p, q
+    # Rule 228
+    if sk: sk -= 1
+    elif len(nm) < 36: sk = 3
+    # Rule 229
+    if sk: sk -= 1
+    elif sc > 83: cd = cd[:24]
+    # Rule 230
+    if sk: sk -= 1
+    elif p > 174: v = not v
+    # Rule 231
+    if sk: sk -= 1
+    elif 'av' in cd: cd = cd.lower()
+    # Rule 232
+    if sk: sk -= 1
+    elif q >= 156: sc += 22
+    # Rule 233
+    if sk: sk -= 1
+    elif len(nm) == 30 or len(nm) == 28: tg = [t for t in tg if t != 'gift']
+    # Rule 234
+    if sk: sk -= 1
+    elif 166 <= q <= 268: nm, cd = cd, nm
+    # Rule 235
+    if sk: sk -= 1
+    elif 255 <= q <= 266: p += 4
+    # Rule 236
+    if sk: sk -= 1
+    elif p % 4 == 0 or len(tg) < 4: nm += 'K'
+    # Rule 237
+    if sk: sk -= 1
+    elif q == 221: rg = 'east'
+    # Rule 238
+    if sk: sk -= 1
+    elif v and p % 2 == 0: q = min(max(q, 1), 554)
+    # Rule 239
+    if sk: sk -= 1
+    elif not len(tg) == 7: nm = nm.replace('r', '')
+    # Rule 240
+    if sk: sk -= 1
+    elif not v: sc *= 2
+    # Rule 241
+    if sk: sk -= 1
+    elif len(tg) > 6 and sc == 51: sk = 3
+    # Rule 242
+    if sk: sk -= 1
+    elif v: sk = 3
+    # Rule 243
+    if sk: sk -= 1
+    else: p += q
+    # Rule 244
+    if sk: sk -= 1
+    elif len(cd) >= 32 and cd.startswith('-'): q += 23
+    # Rule 245
+    if sk: sk -= 1
+    elif nm.startswith('K'): sk = 1
+    # Rule 246
+    if sk: sk -= 1
+    elif 'y' in cd: sc -= 11
+    # Rule 247
+    if sk: sk -= 1
+    else: sc += 13
+    # Rule 248
+    if sk: sk -= 1
+    elif p >= 661: p += len(tg)
+    # Rule 249
+    if sk: sk -= 1
+    elif 'Kx' in cd and len(tg) >= 7: sc += len(tg)
+    # Rule 250
+    if sk: sk -= 1
+    elif 'promo' not in tg: tg.append('promo')
+    # Rule 251
+    if sk: sk -= 1
+    elif 73 <= sc <= 354: q *= 2
+    # Rule 252
+    if sk: sk -= 1
+    elif len(tg) == 7 and 'bulk' not in tg: tg.append('bulk')
+    # Rule 253
+    if sk: sk -= 1
+    else: q -= 23
+    # Rule 254
+    if sk: sk -= 1
+    elif 'new' not in tg: tg.append('new')
+    # Rule 255
+    if sk: sk -= 1
+    else: sc = sc // 5
+    # Rule 256
+    if sk: sk -= 1
+    elif p == 364: sk = 2
+    # Rule 257
+    if sk: sk -= 1
+    elif len(cd) == 28: sk = 2
+    # Rule 258
+    if sk: sk -= 1
+    elif len(tg) > 8: tg = tg[:1]
+    # Rule 259
+    if sk: sk -= 1
+    else: cd = 'K' + cd
+    # Rule 260
+    if sk: sk -= 1
+    elif v: q = q // 2
+    # Rule 261
+    if sk: sk -= 1
+    elif q > 25: sc += 13
+    # Rule 262
+    if sk: sk -= 1
+    elif len(nm) >= 35: p = p // 2
+    # Rule 263
+    if sk: sk -= 1
+    elif 'Q' in nm: v = False
+    # Rule 264
+    if sk: sk -= 1
+    elif v: rg = 'south'
+    # Rule 265
+    if sk: sk -= 1
+    else: cd = cd[::-1]
+    # Rule 266
+    if sk: sk -= 1
+    elif 'blue' in tg or sc > 51: sc -= 22
+    # Rule 267
+    if sk: sk -= 1
+    elif not len(tg) <= 5: q += 18
+    # Rule 268
+    if sk: sk -= 1
+    elif len(cd) < 30: p += 23
+    # Rule 269
+    if sk: sk -= 1
+    elif not len(cd) >= 36: sk = 3
+    # Rule 270
+    if sk: sk -= 1
+    elif len(tg) == 5: sc -= 12
+    # Rule 271
+    if sk: sk -= 1
+    elif '0' in nm: nm = 'c0y' + nm
+    # Rule 272
+    if sk: sk -= 1
+    elif v: q += 7
+    # Rule 273
+    if sk: sk -= 1
+    elif q % 2 == 1: sc += p
+    # Rule 274
+    if sk: sk -= 1
+    else: sc += q
+    # Rule 275
+    if sk: sk -= 1
+    elif len(nm) == 26: sc = 7
+    # Rule 276
+    if sk: sk -= 1
+    else: q += len(cd)
+    # Rule 277
+    if sk: sk -= 1
+    elif len(tg) <= 7 and cd.startswith('Q'): nm = '90c' + nm
+    # Rule 278
+    if sk: sk -= 1
+    elif cd.startswith('0') or q == 67: q = q // 3
+    # Rule 279
+    if sk: sk -= 1
+    elif 269 <= q <= 390: tg = sorted(tg)
+    # Rule 280
+    if sk: sk -= 1
+    elif len(tg) > 6 and nm.startswith('aK'): tg = [t for t in tg if t != 'bulk']
+    # Rule 281
+    if sk: sk -= 1
+    elif len(nm) == 29: sc += p
+    # Rule 282
+    if sk: sk -= 1
+    elif sc == 751: tg = tg[:3]
+    # Rule 283
+    if sk: sk -= 1
+    elif sc % 3 == 0: sc = 6
+    # Rule 284
+    if sk: sk -= 1
+    elif nm.startswith('zxy') and 'promo' not in tg: tg.append('promo')
+    # Rule 285
+    if sk: sk -= 1
+    else: tg.reverse()
+    # Rule 286
+    if sk: sk -= 1
+    else: q += len(nm)
+    # Rule 287
+    if sk: sk -= 1
+    elif sc >= 626: cd = cd.upper()
+    # Rule 288
+    if sk: sk -= 1
+    elif v: cd += 'cb'
+    # Rule 289
+    if sk: sk -= 1
+    elif sc % 2 == 1: sc += 24
+    # Rule 290
+    if sk: sk -= 1
+    elif rg in ('north', 'east'): sk = 2
+    # Rule 291
+    if sk: sk -= 1
+    elif nm.startswith('zx'): cd = cd[:27]
+    # Rule 292
+    if sk: sk -= 1
+    else: cd, nm = nm, cd
+    # Rule 293
+    if sk: sk -= 1
+    elif len(tg) <= 6: sc += 20
+    # Rule 294
+    if sk: sk -= 1
+    elif 'old' not in tg: tg.append('old')
+    # Rule 295
+    if sk: sk -= 1
+    elif 'c9c' in nm: q *= 2
+    # Rule 296
+    if sk: sk -= 1
+    elif 15 <= sc <= 269: p -= 25
+    # Rule 297
+    if sk: sk -= 1
+    elif q < 306: sk = 2
+    # Rule 298
+    if sk: sk -= 1
+    elif not v: p -= 18
+    # Rule 299
+    if sk: sk -= 1
+    else: tg = [t for t in tg if t != 'new']
+    # Rule 300
+    if sk: sk -= 1
+    else: q -= 24
+    # Rule 301
+    if sk: sk -= 1
+    elif p > 38: sc = sc // 3
+    # Rule 302
+    if sk: sk -= 1
+    else: tg = [t for t in tg if t != 'red']
+    # Rule 303
+    if sk: sk -= 1
+    elif rg in ('north', 'central'): q += 21
+    # Rule 304
+    if sk: sk -= 1
+    elif len(cd) >= 27 and 'gift' not in tg: tg.append('gift')
+    # Rule 305
+    if sk: sk -= 1
+    elif len(tg) == 7: sk = 3
+    # Rule 306
+    if sk: sk -= 1
+    elif q >= 362: cd = cd.lower()
+    # Rule 307
+    if sk: sk -= 1
+    else: q *= 3
+    # Rule 308
+    if sk: sk -= 1
+    elif not sc > 228: sk = 2
+    # Rule 309
+    if sk: sk -= 1
+    elif len(cd) >= 29: sc = sc // 2
+    # Rule 310
+    if sk: sk -= 1
+    elif len(tg) >= 6: sc *= 2
+    # Rule 311
+    if sk: sk -= 1
+    else: nm = nm.replace('yy', '-R')
+    # Rule 312
+    if sk: sk -= 1
+    elif 'y' not in cd and 'red' not in tg: tg.append('red')
+    # Rule 313
+    if sk: sk -= 1
+    else: nm += '0'
+    # Rule 314
+    if sk: sk -= 1
+    else: p += 9
+    # Rule 315
+    if sk: sk -= 1
+    elif len(tg) == 5: sc += 15
+    # Rule 316
+    if sk: sk -= 1
+    elif sc < 129 or 'Ka' in cd: p -= 23
+    # Rule 317
+    if sk: sk -= 1
+    elif len(tg) >= 6: q *= 2
+    # Rule 318
+    if sk: sk -= 1
+    elif sc == 40: tg = [t for t in tg if t != 'gift']
+    # Rule 319
+    if sk: sk -= 1
+    elif len(cd) == 33: sc += 24
+    # Rule 320
+    if sk: sk -= 1
+    elif 'gift' in tg: sc += 25
+    # Rule 321
+    if sk: sk -= 1
+    elif not 31 <= sc <= 66: p += len(nm)
+    # Rule 322
+    if sk: sk -= 1
+    else: p += 17
+    # Rule 323
+    if sk: sk -= 1
+    elif len(tg) <= 6: cd = cd.replace('x', '')
+    # Rule 324
+    if sk: sk -= 1
+    else: p += len(tg)
+    # Rule 325
+    if sk: sk -= 1
+    elif q <= 1065: sk = 2
+    # Rule 326
+    if sk: sk -= 1
+    else: p += 18
+    # Rule 327
+    if sk: sk -= 1
+    elif p >= 541: tg.reverse()
+    # Rule 328
+    if sk: sk -= 1
+    elif q > 284: p += 11
+
+    return out()
+```

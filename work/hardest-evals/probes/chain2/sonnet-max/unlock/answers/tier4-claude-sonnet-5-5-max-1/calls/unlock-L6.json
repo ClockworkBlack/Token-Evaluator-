@@ -1,0 +1,1 @@
+{"usage": {"input_tokens": 0, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 0, "output_tokens": 0}, "thinking": 0, "cost_usd": null, "duration_ms": 1200136, "duration_api_ms": null, "effective_tokens": 0, "requests": 1, "actual_model": null, "model_mismatch": false, "fail_reason": "timeout", "id": "unlock-L6", "family": "unlock", "level": 6, "rep": "1"}

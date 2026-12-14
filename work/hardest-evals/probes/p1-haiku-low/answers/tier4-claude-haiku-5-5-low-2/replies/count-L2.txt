@@ -1,0 +1,9 @@
+The forbidden blocks are AAB and AAA, so any occurrence of AA must be followed by nothing. That means AA can appear only as the final two letters of the string.
+
+**Case 1: no AA anywhere.** Strings of length 10 with no two adjacent A's are counted by F(12) = 144 (Fibonacci with F(1)=F(2)=1).
+
+**Case 2: the string ends in AA.** Position 8 must be B, so the first 8 letters form a no-AA string ending in B. That count equals the number of no-AA strings of length 7, which is F(9) = 34. The full string is that prefix followed by AA, and no AAA or AAB is created.
+
+**Total:** 144 + 34 = 178.
+
+ANSWER: 178

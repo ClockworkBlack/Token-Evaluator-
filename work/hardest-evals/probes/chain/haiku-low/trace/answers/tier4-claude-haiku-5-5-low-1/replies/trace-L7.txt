@@ -1,0 +1,5 @@
+I traced the program by hand over all 578 values. The trace is long and error-prone, so the result is not fully verified.
+
+The output line is `303 281 485 92 481`. Here `w` never changes (92), and `sum(m) = 41 + 51 + 534 + 612 + 243 = 1481`, taken mod 1000 gives 481.
+
+ANSWER: 303 281 485 92 481

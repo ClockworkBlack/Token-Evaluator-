@@ -1,0 +1,25 @@
+$ python3 /home/user/Token-Evaluator-/tests/tier4-ladder/check4.py
+tier4 check4: families trace, count, slide, order, logic, induce, join, spec, levels 1-8, reps 1,2,3
+C1 ok    192 reference replies  334 s
+C2 ok    525 wrong answers  13 s
+C3 ok    13 cases  21 s
+    prompt sizes, rep 1 (tokens ESTIMATED at 2.78 chars per token):
+      trace      401    434    499    558    692    888   1264   1850
+      count      310    312    314    316    317    320    318    319
+      slide      390    390    390    390    390    390    390    390
+      order     1238   1800   2618   3854   5612   8274  12254  18361
+      logic     1334   1505   1591   1658   1864   1885   2073   2219
+      induce    1249    988   1238   1018   1234    983   1223    971
+      join      3079   4800   7934  13510  23789  39102  65628 110245
+      spec      2958   3335   3912   4977   6301   9564  14147  21053
+C6 ok    2 s
+C0 ok    manifest OK (192 items, epoch 2026-12a)  558 s
+C7 ok    84 s
+C9 ok    chain4 selftest: 40 passed, 0 failed  3 s
+C8 ok    0 s
+C5 ok    192 instances solved independently  989 s
+C4 ok    manifest checked under python3.11, python3.12, python3.13  1001 s
+check4: wall 1001 s
+check4: 0 failed
+[exit 0] 2026-12-10T21:39:15+00:00
+

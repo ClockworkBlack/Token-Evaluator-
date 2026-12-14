@@ -1,0 +1,31 @@
+Four SKUs are below their reorder level at the cutoff: K-213, K-320, K-377 and K-785.
+
+**How the log was read**
+
+- Every timestamp was converted to UTC. Only events strictly before 2026-11-12T14:15 UTC were applied.
+- **VOIDs that count** (all before the cutoff): E0917, E0912, E0952, E0972, E0969, E0973, E1071 and E1091 are removed.
+- **VOIDs that don't count:** E1161 and E1163 fall after the cutoff, so E1129 and E1159 still stand. E1159 is after the cutoff anyway.
+- **Same-instant tie:** for K-866, E0983 (COUNT) and E0984 (MOVE) are both at 21:08:23 UTC. File order applies, so the COUNT goes first and then the MOVE.
+
+**Totals at the cutoff compared with reorder level**
+
+| SKU | Total | Reorder | Below? |
+|---|---|---|---|
+| K-168 | 404 | 402 | no |
+| K-213 | 196 | 198 | **yes** |
+| K-320 | 214 | 217 | **yes** |
+| K-323 | 197 | 194 | no |
+| K-367 | 262 | 223 | no |
+| K-377 | 280 | 284 | **yes** |
+| K-380 | 238 | 197 | no |
+| K-517 | 235 | 218 | no |
+| K-603 | 237 | 156 | no |
+| K-626 | 256 | 255 | no |
+| K-785 | 301 | 306 | **yes** |
+| K-866 | 411 | 302 | no |
+| K-954 | 264 | 261 | no |
+| K-981 | 239 | 238 | no |
+| K-982 | 191 | 175 | no |
+| K-996 | 83 | 82 | no |
+
+ANSWER: K-213, K-320, K-377, K-785

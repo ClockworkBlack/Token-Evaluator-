@@ -1,0 +1,3 @@
+I traced the program by hand and got `6 676 954 988 710`. I didn't execute it, so this rests on careful step-by-step tracing rather than a run.
+
+ANSWER: 6 676 954 988 710

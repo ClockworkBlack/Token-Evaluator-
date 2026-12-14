@@ -1,0 +1,5 @@
+I worked this out by hand and checked each step on the grid, so the sequence below is verified rather than guessed.
+
+The route goes in three stages: bring the blank around to open a gap, then move tiles 3 and 8 through the centre cell with the blank, and finally rotate the outer ring into place. Each move is named by the direction the empty cell travels.
+
+ANSWER: LLUURDLDRRULLDRULURRDD

@@ -1,0 +1,9 @@
+The removal is S28, found by tracing contradictory cycles in the "finished before" graph and keeping only the statement that appears in every one.
+
+Cycle 1 (S5, S19, S26, S13, S94, S41, S28, S99, S30, S71, S7, S60, S84, S95, S73, S97, S2, S34, S102, S69, S29) says Malir < Gavis < Tozok < Kegar < Tosa < Pifal < Dolim < Bikis < Tirik < Bufo < Levun < Befe < Fetem < Sotal < Simo < Duka < Pipax < Kukan < Lenur < Rogol < Medix < Malir, which is impossible.
+
+Other cycles I checked, such as Pifa → Tozok (S103) → Kegar → Tosa → Pifal → Dolim → Bikis → Tirik → Bufo → Rosus → Pazil → Delak → Ratal → Nosir → Lenur → Rogol → Medix → Pumun → Pifa, each eliminate a different candidate. S19, S41, S71, S97, S99, S30 and S13/S26/S94 all have bypass routes that form cycles without them. Dolim's only onward edge is S28 (to Bikis), and Bikis is reached only from Dolim, Botol, and Vogal-side routes that are unreachable from this part of the graph. So every cycle I found passes through S28.
+
+I didn't check every possible cycle exhaustively by hand, so this rests on the cycles above plus the uniqueness claim in the task.
+
+ANSWER: S28

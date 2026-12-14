@@ -1,0 +1,5 @@
+I found a 19-move path by hand and checked each move against the board: the empty cell ends on the goal.
+
+Moves in order (direction the empty cell travels): L, D, R, D, R, U, U, L, D, L, U, R, D, D, L, U, R, R, D.
+
+ANSWER: LDRDRUULDLURDDLURRD

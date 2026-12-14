@@ -1,0 +1,15 @@
+The arrangement is unique and every clue checks out. I worked it out by hand, starting from the fixed relations between Ines, archery, brown/Lars, and the dahlia/sketching chain, then narrowing by the taco/black and chemist/waffle chains.
+
+| House | food | flower | job | colour | hobby | sport | pet | name |
+|---|---|---|---|---|---|---|---|---|
+| 1 | noodles | rose | nurse | red | chess | tennis | parrot | Kira |
+| 2 | rice | peony | potter | yellow | karaoke | hockey | fish | Boris |
+| 3 | cheese | tulip | farmer | white | birding | polo | cat | Hugo |
+| 4 | taco | dahlia | dentist | purple | poetry | skiing | turtle | Elena |
+| 5 | waffle | poppy | pilot | black | sketching | judo | dog | Felix |
+| 6 | pasta | daisy | sailor | grey | quilting | golf | snake | Greta |
+| 7 | soup | crocus | chemist | brown | knitting | cricket | hamster | Lars |
+| 8 | salad | orchid | miner | green | sudoku | archery | goat | Ines |
+| 9 | curry | lily | baker | teal | gardening | cycling | lizard | Clara |
+
+ANSWER: [["noodles", "rose", "nurse", "red", "chess", "tennis", "parrot", "Kira"], ["rice", "peony", "potter", "yellow", "karaoke", "hockey", "fish", "Boris"], ["cheese", "tulip", "farmer", "white", "birding", "polo", "cat", "Hugo"], ["taco", "dahlia", "dentist", "purple", "poetry", "skiing", "turtle", "Elena"], ["waffle", "poppy", "pilot", "black", "sketching", "judo", "dog", "Felix"], ["pasta", "daisy", "sailor", "grey", "quilting", "golf", "snake", "Greta"], ["soup", "crocus", "chemist", "brown", "knitting", "cricket", "hamster", "Lars"], ["salad", "orchid", "miner", "green", "sudoku", "archery", "goat", "Ines"], ["curry", "lily", "baker", "teal", "gardening", "cycling", "lizard", "Clara"]]

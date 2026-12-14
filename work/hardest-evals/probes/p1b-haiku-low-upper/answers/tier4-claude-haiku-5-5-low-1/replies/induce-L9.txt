@@ -1,0 +1,9 @@
+The hidden rule is TAIL, TAIL, UNIQ, MOD3, INIT, DEC. It reproduces all six examples, and I applied it by hand to both test inputs.
+
+**Test A** `[-1, 12, -3, 4, 0, -5]`: TAIL → `[12, -3, 4, 0, -5]`, TAIL → `[-3, 4, 0, -5]`, UNIQ → unchanged, MOD3 → `[0, 1, 0, 1]`, INIT → `[0, 1, 0]`, DEC → `[-1, 0, -1]`.
+
+**Test B** `[11, -1, -9, -6, -1]`: TAIL → `[-1, -9, -6, -1]`, TAIL → `[-9, -6, -1]`, UNIQ → unchanged, MOD3 → `[0, 0, 2]`, INIT → `[0, 0]`, DEC → `[-1, -1]`.
+
+I did not check the uniqueness guarantee; I relied on the stated guarantee for the answer being unique.
+
+ANSWER: [[-1, 0, -1], [-1, -1]]

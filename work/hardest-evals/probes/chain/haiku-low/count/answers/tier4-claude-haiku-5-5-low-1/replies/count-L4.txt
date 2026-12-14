@@ -1,0 +1,45 @@
+I could not compute the exact count by hand. The 44-step recurrence over 13 states, repeated for each starting letter to handle the first-equals-last condition, needs thousands of ~20-digit additions, and I have no tool to run it. Any single number I gave you would be a guess, not a verified count.
+
+What I did establish, so the work can be finished by running it:
+
+**Automaton (state = minimal suffix that matters for future forbidden blocks):**
+
+| State | Meaning | Allowed next (→ new state) |
+|---|---|---|
+| a0 | single A, not after B or C-after-D | A→AA, B→B, C→C, D→D_g |
+| ba | single A after B | A→AA, B→B, C→C (no D) |
+| ca | single A after C (C not after D) | A→AA, B→B, C→CAC, D→D_g |
+| dca | A after C after D | A→AA, C→C, D→D_g (no B) |
+| aa | run of exactly two A | A→AAA, B→B, C→C, D→D_g |
+| aaa | run of ≥3 A | A→AAA, C→C, D→D_g (no B) |
+| b | ends in B | A→BA, B→B, C→C, D→BD |
+| bd | D after B | A→a0, B→BDB, C→DC (no D) |
+| bdb | B after BD | A→BA, B→B, C→C (no D) |
+| c | C not after D | A→CA, B→B, C→C, D→D_g |
+| dc | C after D | A→DCA, B→B, C→C, D→D_g |
+| cac | CAC | A→CA, C→C, D→D_g (no B) |
+| d_g | D not after B | A→a0, B→B, C→DC (no D) |
+
+**Recurrences for total count** (each variable is the count at length n):
+- a0' = bd + d_g
+- ba' = b + bdb
+- ca' = c + cac
+- dca' = dc
+- aa' = a0 + ba + ca + dca
+- aaa' = aa + aaa
+- b' = a0 + ba + ca + aa + b + bdb + c + dc + d_g
+- bd' = b
+- bdb' = bd
+- c' = a0 + ba + dca + aa + aaa + b + bdb + c + dc + cac
+- dc' = bd + d_g
+- cac' = ca
+- d_g' = a0 + ca + dca + aa + aaa + c + dc + cac
+
+**Remaining steps:**
+1. Run this recurrence from length 1 (initial values: a0 = 1 for A, b = 1, c = 1, d_g = 1) to length 44 to get the total N.
+2. For each starting letter x, run the same recurrence starting only from that letter's initial state, and sum the counts of strings ending in letter x (a0, ba, ca, dca, aa, aaa for A; b, bdb for B; c, dc, cac for C; d_g, bd for D).
+3. Answer = N − Σ_x (strings starting and ending with x).
+
+A few lines of Python with exact integers would do this in seconds.
+
+ANSWER: 0

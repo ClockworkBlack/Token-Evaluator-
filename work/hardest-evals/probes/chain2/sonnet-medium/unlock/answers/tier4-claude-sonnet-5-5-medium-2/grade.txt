@@ -1,0 +1,7 @@
+tier4-claude-sonnet-5-5-medium-2 3/7  unlock-L2 ok  unlock-L3 ok  unlock-L4 ok  unlock-L5 FAIL  unlock-L6 FAIL  unlock-L7 FAIL  unlock-L8 FAIL
+TASKS {"unlock-L2": 1.0, "unlock-L3": 1.0, "unlock-L4": 1.0, "unlock-L5": 0.0, "unlock-L6": 0.0, "unlock-L7": 0.0, "unlock-L8": 0.0}
+SCORE 3/7
+unlock-L5: no ANSWER line
+unlock-L6: not attempted
+unlock-L7: not attempted
+unlock-L8: not attempted

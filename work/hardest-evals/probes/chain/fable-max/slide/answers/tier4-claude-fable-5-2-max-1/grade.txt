@@ -1,0 +1,3 @@
+tier4-claude-fable-5-2-max-1 2/2  slide-L7 ok  slide-L8 ok
+TASKS {"slide-L7": 1.0, "slide-L8": 1.0}
+SCORE 2/2

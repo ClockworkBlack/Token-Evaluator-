@@ -1,0 +1,887 @@
+```python
+import re
+
+
+def transform(rec):
+    r = dict(rec)
+    r['tags'] = list(rec['tags'])
+    sk = [0]  # pending skip count
+
+    def g():
+        # Called once per rule, in order. Returns False if this rule is skipped.
+        if sk[0] > 0:
+            sk[0] -= 1
+            return False
+        return True
+
+    def add(t):
+        if t not in r['tags']:
+            r['tags'].append(t)
+
+    def rm(t):
+        r['tags'] = [x for x in r['tags'] if x != t]
+
+    def dd():
+        out = []
+        for x in r['tags']:
+            if x not in out:
+                out.append(x)
+        r['tags'] = out
+
+    def sw(a, b):
+        r[a], r[b] = r[b], r[a]
+
+    def cl(k, lo, hi):
+        r[k] = min(max(r[k], lo), hi)
+
+    def pad(k, c, n):
+        r[k] = r[k].rjust(n, c)
+
+    def tr(k, n):
+        r[k] = r[k][:n]
+
+    def coll(s):
+        return re.sub(' {2,}', ' ', s)
+
+    if g() and len(r['name']) > 3: sk[0] = 3
+    if g(): r['price'] += len(r['tags'])
+    if g(): r['score'] //= 4
+    if g() and 'gift' in r['tags']: rm('sale')
+    if g() and r['price'] % 4 == 0: r['price'] %= 4
+    if g() and len(r['tags']) < 5: r['price'] -= 20
+    if g(): r['vip'] = not r['vip']
+    if g() and r['score'] % 6 == 0 and 'tor' in r['name']: r['price'] += 21
+    if g() and len(r['tags']) >= 3: r['name'] = r['name'].replace('o', 'Qa')
+    if g() and r['qty'] == 24: dd()
+    if g() and 'blue' in r['tags']: r['qty'] += 21
+    if g() and r['region'] in ('east', 'central'): r['vip'] = False
+    if g() and len(r['tags']) >= 5 and r['score'] % 2 == 0: rm('new')
+    if g() and len(r['code']) >= 3: r['name'] = r['name'].upper()
+    if g() and not (r['score'] >= -29): r['qty'] -= 8
+    if g() and r['qty'] >= 42: r['name'] = r['name'].upper()
+    if g(): r['tags'] = sorted(r['tags'])
+    if g() and len(r['code']) <= 6 and 9 <= r['qty'] <= 59: r['price'] += 8
+    if g(): r['code'] = r['code'].replace('6', '')
+    if g() and r['qty'] % 2 == 0: r['code'] = r['code'].strip(' ')
+    if g() and r['qty'] % 4 == 0: r['vip'] = not r['vip']
+    if g(): r['tags'] = r['tags'][:3]
+    if g() and r['qty'] >= 49: r['score'] += len(r['tags'])
+    if g() and r['price'] <= 310: add('sale')
+    if g() and not r['vip']: sw('name', 'code')
+    if g() and r['score'] <= -12: r['price'] += 6
+    if g() and r['qty'] % 5 == 0: r['region'] = 'east'
+    if g() and not (r['score'] < 31): r['name'] = r['name'].lower()
+    if g(): r['name'] = 'y' + r['name']
+    if g() and len(r['name']) >= 5: dd()
+    if g(): r['vip'] = False
+    if g() and r['qty'] > 56: rm('green')
+    if g(): r['name'] = r['name'].replace(' ', '')
+    if g(): r['score'] += 8
+    if g() and len(r['tags']) == 2 and r['code'].startswith('f'): add('red')
+    if g() and r['name'].startswith('yv'): sw('price', 'qty')
+    if g(): cl('score', 19, 69)
+    if g() and r['score'] < 53: r['score'] %= 13
+    if g() and not (len(r['tags']) > 3): add('new')
+    if g() and (len(r['tags']) < 4 or r['score'] <= 56): r['score'] += 10
+    if g() and len(r['name']) > 7: r['score'] += 17
+    if g() and len(r['tags']) == 2: r['tags'] = sorted(r['tags'])
+    if g() and len(r['tags']) < 4: dd()
+    if g() and r['qty'] <= 23: r['tags'] = r['tags'][::-1]
+    if g() and 'sale' in r['tags']: r['qty'] = 71
+    if g() and (len(r['tags']) == 1 or r['score'] % 4 == 0): sw('score', 'price')
+    if g() and r['qty'] % 3 == 0: cl('qty', 50, 57)
+    if g(): r['score'] -= 10
+    if g(): sw('qty', 'score')
+    if g() and r['qty'] > 407: r['code'] += '9z'
+    if g() and len(r['name']) > 9: r['vip'] = not r['vip']
+    if g(): r['price'] -= 7
+    if g() and len(r['tags']) < 3: r['code'] = '1' + r['code']
+    if g() and r['qty'] % 5 == 0: r['score'] *= 2
+    if g() and r['price'] >= 130: r['vip'] = not r['vip']
+    if g() and r['qty'] % 2 == 1: r['vip'] = not r['vip']
+    if g(): r['score'] += r['price']
+    if g() and 71 <= r['score'] <= 641: r['score'] *= 3
+    if g() and r['price'] % 2 == 0: r['score'] *= 2
+    if g() and r['score'] >= 51: sk[0] = 2
+    if g(): r['name'] = r['name'].lower()
+    if g(): pad('code', '-', 20)
+    if g() and len(r['tags']) < 2: r['price'] *= 2
+    if g() and r['score'] % 6 == 0: add('promo')
+    if g() and r['region'] in ('south', 'west', 'central'): cl('score', 52, 3132)
+    if g() and (not r['vip'] or not r['vip']): r['name'] = 'R' + r['name']
+    if g() and r['price'] > 36: r['tags'] = r['tags'][:3]
+    if g() and 57 <= r['score'] <= 1517: r['name'] = 'Qca' + r['name']
+    if g() and 'ay' in r['name']: r['code'] = r['code'].replace(' ', '')
+    if g(): r['name'] += 'yK0'
+    if g(): r['code'] = 'KK' + r['code']
+    if g() and not ('cy' in r['name']): pad('name', 'x', 16)
+    if g() and r['qty'] % 2 == 1: r['region'] = 'south'
+    if g() and r['score'] == 585: r['vip'] = True
+    if g() and len(r['name']) == 16: sw('qty', 'price')
+    if g() and 'new' in r['tags']: r['price'] -= 9
+    if g(): r['price'] -= 13
+    if g() and r['vip']: r['name'] = r['name'].replace('xx', '')
+    if g() and len(r['tags']) == 3: r['score'] -= 7
+    if g() and 816 <= r['score'] <= 1877: r['vip'] = not r['vip']
+    if g() and r['region'] in ('north', 'east', 'central'): cl('price', -52, 781)
+    if g(): sw('price', 'score')
+    if g() and (r['vip'] or r['vip']): r['code'] = r['code'].replace('4', '')
+    if g() and r['score'] % 4 == 0: r['score'] -= 25
+    if g(): add('blue')
+    if g() and not r['vip']: r['code'] += '0x9'
+    if g() and len(r['tags']) <= 4: r['score'] *= 2
+    if g() and not (r['score'] > 1174): r['price'] += r['qty']
+    if g(): r['price'] += 23
+    if g() and len(r['tags']) < 4: sk[0] = 3
+    if g() and r['qty'] % 4 == 0: sk[0] = 3
+    if g() and len(r['name']) > 12: r['name'] += '1z'
+    if g(): r['code'] = '-x0' + r['code']
+    if g() and len(r['tags']) > 4: r['score'] -= 10
+    if g() and r['code'].startswith('K'): r['score'] += 12
+    if g(): r['score'] += 9
+    if g() and r['price'] > 409: r['score'] += r['price']
+    if g() and 80 <= r['price'] <= 2780: sw('score', 'qty')
+    if g() and r['qty'] > 1031 and 'new' in r['tags']: r['code'] = 'z' + r['code']
+    if g() and r['qty'] >= 1128: sw('code', 'name')
+    if g() and r['region'] == 'central': sw('name', 'code')
+    if g() and r['score'] % 2 == 1: sw('price', 'score')
+    if g() and len(r['name']) >= 17: r['score'] -= 9
+    if g() and not (r['qty'] % 2 == 1): r['name'] = r['name'][::-1]
+    if g(): r['score'] *= 2
+    if g() and 'sale' in r['tags']: r['vip'] = not r['vip']
+    if g() and 'new' in r['tags']: r['qty'] *= 3
+    if g() and len(r['code']) == 19: rm('gift')
+    if g(): r['region'] = 'north'
+    if g() and len(r['tags']) < 5: r['score'] -= 2
+    if g() and len(r['tags']) == 3: r['price'] //= 3
+    if g() and r['qty'] == 4770: sk[0] = 2
+    if g() and not r['vip']: r['qty'] += len(r['name'])
+    if g(): r['price'] -= 5
+    if g() and r['vip']: r['price'] -= 23
+    if g(): r['qty'] -= 3
+    if g() and len(r['tags']) > 3: r['vip'] = True
+    if g() and r['name'].startswith('xy'): r['name'] = r['name'][::-1]
+    if g(): r['score'] += r['qty']
+    if g(): r['code'] = r['code'].replace('K', '')
+    if g() and r['name'].startswith('z'): sw('qty', 'score')
+    if g(): r['code'] += '0R'
+    if g() and r['qty'] <= 85: tr('name', 13)
+    if g() and 'gift' in r['tags']: sk[0] = 2
+    if g(): r['qty'] += 11
+    if g(): r['code'] = r['code'].replace('z0', 'Kx')
+    if g() and len(r['tags']) >= 4: dd()
+    if g() and len(r['tags']) >= 4: sw('price', 'score')
+    if g(): r['score'] //= 4
+    if g() and len(r['tags']) < 3: pad('code', '0', 18)
+    if g(): r['price'] -= 11
+    if g() and r['price'] < 1166: r['price'] += 11
+    if g() and r['vip']: r['name'] = r['name'].replace(' ', '')
+    if g() and 'z' in r['name']: add('gift')
+    if g(): r['tags'] = r['tags'][::-1]
+    if g(): r['score'] += 9
+    if g() and len(r['tags']) < 3: sk[0] = 1
+    if g() and r['vip']: r['code'] = r['code'].upper()
+    if g() and 157 <= r['score'] <= 1605: r['name'] += 'K9b'
+    if g() and r['score'] <= 894: r['score'] -= 11
+    if g() and len(r['code']) == 21: r['name'] += '0cR'
+    if g() and len(r['code']) < 11: r['qty'] += 16
+    if g() and len(r['tags']) < 4: r['code'] = r['code'][::-1]
+    if g() and r['score'] % 2 == 1: r['code'] = coll(r['code'])
+    if g() and r['qty'] == 6572: r['qty'] += len(r['code'])
+    if g() and r['score'] % 6 == 0: dd()
+    if g() and r['qty'] == 5648: rm('bulk')
+    if g() and len(r['code']) < 14: sk[0] = 2
+    if g() and (len(r['tags']) > 4 or r['score'] >= 1202): r['score'] += len(r['tags'])
+    if g() and r['score'] % 4 == 0: r['code'] = '1ay' + r['code']
+    if g() and r['score'] <= 756: sk[0] = 3
+    if g() and 'bulk' in r['tags']: rm('new')
+    if g() and r['score'] >= 900: r['price'] *= 3
+    if g(): r['score'] *= 2
+    if g(): r['score'] -= 6
+    if g() and r['price'] % 3 == 0: r['code'] += '1Q'
+    if g() and ('XK' in r['code'] or r['score'] >= 610): r['name'] += 'Rc'
+    if g() and '8yK' in r['name']: r['price'] += 13
+    if g() and (r['score'] == 444 or 'sale' in r['tags']): r['score'] -= 16
+    if g() and '1Q' in r['code']: r['vip'] = not r['vip']
+    if g(): rm('blue')
+    if g() and len(r['tags']) >= 4: r['tags'] = sorted(r['tags'])
+    if g() and not r['vip']: add('red')
+    if g() and len(r['tags']) < 2 and r['score'] % 5 == 0: r['code'] = r['code'].lower()
+    if g() and not r['vip']: r['score'] += r['qty']
+    if g() and r['price'] >= 3571: r['price'] += len(r['tags'])
+    if g() and len(r['tags']) < 4: add('bulk')
+    if g() and r['price'] < 1357: r['price'] += 1
+    if g(): r['code'] += 'b1'
+    if g() and r['qty'] >= 91: r['price'] += len(r['tags'])
+    if g() and 'g0b' in r['name']: r['qty'] %= 3
+    if g() and r['name'].startswith('y'): r['name'] = 'Q' + r['name']
+    if g() and 508 <= r['qty'] <= 2428: r['price'] -= 23
+    if g(): sw('name', 'code')
+    if g() and r['qty'] > 51: r['vip'] = not r['vip']
+    if g() and r['price'] <= 531: tr('name', 22)
+    if g() and len(r['code']) >= 21: r['name'] = r['name'].replace(' ', '')
+    if g() and len(r['code']) <= 17: r['score'] += len(r['name'])
+    if g() and r['score'] < -11: add('bulk')
+    if g() and r['score'] >= 116: r['code'] = 'aby' + r['code']
+    if g() and ('Y0' in r['name'] and r['qty'] % 2 == 0): r['score'] //= 3
+    if g(): r['qty'] *= 2
+    if g() and len(r['tags']) <= 3: r['score'] -= 19
+    if g() and len(r['tags']) > 4: tr('code', 11)
+    if g() and r['code'].startswith('a'): r['code'] = r['code'].replace(' ', '')
+    if g() and len(r['tags']) < 3: sw('name', 'code')
+    if g(): sw('qty', 'score')
+    if g(): r['score'] += 13
+    if g() and not (r['qty'] % 2 == 1): r['price'] += 2
+    if g(): r['qty'] += 10
+    if g() and r['qty'] % 2 == 0: sk[0] = 2
+    if g() and len(r['tags']) == 3: r['qty'] += len(r['tags'])
+    if g() and 15 <= r['price'] <= 60: r['price'] *= 3
+    if g(): rm('gift')
+    if g() and r['name'].startswith('R0'): tr('name', 19)
+    if g() and not r['vip']: r['price'] //= 4
+    if g() and len(r['tags']) >= 3: r['qty'] *= 3
+    if g(): r['name'] += 'R'
+    if g() and r['price'] % 6 == 0: r['qty'] += 10
+    if g(): r['tags'] = r['tags'][:1]
+    if g() and r['price'] <= 905: r['name'] = 'zQ' + r['name']
+    if g(): r['name'] += 'bxb'
+    if g() and len(r['name']) <= 23: r['vip'] = False
+    if g() and len(r['code']) > 11: r['score'] *= 2
+    if g() and len(r['code']) >= 12: r['score'] -= 19
+    if g(): rm('green')
+    if g() and 711 <= r['qty'] <= 5186: r['vip'] = True
+    if g() and -21 <= r['qty'] <= 51: r['qty'] -= 25
+    if g() and len(r['tags']) < 1: r['qty'] //= 3
+    if g(): r['qty'] -= 1
+    if g() and r['name'].startswith('E1'): r['code'] += '0'
+    if g() and r['qty'] == 4684: r['name'] = 'a' + r['name']
+    if g() and len(r['tags']) <= 0: sk[0] = 2
+    if g() and r['price'] >= 647: r['code'] += 'QRz'
+    if g() and len(r['name']) <= 24: add('green')
+    if g() and len(r['name']) == 20: r['price'] //= 5
+    if g() and (not r['vip'] and r['price'] % 2 == 0): r['qty'] -= 23
+    if g(): r['score'] //= 4
+    if g() and r['code'].startswith('Q'): sw('code', 'name')
+    if g() and (r['qty'] < -36 or r['price'] % 2 == 0): r['vip'] = not r['vip']
+    if g() and r['qty'] >= 13422: r['name'] = r['name'].lower()
+    if g() and 'zq' in r['name']: cl('price', 763, 1798)
+    if g(): r['score'] += 8
+    if g() and r['code'].startswith('a'): sk[0] = 1
+    if g() and len(r['tags']) <= 0: r['name'] += 'zc'
+    if g(): r['qty'] += 15
+    if g() and 'red' in r['tags']: r['price'] *= 3
+    if g() and r['qty'] > 207: r['qty'] += 6
+    if g() and len(r['tags']) >= 2: r['vip'] = not r['vip']
+    if g(): r['name'] += 'a'
+    if g(): r['score'] *= 2
+    if g(): r['qty'] += len(r['code'])
+    if g() and (r['vip'] and len(r['code']) < 19): r['tags'] = r['tags'][:1]
+    if g(): r['tags'] = sorted(r['tags'])
+    if g() and len(r['code']) == 13: r['name'] = 'c1' + r['name']
+    if g() and not (r['price'] == 544): sk[0] = 3
+    if g(): r['name'] = r['name'].replace('zQ', '')
+    if g(): r['score'] += 5
+    if g(): r['qty'] += len(r['name'])
+    if g() and r['code'].startswith('aby'): sk[0] = 3
+    if g() and len(r['tags']) > 1: r['score'] += 9
+    if g() and r['score'] == -150: r['name'] = r['name'].replace('QA', '')
+    if g() and r['score'] % 2 == 1: r['score'] += 22
+    if g() and r['name'].startswith('zQ'): r['name'] = '-9' + r['name']
+    if g() and len(r['tags']) < 1: r['code'] = 'xb' + r['code']
+    if g() and len(r['name']) < 25: sk[0] = 2
+    if g() and (r['vip'] and 'new' in r['tags']): r['vip'] = not r['vip']
+    if g() and r['qty'] < 179: sk[0] = 1
+    if g(): r['qty'] -= 10
+    if g() and len(r['code']) <= 21: sk[0] = 2
+    if g() and len(r['code']) >= 23: r['score'] *= 2
+    if g(): r['price'] += 13
+    if g() and r['score'] >= 25: r['code'] = r['code'].replace('b', 'KR')
+    if g(): sw('price', 'qty')
+    if g(): add('sale')
+    if g() and 'R1' in r['code']: r['score'] += 3
+    if g(): r['code'] = 'a' + r['code']
+    if g() and ('new' in r['tags'] and r['vip']): r['code'] = coll(r['code'])
+    if g() and r['qty'] > 933: r['tags'] = r['tags'][::-1]
+    if g() and 139 <= r['score'] <= 17927: r['name'] += '9Rz'
+    if g() and ('bulk' in r['tags'] and r['price'] <= 324): r['code'] = r['code'][::-1]
+    if g(): r['price'] += 5
+    if g() and r['score'] >= 2111: r['qty'] += 18
+    if g(): sw('code', 'name')
+    if g() and (r['qty'] == 68 and len(r['tags']) == 3): add('old')
+    if g() and len(r['tags']) == 2: sw('price', 'qty')
+    if g(): r['name'] = 'Kca' + r['name']
+    if g() and r['qty'] > 7368: r['price'] %= 13
+    if g(): r['score'] *= 2
+    if g() and r['qty'] <= 956: r['name'] = r['name'][::-1]
+    if g() and len(r['tags']) >= 3: r['price'] += 2
+    if g() and len(r['code']) > 20: sw('score', 'qty')
+    if g() and 'green' in r['tags']: r['score'] *= 2
+    if g() and 3352 <= r['qty'] <= 19008: r['vip'] = not r['vip']
+    if g() and not (len(r['name']) <= 18): r['qty'] -= 6
+    if g() and (len(r['name']) > 22 and 'green' in r['tags']): r['qty'] += 16
+    if g(): r['name'] = 'Qy' + r['name']
+    if g() and r['price'] < 1721: r['price'] -= 17
+    if g() and r['score'] <= 305: sk[0] = 3
+    if g() and r['score'] < 600: r['price'] += r['qty']
+    if g() and r['score'] <= 4619: r['score'] %= 14
+    if g(): r['code'] = r['code'][::-1]
+    if g(): r['score'] += 12
+    if g() and (len(r['tags']) < 3 and not r['vip']): sk[0] = 1
+    if g() and (r['score'] % 2 == 0 and 'sale' in r['tags']): r['qty'] *= 3
+    if g() and r['qty'] % 3 == 0: r['code'] += '-'
+    if g() and r['qty'] % 5 == 0: r['qty'] += len(r['tags'])
+    if g() and r['qty'] < 1052: sk[0] = 3
+    if g(): r['tags'] = r['tags'][::-1]
+    if g() and r['score'] % 6 == 0: r['score'] += 16
+    if g(): r['name'] = '9R-' + r['name']
+    if g(): r['qty'] += len(r['tags'])
+    if g() and 72 <= r['qty'] <= 127: r['price'] %= 5
+    if g() and len(r['code']) == 31: tr('code', 21)
+    if g() and len(r['tags']) <= 2: r['qty'] //= 3
+    if g(): r['name'] = 'K9x' + r['name']
+    if g() and 'bx' in r['code']: r['name'] = '9' + r['name']
+    if g() and r['score'] < 16: r['score'] *= 2
+    if g() and r['name'].startswith('9K'): r['price'] += 8
+    if g() and 'X-' in r['code']: add('new')
+    if g() and not (33 <= r['price'] <= 508): sk[0] = 1
+    if g(): r['code'] = r['code'].upper()
+    if g() and r['qty'] % 2 == 0: r['name'] = 'KK' + r['name']
+    if g() and 18 <= r['score'] <= 190: sk[0] = 2
+    if g() and r['score'] >= 7216: r['vip'] = not r['vip']
+    if g() and len(r['name']) <= 41: r['qty'] //= 2
+    if g(): r['price'] -= 6
+    if g(): sw('name', 'code')
+    if g() and len(r['tags']) < 3: r['qty'] //= 5
+    if g() and 'green' in r['tags']: r['qty'] += 25
+    if g() and r['qty'] % 4 == 0: r['code'] = r['code'].lower()
+    if g() and len(r['tags']) >= 3: r['qty'] += 11
+    if g() and not (r['score'] % 2 == 0): r['qty'] += 1
+    if g() and len(r['tags']) <= 2: add('red')
+    if g() and r['score'] == 16643: r['price'] //= 4
+    if g(): r['qty'] += r['price']
+    if g() and len(r['code']) > 34: r['tags'] = r['tags'][::-1]
+    if g() and r['price'] % 5 == 0: r['qty'] += len(r['code'])
+    if g(): add('new')
+    if g() and len(r['name']) == 29: sk[0] = 3
+    if g() and len(r['code']) > 27: tr('name', 18)
+    if g() and len(r['name']) < 18: r['tags'] = sorted(r['tags'])
+    if g() and r['qty'] % 2 == 0: r['score'] += 10
+    if g() and r['name'].startswith('A'): r['qty'] *= 2
+    if g(): r['code'] = r['code'].replace('K9', '1Q')
+    if g() and (len(r['code']) < 38 and r['qty'] <= 498): r['region'] = 'east'
+    if g() and r['score'] % 4 == 0: r['tags'] = r['tags'][::-1]
+    if g() and r['qty'] >= 743: r['score'] *= 3
+    if g() and not (r['score'] > 134): r['price'] += len(r['tags'])
+    if g() and len(r['tags']) > 3: sw('score', 'price')
+    if g() and r['score'] <= 741: r['qty'] += 22
+    if g() and r['qty'] % 2 == 1: add('bulk')
+    if g() and (len(r['name']) > 23 or not r['vip']): r['qty'] *= 2
+    if g(): r['qty'] *= 2
+    if g() and r['score'] % 2 == 1: r['price'] %= 4
+    if g() and r['vip']: r['score'] -= 20
+    if g() and len(r['name']) > 25: r['price'] //= 5
+    if g() and len(r['tags']) > 4: r['price'] -= 5
+    if g() and (not r['vip'] or r['score'] > 136): rm('new')
+    if g() and r['code'].startswith('K'): r['price'] = 95
+    if g(): add('gift')
+    if g() and len(r['tags']) == 4: tr('name', 27)
+    if g() and r['score'] < 115: sk[0] = 1
+    if g() and r['vip']: sk[0] = 3
+    if g() and r['price'] > 13: r['name'] = 'Q' + r['name']
+    if g(): add('bulk')
+    if g(): r['score'] //= 2
+    if g() and ('-' in r['name'] and r['price'] < 165): r['price'] *= 2
+    if g() and len(r['tags']) <= 5: r['code'] = r['code'].replace('k', 'b')
+    if g(): sw('qty', 'score')
+    if g() and ('red' in r['tags'] and r['name'].startswith('z')): r['score'] += len(r['name'])
+    if g() and len(r['name']) > 20: r['score'] //= 5
+    if g(): r['name'] = r['name'].strip(' ')
+    if g(): add('new')
+    if g() and '9-' in r['name']: r['name'] = r['name'].replace('-', '0y')
+    if g(): r['code'] = r['code'][:43]
+    if g() and r['score'] % 3 == 0: r['name'] = '-' + r['name']
+    if g() and r['qty'] % 2 == 0: r['price'] += 14
+    if g() and r['name'].startswith('zR9'): r['score'] -= 18
+    if g(): r['tags'] = r['tags'][::-1]
+    if g() and '0F' in r['name']: r['price'] -= 13
+    if g() and not r['vip']: add('red')
+    if g() and r['region'] in ('east', 'central'): r['price'] += 22
+    if g() and not (r['price'] % 2 == 0): r['vip'] = False
+    if g() and len(r['name']) == 19: r['qty'] += len(r['code'])
+    if g() and len(r['tags']) <= 4: r['score'] -= 13
+    if g() and len(r['code']) > 30: r['code'] = 'R' + r['code']
+    if g() and not (r['score'] > 636): r['name'] += '--'
+    if g() and len(r['tags']) <= 5: sk[0] = 1
+    if g() and r['score'] % 2 == 0: r['score'] += len(r['name'])
+    if g() and r['vip']: r['qty'] -= 16
+    if g(): r['price'] -= 24
+    if g(): r['score'] *= 2
+    if g() and len(r['tags']) > 5: sk[0] = 3
+    if g(): r['price'] += 6
+    if g() and not r['vip']: r['name'] += 'Q'
+    if g() and r['region'] == 'north': rm('bulk')
+    if g() and r['qty'] >= 440: r['price'] = 169
+    if g() and 'bxb' in r['name']: r['price'] += 9
+    if g(): r['price'] -= 19
+    if g() and (r['price'] % 2 == 1 or r['qty'] % 2 == 0): r['score'] += 20
+    if g() and len(r['code']) == 39: sw('name', 'code')
+    if g() and r['price'] % 2 == 0: add('green')
+    if g() and r['price'] <= 55: r['score'] += len(r['tags'])
+    if g() and not (len(r['tags']) < 6): sw('score', 'price')
+    if g() and len(r['code']) > 43: r['code'] += '0'
+    if g() and len(r['tags']) > 5: r['name'] = r['name'][::-1]
+    if g() and len(r['name']) == 20: r['score'] = 10755
+    if g(): r['score'] += 22
+    if g() and r['qty'] > 374: r['price'] %= 14
+    if g() and len(r['name']) < 28: r['score'] //= 2
+    if g() and '-' in r['code']: sw('price', 'qty')
+    if g() and r['price'] % 4 == 0: sk[0] = 1
+    if g(): r['code'] = 'ccK' + r['code']
+    if g(): r['code'] = coll(r['code'])
+    if g() and len(r['tags']) < 6: r['name'] = r['name'].replace('1', '')
+    if g() and r['price'] == 158: r['price'] *= 3
+    if g() and r['qty'] >= 3: r['vip'] = not r['vip']
+    if g() and len(r['tags']) < 5: r['score'] -= 11
+    if g() and not ('QR' in r['code']): r['name'] += '990'
+    if g() and (r['name'].startswith('-ab') or r['qty'] == 1114): r['qty'] *= 2
+    if g() and r['qty'] <= 4: r['qty'] += 21
+    if g() and 'ca' in r['code']: r['qty'] %= 13
+    if g() and r['score'] > 35: cl('score', 121, 19781)
+    if g(): sw('price', 'qty')
+    if g() and (r['name'].startswith('QA') or r['name'].startswith('--')): r['score'] += len(r['code'])
+    if g() and len(r['name']) <= 30: r['price'] *= 2
+    if g() and r['qty'] >= 103: r['qty'] += r['price']
+    if g() and not (len(r['code']) < 37): r['qty'] += len(r['code'])
+    if g(): cl('qty', 2, 5938)
+    if g() and (r['qty'] >= 42 and len(r['name']) >= 35): r['qty'] += len(r['tags'])
+    if g() and not (r['score'] % 2 == 0): r['qty'] //= 2
+    if g(): r['vip'] = not r['vip']
+    if g() and (r['qty'] % 5 == 0 and len(r['tags']) > 5): r['name'] = '-' + r['name']
+    if g() and len(r['code']) > 35: r['qty'] //= 4
+    if g(): r['score'] -= 13
+    if g(): r['code'] = r['code'][:29]
+    if g() and r['vip']: r['qty'] -= 6
+    if g() and not (r['score'] <= 2114): r['qty'] += len(r['tags'])
+    if g() and len(r['tags']) <= 5: r['price'] -= 14
+    if g() and r['price'] >= 8: r['price'] += len(r['name'])
+    if g() and len(r['tags']) < 5: r['score'] %= 9
+    if g() and len(r['code']) == 26: r['code'] = r['code'].replace('R', 'cc')
+    if g() and r['score'] > 39: r['vip'] = not r['vip']
+    if g() and r['score'] % 4 == 0: sk[0] = 3
+    if g() and not (r['score'] == 554): r['score'] += 18
+    if g() and r['score'] % 2 == 1: sk[0] = 3
+    if g() and len(r['code']) == 28: r['price'] += 19
+    if g() and len(r['tags']) <= 5: r['qty'] -= 22
+    if g() and r['qty'] >= 14: pad('code', '-', 31)
+    if g() and r['qty'] <= 140: sk[0] = 1
+    if g() and '0' in r['code']: r['qty'] += 11
+    if g() and r['region'] in ('north', 'south'): r['vip'] = False
+    if g(): r['code'] = r['code'][::-1]
+    if g() and len(r['name']) < 34: r['tags'] = r['tags'][::-1]
+    if g(): r['name'] = 'y' + r['name']
+    if g() and r['score'] % 2 == 0: r['name'] = r['name'].replace('yN', 'a0')
+    if g(): r['code'] = r['code'].replace(' ', '')
+    if g() and r['score'] % 4 == 0: r['region'] = 'west'
+    if g() and len(r['tags']) > 4: tr('code', 18)
+    if g(): r['price'] *= 2
+    if g() and len(r['code']) == 29: rm('gift')
+    if g() and len(r['tags']) < 4: r['qty'] //= 2
+    if g(): r['score'] += len(r['tags'])
+    if g() and len(r['code']) < 26: r['name'] = r['name'].replace(' ', '')
+    if g() and 25 <= r['score'] <= 64: sw('score', 'qty')
+    if g() and (len(r['tags']) >= 4 and r['price'] % 5 == 0): r['vip'] = not r['vip']
+    if g() and r['score'] <= 137: r['score'] %= 5
+    if g(): r['tags'] = r['tags'][::-1]
+    if g(): r['price'] += r['score']
+    if g() and r['price'] % 5 == 0: r['name'] = coll(r['name'])
+    if g() and len(r['name']) < 31: add('flash')
+    if g(): r['code'] += 'b'
+    if g(): r['price'] -= 3
+    if g() and r['code'].startswith('1-'): r['name'] = r['name'].replace('99', '')
+    if g() and len(r['tags']) <= 7: sw('score', 'qty')
+    if g() and len(r['tags']) > 7: r['price'] += 14
+    if g() and not r['vip']: r['score'] -= 13
+    if g() and len(r['tags']) <= 4: r['price'] *= 3
+    if g() and r['qty'] % 6 == 0: r['price'] *= 3
+    if g() and (r['qty'] <= 244 or 'yQ-' in r['code']): r['qty'] += r['price']
+    if g() and not (len(r['tags']) == 4): r['name'] += 'zR'
+    if g() and r['score'] % 5 == 0: sk[0] = 3
+    if g() and r['qty'] < 455: sk[0] = 1
+    if g(): r['name'] = r['name'].replace('Q', 'ac')
+    if g() and not (r['qty'] % 4 == 0): sk[0] = 3
+    if g() and len(r['tags']) < 7: r['qty'] += 25
+    if g() and r['qty'] <= 224: tr('code', 16)
+    if g(): r['name'] = 'R' + r['name']
+    if g(): r['qty'] += 21
+    if g() and r['qty'] < 524: r['score'] -= 4
+    if g() and r['qty'] % 2 == 1: cl('price', -7, 680)
+    if g() and r['score'] % 4 == 0: r['qty'] %= 14
+    if g() and (r['score'] % 2 == 1 and len(r['tags']) >= 4): r['score'] -= 1
+    if g(): r['code'] += 'yxy'
+    if g() and 15 <= r['score'] <= 358: r['qty'] *= 3
+    if g() and r['name'].startswith('y-'): r['qty'] %= 13
+    if g() and (r['price'] % 5 == 0 or r['price'] % 2 == 0): r['region'] = 'west'
+    if g(): r['qty'] *= 3
+    if g() and 'gift' in r['tags']: r['name'] = r['name'].replace('cz', '-c')
+    if g() and r['score'] % 2 == 0: r['qty'] //= 2
+    if g(): r['vip'] = not r['vip']
+    if g() and r['name'].startswith('yQ-'): r['tags'] = r['tags'][::-1]
+    if g(): r['code'] = r['code'][::-1]
+    if g(): r['qty'] += 20
+    if g(): r['qty'] -= 4
+    if g() and 'promo' in r['tags']: rm('new')
+    if g() and r['qty'] > 445: r['price'] //= 5
+    if g(): r['code'] += 'K'
+    if g() and r['qty'] < 218: r['name'] += 'ba'
+    if g() and (r['region'] in ('east', 'west', 'central') and r['qty'] >= 20): sk[0] = 1
+    if g() and len(r['tags']) <= 6: r['score'] += 16
+    if g() and len(r['code']) < 28: sk[0] = 1
+    if g(): r['tags'] = r['tags'][:2]
+    if g(): r['price'] *= 2
+    if g() and 'y-e' in r['code']: r['code'] += 'cR'
+    if g() and (r['qty'] % 2 == 0 and len(r['code']) == 25): return r
+    if g() and r['score'] <= 13: r['code'] += 'K-'
+    if g() and r['score'] >= 15: r['code'] = 'zRy' + r['code']
+    if g() and len(r['tags']) <= 4: r['code'] = 'aca' + r['code']
+    if g(): r['score'] -= 20
+    if g(): r['qty'] += 1
+    if g() and 'bR' in r['name']: r['tags'] = r['tags'][:2]
+    if g(): r['score'] += len(r['tags'])
+    if g() and 'aKR' in r['code']: cl('price', 176, 2480)
+    if g() and not (r['region'] in ('north', 'south')): sk[0] = 3
+    if g(): r['name'] += '9a'
+    if g() and (r['code'].startswith('aca') and not r['vip']): r['name'] = r['name'].lower()
+    if g(): r['name'] = r['name'].replace('R-', '1')
+    if g() and 'new' in r['tags']: r['code'] = r['code'].replace('yx', 'y1')
+    if g() and 'red' in r['tags']: r['qty'] -= 25
+    if g() and not (r['qty'] % 4 == 0): r['qty'] -= 22
+    if g() and r['code'].startswith('yx'): r['tags'] = sorted(r['tags'])
+    if g() and len(r['name']) == 26: cl('score', 2, 5906)
+    if g(): r['tags'] = r['tags'][::-1]
+    if g() and r['price'] % 6 == 0: sk[0] = 2
+    if g() and r['region'] in ('east', 'west', 'central'): sw('price', 'qty')
+    if g(): r['code'] += '-1'
+    if g() and r['score'] >= 11: r['score'] += 1
+    if g() and r['qty'] % 6 == 0: r['tags'] = sorted(r['tags'])
+    if g() and r['price'] == 5394: r['price'] += len(r['tags'])
+    if g() and r['score'] % 2 == 0: rm('bulk')
+    if g() and not (r['qty'] <= 278): pad('name', 'x', 34)
+    if g() and not r['vip']: r['code'] = r['code'].lower()
+    if g() and r['price'] % 2 == 1: r['score'] += 7
+    if g() and r['price'] % 5 == 0: r['code'] = r['code'].replace('r', 'Q1')
+    if g() and len(r['name']) <= 26: r['score'] -= 7
+    if g(): r['score'] += len(r['tags'])
+    if g() and len(r['name']) == 31: sk[0] = 3
+    if g() and (len(r['name']) > 38 and len(r['tags']) < 4): r['price'] *= 3
+    if g() and r['score'] % 6 == 0: r['region'] = 'west'
+    if g() and r['vip']: r['name'] = r['name'][::-1]
+    if g() and r['price'] >= -4: r['code'] += '-1'
+    if g() and r['qty'] % 2 == 0: sk[0] = 1
+    if g(): rm('sale')
+    if g(): r['name'] = 'Qb' + r['name']
+    if g() and r['score'] % 2 == 1: r['code'] += '1'
+    if g() and (len(r['code']) <= 42 and len(r['tags']) <= 2): sk[0] = 1
+    if g() and len(r['code']) > 35: r['score'] += 17
+    if g(): sw('qty', 'price')
+    if g() and (r['price'] == 80 or r['qty'] == 8125): r['name'] += 'R'
+    if g() and r['price'] >= 2684: r['code'] = r['code'][::-1]
+    if g() and r['code'].startswith('y1y'): r['code'] += '1'
+    if g() and len(r['name']) <= 40: r['score'] += 20
+    if g() and r['name'].startswith('Qba'): r['price'] *= 3
+    if g(): sw('name', 'code')
+    if g(): r['name'] = 'ay9' + r['name']
+    if g() and '0d' in r['name']: r['vip'] = not r['vip']
+    if g() and not (len(r['tags']) <= 3): r['code'] += 'x'
+    if g(): r['qty'] *= 3
+    if g(): r['name'] = r['name'][::-1]
+    if g(): r['price'] += 15
+    if g() and r['score'] >= 116: tr('name', 30)
+    if g() and r['price'] % 2 == 1: sk[0] = 3
+    if g() and len(r['tags']) < 2: r['price'] -= 19
+    if g(): r['price'] += 22
+    if g(): r['score'] -= 16
+    if g() and (r['name'].startswith('11-') or r['price'] >= 478): r['score'] -= 25
+    if g(): pad('name', 'x', 34)
+    if g() and not (r['score'] < 715): r['price'] *= 2
+    if g() and r['score'] >= 251: add('old')
+    if g() and r['region'] in ('south', 'east'): r['tags'] = r['tags'][::-1]
+    if g() and not ('9' in r['name']): r['price'] %= 4
+    if g() and r['region'] == 'east': sw('score', 'price')
+    if g(): r['price'] //= 3
+    if g() and len(r['name']) <= 44: r['qty'] %= 11
+    if g() and not (len(r['code']) > 43): r['price'] -= 17
+    if g() and 'cR' in r['code']: return r
+    if g() and 'bulk' in r['tags']: r['qty'] += r['price']
+    if g() and -3 <= r['price'] <= 45: sk[0] = 1
+    if g(): r['price'] -= 6
+    if g() and r['price'] > 100: r['score'] += 7
+    if g(): r['code'] = '1R' + r['code']
+    if g() and r['price'] <= 1426: r['name'] += '1'
+    if g() and r['score'] % 5 == 0: r['name'] += '1'
+    if g() and not (r['price'] > 86): sk[0] = 1
+    if g() and not (r['qty'] % 6 == 0): add('new')
+    if g() and r['price'] < 402: sk[0] = 1
+    if g(): r['score'] += len(r['tags'])
+    if g() and r['score'] < 599: add('promo')
+    if g() and r['vip']: sk[0] = 3
+    if g() and ('b' in r['code'] and r['price'] <= 95): sk[0] = 1
+    if g(): r['score'] += 12
+    if g() and r['qty'] % 2 == 1: r['price'] += 23
+    if g() and 'promo' in r['tags']: r['name'] = r['name'][::-1]
+    if g() and len(r['name']) <= 39: add('gift')
+    if g() and r['name'].startswith('11'): r['qty'] %= 7
+    if g() and not r['vip']: r['price'] //= 3
+    if g() and r['qty'] % 2 == 0: r['name'] += '9R'
+    if g() and r['price'] >= 47: r['code'] += 'bx'
+    if g(): r['code'] = '9' + r['code']
+    if g() and len(r['tags']) < 6: r['name'] = 'K' + r['name']
+    if g() and r['qty'] >= 10: r['qty'] //= 3
+    if g(): sw('price', 'score')
+    if g() and r['region'] == 'west': sk[0] = 1
+    if g() and 'Ry' in r['name']: sk[0] = 1
+    if g() and len(r['tags']) <= 6: r['tags'] = r['tags'][::-1]
+    if g() and (len(r['name']) <= 45 or 0 <= r['score'] <= 13): sk[0] = 2
+    if g() and r['score'] < 38: r['qty'] -= 21
+    if g(): r['price'] -= 9
+    if g() and r['region'] in ('north', 'west', 'central'): r['vip'] = not r['vip']
+    if g() and 'new' not in r['tags']: r['code'] = r['code'][:29]
+    if g() and not r['vip']: r['price'] *= 3
+    if g() and '1QK' in r['name']: sw('code', 'name')
+    if g() and 'old' in r['tags']: r['vip'] = not r['vip']
+    if g() and len(r['tags']) == 3: sk[0] = 1
+    if g() and 'gift' in r['tags']: r['price'] += len(r['code'])
+    if g() and not r['vip']: r['qty'] += len(r['tags'])
+    if g(): r['name'] = coll(r['name'])
+    if g() and 'sale' in r['tags']: r['score'] %= 7
+    if g() and r['score'] > 282: r['code'] = r['code'].replace('91', '0x')
+    if g(): add('green')
+    if g() and len(r['code']) == 39: r['code'] = r['code'].replace('b', 'x')
+    if g(): r['qty'] %= 10
+    if g() and 'red' not in r['tags']: r['vip'] = True
+    if g(): add('sale')
+    if g(): r['qty'] -= 18
+    if g() and (r['price'] == -31 and r['qty'] % 2 == 0): r['name'] = r['name'].lower()
+    if g() and 'new' not in r['tags']: r['qty'] %= 12
+    if g() and r['price'] == 43: r['score'] *= 3
+    if g() and 'bulk' in r['tags']: add('red')
+    if g() and (r['score'] % 4 == 0 and 'sale' in r['tags']): r['code'] = 'Q9' + r['code']
+    if g(): r['price'] -= 3
+    if g() and r['price'] >= 2143: pad('code', '0', 45)
+    if g() and len(r['tags']) == 5: r['qty'] %= 13
+    if g() and r['price'] % 2 == 1: r['price'] //= 3
+    if g(): add('blue')
+    if g() and len(r['tags']) <= 6: pad('code', 'x', 39)
+    if g() and r['region'] == 'north': r['price'] //= 3
+    if g() and len(r['code']) == 34: r['score'] //= 4
+    if g(): r['price'] += 5
+    if g() and len(r['tags']) >= 6: r['vip'] = True
+    if g() and r['price'] > 272: r['qty'] += r['price']
+    if g() and ('sale' in r['tags'] and r['qty'] % 6 == 0): sk[0] = 1
+    if g() and (r['vip'] or r['code'].startswith('Q')): sw('qty', 'price')
+    if g() and len(r['code']) == 35: tr('name', 44)
+    if g() and len(r['tags']) == 8: pad('name', '0', 41)
+    if g() and r['price'] >= 23: tr('code', 38)
+    if g() and r['price'] % 4 == 0: r['vip'] = not r['vip']
+    if g(): r['qty'] += len(r['code'])
+    if g() and len(r['tags']) >= 9: r['score'] -= 25
+    if g() and r['qty'] < 62: pad('name', 'x', 40)
+    if g() and r['price'] < 2140: sk[0] = 2
+    if g(): r['code'] = '91b' + r['code']
+    if g(): r['vip'] = True
+    if g() and r['score'] <= 54: r['price'] //= 5
+    if g() and r['qty'] <= 1927: r['price'] += 19
+    if g() and r['score'] == 79: r['code'] = r['code'].lower()
+    if g() and r['score'] > 23: r['qty'] += 25
+    if g() and r['name'].startswith('00'): r['code'] = r['code'][::-1]
+    if g() and not (len(r['tags']) == 6): r['tags'] = r['tags'][::-1]
+    if g() and 'R1' in r['code']: sw('qty', 'price')
+    if g() and r['price'] == 196: r['tags'] = sorted(r['tags'])
+    if g() and r['price'] % 2 == 0: r['code'] = coll(r['code'])
+    if g() and r['code'].startswith('0xR'): r['code'] = r['code'].replace('xQ', 'Ry')
+    if g(): r['qty'] += 8
+    if g(): r['score'] += 18
+    if g(): pad('code', '-', 40)
+    if g() and r['qty'] == 796: r['score'] -= 16
+    if g() and 'old' in r['tags']: r['code'] += 'Ky'
+    if g() and r['score'] % 3 == 0: r['score'] += 7
+    if g() and not (r['price'] < 1554): cl('score', 28, 31)
+    if g() and 74 <= r['price'] <= 289: rm('sale')
+    if g() and r['region'] in ('north', 'south'): r['code'] = 'a9b' + r['code']
+    if g() and len(r['tags']) >= 8: r['region'] = 'north'
+    if g() and r['score'] > 133: r['name'] += 'yb1'
+    if g(): add('old')
+    if g() and (len(r['tags']) < 8 and r['qty'] < 53): r['qty'] %= 8
+    if g() and len(r['tags']) < 8: sk[0] = 2
+    if g() and r['qty'] % 4 == 0: r['price'] -= 18
+    if g() and r['region'] in ('north', 'west', 'central'): r['score'] += len(r['tags'])
+    if g() and r['price'] >= 166: r['qty'] *= 2
+    if g() and '11' in r['name']: r['score'] *= 2
+    if g() and r['qty'] > 168: r['score'] //= 2
+    if g(): r['price'] += len(r['tags'])
+    if g() and not (r['score'] >= 34): r['code'] = 'zb' + r['code']
+    if g() and r['price'] < 31: r['qty'] //= 4
+    if g(): r['price'] += len(r['name'])
+    if g(): r['name'] = 'K' + r['name']
+    if g() and (r['price'] >= 89 or r['score'] >= 2): r['qty'] -= 19
+    if g() and r['score'] < 92: r['score'] += 13
+    if g() and r['vip']: sk[0] = 2
+    if g(): r['price'] += r['score']
+    if g() and r['price'] == 1510: sk[0] = 2
+    if g() and r['region'] in ('west', 'central'): r['price'] -= 24
+    if g() and len(r['code']) <= 43: r['name'] = '0z' + r['name']
+    if g() and r['qty'] > 59: sw('score', 'price')
+    if g() and r['qty'] == 3023: return r
+    if g(): r['vip'] = False
+    if g(): pad('name', 'x', 45)
+    if g() and r['score'] < 1518: add('flash')
+    if g() and not ('--' in r['name']): r['code'] = 'a' + r['code']
+    if g() and (len(r['tags']) >= 9 or 41 <= r['qty'] <= 615): r['qty'] -= 25
+    if g() and len(r['tags']) >= 8: r['region'] = 'north'
+    if g() and len(r['tags']) == 7: r['name'] = r['name'].replace('ry', 'c-')
+    if g() and not r['code'].startswith('z'): r['score'] //= 2
+    if g() and (r['price'] >= 122 or r['vip']): sw('name', 'code')
+    if g(): tr('code', 44)
+    if g() and 'x' in r['name']: r['code'] = 'cKb' + r['code']
+    if g() and len(r['tags']) < 9: r['price'] -= 25
+    if g(): r['price'] *= 2
+    if g(): pad('name', '0', 44)
+    if g() and r['score'] < 165: r['code'] = r['code'][::-1]
+    if g(): rm('blue')
+    if g() and 'y' in r['code']: r['score'] += 5
+    if g(): r['code'] = r['code'].strip(' ')
+    if g() and not ('a1K' in r['code']): sk[0] = 3
+    if g(): cl('price', 190, 450)
+    if g() and 22 <= r['score'] <= 40: sk[0] = 2
+    if g() and len(r['tags']) < 6: tr('code', 44)
+    if g() and r['qty'] < 2293: r['qty'] += len(r['tags'])
+    if g() and r['qty'] > 319: r['price'] *= 2
+    if g() and 44 <= r['qty'] <= 338: sk[0] = 2
+    if g() and len(r['name']) < 45: r['vip'] = not r['vip']
+    if g() and r['region'] in ('north', 'south', 'east'): r['price'] *= 2
+    if g() and r['qty'] > 49: r['code'] = r['code'].replace('1', 'a')
+    if g(): r['price'] %= 11
+    if g(): r['name'] = 'Kx' + r['name']
+    if g() and 140 <= r['score'] <= 385: r['score'] += len(r['code'])
+    if g() and not r['code'].startswith('9x'): r['qty'] += 2
+    if g() and r['price'] == 1: r['price'] -= 8
+    if g(): r['vip'] = not r['vip']
+    if g(): sw('qty', 'score')
+    if g() and len(r['tags']) > 8: r['tags'] = sorted(r['tags'])
+    if g() and r['qty'] >= 337: sk[0] = 3
+    if g() and r['qty'] >= 55: add('blue')
+    if g() and r['qty'] == 60: r['name'] = 'cb' + r['name']
+    if g() and not (len(r['name']) <= 50): r['vip'] = False
+    if g() and r['score'] == 630: r['code'] += 'bR'
+    if g() and (r['price'] > 6 and len(r['tags']) <= 6): r['code'] = r['code'][::-1]
+    if g(): r['name'] += 'y'
+    if g() and 'new' in r['tags']: r['score'] -= 20
+    if g() and '1y' in r['code']: sk[0] = 3
+    if g() and r['qty'] > 910: sk[0] = 1
+    if g(): r['price'] *= 2
+    if g() and r['price'] % 3 == 0: r['qty'] -= 9
+    if g() and 'ac' in r['name']: r['score'] += 25
+    if g() and r['score'] <= -15: r['qty'] += r['price']
+    if g() and len(r['tags']) > 8: cl('price', 10, 20)
+    if g() and r['qty'] < 22: sk[0] = 1
+    if g(): r['name'] += 'K'
+    if g() and r['price'] > 8: r['qty'] *= 2
+    if g(): r['price'] *= 3
+    if g(): r['price'] -= 20
+    if g() and len(r['tags']) > 7: sw('score', 'price')
+    if g(): r['region'] = 'east'
+    if g() and r['price'] == -18: r['qty'] *= 3
+    if g() and len(r['tags']) >= 8: r['region'] = 'west'
+    if g(): tr('code', 46)
+    if g(): r['qty'] //= 5
+    if g(): r['qty'] -= 14
+    if g() and 'ax0' in r['code']: pad('code', '0', 48)
+    if g() and r['score'] >= 35: r['name'] = r['name'].replace('Kx', '')
+    if g() and (len(r['code']) >= 44 and r['score'] <= -6): r['name'] = r['name'].replace('z', '')
+    if g() and len(r['tags']) > 7: sw('price', 'qty')
+    if g() and r['score'] == 303: pad('name', '0', 51)
+    if g() and (r['price'] == 22 or 'red' in r['tags']): r['price'] %= 14
+    if g(): r['name'] = r['name'].replace(' ', '')
+    if g() and len(r['name']) <= 52: r['score'] += r['price']
+    if g() and not (r['score'] % 2 == 0): r['code'] += 'Qc'
+    if g() and not (len(r['code']) < 47): r['code'] = 'Rzy' + r['code']
+    if g() and r['vip']: tr('code', 44)
+    if g() and 'b' in r['code']: sk[0] = 1
+    if g(): r['name'] = r['name'].replace('a', '')
+    if g() and '000' in r['name']: r['qty'] //= 3
+    if g() and r['score'] % 2 == 0: r['vip'] = not r['vip']
+    if g(): r['qty'] %= 7
+    if g() and len(r['name']) <= 45: r['name'] = 'y' + r['name']
+    if g() and r['score'] % 5 == 0: r['vip'] = not r['vip']
+    if g() and r['name'].startswith('xx'): r['code'] += '-'
+    if g(): r['price'] *= 3
+    if g() and len(r['name']) == 50: return r
+    if g(): rm('old')
+    if g() and len(r['tags']) < 7: r['code'] += 'z'
+    if g() and (len(r['name']) < 49 or 'new' in r['tags']): r['price'] += r['qty']
+    if g() and len(r['name']) > 54: cl('price', -2, 35)
+    if g() and r['region'] in ('north', 'west'): r['name'] += 'x9'
+    if g() and (r['qty'] % 3 == 0 or len(r['name']) > 49): sw('price', 'score')
+    if g(): r['qty'] += len(r['code'])
+    if g() and r['price'] % 2 == 0: r['name'] = r['name'][::-1]
+    if g(): r['price'] -= 12
+    if g() and r['price'] % 3 == 0: sk[0] = 1
+    if g(): r['price'] //= 3
+    if g() and r['region'] in ('north', 'west', 'central'): r['qty'] += 23
+    if g() and not r['vip']: r['score'] //= 4
+    if g() and (r['price'] == -14 and '0' in r['code']): sk[0] = 1
+    if g(): r['qty'] -= 6
+    if g() and len(r['tags']) >= 6: r['qty'] += len(r['code'])
+    if g() and r['qty'] == 110: sk[0] = 2
+    if g() and len(r['name']) <= 51: r['price'] += len(r['code'])
+    if g() and 'gift' in r['tags']: sk[0] = 1
+    if g() and r['name'].startswith('Ky'): sk[0] = 2
+    if g() and len(r['code']) == 46: r['code'] = r['code'].lower()
+    if g(): r['name'] = r['name'][::-1]
+    if g() and r['price'] == 72: return r
+    if g() and not r['code'].startswith('R'): r['name'] += 'zR'
+    if g() and 94 <= r['qty'] <= 106: r['qty'] += len(r['tags'])
+    if g() and (r['price'] <= 65 or len(r['tags']) <= 6): r['price'] += r['score']
+    if g() and len(r['name']) == 56: sk[0] = 3
+    if g() and 'b--' in r['code']: pad('code', 'x', 47)
+    if g() and 49 <= r['qty'] <= 92: r['score'] += 1
+    if g() and not (r['price'] <= 79): r['price'] -= 4
+    if g() and r['qty'] % 4 == 0: r['name'] = 'zza' + r['name']
+    if g() and r['name'].startswith('y'): r['score'] -= 10
+    if g() and 'xK' in r['name']: r['price'] += len(r['tags'])
+    if g() and not ('new' in r['tags']): r['price'] //= 3
+    if g() and r['region'] == 'west': sk[0] = 1
+    if g() and not (r['score'] % 2 == 0): r['qty'] -= 8
+    if g() and len(r['tags']) < 8: r['name'] += 'Q'
+    if g() and 'new' in r['tags']: add('old')
+    if g(): r['qty'] += r['price']
+    if g() and len(r['tags']) == 7: r['score'] += len(r['name'])
+    if g(): r['qty'] += 18
+    if g() and r['score'] == 74: r['score'] %= 7
+    if g() and r['score'] > 51: r['code'] = r['code'][::-1]
+    if g() and (r['name'].startswith('Ky') and r['qty'] % 2 == 0): sw('score', 'qty')
+    if g() and r['region'] in ('north', 'west', 'central'): r['name'] = r['name'].replace('z', '')
+    if g(): r['score'] += len(r['tags'])
+    if g(): r['code'] = 'R' + r['code']
+    if g(): r['price'] = 63
+    if g() and len(r['code']) >= 48: r['region'] = 'south'
+    if g() and r['name'].startswith('K'): r['name'] = r['name'][::-1]
+    if g() and r['score'] <= 98: r['price'] += r['qty']
+    if g() and (r['score'] >= 79 or r['price'] == 155): r['price'] += 4
+    if g() and r['name'].startswith('QR'): r['code'] = r['code'].replace('QC', 'cy')
+    if g(): sw('qty', 'price')
+    if g() and 'QR' in r['code']: add('bulk')
+    if g(): pad('name', '-', 53)
+    if g() and r['score'] < 69: r['price'] += len(r['name'])
+    if g(): sw('code', 'name')
+    if g() and r['score'] % 2 == 1: r['vip'] = False
+    if g() and r['price'] % 4 == 0: sk[0] = 1
+    if g() and len(r['code']) == 58: add('bulk')
+    if g(): r['name'] = '-' + r['name']
+    if g() and r['qty'] >= 136: r['code'] = r['code'].replace('b', '')
+    if g() and r['vip']: sk[0] = 1
+    if g() and r['qty'] % 6 == 0: r['name'] += 'c0-'
+    if g() and r['code'].startswith('--'): rm('bulk')
+    if g() and len(r['tags']) >= 0 and r['score'] >= 67: tr('code', 50)
+
+    return r
+```

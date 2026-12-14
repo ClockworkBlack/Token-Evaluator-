@@ -1,0 +1,73 @@
+setting,model,effort,family,level,task,passed,output_tokens,thinking_tokens,input_tokens,cost_usd,seconds,outcome,source
+haiku-low,Haiku,low,TRACE,6,trace-L6,1,26600,26476,5240,0.0139,86,success,chain
+haiku-low,Haiku,low,COUNT,3,count-L3,1,123901,123217,4015,0.0623,471,success,chain
+haiku-low,Haiku,low,SLIDE,4,slide-L4,1,74148,74011,4130,0.0375,317,success,chain
+haiku-low,Haiku,low,ORDER,4,order-L4,1,18371,17724,8636,0.0105,72,success,chain
+haiku-low,Haiku,low,LOGIC,6,logic-L6,1,93616,92758,5676,0.0475,378,success,chain
+haiku-low,Haiku,low,JOIN,2,join-L2,1,29933,29506,11919,0.0169,98,success,chain
+haiku-low,Haiku,low,SPEC,5,spec-L5,1,15289,9648,10579,0.0093,52,success,chain
+haiku-low,Haiku,low,INDUCE,4,induce-L4,1,6337,5716,4902,0.0037,26,success,chain
+haiku-low,Haiku,low,UNLOCK,3,unlock-L3,1,3607,3232,4437,0.0022,14,success,chain
+haiku-max,Haiku,max,TRACE,6,trace-L6,1,234569,234444,10572,0.1188,687,success,shared run
+haiku-max,Haiku,max,COUNT,3,count-L3,0,0,0,0,0,1200,,shared run
+haiku-max,Haiku,max,SLIDE,4,slide-L4,0,0,0,0,0,1200,,shared run
+haiku-max,Haiku,max,ORDER,4,order-L4,1,112214,111887,17286,0.0626,403,success,shared run
+haiku-max,Haiku,max,LOGIC,6,logic-L6,0,0,0,0,0,1200,,shared run
+haiku-max,Haiku,max,JOIN,2,join-L2,1,118314,117479,11925,0.0614,384,success,shared run
+haiku-max,Haiku,max,SPEC,5,spec-L5,1,74944,67337,10584,0.0391,247,success,shared run
+haiku-max,Haiku,max,INDUCE,4,induce-L4,1,68309,67831,5672,0.0348,267,success,shared run
+haiku-max,Haiku,max,UNLOCK,3,unlock-L3,1,105644,105181,4436,0.0533,329,success,shared run
+sonnet-medium,Sonnet,medium,TRACE,6,trace-L6,0,15925,15815,4423,0.1744,77,success,shared run
+sonnet-medium,Sonnet,medium,COUNT,3,count-L3,1,35567,35013,3192,0.3623,222,success,chain
+sonnet-medium,Sonnet,medium,SLIDE,4,slide-L4,1,39333,38974,3307,0.4005,296,success,chain
+sonnet-medium,Sonnet,medium,ORDER,4,order-L4,1,6975,6505,7813,0.0949,43,success,chain
+sonnet-medium,Sonnet,medium,LOGIC,6,logic-L6,1,62058,61264,4853,0.6339,395,success,chain
+sonnet-medium,Sonnet,medium,JOIN,2,join-L2,1,7351,6919,11096,0.1118,42,success,chain
+sonnet-medium,Sonnet,medium,SPEC,5,spec-L5,1,9417,3191,9761,0.1271,47,success,shared run
+sonnet-medium,Sonnet,medium,INDUCE,4,induce-L4,1,13413,12601,4848,0.1474,99,success,chain
+sonnet-medium,Sonnet,medium,UNLOCK,3,unlock-L3,1,182592,182239,7302,1.8429,1077,success,chain
+opus-high,Opus,high,TRACE,6,trace-L6,1,16283,16080,4485,0.3487,108,success,chain
+opus-high,Opus,high,COUNT,3,count-L3,0,48144,47543,3268,0.984,358,success,shared run
+opus-high,Opus,high,SLIDE,4,slide-L4,1,21353,20740,3376,0.4413,188,success,chain
+opus-high,Opus,high,ORDER,4,order-L4,1,6337,5671,7889,0.1771,53,success,shared run
+opus-high,Opus,high,LOGIC,6,logic-L6,1,14836,14082,4929,0.3234,120,success,shared run
+opus-high,Opus,high,JOIN,2,join-L2,1,6517,5883,11173,0.2069,46,success,shared run
+opus-high,Opus,high,SPEC,5,spec-L5,1,10434,3645,9832,0.2745,70,success,shared run
+opus-high,Opus,high,INDUCE,4,induce-L4,1,6250,5475,4920,0.1516,54,success,shared run
+opus-high,Opus,high,UNLOCK,3,unlock-L3,1,43049,42535,3684,0.8777,305,success,chain
+sonnet-max,Sonnet,max,TRACE,6,trace-L6,1,208143,208033,8908,2.1049,937,success,chain
+sonnet-max,Sonnet,max,COUNT,3,count-L3,1,102071,101362,3198,1.0274,588,success,shared run
+sonnet-max,Sonnet,max,SLIDE,4,slide-L4,1,88049,87749,3314,0.8876,609,success,shared run
+sonnet-max,Sonnet,max,ORDER,4,order-L4,1,48915,48284,7818,0.5143,255,success,shared run
+sonnet-max,Sonnet,max,LOGIC,6,logic-L6,0,0,0,0,0,1200,,shared run
+sonnet-max,Sonnet,max,JOIN,2,join-L2,1,54122,53476,11104,0.5795,261,success,shared run
+sonnet-max,Sonnet,max,SPEC,5,spec-L5,1,48136,41684,9759,0.4858,248,success,shared run
+sonnet-max,Sonnet,max,INDUCE,4,induce-L4,1,28017,27277,4849,0.2935,173,success,shared run
+sonnet-max,Sonnet,max,UNLOCK,3,unlock-L3,1,19009,18703,3614,0.1984,102,success,shared run
+fable-high,Fable,high,TRACE,6,trace-L6,,,,,,,not run,
+fable-high,Fable,high,COUNT,3,count-L3,,,,,,,not run,
+fable-high,Fable,high,SLIDE,4,slide-L4,,,,,,,not run,
+fable-high,Fable,high,ORDER,4,order-L4,,,,,,,not run,
+fable-high,Fable,high,LOGIC,6,logic-L6,,,,,,,not run,
+fable-high,Fable,high,JOIN,2,join-L2,,,,,,,not run,
+fable-high,Fable,high,SPEC,5,spec-L5,,,,,,,not run,
+fable-high,Fable,high,INDUCE,4,induce-L4,,,,,,,not run,
+fable-high,Fable,high,UNLOCK,3,unlock-L3,1,25884,25511,5040,1.0686,195,success,chain
+opus-max,Opus,max,TRACE,6,trace-L6,1,59017,58138,4493,1.2035,383,success,shared run
+opus-max,Opus,max,COUNT,3,count-L3,1,93700,92646,3269,1.8815,701,success,shared run
+opus-max,Opus,max,SLIDE,4,slide-L4,1,26669,26068,3383,0.5477,219,success,shared run
+opus-max,Opus,max,ORDER,4,order-L4,1,23040,21891,7891,0.4692,156,success,shared run
+opus-max,Opus,max,LOGIC,6,logic-L6,1,21433,20150,4930,0.4365,158,success,shared run
+opus-max,Opus,max,JOIN,2,join-L2,1,37879,36866,11173,0.7666,254,success,shared run
+opus-max,Opus,max,SPEC,5,spec-L5,1,45939,38513,9830,0.9276,310,success,shared run
+opus-max,Opus,max,INDUCE,4,induce-L4,1,10103,9350,4918,0.2099,75,success,shared run
+opus-max,Opus,max,UNLOCK,3,unlock-L3,1,80668,80055,3683,1.63,536,success,shared run
+fable-max,Fable,max,TRACE,6,trace-L6,,,,,,,not run,
+fable-max,Fable,max,COUNT,3,count-L3,,,,,,,not run,
+fable-max,Fable,max,SLIDE,4,slide-L4,,,,,,,not run,
+fable-max,Fable,max,ORDER,4,order-L4,,,,,,,not run,
+fable-max,Fable,max,LOGIC,6,logic-L6,,,,,,,not run,
+fable-max,Fable,max,JOIN,2,join-L2,,,,,,,not run,
+fable-max,Fable,max,SPEC,5,spec-L5,,,,,,,not run,
+fable-max,Fable,max,INDUCE,4,induce-L4,,,,,,,not run,
+fable-max,Fable,max,UNLOCK,3,unlock-L3,,,,,,,not run,

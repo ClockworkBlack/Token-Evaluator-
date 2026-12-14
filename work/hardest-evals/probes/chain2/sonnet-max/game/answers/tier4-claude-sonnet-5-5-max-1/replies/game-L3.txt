@@ -1,0 +1,20 @@
+Take 7 stones from H6 (54), leaving 47.
+
+I computed the Grundy value g(n) of a single heap by hand, up to n = 54. A heap's value is the mex of g(n-5), g(n-6), g(n-7) and g(a) XOR g(b) over splits a+b = n with a ≠ b. I checked the table twice, including that the set of heaps with value 0 is consistent.
+
+Values for the heaps in play:
+
+| Heap | Stones | g |
+|---|---|---|
+| H1 | 46 | 3 |
+| H2 | 41 | 2 |
+| H3 | 43 | 3 |
+| H4 | 44 | 2 |
+| H5 | 47 | 0 |
+| H6 | 54 | 9 |
+
+The XOR of all six is 9, which is nonzero, so the position is winning for me. H1 to H5 already XOR to 0, so the winning move has to bring H6 to a Grundy value of 0.
+
+From 54, taking 7 leaves 47, and g(47) = 0. No split of 54 into two different sizes gives value 0, so this is the only such move. After it, the heaps are 46, 41, 43, 44, 47, 47 with total XOR 0.
+
+ANSWER: H6 -> 47

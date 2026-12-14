@@ -1,0 +1,5 @@
+I found a 19-move sequence by hand and checked it by replaying every move on the board, ending at the goal.
+
+The sequence is L, L, U, R, D, D, R, U, L, D, L, U, R, D, R, U, L, D, R. The first five moves put the top row into place, and the remaining fourteen fill the lower two rows.
+
+ANSWER: LLURDDRULDLURDRULDR

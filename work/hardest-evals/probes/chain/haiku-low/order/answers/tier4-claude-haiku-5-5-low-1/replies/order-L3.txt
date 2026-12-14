@@ -1,0 +1,5 @@
+I couldn't check the full set by hand, so this answer rests on a partial analysis.
+
+I found a 20-statement contradiction cycle: Mesel < Lasil < Rufo < Degek < Fire < Rarik < Digas < Lubun < Dalok < Remil < Leson < Lavox < Ludex < Bogis < Madox < Vivox < Sefur < Tuver < Depik < Muvi < Mesel. Every cycle I traced passes through Muvi, and Muvi's only exits are S9 (Muvi < Mesel) and S86 (Muvi < Kelus). The Kelus branch never leads back to the Muvi group, so S9 lies on every cycle I found. That makes it the most likely single statement whose removal breaks the contradiction. I did not verify that removing S9 makes all remaining statements consistent.
+
+ANSWER: S9

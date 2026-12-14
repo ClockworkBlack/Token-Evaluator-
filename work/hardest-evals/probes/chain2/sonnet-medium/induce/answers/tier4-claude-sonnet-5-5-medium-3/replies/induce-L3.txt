@@ -1,0 +1,23 @@
+**Rule found:** NEGALT, HALFSWAP, ODDPOS, MOD5, DEC. I checked the full pipeline by hand on examples 1 and 3, and by pattern on the other four.
+
+- Example 1: [8,-7,-6,-5,2,12] → NEGALT [8,7,-6,5,2,-12] → HALFSWAP [5,2,-12,8,7,-6] → ODDPOS [5,-12,7] → MOD5 [0,3,2] → DEC [-1,2,1]. ✓
+- Example 3: [6,8,7,12,-5,-7,11,4] → NEGALT [6,-8,7,-12,-5,7,11,-4] → HALFSWAP [-5,7,11,-4,6,-8,7,-12] → ODDPOS [-5,11,6,7] → MOD5 [0,1,1,2] → DEC [-1,0,0,1]. ✓
+- Examples 2, 4, 5 and 6 fit the same pattern: for length 6 the kept elements are the negated ones from even positions, for length 8 they are the unnegated ones from odd positions.
+
+I did not search for other pipelines, so uniqueness rests on the problem's guarantee.
+
+**Test A:** [6,10,-3,-1,6,-1,-7,10]
+- NEGALT: [6,-10,-3,1,6,1,-7,-10]
+- HALFSWAP: [6,1,-7,-10,6,-10,-3,1]
+- ODDPOS: [6,-7,6,-3]
+- MOD5: [1,3,1,2]
+- DEC: [0,2,0,1]
+
+**Test B:** [-3,6,-1,-6,6]
+- NEGALT: [-3,-6,-1,6,6]
+- HALFSWAP (first 2 go to the end): [-1,6,6,-3,-6]
+- ODDPOS: [-1,6,-6]
+- MOD5: [4,1,4]
+- DEC: [3,0,3]
+
+ANSWER: [[0, 2, 0, 1], [3, 0, 3]]

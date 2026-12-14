@@ -6,9 +6,11 @@ These came out of building and using the skill across a chain of handover sessio
 
 - **MEASURED: `get_session` (no id) returns `lineage: {"depth": N, "limit": 8}`**, plus `parent_session_id`, `session_status`, `status_bucket`, `foreground_active` and `external_metadata.context_usage`. So both the session's depth and the platform's limit are reported, not guessed. Read by `handover.py depth --from-json -` (SKILL.md section 10).
 - **The platform refuses `create_session`, scheduled tasks and reminders from a session at depth 8.** Each session opened by another adds one level; a session a person starts is depth 0. Archiving old sessions does not lower the depth. A chain of handovers therefore stops by itself after 8 hops. (The `limit: 8` is MEASURED from `lineage`; the refusal itself is what the platform documents and the skill was built around; `handover.py depth --refused` learns a lower limit if one is ever met.)
+  > **Corrected 2026-12-11** (Update 1b `corrections.md` item 15; applied and logged in [Update 3](Update%203/README.md)): seen live, not only documented: `create_session` was refused at depth 8 of 8 (Compiler resumes 9 and 10).
 - **Subagents add no depth.** Agents launched with the Agent tool are not sessions; only `create_session` makes one. Heavy reading belongs in subagents, the lead session stays small.
 - **Fan-out beats chaining.** One orchestrator opening every child keeps each child at orchestrator depth + 1; the best orchestrator is one the user started (depth 0). `selftest_depth_sim.py` runs the policy against simulated limits 1, 3, 5, 8 and 20 and a platform where new sessions sometimes stay pending or fail; every job finishes with at most one refused call.
 - **Observed chain length:** handover names reached "resume 21" for this repository's work by 2026-12-07 (from the user's message), more than one chain of 8, which implies some sessions in the line were started by hand (depth 0); the depths of the individual sessions were not recorded.
+  > **Corrected 2026-12-11** (Update 1b `corrections.md` item 14; applied and logged in [Update 3](Update%203/README.md)): the handover chain reached resume 27 (Compiler handover log, 8 Dec).
 
 ## Opening and tracking sessions
 

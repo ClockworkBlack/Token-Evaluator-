@@ -1,0 +1,7 @@
+I could not find a verified input. Without code execution, I can only check candidates by hand, and the search space is 25^4 ≈ 390,000 inputs with at most three solutions.
+
+I hand-checked (a, b, c, d) = (10, 6, 0, d) for all d from 0 to 24. For d = 16 the function passes every check up to the `s + d` window, then fails there (s + d = 52, but it must be in [97, 105]). So the answer below is not a valid solution. It's the closest candidate I reached.
+
+To find a real one, run a brute-force loop over the 25^4 inputs in Python. Each input takes microseconds, so the whole search finishes in seconds.
+
+ANSWER: [10, 6, 0, 16]

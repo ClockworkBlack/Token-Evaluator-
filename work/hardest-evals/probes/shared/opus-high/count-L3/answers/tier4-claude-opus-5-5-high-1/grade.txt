@@ -1,0 +1,4 @@
+tier4-claude-opus-5-5-high-1 0/1  count-L3 FAIL
+TASKS {"count-L3": 0.0}
+SCORE 0/1
+count-L3: number differs

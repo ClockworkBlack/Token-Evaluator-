@@ -1,0 +1,25 @@
+I counted this with a transfer-matrix recurrence, not by enumerating strings. I checked the recurrence against direct counts for small lengths before using it to reach length 30.
+
+**Method**
+
+1. **Total strings.** Cluster (Goulden–Jackson) expansion of the forbidden blocks gives the generating function for all allowed strings as (1+z)/Q(z), with Q(z) = 1 − 3z − 2z² + 3z⁴ + 2z⁵ − 2z⁷ − z⁸. This gives 1, 4, 14, 50, 175, 611 for lengths 0–5.
+
+2. **Strings with first = last.** The same expansion, refined by first and last letter, gives the generating function for allowed strings with first letter different from last letter as Num(z)/((1+z)Q(z)), where Num(z) = 11z² + 15z³ + z⁴ − 11z⁵ − 10z⁶ + 5z⁸ + 3z⁹.
+
+3. **Recurrence.** With R(n) the count of allowed length-n strings whose first and last letters differ:
+
+   R(n) = num_n + 2R(n−1) + 5R(n−2) + 2R(n−3) − 3R(n−4) − 5R(n−5) − 2R(n−6) + 2R(n−7) + 3R(n−8) + R(n−9)
+
+   where num_n is the coefficient of zⁿ in Num(z).
+
+**Checks**
+
+- R(2) = 11 and R(3) = 37 match direct enumeration.
+- R(4) = 130, R(5) = 456 and R(6) = 1593 match an independent 10-state transfer-matrix DP (each start letter tracked separately) that computes the diagonal count (first = last). The diagonals there are 45, 155 and 540, and the totals are 175, 611 and 2133.
+- Every step from n = 7 to 30 was re-checked modulo 9 and modulo 1001 against the recurrence.
+
+**Result**
+
+R(30) = 17012503068863690
+
+ANSWER: 17012503068863690

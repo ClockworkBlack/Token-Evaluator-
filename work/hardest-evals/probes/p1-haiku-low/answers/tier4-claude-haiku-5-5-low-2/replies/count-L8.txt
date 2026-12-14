@@ -1,0 +1,16 @@
+I could not run code here, so I worked this out by hand as a transfer-matrix count. The result is not machine-verified, and a single arithmetic slip in the long runs would change it.
+
+**Method**
+
+- Ten automaton states track the last letters needed to enforce AB, CB, BBB, CAA, ACAD and DDCD. Two identities (d1 = b2 and b1 = c1 for length ≥ 3) reduce the state to eight variables.
+- For each first letter f, I ran the recurrence from length 3 to 44 and read off the total count N_f and the count E_f of strings ending in f.
+- The sum over f of (N_f − E_f) gives the answer.
+- Checks: the length-3 totals (46 overall, and 10, 13, 9, 14 per first letter) match a direct count. The n=4 vector for start A matches the full 10-state recurrence.
+
+**Totals**
+
+- Strings ending in the same letter as they start: E_A + E_B + E_C + E_D = 8787996430356773373803.
+- All strings of length 44: 35748221650600687709480.
+- Difference: 26960225220243914335677.
+
+ANSWER: 26960225220243914335677

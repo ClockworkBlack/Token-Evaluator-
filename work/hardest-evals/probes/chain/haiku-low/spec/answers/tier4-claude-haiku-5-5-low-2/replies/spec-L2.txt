@@ -1,0 +1,164 @@
+The function below applies the 50 rules in order, with early returns at rules 26 and 37 (`stop`). I could not run it here, so it is checked only by reading against the rule list.
+
+```python
+import re
+
+
+def transform(rec):
+    r = {k: rec[k] for k in ("qty", "price", "score", "name", "code", "vip", "region")}
+    r["tags"] = list(rec["tags"])
+
+    def collapse(s):
+        return re.sub(r" {2,}", " ", s)
+
+    def add_tag(t):
+        if t not in r["tags"]:
+            r["tags"].append(t)
+
+    def remove_tag(t):
+        r["tags"] = [x for x in r["tags"] if x != t]
+
+    def swap(a, b):
+        r[a], r[b] = r[b], r[a]
+
+    # Rule 1
+    if len(r["code"]) >= 5:
+        r["code"] = r["code"].lower()
+    # Rule 2
+    if r["price"] == 601:
+        r["score"] = r["score"] // 5
+    # Rule 3
+    if r["qty"] % 2 == 1:
+        r["name"], r["code"] = r["code"], r["name"]
+    # Rule 4
+    if "blue" in r["tags"]:
+        r["name"] = collapse(r["name"])
+    # Rule 5
+    r["price"] -= 15
+    # Rule 6
+    if r["score"] == 23:
+        r["price"] += len(r["tags"])
+    # Rule 7
+    if len(r["tags"]) >= 4:
+        r["code"] += "Q0"
+    # Rule 8
+    if r["qty"] <= 34 and "Q" in r["code"]:
+        r["name"] = r["name"].replace(" ", "")
+    # Rule 9
+    if r["vip"] is True:
+        r["code"] = r["code"][:3]
+    # Rule 10
+    if r["vip"] is False:
+        r["score"] = r["score"] % 15
+    # Rule 11
+    r["region"] = "west"
+    # Rule 12
+    if r["qty"] < 51:
+        r["name"] = "9" + r["name"]
+    # Rule 13
+    r["qty"] = r["qty"] // 4
+    # Rule 14
+    r["tags"] = r["tags"][::-1]
+    # Rule 15
+    if r["score"] < 36:
+        r["score"] -= 19
+    # Rule 16
+    if r["vip"] is True:
+        r["tags"] = r["tags"][::-1]
+    # Rule 17
+    r["code"] = r["code"].strip(" ")
+    # Rule 18
+    if 8 <= r["qty"] <= 13:
+        r["qty"] += len(r["code"])
+    # Rule 19
+    if len(r["code"]) > 16:
+        r["name"] = collapse(r["name"])
+    # Rule 20
+    r["vip"] = not r["vip"]
+    # Rule 21
+    if r["qty"] == 5 or r["score"] % 6 == 0:
+        swap("price", "qty")
+    # Rule 22
+    r["qty"] += 19
+    # Rule 23
+    if len(r["name"]) > 4:
+        r["score"] += r["qty"]
+    # Rule 24
+    if r["price"] % 5 == 0:
+        r["vip"] = False
+    # Rule 25
+    if r["qty"] >= 21:
+        r["score"] += 17
+    # Rule 26
+    if len(r["name"]) <= 15:
+        return r
+    # Rule 27
+    if len(r["tags"]) < 4:
+        r["qty"] += r["score"]
+    # Rule 28
+    r["code"] = collapse(r["code"])
+    # Rule 29
+    r["score"] = 13
+    # Rule 30
+    if not r["name"].startswith("9R"):
+        r["tags"] = r["tags"][:2]
+    # Rule 31
+    if r["qty"] % 2 == 0:
+        r["qty"] += 3
+    # Rule 32
+    seen = []
+    for t in r["tags"]:
+        if t not in seen:
+            seen.append(t)
+    r["tags"] = seen
+    # Rule 33
+    if len(r["tags"]) == 2:
+        add_tag("gift")
+    # Rule 34
+    if "bulk" in r["tags"]:
+        remove_tag("red")
+    # Rule 35
+    r["code"] += "yz"
+    # Rule 36
+    if r["price"] <= 94:
+        r["code"], r["name"] = r["name"], r["code"]
+    # Rule 37
+    if r["name"].startswith("9"):
+        return r
+    # Rule 38
+    r["score"] -= 1
+    # Rule 39
+    if len(r["name"]) >= 21:
+        r["name"] = r["name"].replace(" ", "")
+    # Rule 40
+    if "new" in r["tags"]:
+        r["score"] *= 2
+    # Rule 41
+    if len(r["name"]) < 18:
+        r["price"] = r["price"] // 4
+    # Rule 42
+    if len(r["name"]) < 19:
+        r["tags"] = r["tags"][:2]
+    # Rule 43
+    add_tag("new")
+    # Rule 44
+    r["code"] += "bz"
+    # Rule 45
+    if len(r["tags"]) <= 2:
+        r["name"] = r["name"].replace("z", "x1")
+    # Rule 46
+    if len(r["tags"]) < 3:
+        r["code"] = "-" + r["code"]
+    # Rule 47
+    if "gift" in r["tags"]:
+        r["qty"] += 21
+    # Rule 48
+    add_tag("promo")
+    # Rule 49
+    if r["qty"] % 4 == 0:
+        add_tag("bulk")
+    # Rule 50
+    r["score"] += r["qty"]
+
+    return r
+```

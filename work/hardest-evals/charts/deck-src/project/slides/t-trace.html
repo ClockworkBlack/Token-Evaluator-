@@ -1,0 +1,24 @@
+<section id="t-trace" class="s" data-transition="fade">
+<p class="eyebrow">TASK 1 OF 9 · TRACE · LADDER LEVEL 6</p>
+<h2>Trace a Python program by hand</h2>
+<p class="find">Fewest tokens to pass: Opus 5.5 high, 16,283. Most: Haiku 5.5 max, 234,569, about 14 times as many. Sonnet 5.5 medium answered wrongly.</p>
+<div class="cols" style="gap:64px">
+<div class="col" style="width:800px;gap:20px">
+<p class="body" style="font-size:26px;line-height:1.35">The model gets a short Python program with five starting values, a list of 340 input numbers and a loop that applies one of five update rules to each number. Without running anything, it must work out the five numbers the program prints.</p>
+<p class="small">Graded: a script compares the five numbers with the key. Size: 2,469 characters, about 705 tokens (ESTIMATED).</p>
+<div class="exc"><p class="mono">Run this Python 3 program by hand and report exactly what it prints. `i` counts from 0, and every value stays between 0 and 999.<br>x, y, z, w = 51, 32, 38, 63<br>m = [7, 4, 4, 0, 4]<br>data = [ 17, 46, 8, 33, 9, 48, 3, 73, 43, 89, [… 340 numbers …]</p></div>
+</div>
+<div class="bars" style="width:800px;gap:6px">
+<div class="brow2"><div class="bcol"><span class="blab2">Haiku 5.5 · low</span><span class="bsub2">86 s · $0.01</span></div><div class="btrack2"><div class="bfill l-haiku" style="width:32px"></div></div><span class="bval2">26,600</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Haiku 5.5 · max</span><span class="bsub2">687 s · $0.12</span></div><div class="btrack2"><div class="bfill f-haiku" style="width:280px"></div></div><span class="bval2">234,569</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Sonnet 5.5 · medium</span><span class="bsub2">Wrong · 77 s · $0.17</span></div><div class="btrack2"><div class="bfill f-none" style="width:19px"></div></div><span class="bval2">15,925</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Sonnet 5.5 · max</span><span class="bsub2">937 s · $2.10</span></div><div class="btrack2"><div class="bfill f-sonnet" style="width:248px"></div></div><span class="bval2">208,143</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Opus 5.5 · high</span><span class="bsub2">108 s · $0.35</span></div><div class="btrack2"><div class="bfill l-opus" style="width:19px"></div></div><span class="bval2">16,283</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Opus 5.5 · max</span><span class="bsub2">383 s · $1.20</span></div><div class="btrack2"><div class="bfill f-opus" style="width:70px"></div></div><span class="bval2">59,017</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Fable 5.2 · high</span><span class="bsub2">usage limit until Dec 17</span></div><div class="btrack2"><span class="bnote">not run (Fable limit)</span></div><span class="bval2">—</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Fable 5.2 · max</span><span class="bsub2">usage limit until Dec 17</span></div><div class="btrack2"><span class="bnote">not run (Fable limit)</span></div><span class="bval2">—</span></div>
+</div>
+</div>
+<p class="foot"><span>MEASURED · one run per setting · output tokens, thinking included · bars scaled to this slide's largest</span><span class="pg"></span></p>
+<aside>Why it takes tokens: every one of the 340 loop steps needs a branch test and an update, and one slip changes every later step, so the model writes out a long running tally. Sonnet 5.5 medium answered with the wrong five numbers. Haiku 5.5 low passed with 26,600 tokens.</aside>
+</section>

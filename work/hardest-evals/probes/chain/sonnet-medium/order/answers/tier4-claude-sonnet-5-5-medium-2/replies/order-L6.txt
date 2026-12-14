@@ -1,0 +1,15 @@
+The removed statement is S51 (Dapom before Zibom). I traced one cycle by hand and then checked which edge on it can't be bypassed. I did not search the whole graph for every other cycle. The uniqueness guarantee in the problem rests that part of the argument.
+
+The cycle I found, using the statements as "before" relations:
+
+Zibom → Mezer (S360) → Beres (S178) → Pugor (S539) → Sovos (S468) → Pimem (S93) → Mizon (S533) → Limos (S523) → Mafur (S330) → Dofax (S407) → Pezu (S473) → Rugim (S195) → Satuk (S230) → Tegol (S146) → Notul (S570) → Zepak (S305) → Zuzax (S97) → Bevus (S516) → Fivil (S142) → Tunor (S223) → Namur (S553) → Doter (S16) → Molom (S430) → Mimen (S345) → Vira (S410) → Dipel (S400) → Sabok (S550) → Gosas (S480) → Male (S295) → Melim (S389) → Kegin (S96) → Zegom (S437) → Zames (S409) → Laluk (S463) → Kumon (S211) → Kekam (S394) → Lozer (S578) → Kazom (S566) → Gefux (S138) → Bizek (S494) → Rorur (S333) → Gorom (S365) → Repek (S447) → Kevir (S502) → Kinuk (S541) → Kirix (S95) → Tedak (S311) → Rasax (S227) → Simun (S1) → Ropo (S393) → Nomis (S107) → Vulom (S90) → Kegul (S518) → Lurem (S320) → Dapom (S17) → Zibom (S51).
+
+Every other edge on this cycle has a detour that closes a cycle without it. Some examples:
+- Zibom → Pufi → Leban → Pugor bypasses the Mezer and Beres edges.
+- Dipel → Zitur → Sazum → Zegom bypasses the Sabok → Gosas → Male → Melim → Kegin stretch.
+- Nomis → Rumen → Neva → Lurem bypasses Vulom and Kegul.
+- Kirix → Tikox → Zoti → Gitus → Kudon → Nomis bypasses Tedak, Rasax and Simun.
+
+Dapom → Zibom has no such detour. From Dapom, the other outgoing edges reach only Gamo, Kilos and Turol. These lead to Pikux, Papem, Pimix, Musa, Pubu and Mirul, none of which get back to the rest of the cycle. The other statements that put someone before Zibom (Gekin, Vifi, Gezin) are not reachable from the cycle region.
+
+ANSWER: S51

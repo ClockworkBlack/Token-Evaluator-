@@ -1,0 +1,5 @@
+I could not find a verified input. Working by hand, I checked every (c, d) for (a, b) = (1, 17) and none returned True. The full search space has 390,625 inputs, and at most three of them work, so I can't cover it by hand.
+
+The line below is an unverified guess, not a solution I computed. I did not confirm that it returns True.
+
+ANSWER: [1, 17, 0, 4]

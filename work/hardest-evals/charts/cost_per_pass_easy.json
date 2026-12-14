@@ -1,0 +1,107 @@
+{
+ "unit": "$ per task passed",
+ "title": "Cost per task passed, 11 easy tasks (failed tasks included)",
+ "items": [
+  {
+   "model": "claude-haiku-5-5",
+   "effort": "low",
+   "value": 0.001
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "effort": "medium",
+   "value": 0.001
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "effort": "high",
+   "value": 0.0012
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "effort": "xhigh",
+   "value": 0.0019
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "effort": "max",
+   "value": 0.005
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "effort": "low",
+   "value": 0.009
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "effort": "medium",
+   "value": 0.0072
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "effort": "high",
+   "value": 0.0089
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "effort": "xhigh",
+   "value": 0.016
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "effort": "max",
+   "value": 0.0604
+  },
+  {
+   "model": "claude-opus-5-5",
+   "effort": "low",
+   "value": 0.0161
+  },
+  {
+   "model": "claude-opus-5-5",
+   "effort": "medium",
+   "value": 0.0155
+  },
+  {
+   "model": "claude-opus-5-5",
+   "effort": "high",
+   "value": 0.0234
+  },
+  {
+   "model": "claude-opus-5-5",
+   "effort": "xhigh",
+   "value": 0.0386
+  },
+  {
+   "model": "claude-opus-5-5",
+   "effort": "max",
+   "value": 0.1165
+  },
+  {
+   "model": "claude-fable-5-2",
+   "effort": "low",
+   "value": 0.0267
+  },
+  {
+   "model": "claude-fable-5-2",
+   "effort": "medium",
+   "value": 0.0306
+  },
+  {
+   "model": "claude-fable-5-2",
+   "effort": "high",
+   "value": 0.0419
+  },
+  {
+   "model": "claude-fable-5-2",
+   "effort": "xhigh",
+   "value": 0.0917
+  },
+  {
+   "model": "claude-fable-5-2",
+   "effort": "max",
+   "value": 0.242
+  }
+ ],
+ "takeaway": "MEASURED, list prices, 1 run per setting: cost of both suites divided by tasks passed (10 or 11 of 11). Haiku 5.5 low, medium and xhigh and Opus 5.5 low and high passed 10."
+}

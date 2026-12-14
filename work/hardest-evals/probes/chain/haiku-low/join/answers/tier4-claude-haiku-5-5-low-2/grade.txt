@@ -1,0 +1,8 @@
+tier4-claude-haiku-5-5-low-2 3/8  join-L1 ok  join-L2 ok  join-L3 FAIL  join-L4 ok  join-L5 FAIL  join-L6 FAIL  join-L7 FAIL  join-L8 FAIL
+TASKS {"join-L1": 1.0, "join-L2": 1.0, "join-L3": 0.0, "join-L4": 1.0, "join-L5": 0.0, "join-L6": 0.0, "join-L7": 0.0, "join-L8": 0.0}
+SCORE 3/8
+join-L3: wrong set of SKUs (11 named)
+join-L5: the answer line must hold only SKU names separated by commas
+join-L6: wrong set of SKUs (3 named)
+join-L7: not attempted
+join-L8: not attempted

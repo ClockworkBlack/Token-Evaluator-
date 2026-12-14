@@ -1,0 +1,11 @@
+tier4-claude-sonnet-5-5-medium-2 0/8  game-L1 FAIL  game-L2 FAIL  game-L3 FAIL  game-L4 FAIL  game-L5 FAIL  game-L6 FAIL  game-L7 FAIL  game-L8 FAIL
+TASKS {"game-L1": 0.0, "game-L2": 0.0, "game-L3": 0.0, "game-L4": 0.0, "game-L5": 0.0, "game-L6": 0.0, "game-L7": 0.0, "game-L8": 0.0}
+SCORE 0/8
+game-L1: illegal: the two parts do not add up to the heap
+game-L2: not attempted
+game-L3: not attempted
+game-L4: not attempted
+game-L5: not attempted
+game-L6: not attempted
+game-L7: not attempted
+game-L8: not attempted

@@ -1,0 +1,24 @@
+<section id="t-order" class="s" data-transition="fade">
+<p class="eyebrow">TASK 4 OF 9 · ORDER · LADDER LEVEL 4</p>
+<h2>Find the one false race statement</h2>
+<p class="find">All six settings that ran passed. Fewest: Opus 5.5 high, 6,337. Most: Haiku 5.5 max, 112,214, about 18 times as many.</p>
+<div class="cols" style="gap:64px">
+<div class="col" style="width:800px;gap:20px">
+<p class="body" style="font-size:26px;line-height:1.35">The model gets 120 runners and 260 statements of the form “A finished before B”. The statements cannot all be true, but removing exactly one makes them consistent. It must name the statement to remove.</p>
+<p class="small">Graded: a script compares the label with the key. Size: 10,713 characters, about 3,061 tokens (ESTIMATED).</p>
+<div class="exc"><p class="mono">120 people ran a race: Sotim, Vusem, Kabam, […]<br>Below are 260 statements, each labelled. They cannot all be true at once. Exactly one statement can be removed so that all the remaining statements can be true together […]<br>S1: Fogur finished before Forar.<br>S2: Ditum finished before Leves.<br>[…]</p></div>
+</div>
+<div class="bars" style="width:800px;gap:6px">
+<div class="brow2"><div class="bcol"><span class="blab2">Haiku 5.5 · low</span><span class="bsub2">72 s · $0.01</span></div><div class="btrack2"><div class="bfill l-haiku" style="width:46px"></div></div><span class="bval2">18,371</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Haiku 5.5 · max</span><span class="bsub2">403 s · $0.06</span></div><div class="btrack2"><div class="bfill f-haiku" style="width:280px"></div></div><span class="bval2">112,214</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Sonnet 5.5 · medium</span><span class="bsub2">43 s · $0.09</span></div><div class="btrack2"><div class="bfill l-sonnet" style="width:17px"></div></div><span class="bval2">6,975</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Sonnet 5.5 · max</span><span class="bsub2">255 s · $0.51</span></div><div class="btrack2"><div class="bfill f-sonnet" style="width:122px"></div></div><span class="bval2">48,915</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Opus 5.5 · high</span><span class="bsub2">53 s · $0.18</span></div><div class="btrack2"><div class="bfill l-opus" style="width:16px"></div></div><span class="bval2">6,337</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Opus 5.5 · max</span><span class="bsub2">156 s · $0.47</span></div><div class="btrack2"><div class="bfill f-opus" style="width:57px"></div></div><span class="bval2">23,040</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Fable 5.2 · high</span><span class="bsub2">usage limit until Dec 17</span></div><div class="btrack2"><span class="bnote">not run (Fable limit)</span></div><span class="bval2">—</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Fable 5.2 · max</span><span class="bsub2">usage limit until Dec 17</span></div><div class="btrack2"><span class="bnote">not run (Fable limit)</span></div><span class="bval2">—</span></div>
+</div>
+</div>
+<p class="foot"><span>MEASURED · one run per setting · output tokens, thinking included · bars scaled to this slide's largest</span><span class="pg"></span></p>
+<aside>Why it takes tokens: the model has to follow long chains of “before” statements to find a loop, then work out which statement in it can be dropped, across a very long list. Sonnet 5.5 medium and Opus 5.5 high passed with about 6,300 to 7,000 tokens.</aside>
+</section>

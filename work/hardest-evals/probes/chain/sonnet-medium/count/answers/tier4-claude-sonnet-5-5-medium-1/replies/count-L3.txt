@@ -1,0 +1,22 @@
+There are 17012503068863690 allowed strings. I worked this out by hand with no code, so it rests on the arithmetic below.
+
+**Method.** I built an Aho–Corasick automaton for the forbidden blocks AAAC, BD, BB, BCAC and CAAD. It has 10 states: ε, A, AA, AAA, B, BC, BCA, C, CA, CAA.
+
+The count is the total number of allowed strings of length 30 minus the number whose first and last letters are equal.
+
+**Total.** Running the transfer matrix 30 steps from the empty state gives 22781062837063385 allowed strings of length 30.
+
+**First letter equals last letter.** For each first letter I ran the remaining 29 steps from the state it leaves and counted the walks whose last letter matches:
+
+- Starting with A and ending with A: 1827130713616683
+- Starting with B and ending with B: 780206367876150
+- Starting with C and ending with C: 1749763215842363
+- Starting with D and ending with D: 1411459470864499
+
+These sum to 5768559768199695.
+
+**Result.** 22781062837063385 − 5768559768199695 = 17012503068863690.
+
+**Checks.** The run from the empty state satisfies E(n) = E(n−1) + A(n−1) + B(n−1) + C(n−1) at several steps. Here E, A, B and C are the state vectors after n steps for first letters D, A, B and C. The C run differs from the A run only by a shifted copy of the E run, so I derived C from A and E rather than running it separately. The total of 22781062837063385 also matches the length-29 total times the growth rate of about 3.49.
+
+ANSWER: 17012503068863690

@@ -1,0 +1,15 @@
+The contradiction is a cycle that passes through S160. I traced it by hand, so this is a strong candidate rather than a fully verified answer.
+
+**The cycle.** Each arrow is a statement that says the left person finished before the right:
+
+Tokan → Kisek → Kezuk → Dobex → Mezek → Rukes → Sofam → Dinas → Ravem → Levim → Kedux → Begax → Toge → Tusir → Fogur → Kukil → Gukas → Kiger → Futes → Napel → Razel → Geril → Gumol → Taser → Sotim → Vesux → Fozon → Vagen → Zalas → Nutin → Luson → Nefur → Mefum → Tokan
+
+This uses S154, S41, S209, S257, S141, S244, S176, S11, **S160**, S19, S36, S123, S126, S47, S76, S48, S44, S100, S233, S7, S212, S104, S55, S52, S25, S97, S132, S16, S124, S31, S14, S27, S43. A finishing order cannot satisfy all of these.
+
+**Why S160 is the likely answer.** Levim can only be entered from Ravem (S160), Fikas, or Sutux. Fikas and Sutux trace back only to Tadax and Dizum, which have no incoming statements, so they cannot be part of a cycle. The Kedux/Begax/Toge/Gumol cluster can only be entered through Levim. So any cycle that enters that cluster must use S160.
+
+I checked that the other statements on this cycle have alternative routes (for example, Sotim → Femik → Vesux, or Nefur → Kirun → Vunik → Tudil → Kisek), so removing any of them does not break the cycle. S160 is the one edge that cannot be bypassed on this cycle.
+
+I did not check that no cycle avoids the Levim cluster altogether, so this rests on the stated uniqueness of the answer.
+
+ANSWER: S160

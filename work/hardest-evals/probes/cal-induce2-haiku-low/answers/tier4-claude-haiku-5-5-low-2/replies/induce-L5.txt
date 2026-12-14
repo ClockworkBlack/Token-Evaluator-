@@ -1,0 +1,6 @@
+The hidden rule is SORT, then UNIQ, then DBL. It reproduces all six examples: for example 3, sorting gives [-7, -6, -4, 0, 7, 7, 10], UNIQ drops the second 7, and doubling gives [-14, -12, -8, 0, 14, 20].
+
+- **Test A:** SORT gives [-5, -1, 2, 5, 12, 12, 12], UNIQ gives [-5, -1, 2, 5, 12], and DBL gives [-10, -2, 4, 10, 24].
+- **Test B:** SORT gives [-6, -3, -1, -1, 0, 0, 5, 11], UNIQ gives [-6, -3, -1, 0, 5, 11], and DBL gives [-12, -6, -2, 0, 10, 22].
+
+ANSWER: [[-10, -2, 4, 10, 24], [-12, -6, -2, 0, 10, 22]]

@@ -1,0 +1,3 @@
+Tracing all 340 iterations by hand gives the final state x=652, y=218, z=649, w=63 with m=[369, 96, 635, 457, 949], so sum(m) % 1000 = 2506 % 1000 = 506. I traced the run twice and the results matched.
+
+ANSWER: 652 218 649 63 506

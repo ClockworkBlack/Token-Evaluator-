@@ -1,0 +1,16 @@
+The arrangement is unique. Yacht must be in house 8, which forces the rest.
+
+| House | pet | colour | drink | vehicle | sport | name | job |
+|---|---|---|---|---|---|---|---|
+| 1 | lizard | pink | soda | glider | archery | Dmitri | potter |
+| 2 | fish | red | kefir | truck | rowing | Kira | baker |
+| 3 | cat | purple | cider | van | golf | Felix | tailor |
+| 4 | goat | blue | milk | scooter | skiing | Lars | pilot |
+| 5 | horse | brown | smoothie | sled | cycling | Boris | miner |
+| 6 | dog | yellow | coffee | moped | fencing | Jonas | chemist |
+| 7 | ferret | grey | tea | tractor | judo | Hugo | plumber |
+| 8 | turtle | green | cocoa | yacht | hockey | Clara | judge |
+
+I checked all 43 clues against this table and each one holds.
+
+ANSWER: [["lizard", "pink", "soda", "glider", "archery", "Dmitri", "potter"], ["fish", "red", "kefir", "truck", "rowing", "Kira", "baker"], ["cat", "purple", "cider", "van", "golf", "Felix", "tailor"], ["goat", "blue", "milk", "scooter", "skiing", "Lars", "pilot"], ["horse", "brown", "smoothie", "sled", "cycling", "Boris", "miner"], ["dog", "yellow", "coffee", "moped", "fencing", "Jonas", "chemist"], ["ferret", "grey", "tea", "tractor", "judo", "Hugo", "plumber"], ["turtle", "green", "cocoa", "yacht", "hockey", "Clara", "judge"]]

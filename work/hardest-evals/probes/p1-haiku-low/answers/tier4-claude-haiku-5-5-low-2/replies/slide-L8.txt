@@ -1,0 +1,11 @@
+I could not find a 25-move solution that I can verify, so I'm not giving a sequence. A guessed string would almost certainly be illegal or too long, and presenting it as an answer would mislead you.
+
+What I established:
+
+- **Lower bound:** The sum of Manhattan distances from start to goal is 19. A 25-move solution therefore needs exactly 3 moves that increase that sum and 22 that decrease it.
+- **Forced opening:** From the start, U and L both increase the sum, while D decreases it. After D, the only non-reversing move is L, which is another increase. Continuing D, L, L, U reaches a state where the blank is at the left-middle cell, with a choice between R and U.
+- **Dead ends:** I searched most branches from that state that keep the increase budget and found no path that finishes in 25 moves. That search was by hand and not exhaustive, since I did not explore every first-move alternative (the start's U and L openings).
+
+A reliable answer needs a short search program, which I can't run in this session. Running a breadth-first or IDA* search from the start over the 25-move depth limit would settle it quickly.
+
+ANSWER: none verified

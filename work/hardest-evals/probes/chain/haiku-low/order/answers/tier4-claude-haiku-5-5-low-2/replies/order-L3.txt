@@ -1,0 +1,5 @@
+The contradiction is a cycle of 25 statements. Following them in order gives: Zete < Sodam < Nabi < Posu < Gafi < Ginex < Rumox < Neber < Gulem < Sedil < Gokom < Gimun < Mabi < Biman < Biga < Tabol < Tokir < Labin < Kunon < Vager < Kalal < Demos < Kugix < Merol < Domal < Zete.
+
+S117 (Merol before Domal) is the only edge in this cycle with no alternative route. Domal's only predecessor is Merol, so removing S117 cuts every path back into Zete's group. The other cycle edges can each be bypassed by a different route, so removing any of them leaves the cycle intact. I checked this by hand against the statements, not by a full solve, so it is a strong inference rather than a verified result.
+
+ANSWER: S117

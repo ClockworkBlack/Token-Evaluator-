@@ -1,0 +1,7 @@
+I could not find a verified input. This function has about 3.2 million candidate inputs, and I have no way to run code here, so I can only check candidates by hand.
+
+The first constraints narrow things a lot: `b` must be 5, 6, 7, 8, 9, 17, 18, or 19, with conditions on `a`. I then worked through several candidate chains, such as (a, b, c) = (0, 9, 8) and (1, 9, 0), with each d and e that passed the mod-13 checks. Every one failed at the `(s + a) % 13 == 4` check or at the final `s + c` range check.
+
+The closest chain was (a, b, c, d, e) = (0, 9, 8, 10, 6). It passes the early checks, but I found that it fails the final range test (`s + c` comes out to 37, which is outside 16 to 24). The answer below is therefore a guess that I believe is wrong, not a verified solution.
+
+ANSWER: [0, 9, 8, 10, 6]

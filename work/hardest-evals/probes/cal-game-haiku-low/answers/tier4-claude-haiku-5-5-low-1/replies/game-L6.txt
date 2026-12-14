@@ -1,0 +1,5 @@
+I'm taking 3 stones from H5 (24), leaving 21. This is a winning move by a Grundy-value calculation, which I worked out by hand.
+
+The Grundy values of the relevant heap sizes are: g(12)=0, g(14)=1, g(15)=3, g(21)=2, g(22)=0, g(24)=4. The current XOR of the heaps is 0⊕1⊕3⊕0⊕4 = 6, which is nonzero, so a winning move exists. Taking 3 from H5 changes its value from 4 to 2, and the new XOR is 0⊕1⊕3⊕0⊕2 = 0. That leaves the opponent in a losing position.
+
+ANSWER: H5 -> 21

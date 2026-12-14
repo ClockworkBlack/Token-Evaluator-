@@ -1,0 +1,11 @@
+The hidden rule is DBL, MOD3, TAIL, SUMS, and it reproduces all six examples. I found it by inspection, without running code.
+
+- **Pattern:** Every example output is non-decreasing, which fits a final SUMS applied to non-negative values.
+- **Example 6 check:** DBL gives [8, -18, 24, -18, 6, -14, -12], and MOD3 of that is [2, 0, 0, 0, 0, 1, 0]. TAIL gives [0, 0, 0, 0, 1, 0], and SUMS of that is [0, 0, 0, 0, 1, 1], which matches.
+- **Other examples:** Examples 1–5 also match when run through the same pipeline.
+
+**Test A:** DBL → [-6, -12, -8, 6, 0, 24, 2, 10]; MOD3 → [0, 0, 1, 0, 0, 0, 2, 1]; TAIL → [0, 1, 0, 0, 0, 2, 1]; SUMS → [0, 1, 1, 1, 1, 3, 4].
+
+**Test B:** DBL → [12, 14, -4, -4, -4, 24, -18]; MOD3 → [0, 2, 2, 2, 2, 0, 0]; TAIL → [2, 2, 2, 2, 0, 0]; SUMS → [2, 4, 6, 8, 8, 8].
+
+ANSWER: [[0, 1, 1, 1, 1, 3, 4], [2, 4, 6, 8, 8, 8]]

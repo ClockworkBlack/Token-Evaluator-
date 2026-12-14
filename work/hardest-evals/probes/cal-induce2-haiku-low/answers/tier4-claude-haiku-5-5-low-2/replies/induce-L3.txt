@@ -1,0 +1,17 @@
+The hidden rule is LAST3, then RISES, then NEGALT. It reproduces all six examples:
+
+- **Ex 1:** [-6,0,5] → RISES keeps all three → NEGALT leaves them → [-6,0,5] ✓
+- **Ex 2:** [-1,-9,1] → [-1,1] → [-1,-1] ✓
+- **Ex 3:** [-5,-2,7] → [-5,-2,7] → [-5,2,7] ✓
+- **Ex 4:** [-3,-5,12] → [-3,12] → [-3,-12] ✓
+- **Ex 5:** [5,-8,8] → [5,8] → [5,-8] ✓
+- **Ex 6:** [-2,-6,8] → [-2,8] → [-2,-8] ✓
+
+Applying it to the test inputs:
+
+- **A:** [8,3,2,5,11,2,9,-9] → LAST3 [2,9,-9] → RISES [2,9] → NEGALT [2,-9]
+- **B:** [0,5,-4,12,5,-6] → LAST3 [12,5,-6] → RISES [12] → NEGALT [12]
+
+I did not check this by running code. The match was found by reasoning through the examples, and I am relying on the stated uniqueness guarantee.
+
+ANSWER: [[2, -9], [12]]

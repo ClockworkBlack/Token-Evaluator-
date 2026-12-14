@@ -1,0 +1,17 @@
+$ python3 work/hardest-evals/handoff/checks/step9_check.py
+python3: can't open file '/home/user/Token-Evaluator-/work/hardest-evals/work/hardest-evals/handoff/checks/step9_check.py': [Errno 2] No such file or directory
+[exit 2] 2026-12-11T03:34:16+00:00
+
+$ python3 handoff/checks/step9_check.py
+haiku-low      score 16.0 /24  cost $0.02  n=2
+haiku-max      score 19.0 /24  cost $1.09  n=1
+haiku-max-r2   score 20.0 /24  cost $1.38  n=1
+sonnet-medium  score 17.0 /24  cost $0.34  n=1
+sonnet-max     score 22.0 /24  cost $1.54  n=1
+opus-high      score 22.0 /24  cost $2.25  n=1
+opus-high-r2   score 21.0 /24  cost $2.27  n=1
+opus-max       score 20.0 /24  cost $2.80  n=1
+fable-high     score 21.0 /24  cost $2.60  n=1
+fable-max      score 23.0 /24  cost $10.47  n=1
+[exit 0] 2026-12-11T03:34:19+00:00
+

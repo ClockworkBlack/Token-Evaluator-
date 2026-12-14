@@ -1,0 +1,9 @@
+I could not find a verified 25-move solution, so I won't give an `ANSWER:` line.
+
+What I established:
+- The Manhattan distance of the start from the goal is 19 (odd, consistent with 25 moves).
+- A 25-move solution must have exactly 22 moves that reduce that distance and exactly 3 that increase it.
+- Searching by hand, I eliminated every branch that starts with D, the first move that keeps the distance dropping. That means the solution must open with U or L, each of which costs one of the three non-improving moves.
+- Along the U/L-opening branches, I explored many lines and each one dead-ended once the non-improving-move budget ran out. My hand bookkeeping had several errors along the way, so this is not a complete proof.
+
+Settling this needs a program. A short breadth-first or IDA* search over the 9-cell states would return the exact move string in milliseconds. I can't run code in this session, so I'd rather not guess a sequence and present it as verified.

@@ -84,7 +84,8 @@ def main(argv):
     L = ["# Benchmark run `%s`" % name, ""]
     tot = sum(r.get("tokens") or 0 for r in rows)
     cost = sum((r.get("usd") if r.get("usd") is not None else (r.get("claude_code_usd") or 0)) for r in rows)
-    mism = [r for r in rows if r.get("claude_code_tokens") and r["claude_code_tokens"]["tokens"] != r.get("tokens")]
+    compared = [r for r in rows if r.get("claude_code_tokens")]
+    mism = [r for r in compared if r["claude_code_tokens"]["tokens"] != r.get("tokens")]
     L += ["%d runs: %d tasks x %d models x %d efforts, %s. %d passed. Total %s tokens, list price %s (MEASURED, "
           "Claude Code session logs). Claude Code %s, plan label `%s`, %s to %s." % (
               len(rows), len(tasks), len(models), len(efforts),
@@ -92,9 +93,12 @@ def main(argv):
               sum(1 for r in rows if r["passed"]), num(tot), usd(cost), rows[0].get("claude_code"), rows[0].get("plan"),
               min(r["ts"] for r in rows)[:16], max(r["ts"] for r in rows)[:16]), ""]
     L += ["Tokens per run are the sum of four kinds, each counted exactly: fresh input, cache writes, cache reads and "
-          "output (output includes thinking). In %d of %d runs the session log's total equals Claude Code's own total "
-          "for the run%s." % (len(rows) - len(mism), len(rows),
-                              "" if not mism else "; the other %d are listed at the end" % len(mism)), ""]
+          "output (output includes thinking). In %d of %d runs that reported a total the session log's total equals "
+          "Claude Code's own total for the run%s%s." % (
+              len(compared) - len(mism), len(compared),
+              "" if not mism else "; the other %d are listed at the end" % len(mism),
+              "" if len(compared) == len(rows) else " (the other %d runs reported no total, for example a timed-out run "
+              "stopped before Claude Code printed one; their tokens come from the log alone)" % (len(rows) - len(compared))), ""]
     L += ["## Median total tokens per run, by task and setting", ""]
     for m in models:
         L += ["### %s" % m, "", "| Level | Task | " + " | ".join(efforts) + " |", "|---|---|" + "---|" * len(efforts)]

@@ -1,0 +1,5 @@
+Working through the clues: Felix directly left of Jonas, with exactly one house between Felix and Boris, leaves only Felix=3, Jonas=4, Boris=1, Dmitri=2 as viable. Clue 10 then puts harp in house 1, and clues 6 and 9 force tuba into house 2, so sudoku is also in house 2. Banjo and karaoke must share a house, and painting must sit next to karaoke without being in house 3. That leaves banjo and karaoke in house 3 and painting in house 4. Birding is then in house 1, and it is not next to Jonas, which satisfies clue 5.
+
+Checking all ten clues against this arrangement confirms it. Every clue holds.
+
+ANSWER: [["birding", "harp", "Boris"], ["sudoku", "tuba", "Dmitri"], ["karaoke", "banjo", "Felix"], ["painting", "piano", "Jonas"]]

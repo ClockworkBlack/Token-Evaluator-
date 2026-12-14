@@ -1,0 +1,38 @@
+The rule is ABS → NEG → DIFFS → RANK → LAST3 → NEGALT, which gives **A → [4, 0, -5]** and **B → [3, 0, -2]**.
+
+**Approach.** The outputs always have length 3, but the inputs have lengths 5 to 7. So the pipeline must contain LAST3, and only length-preserving operations can follow it. Example 5's output contains a 3, and Example 4's output is not sorted by absolute value. That rules out RANK, DBL, SORTABS, MAXS and MINS after LAST3. Every output fits a final NEGALT applied to a list with no negative entries, which points to RANK before LAST3.
+
+**Rule:**
+1. ABS
+2. NEG
+3. DIFFS
+4. RANK
+5. LAST3
+6. NEGALT
+
+**Check against the examples** (last three ranks, then after NEGALT):
+
+| Example | After ABS, NEG | DIFFS | RANK | Last 3 → NEGALT | Expected |
+|---|---|---|---|---|---|
+| 1 | [-8,-3,-6,-5,-8,-1] | [5,-3,1,-3,7] | [3,0,2,0,4] | [2,0,4] → [2,0,4] | [2,0,4] ✓ |
+| 2 | [-6,-1,-4,-7,-8] | [5,-3,-3,-1] | [3,0,0,2] | [0,0,2] → [0,0,2] | [0,0,2] ✓ |
+| 3 | [-10,-4,-8,-4,-2,-10,-5] | [6,-4,4,2,-8,5] | [5,1,3,2,0,4] | [2,0,4] → [2,0,4] | [2,0,4] ✓ |
+| 4 | [-1,-9,-6,-8,-5] | [-8,3,-2,3] | [0,2,1,2] | [2,1,2] → [2,-1,2] | [2,-1,2] ✓ |
+| 5 | [-7,-8,-2,-3,0,-12] | [-1,6,-1,3,-12] | [1,4,1,3,0] | [1,3,0] → [1,-3,0] | [1,-3,0] ✓ |
+| 6 | [-2,-2,-9,0,-2,-8,-10] | [0,-7,9,-2,-6,-2] | [4,0,5,2,1,2] | [2,1,2] → [2,-1,2] | [2,-1,2] ✓ |
+
+**Test inputs:**
+- **A** = [4, 4, -6, -9, -7, 11, 6]
+  - ABS, NEG → [-4,-4,-6,-9,-7,-11,-6]
+  - DIFFS → [0,-2,-3,2,-4,5]
+  - RANK → [3,2,1,4,0,5]
+  - LAST3 → [4,0,5]
+  - NEGALT → **[4, 0, -5]**
+- **B** = [6, 11, 3, -8, 9]
+  - ABS, NEG → [-6,-11,-3,-8,-9]
+  - DIFFS → [-5,8,-5,-1]
+  - RANK → [0,3,0,2]
+  - LAST3 → [3,0,2]
+  - NEGALT → **[3, 0, -2]**
+
+ANSWER: [[4, 0, -5], [3, 0, -2]]

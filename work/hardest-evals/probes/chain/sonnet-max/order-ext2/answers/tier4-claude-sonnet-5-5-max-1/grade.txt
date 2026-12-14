@@ -1,0 +1,5 @@
+tier4-claude-sonnet-5-5-max-1 0/2  order-L11 FAIL  order-L12 FAIL
+TASKS {"order-L11": 0.0, "order-L12": 0.0}
+SCORE 0/2
+order-L11: no ANSWER line
+order-L12: not attempted

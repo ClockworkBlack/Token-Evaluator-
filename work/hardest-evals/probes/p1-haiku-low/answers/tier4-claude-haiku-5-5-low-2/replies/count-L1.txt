@@ -1,0 +1,5 @@
+There are 21 allowed strings. Let $a_n$ be the number of allowed strings of length $n$. A string ends in A or in B. If it ends in A, the first $n-1$ letters form any allowed string, which gives $a_{n-1}$ options. If it ends in B, the letter before it must be A (to avoid BB), and the first $n-2$ letters form any allowed string, which gives $a_{n-2}$ options. So $a_n = a_{n-1} + a_{n-2}$.
+
+With $a_1 = 2$ (A, B) and $a_2 = 3$ (AA, AB, BA), the sequence runs 2, 3, 5, 8, 13, 21, so $a_6 = 21$.
+
+ANSWER: 21

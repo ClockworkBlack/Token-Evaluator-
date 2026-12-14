@@ -1,0 +1,108 @@
+```python
+def transform(rec):
+    qty = rec["qty"]
+    price = rec["price"]
+    score = rec["score"]
+    name = rec["name"]
+    code = rec["code"]
+    tags = list(rec["tags"])
+    vip = rec["vip"]
+    region = rec["region"]
+
+    # Rule 1: if score is odd then uppercase code.
+    if score % 2 == 1:
+        code = code.upper()
+
+    # Rule 2: always add the length of code to score.
+    score = score + len(code)
+
+    # Rule 3: if score is at most 9 then set price to 1064.
+    if score <= 9:
+        price = 1064
+
+    # Rule 4: if (tags count < 3) or (score <= 38) then append "R0" to code.
+    if len(tags) < 3 or score <= 38:
+        code = code + "R0"
+
+    # Rule 5: if score < -3 then toggle vip.
+    if score < -3:
+        vip = not vip
+
+    # Rule 6: if price is divisible by 3 then collapse spaces in code.
+    if price % 3 == 0:
+        chars = []
+        for ch in code:
+            if ch == " " and chars and chars[-1] == " ":
+                continue
+            chars.append(ch)
+        code = "".join(chars)
+
+    # Rule 7: if qty > 41 then subtract 21 from qty.
+    if qty > 41:
+        qty = qty - 21
+
+    # Rule 8: if len(code) > 7 then subtract 2 from score.
+    if len(code) > 7:
+        score = score - 2
+
+    # Rule 9: if len(code) <= 2 then prefix name with "1-K".
+    if len(code) <= 2:
+        name = "1-K" + name
+
+    # Rule 10: if price <= 810 then multiply price by 3.
+    if price <= 810:
+        price = price * 3
+
+    # Rule 11: if (score <= 41) or (region is "east") then append "c" to code.
+    if score <= 41 or region == "east":
+        code = code + "c"
+
+    # Rule 12: if region in ("north", "east") then in name, delete every "ka".
+    if region in ("north", "east"):
+        name = name.replace("ka", "")
+
+    # Rule 13: if len(code) <= 5 then subtract 6 from qty.
+    if len(code) <= 5:
+        qty = qty - 6
+
+    # Rule 14: if ("U" in name) or ("a" in name) then clamp score to -42..46.
+    if ("U" in name) or ("a" in name):
+        if score < -42:
+            score = -42
+        elif score > 46:
+            score = 46
+
+    # Rule 15: if vip is true then swap price and score.
+    if vip is True:
+        price, score = score, price
+
+    # Rule 16: if score >= -11 then prefix name with "b0".
+    if score >= -11:
+        name = "b0" + name
+
+    # Rule 17: if qty is odd then qty = qty modulo 8.
+    if qty % 2 == 1:
+        qty = qty % 8
+
+    # Rule 18: if len(name) > 16 then set region to "north".
+    if len(name) > 16:
+        region = "north"
+
+    # Rule 19: if qty <= 3 then sort tags.
+    if qty <= 3:
+        tags = sorted(tags)
+
+    # Rule 20: always keep the first 1 tags.
+    tags = tags[:1]
+
+    return {
+        "qty": int(qty),
+        "price": int(price),
+        "score": int(score),
+        "name": str(name),
+        "code": str(code),
+        "tags": [str(t) for t in tags],
+        "vip": bool(vip),
+        "region": str(region),
+    }
+```

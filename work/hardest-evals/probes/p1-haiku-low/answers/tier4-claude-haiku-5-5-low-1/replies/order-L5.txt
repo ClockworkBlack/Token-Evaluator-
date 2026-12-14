@@ -1,0 +1,7 @@
+The statement to remove is S38 (Tepe finished before Kofes).
+
+Every contradictory cycle I found passes through the edge Tepe→Kofes. For example, Rizor→Fegel→Farum→Puti→Fasol→Lepom→Tepe→Kofes→Sodon→Sipus→Difer→Fonek→Teluk→Ledex→Rizor is a cycle. Kofes can only be entered from Tepe or Lagum, and Lagum has no incoming edges, so any cycle through Kofes uses S38.
+
+Removing S38 leaves an acyclic set of constraints. I checked this by building a full topological order of the 34 finishers that satisfies the remaining 67 statements. The order starts Lagum, Budix, Gison, Kofes, Tudul, Terox, Vomor, Gozam, Rilol, Sodon, Sipus, Difer, Fonek, Teluk, Samo, Kerer, Ninum, Mupek, Ledex, Govin, Diges, Rizor, Nules, Fegel, Farum, Puti, Fasol, Lepom, Kutis, Tepe, Bugum, Tofol, Laban, with Kudam placed after Lagum. I did not re-verify each of the 67 edges against that order individually.
+
+ANSWER: S38

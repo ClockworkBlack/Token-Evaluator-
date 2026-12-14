@@ -1,0 +1,22 @@
+Using Sprague-Grundy theory, I computed Grundy values g(n) for single heaps by hand, with moves "take 3, 4 or 7" and "split into two different sizes".
+
+Values for the sizes that matter here:
+
+| Heap | H1 = 45 | H2 = 50 | H3 = 31 | H4 = 49 | H5 = 25 | H6 = 27 |
+|---|---|---|---|---|---|---|
+| g | 5 | 2 | 5 | 8 | 2 | 6 |
+
+The XOR of these is 5 ^ 2 ^ 5 ^ 8 ^ 2 ^ 6 = 14, which is nonzero, so the position is winning for me.
+
+To win I must change one heap so that the total XOR becomes 0. That means moving a heap with value x to a position with value x ^ 14:
+
+- 45 needs value 11, but no option of 45 has it.
+- 50 needs value 12, which it cannot reach.
+- 31 needs value 11, which it cannot reach.
+- 49 needs value 6, which it can reach by splitting into 17 + 32, since g(17) ^ g(32) = 2 ^ 4 = 6.
+- 25 needs value 12, which it cannot reach.
+- 27 needs value 8, which it cannot reach.
+
+After H4 → 17 + 32, the heap values are 5, 2, 5, 2, 4, 2, 6, and their XOR is 0.
+
+ANSWER: H4 -> 17 + 32

@@ -1,0 +1,11 @@
+The cycle runs through S19 (Kuker finished before Natuk), and I believe that edge is the one to remove. I traced the cycle by hand and did not verify every alternative route, so this is not a full proof.
+
+**The cycle.** Following the statements from Ropo forward gives a cycle of about 66 edges. It starts Ropo → Fapax (S50) → Venan (S155) → Lulos (S65) → Kadis (S498) and continues through Nizax, Zipus, Palok, Movex, Punox and Zisa to Zunul, Tesam, Tiler, Lonel, Lutem, Luko and Mepek. From there it reaches Sumik, Nugom, Sofem and Gokol, then Tofax, Kakin, Zepes, Dupan, Lasex, Tarin, Serek, Nabel and Gikam, then Kezan, Mevix, Sukox, Barus, Ridak, Katel and Kuker. It then goes Kuker → Natuk (S19) → Kosol (S146) → Luner → Sotin → Tepok → Nafir → Gukun → Sotek → Dimis → Dipel → Delo → Kukak → Fanun → Rabi → Ribur → Misi → Favek → Piko → Lovar → Denar → Fosox → Rami → Rimor → Tatux → Kikax → Nabil → Repel (S82) → Fiso (S516) → Ropo (S579).
+
+**Why S19.**
+- Every route back into Ropo passes through Repel. The only ways into Repel are via Nabil, Patol or Batix, and Batix has no predecessors.
+- Following the chain further back, everything funnels through the same region: Kosol, Zasox, Luner and Resin are reachable only through Natuk. The other predecessors of that region (Megon, Zazes, Vevan and the nodes feeding them) come only from the source side (Kipi, Dekax). None of them is reachable from Ropo.
+- Natuk's only predecessors are Kuker (S19) and Megon, and Megon is unreachable from Ropo. So S19 is a bridge: every cycle through Ropo must use it.
+- By the puzzle's uniqueness guarantee, the edge on every cycle is the answer. I did not find any other single edge that every route through this region must use.
+
+ANSWER: S19

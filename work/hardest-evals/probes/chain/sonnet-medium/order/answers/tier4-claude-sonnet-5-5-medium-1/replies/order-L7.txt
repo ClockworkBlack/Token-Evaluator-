@@ -1,0 +1,14 @@
+Removing S7 ("Nukor finished before Fane") is what breaks the contradiction.
+
+I found a long cycle of "finished before" statements that cannot all hold. It runs Kugon → Pedok → Pizek → Kutox → Fikax → Meson → Kigu → … → Savil → Dufil → Bofex → Dosix → Gikos → Komok → Bovul → Reruk → Kobom → Tetir → Nukor → Fane → … → Nafen → Kugon.
+
+Removing a statement only fixes things if the statement lies on every such cycle. Most of the cycle has parallel routes, so dropping one edge there leaves another cycle intact. The exception is the edge from Nukor to Fane:
+
+- Fane's only other predecessors are Supas (S532) and Vaman (S576), and both come only from Mukis. Mukis is not reachable from anywhere on the cycle.
+- Nukor's other successors (Ferar and Seken) lead only into branches that never come back to the cycle.
+
+So every cycle must use S7, and removing it leaves no cycle.
+
+I traced this by hand from the statements. I did not run a topological sort to confirm that the remaining 877 statements are consistent.
+
+ANSWER: S7

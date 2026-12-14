@@ -1,0 +1,3 @@
+tier4-claude-haiku-5-5-low-1 1/1  spec-L9 ok
+TASKS {"spec-L9": 1.0}
+SCORE 1/1

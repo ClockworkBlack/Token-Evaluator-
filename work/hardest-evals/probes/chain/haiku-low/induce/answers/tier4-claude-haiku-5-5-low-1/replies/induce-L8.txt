@@ -1,0 +1,7 @@
+The hidden rule is SUMS, TAIL, SUMS, NEG, DBL, INC, DBL, which fits all six examples. I found it by checking the parities and differences of the outputs, then confirmed the pipeline by hand on each example.
+
+Applied to the test inputs:
+- **A:** [10, -7, -9, 4, 7, 6, 2, 1] → SUMS [10, 3, -6, -2, 5, 11, 13, 14] → TAIL [3, -6, -2, 5, 11, 13, 14] → SUMS [3, -3, -5, 0, 11, 24, 38] → NEG → DBL → INC → DBL gives [-10, 14, 22, 2, -42, -94, -150].
+- **B:** [-9, 10, 6, 4, 4, 11] → SUMS [-9, 1, 7, 11, 15, 26] → TAIL [1, 7, 11, 15, 26] → SUMS [1, 8, 19, 34, 60] → NEG → DBL → INC → DBL gives [-2, -30, -74, -134, -238].
+
+ANSWER: [[-10, 14, 22, 2, -42, -94, -150], [-2, -30, -74, -134, -238]]

@@ -1,0 +1,17 @@
+The hidden rule is TAIL, TAIL, FIRST3, SQR, SUMS, SUMS. It fits all six examples: the first two TAILs drop two leading elements, FIRST3 keeps the next three, SQR squares them, and two SUMS produce the output.
+
+For A = [1, 3, 11, 11, 10, -2, 7]:
+- TAIL, TAIL → [11, 11, 10, -2, 7]
+- FIRST3 → [11, 11, 10]
+- SQR → [121, 121, 100]
+- SUMS → [121, 242, 342]
+- SUMS → [121, 363, 705]
+
+For B = [8, 6, 3, 10, -1]:
+- TAIL, TAIL → [3, 10, -1]
+- FIRST3 → [3, 10, -1]
+- SQR → [9, 100, 1]
+- SUMS → [9, 109, 110]
+- SUMS → [9, 118, 228]
+
+ANSWER: [[121, 363, 705], [9, 118, 228]]

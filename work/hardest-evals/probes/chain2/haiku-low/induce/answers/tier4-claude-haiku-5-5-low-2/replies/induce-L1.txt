@@ -1,0 +1,15 @@
+The hidden rule is DROPMAX, FOLD, TAIL, COUNT, applied in that order. It reproduces all six examples, which I checked by hand.
+
+**Test A:** [4, 0, 6, 1, 3, 11, 9]
+- DROPMAX: [4, 0, 6, 1, 3, 9]
+- FOLD: [13, 3, 7, 7, 3, 13]
+- TAIL: [3, 7, 7, 3, 13]
+- COUNT: [2, 2, 2, 2, 1]
+
+**Test B:** [0, -6, -5, -4, 3, -9, 0, 11]
+- DROPMAX: [0, -6, -5, -4, 3, -9, 0]
+- FOLD: [0, -15, -2, -8, -2, -15, 0]
+- TAIL: [-15, -2, -8, -2, -15, 0]
+- COUNT: [2, 2, 1, 2, 2, 1]
+
+ANSWER: [[2, 2, 2, 2, 1], [2, 2, 1, 2, 2, 1]]

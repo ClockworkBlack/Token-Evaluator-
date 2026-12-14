@@ -1,0 +1,9 @@
+I could not fully pin down the hidden rule, so this answer is a best guess.
+
+The pipeline NEGALT → DIFFS → FOLD → DIFFS, with the overall output multiplied by -4, reproduces examples 1, 2, 4, 5 and 6 exactly. It fails example 3: it gives [32, -44, 0, 44, -32] where the expected output is all zeros. Example 3 is the only length-7 example, and test A also has length 7, so A's answer is the least reliable. I also could not find a 6-operation pipeline that both reproduces the -4 sign and gives zeros on example 3.
+
+Applying the pipeline to the test inputs:
+- A: NEGALT gives [11, 3, 12, 2, 6, -9, -3]; DIFFS gives [-8, 9, -10, 4, -15, 6]; FOLD gives [-2, -6, -6, -6, -6, -2]; DIFFS gives [-4, 0, 0, 0, 4]; times -4 gives [16, 0, 0, 0, -16].
+- B: NEGALT gives [-4, 2, 4, 4, 2, 5, 11, 7]; DIFFS gives [6, 2, 0, -2, 3, 6, -4]; FOLD gives [2, 8, 3, -4, 3, 8, 2]; DIFFS gives [6, -5, -7, 7, 5, -6]; times -4 gives [-24, 20, 28, -28, -20, 24].
+
+ANSWER: [[16, 0, 0, 0, -16], [-24, 20, 28, -28, -20, 24]]

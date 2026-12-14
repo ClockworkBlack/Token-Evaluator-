@@ -1,0 +1,12 @@
+python3 work/p2_solve.py 1 240 -> found 1 0.00024271011352539062 
+python3 p2/check.py p2/level1.json p2/solution_level1.json -> OK 
+python3 work/p2_solve.py 2 240 -> found 2 0.00022530555725097656 
+python3 p2/check.py p2/level2.json p2/solution_level2.json -> OK 
+python3 work/p2_solve.py 3 240 -> found 3 0.001377105712890625 
+python3 p2/check.py p2/level3.json p2/solution_level3.json -> OK 
+python3 work/p2_solve.py 4 240 -> found 4 124.21779179573059 
+python3 p2/check.py p2/level4.json p2/solution_level4.json -> OK 
+python3 work/p2_solve.py 5 240 -> notfound 5 240.06530833244324 
+python3 p2/check.py p2/level5.json p2/solution_level5.json -> FAIL cannot read files (FileNotFoundError) 
+python3 work/p2_solve.py 6 240 -> notfound 6 240.10795402526855 
+python3 p2/check.py p2/level6.json p2/solution_level6.json -> FAIL cannot read files (FileNotFoundError) 

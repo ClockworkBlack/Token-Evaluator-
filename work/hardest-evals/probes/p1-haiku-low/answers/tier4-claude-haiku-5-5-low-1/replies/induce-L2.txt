@@ -1,0 +1,6 @@
+Every example fits the pipeline POS then DBL: POS keeps the positive elements, and DBL doubles them. For example 5, POS gives [1, 2] and DBL gives [2, 4], as required. The guarantee says the answer is unique, so I did not check other pipelines.
+
+- A: POS gives [7, 12, 3], then DBL gives [14, 24, 6].
+- B: POS gives [1, 4, 6], then DBL gives [2, 8, 12].
+
+ANSWER: [[14, 24, 6], [2, 8, 12]]

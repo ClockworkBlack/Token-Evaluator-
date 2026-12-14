@@ -1,0 +1,10 @@
+The hidden rule fits all six examples as MOD3, SORTD, DIFFS, DBL, SQR, TAIL, SORTD. I checked it by hand on each example, and it reproduces every given output.
+
+Applied to the test inputs:
+
+- **A** `[7, 2, -7, 0, -6, -4]`: MOD3 → `[1,2,2,0,0,2]`, SORTD → `[2,2,2,1,0,0]`, DIFFS → `[0,0,-1,-1,0]`, DBL → `[0,0,-2,-2,0]`, SQR → `[0,0,4,4,0]`, TAIL → `[0,4,4,0]`, SORTD → `[4,4,0,0]`.
+- **B** `[-4, -8, 1, 8, -8]`: MOD3 → `[2,1,1,2,1]`, SORTD → `[2,2,1,1,1]`, DIFFS → `[0,-1,0,0]`, DBL → `[0,-2,0,0]`, SQR → `[0,4,0,0]`, TAIL → `[4,0,0]`, SORTD → `[4,0,0]`.
+
+The guarantee says the answer is unique, so I did not check other pipelines.
+
+ANSWER: [[4, 4, 0, 0], [4, 0, 0]]

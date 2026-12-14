@@ -1,0 +1,8 @@
+The hidden rule is SQR, DIFFS, FIRST3, MOD3, which fits all six examples. I checked each one by hand.
+
+- **Test A:** [-2,5,-3,7,-1,12,-4] → SQR [4,25,9,49,1,144,16] → DIFFS [21,-16,40,-48,143,-128] → FIRST3 [21,-16,40] → MOD3 [0,2,1]
+- **Test B:** [-5,3,12,-9,3,8,11,-2] → SQR [25,9,144,81,9,64,121,4] → DIFFS [-16,135,-63,-72,55,57,-117] → FIRST3 [-16,135,-63] → MOD3 [2,0,0]
+
+I did not check that this is the only pipeline of up to four operations that fits, so the uniqueness rests on the problem's guarantee.
+
+ANSWER: [[0, 2, 1], [2, 0, 0]]

@@ -1,0 +1,3 @@
+tier4-claude-opus-5-5-high-1 6/6  trace-L3 ok  trace-L4 ok  trace-L5 ok  trace-L6 ok  trace-L7 ok  trace-L8 ok
+TASKS {"trace-L3": 1.0, "trace-L4": 1.0, "trace-L5": 1.0, "trace-L6": 1.0, "trace-L7": 1.0, "trace-L8": 1.0}
+SCORE 6/6

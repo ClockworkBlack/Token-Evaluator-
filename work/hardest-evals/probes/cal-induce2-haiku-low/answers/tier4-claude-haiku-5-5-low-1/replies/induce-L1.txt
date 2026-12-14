@@ -1,0 +1,8 @@
+The hidden rule is PAIRS followed by ADDIDX, and it fits all six examples. Applying it to the test inputs:
+
+- **A:** PAIRS gives [15, 17, 12, -3, -16, -13], and ADDIDX gives [16, 19, 15, 1, -11, -7].
+- **B:** PAIRS gives [6, 6, 10, 6, -2], and ADDIDX gives [7, 8, 13, 10, 3].
+
+Checking against the examples: Example 4 gives PAIRS [-2, 6, 3, -2, 15], then ADDIDX [-1, 8, 6, 2, 20], which matches. Example 1 gives PAIRS [17, 15, 5, 0, 1, 11, 11], then ADDIDX [18, 17, 8, 4, 6, 17, 18], which matches.
+
+ANSWER: [[16, 19, 15, 1, -11, -7], [7, 8, 13, 10, 3]]

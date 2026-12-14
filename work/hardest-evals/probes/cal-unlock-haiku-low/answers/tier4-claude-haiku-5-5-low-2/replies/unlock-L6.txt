@@ -1,0 +1,43 @@
+I couldn't find a verified input by hand, so I'm not giving an `ANSWER:` line. Any input I named would be a guess.
+
+I did narrow the search. With b = 0, I worked backward from the final checks to the state that the loop must start from, then filtered those states through the earlier steps. No input survived. That result depends on a long chain of hand arithmetic, so I wouldn't rely on it being error-free. I also started a similar pass for b = 1 and didn't finish it.
+
+The search space is 20^5 ≈ 3.2 million inputs, and at most three succeed, so hand search is a poor fit here. Running the function directly is quick:
+
+```python
+import itertools
+
+def check(a, b, c, d, e):
+    s = (a * 3 + (a * b) // 2 + 14) % 79
+    t = (s + b + 2) % 37
+    if (max(s, t) < 34) or (max(s, t) > 50): return False
+    s = (s * 8 + a * c + t * 7 + abs(b - a) + 19) % 79
+    t = (t * 4 + s * 5 + 6) % 37
+    if t + c > s:
+        s = (s * 8 + t * 3 + max(a, c) + 11) % 79
+    else:
+        s = (s * 9 + t * 5 + b * a + 17) % 79
+    if not ((t >= 4) and (t <= 11)): return False
+    s = (s * 9 + d * c + t + 10) % 79
+    t = (t * 9 + s * 3 + 7) % 37
+    if (t + b) % 6 != 0: return False
+    s = (s * 3 + max(e, a) + t * 6 + 16) % 79
+    t = (t * 4 + s * 7 + min(e, c) + 18) % 37
+    if (max(s, t) < 28) or (max(s, t) > 32): return False
+    t = (t * 4 + s + min(a, c) + 7) % 37
+    s = (s * 6 + t * 3 + 3) % 79
+    if (t + a) % 13 != 3: return False
+    for i in range(4):
+        t = (t * 7 + s * 2 + i * 2 + 9) % 37
+        s = (s * 7 + t * 5 + (b * e) // 5 + 15) % 79
+    if (s + b < 74) or (s + b > 77): return False
+    s = (s * 5 + t * 5 + 2) % 79
+    t = (t * 2 + s * 4 + 13) % 37
+    if (t + b) % 10 != 8: return False
+    return True
+
+hits = [x for x in itertools.product(range(20), repeat=5) if check(*x)]
+print(hits[:3])
+```
+
+This should take well under a minute in Python. Any tuple it prints is a valid answer in the (a, b, c, d, e) order.

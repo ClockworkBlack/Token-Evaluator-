@@ -1,0 +1,17 @@
+I found a 22-move solution by working out the moves by hand, and I checked it by replaying every move on the board. The blank ends at the goal square, with no illegal moves along the way.
+
+Replayed in blocks, the blank's moves give these boards:
+
+| Moves | Board after the block |
+|---|---|
+| `LLUUR` | `4_2 / 316 / 857` |
+| `DL` | `412 / _36 / 857` |
+| `DRRU` | `412 / 83_ / 576` |
+| `LL` | `412 / _83 / 576` |
+| `DR` | `412 / 583 / 7_6` |
+| `UL` | `412 / _53 / 786` |
+| `URRDD` | `123 / 456 / 78_` (goal) |
+
+Since 22 is stated to be the shortest possible length, this sequence is optimal.
+
+ANSWER: LLUURDLDRRULLDRULURRDD

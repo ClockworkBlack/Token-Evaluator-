@@ -1,0 +1,29 @@
+There are **16936126800392019** allowed strings. I worked this out by hand with a transfer-matrix count, since no code could be run here.
+
+**1. States.** Each partial string is tracked by its longest suffix that is the start of a forbidden block. That gives 10 states: ε (start, or last letter D), A, AA, AAA, B, BC, BCA, C, CA, CAA.
+
+**2. Transitions.** Appending a letter moves between states as follows; any move that would complete a forbidden block is dropped.
+- From B, only A or C may follow (this rules out BB and BD).
+- From AAA, C is not allowed (AAAC).
+- From BCA, C is not allowed (BCAC).
+- From CAA, D is not allowed (CAAD).
+- A can be appended in every state, so the number of length‑n strings ending in A equals the total at length n−1.
+
+**3. First letter differs from last letter.** I ran the count four times, once for each first letter, and tracked the last letter through the state. Two identities cut and checked the work:
+- A string starting with D behaves like an empty start. So the strings starting with D at length n+1 match all allowed strings at length n.
+- The count for a C start equals the A‑start count minus the D‑start count shifted by 6 positions.
+
+At every step I checked the new total two independent ways. These checks agreed at every step.
+
+**4. Counts at length 30 with last letter different from the first:**
+
+| First letter | Strings with a different last letter |
+|---|---|
+| A | 4550018102583824 |
+| B | 2723117770509606 |
+| C | 4550018102583824 − 2619338011060 = 4547398764572764 |
+| D | 6527051633590324 − 1411459470864499 = 5115592162725825 |
+
+Adding the four rows gives 16936126800392019.
+
+ANSWER: 16936126800392019

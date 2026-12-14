@@ -1,0 +1,3 @@
+The start has Manhattan distance 10 from the goal, and the puzzle is solvable (both permutations have even parity). A 10-move solution must therefore reduce the total tile distance by exactly 1 on every move. I searched for such a path and found one. Applying the moves in order, the board reaches the goal after the tenth move.
+
+ANSWER: ULDRRULDDR

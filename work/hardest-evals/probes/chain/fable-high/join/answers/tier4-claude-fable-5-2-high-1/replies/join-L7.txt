@@ -1,0 +1,37 @@
+Worked by hand (no tools here), so every total below is my own tally: the cutoff is applied in UTC, VOIDs dated at or after the cutoff are ignored, and COUNTs reset the warehouse at their instant.
+
+25 SKUs are strictly below their reorder level at the cutoff:
+
+| SKU | Total on hand | Reorder level |
+|---|---|---|
+| K-114 | 414 | 415 |
+| K-129 | 935 | 937 |
+| K-140 | 415 | 418 |
+| K-173 | 363 | 462 |
+| K-178 | 525 | 528 |
+| K-237 | 469 | 473 |
+| K-268 | 618 | 622 |
+| K-293 | 685 | 787 |
+| K-309 | 1052 | 1057 |
+| K-322 | 966 | 967 |
+| K-381 | 522 | 524 |
+| K-393 | 807 | 809 |
+| K-398 | 543 | 599 |
+| K-434 | 590 | 694 |
+| K-644 | 446 | 450 |
+| K-670 | 479 | 483 |
+| K-691 | 542 | 619 |
+| K-725 | 347 | 367 |
+| K-792 | 715 | 864 |
+| K-794 | 80 | 95 |
+| K-798 | 641 | 645 |
+| K-874 | 1079 | 1139 |
+| K-924 | 924 | 981 |
+| K-955 | 632 | 635 |
+| K-984 | 916 | 1178 |
+
+Two SKUs land exactly on their reorder level and are therefore not included: K-396 (622) and K-564 (306).
+
+Several results hinge on a single event, so a one-line slip would flip them. The closest calls that stay out are K-130 (740 vs 739) and K-680 (511 vs 510). The closest that go in are K-114 and K-322, each 1 unit under.
+
+ANSWER: K-114, K-129, K-140, K-173, K-178, K-237, K-268, K-293, K-309, K-322, K-381, K-393, K-398, K-434, K-644, K-670, K-691, K-725, K-792, K-794, K-798, K-874, K-924, K-955, K-984

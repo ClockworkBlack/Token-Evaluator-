@@ -1,0 +1,16 @@
+The hidden rule is REV, SWAP, ROT, SWAP, MOD3, and it reproduces all six examples. I found it by hand, with no code run.
+
+- **Lengths** are preserved in every example, so the pipeline uses no ODDS, TAIL, or INIT.
+- **Residue multisets** match between input and output in every example, so MOD3 is applied once and no net INC/DEC/DBL/NEG survives.
+- **Positions** then fit REV, SWAP, ROT, SWAP, with MOD3 applied elementwise (it commutes with these reorderings).
+
+Checks against the examples:
+- Ex. 3: [8, -1, 9, -7, -7] → REV, SWAP, ROT, SWAP gives [0, 2, 2, 2, 2] after MOD3.
+- Ex. 6: [5, 5, -8, -2, 4, 7, -1, -5] → [1, 1, 1, 1, 1, 2, 2, 2].
+- The other four examples also match.
+
+Test A: [0, 2, 6, -4, 0] → REV [0, -4, 6, 2, 0] → SWAP [-4, 0, 6, 2, 0] → ROT [0, 6, 2, 0, -4] → SWAP [6, 0, 2, 0, -4] → MOD3 [0, 0, 2, 0, 2].
+
+Test B: [8, 2, -3, 2, -7, -6, 9] → REV [9, -6, -7, 2, -3, 2, 8] → SWAP [-6, 9, -7, 2, -3, 2, 8] → ROT [9, -7, 2, -3, 2, 8, -6] → SWAP [-7, 9, 2, -3, 2, 8, -6] → MOD3 [2, 0, 2, 0, 2, 2, 0].
+
+ANSWER: [[0, 0, 2, 0, 2], [2, 0, 2, 0, 2, 2, 0]]

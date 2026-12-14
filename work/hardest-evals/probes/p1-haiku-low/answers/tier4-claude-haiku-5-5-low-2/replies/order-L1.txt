@@ -1,0 +1,5 @@
+Removing **S5** leaves a consistent set. The order Nade, Bupun, Kobom, Nato, Moren, Zibal satisfies S1, S2, S3, S4, S6, S7, S8, S9 and S10.
+
+The contradictions come from two cycles: Zibal < Nade < Kobom < Nato < Zibal (S5, S2, S3, S1) and Nade < Kobom < Zibal < Nade (S2, S10, S5). Both contain S5 and S2. Removing S2 leaves the cycle Nade < Bupun < Kobom < Zibal < Nade (S6, S7, S10, S5), so only S5 works.
+
+ANSWER: S5

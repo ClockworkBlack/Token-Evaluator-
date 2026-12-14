@@ -1,0 +1,27 @@
+Ten SKUs are strictly below their reorder level at the cutoff (2026-11-25T01:45:00 UTC). I worked this by hand from the log, with no code run.
+
+**Cutoff and voids**
+- Every event up to E1357 counts, plus E1382, which falls at 00:33 UTC on 11-25. Everything else is at or after the cutoff.
+- Voids E1358, E1383 and E1386 land at or after the cutoff, so they cancel nothing. That keeps E1332 and E1382 in play.
+
+**SKUs below reorder level**
+
+| SKU | Total on hand | Reorder level |
+|---|---|---|
+| K-119 | 176 | 180 |
+| K-178 | 263 | 267 |
+| K-267 | 301 | 405 |
+| K-378 | 489 | 490 |
+| K-489 | 272 | 274 |
+| K-491 | 230 | 231 |
+| K-622 | 220 | 259 |
+| K-682 | 237 | 258 |
+| K-711 | 77 | 99 |
+| K-761 | 335 | 442 |
+
+**Near misses that are not below**
+- K-742 totals 333 against 333, and K-774 totals 323 against 323. Both are equal, so neither is strictly below.
+- K-314 (160 vs 159) and K-835 (415 vs 414) are each one unit above.
+- K-325 (129 vs 127), K-862 (354 vs 353) and K-921 (507 vs 504) are also just above.
+
+ANSWER: K-119, K-178, K-267, K-378, K-489, K-491, K-622, K-682, K-711, K-761

@@ -1,0 +1,16 @@
+The rule is HALFSWAP followed by REV. It fits all six examples:
+
+- **Ex 1:** HALFSWAP gives [-8,-2,-5,2,4,-2,10], and REV gives [10,-2,4,2,-5,-2,-8]. ✓
+- **Ex 2:** [5,4,4,11,11,9,4] reversed is [4,9,11,11,4,4,5]. ✓
+- **Ex 3:** [12,9,1,-3,-3] reversed is [-3,-3,1,9,12]. ✓
+- **Ex 4:** [6,-6,-1,-6,4,-5,8,7] reversed is [7,8,-5,4,-6,-1,-6,6]. ✓
+- **Ex 5:** [-4,3,12,3,5,11,3] reversed is [3,11,5,3,12,3,-4]. ✓
+- **Ex 6:** [8,12,-9,8,11,10,1] reversed is [1,10,11,8,-9,12,8]. ✓
+
+**Test A** [7, 10, -3, 3, -3, -7, -9, -7] (n=8, move first 4 to the end):
+[-3, -7, -9, -7, 7, 10, -3, 3], then reversed: [3, -3, 10, 7, -7, -9, -7, -3].
+
+**Test B** [10, 11, -4, -2, 4] (n=5, move first 2 to the end):
+[-4, -2, 4, 10, 11], then reversed: [11, 10, 4, -2, -4].
+
+ANSWER: [[3, -3, 10, 7, -7, -9, -7, -3], [11, 10, 4, -2, -4]]

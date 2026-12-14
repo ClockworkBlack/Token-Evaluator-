@@ -1,0 +1,9 @@
+Working it out by hand, a=7, b=12, c=8 returns True (c=6 should also work, since only |c − a| matters).
+
+Check, step by step:
+- `s = (7 + 12 + 15) % 101 = 34`, which is in the range 31 to 36. `t = (204 + 96 + 11) % 83 = 62`.
+- `s = (272 + 1 + 124 + 12) % 101 = 5`. `t = (434 + 20 + 18) % 83 = 57`. `s + b = 17`, which is at most 23, so it passes.
+- `t = (342 + 5 + 28 + 6) % 83 = 49`. `min(s, t) = 5`, which is in the range 5 to 6.
+- `t = (441 + 5 + 9) % 83 = 40`. `s = (30 + 160 + 18) % 101 = 6`. `s + b = 18`, so it returns True.
+
+ANSWER: [7, 12, 8]

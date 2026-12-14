@@ -1,0 +1,145 @@
+```python
+import re
+
+def transform(rec):
+    qty = rec["qty"]
+    price = rec["price"]
+    score = rec["score"]
+    name = rec["name"]
+    code = rec["code"]
+    tags = list(rec["tags"])
+    vip = rec["vip"]
+    region = rec["region"]
+
+    # Rule 1
+    if not (price <= 1080):
+        if "bulk" not in tags:
+            tags.append("bulk")
+
+    # Rule 2
+    if len(tags) > 4 and len(name) > 11:
+        price = price * 2
+
+    # Rule 3
+    if qty > 48:
+        score = score + len(tags)
+
+    # Rule 4
+    if qty < 37:
+        name = name.upper()
+
+    # Rule 5
+    qty = qty - 19
+
+    # Rule 6
+    if -11 <= qty <= -5:
+        score = score - 9
+
+    # Rule 7
+    if price < 727:
+        name, code = code, name
+
+    # Rule 8
+    qty = qty % 11
+
+    # Rule 9
+    if "H3" in name:
+        name = name + "xyR"
+
+    # Rule 10
+    code = re.sub(r" {2,}", " ", code)
+
+    # Rule 11 (skips rule 12 when true)
+    skip12 = (price % 6 == 0)
+
+    # Rule 12
+    if not skip12:
+        if score < 21:
+            name = name.replace("NE", "")
+
+    # Rule 13
+    if "green" in tags:
+        name = name.replace(" ", "")
+
+    # Rule 14
+    code = code.lower()
+
+    # Rule 15
+    if region not in ("south", "central"):
+        tags = sorted(tags)
+
+    # Rule 16
+    if not vip:
+        if len(code) < 5:
+            code = "x" * (5 - len(code)) + code
+
+    # Rule 17
+    code = "y" + code
+
+    # Rule 18
+    if "old" in tags:
+        score = score - 18
+
+    # Rule 19
+    if "new" in tags:
+        price = price // 5
+
+    # Rule 20
+    if len(tags) >= 5:
+        code = code + "1-"
+
+    # Rule 21
+    qty = qty + 9
+
+    # Rule 22
+    if "hb" not in code:
+        code = code + "1a"
+
+    # Rule 23
+    if not (len(name) <= 12):
+        name = name + "19-"
+
+    # Rule 24 (skips rules 25 and 26 when true)
+    skip25_26 = region in ("south", "east", "west")
+
+    if not skip25_26:
+        # Rule 25
+        name = name[::-1]
+        # Rule 26
+        if not vip:
+            score = score + price
+
+    # Rule 27
+    if len(code) <= 13:
+        score, qty = qty, score
+
+    # Rule 28
+    vip = not vip
+
+    # Rule 29
+    if score % 6 == 0:
+        price = price * 2
+
+    # Rule 30
+    if "ym" not in code:
+        code = code + "9xb"
+
+    # Rule 31
+    if "xb" not in code:
+        score = score + 23
+
+    # Rule 32
+    if price == 786:
+        vip = not vip
+
+    return {
+        "qty": int(qty),
+        "price": int(price),
+        "score": int(score),
+        "name": str(name),
+        "code": str(code),
+        "tags": list(tags),
+        "vip": bool(vip),
+        "region": str(region),
+    }
+```

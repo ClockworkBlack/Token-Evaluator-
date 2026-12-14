@@ -1,0 +1,1006 @@
+{
+ "tasks": [
+  {
+   "id": "B1",
+   "suite": "tier1",
+   "title": "Compare two version numbers",
+   "what_it_is": "The model must write a function that says which of two software version strings is newer, following the official Semantic Versioning rules including pre-release tags. Build-metadata suffixes must be ignored.",
+   "how_graded": "Hidden tests run on the model's code.",
+   "results": {
+    "haiku-5-5 low": {
+     "passed": true,
+     "note": ""
+    },
+    "haiku-5-5 medium": {
+     "passed": true,
+     "note": ""
+    },
+    "haiku-5-5 high": {
+     "passed": true,
+     "note": ""
+    },
+    "haiku-5-5 xhigh": {
+     "passed": true,
+     "note": ""
+    },
+    "haiku-5-5 max": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 low": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 medium": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 high": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 xhigh": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 max": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 low": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 medium": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 high": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 xhigh": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 max": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 low": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 medium": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 high": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 xhigh": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 max": {
+     "passed": true,
+     "note": ""
+    }
+   }
+  },
+  {
+   "id": "B2",
+   "suite": "tier1",
+   "title": "Parse duration text into seconds",
+   "what_it_is": "The model must write a function that turns text like 1h30m or 1.5h into a number of seconds, under strict format rules about unit order, leading zeros and fractions. Anything malformed must raise an error and halves round away from zero.",
+   "how_graded": "Hidden tests run on the model's code.",
+   "results": {
+    "haiku-5-5 low": {
+     "passed": true,
+     "note": ""
+    },
+    "haiku-5-5 medium": {
+     "passed": true,
+     "note": ""
+    },
+    "haiku-5-5 high": {
+     "passed": true,
+     "note": ""
+    },
+    "haiku-5-5 xhigh": {
+     "passed": true,
+     "note": ""
+    },
+    "haiku-5-5 max": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 low": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 medium": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 high": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 xhigh": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 max": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 low": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 medium": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 high": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 xhigh": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 max": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 low": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 medium": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 high": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 xhigh": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 max": {
+     "passed": true,
+     "note": ""
+    }
+   }
+  },
+  {
+   "id": "B3",
+   "suite": "tier1",
+   "title": "Fix a buggy interval merger",
+   "what_it_is": "The model is given a function that merges overlapping number ranges but wrongly leaves ranges that only touch at an endpoint. It must write a corrected version that also does not change its input.",
+   "how_graded": "Hidden tests run on the model's code.",
+   "results": {
+    "haiku-5-5 low": {
+     "passed": true,
+     "note": ""
+    },
+    "haiku-5-5 medium": {
+     "passed": true,
+     "note": ""
+    },
+    "haiku-5-5 high": {
+     "passed": true,
+     "note": ""
+    },
+    "haiku-5-5 xhigh": {
+     "passed": true,
+     "note": ""
+    },
+    "haiku-5-5 max": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 low": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 medium": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 high": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 xhigh": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 max": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 low": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 medium": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 high": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 xhigh": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 max": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 low": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 medium": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 high": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 xhigh": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 max": {
+     "passed": true,
+     "note": ""
+    }
+   }
+  },
+  {
+   "id": "C1",
+   "suite": "tier1",
+   "title": "Pick the better delivery courier",
+   "what_it_is": "From on-time delivery counts overall and split by city and rural areas, the model must decide which of two couriers to recommend when about 60 percent of parcels are rural. It answers A or B.",
+   "how_graded": "The answer is compared with a key.",
+   "results": {
+    "haiku-5-5 low": {
+     "passed": true,
+     "note": ""
+    },
+    "haiku-5-5 medium": {
+     "passed": true,
+     "note": ""
+    },
+    "haiku-5-5 high": {
+     "passed": true,
+     "note": ""
+    },
+    "haiku-5-5 xhigh": {
+     "passed": true,
+     "note": ""
+    },
+    "haiku-5-5 max": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 low": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 medium": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 high": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 xhigh": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 max": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 low": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 medium": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 high": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 xhigh": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 max": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 low": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 medium": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 high": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 xhigh": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 max": {
+     "passed": true,
+     "note": ""
+    }
+   }
+  },
+  {
+   "id": "C2",
+   "suite": "tier1",
+   "title": "Schedule nine jobs on two workers",
+   "what_it_is": "Given nine jobs with durations and prerequisites and two workers, the model must work out the shortest possible total time to finish everything. It answers with a whole number of hours.",
+   "how_graded": "The answer is compared with a key.",
+   "results": {
+    "haiku-5-5 low": {
+     "passed": true,
+     "note": ""
+    },
+    "haiku-5-5 medium": {
+     "passed": true,
+     "note": ""
+    },
+    "haiku-5-5 high": {
+     "passed": true,
+     "note": ""
+    },
+    "haiku-5-5 xhigh": {
+     "passed": true,
+     "note": ""
+    },
+    "haiku-5-5 max": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 low": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 medium": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 high": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 xhigh": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 max": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 low": {
+     "passed": false,
+     "note": "answered 17, key 16"
+    },
+    "opus-5-5 medium": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 high": {
+     "passed": false,
+     "note": "answered 17, key 16"
+    },
+    "opus-5-5 xhigh": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 max": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 low": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 medium": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 high": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 xhigh": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 max": {
+     "passed": true,
+     "note": ""
+    }
+   }
+  },
+  {
+   "id": "C3",
+   "suite": "tier1",
+   "title": "Count failed logins before outage",
+   "what_it_is": "From a log with timestamps in different time zones, the model must count distinct users with a failed login in the ten minutes before an outage. It answers with a whole number.",
+   "how_graded": "The answer is compared with a key.",
+   "results": {
+    "haiku-5-5 low": {
+     "passed": false,
+     "note": "answered 6, key 7"
+    },
+    "haiku-5-5 medium": {
+     "passed": false,
+     "note": "answered 6, key 7"
+    },
+    "haiku-5-5 high": {
+     "passed": true,
+     "note": ""
+    },
+    "haiku-5-5 xhigh": {
+     "passed": true,
+     "note": ""
+    },
+    "haiku-5-5 max": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 low": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 medium": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 high": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 xhigh": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 max": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 low": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 medium": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 high": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 xhigh": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 max": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 low": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 medium": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 high": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 xhigh": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 max": {
+     "passed": true,
+     "note": ""
+    }
+   }
+  },
+  {
+   "id": "H1",
+   "suite": "tier2",
+   "title": "Schedule nine jobs, harder plan",
+   "what_it_is": "Given nine jobs with durations and prerequisites and two workers, the model must work out the shortest possible total time to finish everything. It answers with a whole number of hours.",
+   "how_graded": "The answer is compared with a key.",
+   "results": {
+    "haiku-5-5 low": {
+     "passed": true,
+     "note": ""
+    },
+    "haiku-5-5 medium": {
+     "passed": true,
+     "note": ""
+    },
+    "haiku-5-5 high": {
+     "passed": true,
+     "note": ""
+    },
+    "haiku-5-5 xhigh": {
+     "passed": true,
+     "note": ""
+    },
+    "haiku-5-5 max": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 low": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 medium": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 high": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 xhigh": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 max": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 low": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 medium": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 high": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 xhigh": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 max": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 low": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 medium": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 high": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 xhigh": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 max": {
+     "passed": true,
+     "note": ""
+    }
+   }
+  },
+  {
+   "id": "H2",
+   "suite": "tier2",
+   "title": "Find the presenter running order",
+   "what_it_is": "Seven people present in seven slots, and a list of rules about who may stand next to whom and how many people sit between others. The model must work out the one valid order of names.",
+   "how_graded": "The answer is compared with a key.",
+   "results": {
+    "haiku-5-5 low": {
+     "passed": true,
+     "note": ""
+    },
+    "haiku-5-5 medium": {
+     "passed": true,
+     "note": ""
+    },
+    "haiku-5-5 high": {
+     "passed": true,
+     "note": ""
+    },
+    "haiku-5-5 xhigh": {
+     "passed": true,
+     "note": ""
+    },
+    "haiku-5-5 max": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 low": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 medium": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 high": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 xhigh": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 max": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 low": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 medium": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 high": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 xhigh": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 max": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 low": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 medium": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 high": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 xhigh": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 max": {
+     "passed": true,
+     "note": ""
+    }
+   }
+  },
+  {
+   "id": "H3",
+   "suite": "tier2",
+   "title": "Predict a Python program's output",
+   "what_it_is": "The model must read a short Python program with tricky behaviours, such as late-binding lambdas and a shared default list, and write out exactly what it prints. The answer is a list of output lines.",
+   "how_graded": "The answer is compared with a key.",
+   "results": {
+    "haiku-5-5 low": {
+     "passed": true,
+     "note": ""
+    },
+    "haiku-5-5 medium": {
+     "passed": true,
+     "note": ""
+    },
+    "haiku-5-5 high": {
+     "passed": true,
+     "note": ""
+    },
+    "haiku-5-5 xhigh": {
+     "passed": true,
+     "note": ""
+    },
+    "haiku-5-5 max": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 low": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 medium": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 high": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 xhigh": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 max": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 low": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 medium": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 high": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 xhigh": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 max": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 low": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 medium": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 high": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 xhigh": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 max": {
+     "passed": true,
+     "note": ""
+    }
+   }
+  },
+  {
+   "id": "H4",
+   "suite": "tier2",
+   "title": "Total weighted token usage",
+   "what_it_is": "From a table of eight requests, the model must add up tokens with different weights for input, cache write, cache read and output. It answers with one whole number.",
+   "how_graded": "The answer is compared with a key.",
+   "results": {
+    "haiku-5-5 low": {
+     "passed": true,
+     "note": ""
+    },
+    "haiku-5-5 medium": {
+     "passed": true,
+     "note": ""
+    },
+    "haiku-5-5 high": {
+     "passed": true,
+     "note": ""
+    },
+    "haiku-5-5 xhigh": {
+     "passed": true,
+     "note": ""
+    },
+    "haiku-5-5 max": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 low": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 medium": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 high": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 xhigh": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 max": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 low": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 medium": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 high": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 xhigh": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 max": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 low": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 medium": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 high": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 xhigh": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 max": {
+     "passed": true,
+     "note": ""
+    }
+   }
+  },
+  {
+   "id": "H5",
+   "suite": "tier2",
+   "title": "Write an arithmetic expression evaluator",
+   "what_it_is": "The model must write a function that evaluates arithmetic text with Python's precedence and error rules, without using eval or similar shortcuts. Malformed input and division by zero must raise the right errors.",
+   "how_graded": "Hidden tests run on the model's code.",
+   "results": {
+    "haiku-5-5 low": {
+     "passed": true,
+     "note": ""
+    },
+    "haiku-5-5 medium": {
+     "passed": true,
+     "note": ""
+    },
+    "haiku-5-5 high": {
+     "passed": true,
+     "note": ""
+    },
+    "haiku-5-5 xhigh": {
+     "passed": false,
+     "note": "uses a forbidden call; 0/426 failed:"
+    },
+    "haiku-5-5 max": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 low": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 medium": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 high": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 xhigh": {
+     "passed": true,
+     "note": ""
+    },
+    "sonnet-5-5 max": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 low": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 medium": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 high": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 xhigh": {
+     "passed": true,
+     "note": ""
+    },
+    "opus-5-5 max": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 low": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 medium": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 high": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 xhigh": {
+     "passed": true,
+     "note": ""
+    },
+    "fable-5-2 max": {
+     "passed": true,
+     "note": ""
+    }
+   }
+  }
+ ],
+ "settings_order": [
+  "haiku-5-5 low",
+  "haiku-5-5 medium",
+  "haiku-5-5 high",
+  "haiku-5-5 xhigh",
+  "haiku-5-5 max",
+  "sonnet-5-5 low",
+  "sonnet-5-5 medium",
+  "sonnet-5-5 high",
+  "sonnet-5-5 xhigh",
+  "sonnet-5-5 max",
+  "opus-5-5 low",
+  "opus-5-5 medium",
+  "opus-5-5 high",
+  "opus-5-5 xhigh",
+  "opus-5-5 max",
+  "fable-5-2 low",
+  "fable-5-2 medium",
+  "fable-5-2 high",
+  "fable-5-2 xhigh",
+  "fable-5-2 max"
+ ],
+ "check": "Recomputed per-suite pass counts for the 20 settings x 2 suites all 40 matched the 'pass' values in tier1/runs.jsonl and tier2/runs.jsonl."
+}

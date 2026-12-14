@@ -480,8 +480,13 @@ def checkin_run(a):
     if rc == 0 and out.strip():
         lines.append(out.strip())
     try:
-        with open(os.path.join(root, "handoff", "handovers.json"), encoding="utf-8") as f:
-            waiting = [h for h in json.load(f) if not h.get("session_id")]
+        for lp in (os.path.join(root, "handoff", "handovers", "handovers.json"), os.path.join(root, "handoff", "handovers.json")):
+            if os.path.exists(lp):
+                with open(lp, encoding="utf-8") as f:
+                    waiting = [h for h in json.load(f) if not h.get("session_id")]
+                break
+        else:
+            waiting = []
     except (OSError, ValueError):
         waiting = []
     for h in waiting:

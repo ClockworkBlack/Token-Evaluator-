@@ -1,0 +1,298 @@
+The function below runs the 205 rules in order with an index loop. Each rule is a (condition, action) pair, and an action can stop the run or skip the next j rules. I could not run it here, so it has not been tested.
+
+```python
+import re
+
+STOP = "stop"
+
+
+def transform(rec):
+    r = dict(rec)
+    r["tags"] = list(rec["tags"])
+
+    def S(k, v):
+        r[k] = v
+
+    def swap(a, b):
+        r[a], r[b] = r[b], r[a]
+
+    def collapse(s):
+        return re.sub(" {2,}", " ", s)
+
+    def add_tag(x):
+        if x not in r["tags"]:
+            r["tags"].append(x)
+
+    def remove_tag(x):
+        r["tags"] = [t for t in r["tags"] if t != x]
+
+    def lpad(s, z, n):
+        while len(s) < n:
+            s = z + s
+        return s
+
+    def clamp(k, a, b):
+        v = r[k]
+        if v < a:
+            v = a
+        elif v > b:
+            v = b
+        r[k] = v
+
+    def stop():
+        return STOP
+
+    def skip(j):
+        return j
+
+    T = lambda: True
+    nt = lambda: len(r["tags"])
+
+    rules = [
+        # 1
+        (lambda: "ra" in r["name"], lambda: S("price", r["price"] + r["score"])),
+        (lambda: len(r["name"]) <= 17, lambda: S("name", r["name"].strip(" "))),
+        (lambda: r["code"].startswith("C8A") or r["price"] >= 147, stop),
+        (lambda: r["vip"] or "fK" in r["code"], lambda: S("code", collapse(r["code"]))),
+        (lambda: r["price"] == 40, lambda: S("code", "00c" + r["code"])),
+        (lambda: len(r["code"]) >= 7, lambda: S("score", r["score"] + 25)),
+        (lambda: "K" in r["code"], lambda: skip(1)),
+        (lambda: r["vip"] or "bulk" in r["tags"], lambda: S("qty", r["qty"] - 24)),
+        (lambda: r["score"] >= -25, lambda: swap("qty", "price")),
+        (T, lambda: S("name", r["name"].strip(" "))),
+        # 11
+        (lambda: nt() == 2, lambda: S("region", "west")),
+        (lambda: r["qty"] < 34, lambda: S("price", r["price"] * 2)),
+        (lambda: "t" in r["name"], lambda: S("score", r["score"] - 8)),
+        (lambda: "bo" in r["name"], lambda: S("price", r["price"] + 25)),
+        (lambda: r["qty"] % 3 == 0, lambda: swap("score", "qty")),
+        (T, lambda: S("score", r["score"] - 20)),
+        (T, lambda: S("score", r["score"] + 6)),
+        (T, lambda: S("score", r["score"] + len(r["code"]))),
+        (T, lambda: S("vip", False)),
+        (lambda: nt() > 1, lambda: S("qty", r["qty"] % 15)),
+        # 21
+        (T, lambda: S("code", "aKR" + r["code"])),
+        (lambda: len(r["code"]) < 7, lambda: S("qty", 11)),
+        (lambda: r["score"] % 4 == 0, lambda: S("qty", r["qty"] - 10)),
+        (lambda: nt() >= 1, lambda: S("qty", r["qty"] // 2)),
+        (T, lambda: S("tags", r["tags"][::-1])),
+        (T, lambda: S("name", r["name"] + "yxy")),
+        (lambda: r["qty"] <= 25, lambda: S("qty", r["qty"] % 4)),
+        (lambda: nt() > 0, lambda: S("qty", r["qty"] % 13)),
+        (lambda: r["qty"] % 6 == 0 or r["price"] % 2 == 1, lambda: S("price", r["price"] - 3)),
+        (lambda: len(r["code"]) == 10, lambda: S("price", r["price"] + 10)),
+        # 31
+        (lambda: r["score"] % 6 == 0, lambda: add_tag("old")),
+        (T, lambda: S("name", r["name"].replace("L", "a9"))),
+        (T, lambda: S("score", r["score"] + r["qty"])),
+        (T, lambda: S("name", r["name"].lower())),
+        (lambda: "new" in r["tags"], lambda: S("name", r["name"][::-1])),
+        (T, lambda: S("vip", not r["vip"])),
+        (T, lambda: S("code", "acx" + r["code"])),
+        (lambda: nt() <= 4, lambda: S("score", r["score"] + 16)),
+        (T, lambda: S("code", "c" + r["code"])),
+        (T, lambda: S("code", r["code"] + "KK")),
+        # 41
+        (T, lambda: S("score", r["score"] - 17)),
+        (lambda: "gift" in r["tags"], lambda: S("code", r["code"][:12])),
+        (lambda: r["price"] % 6 == 0, lambda: S("score", r["score"] + 16)),
+        (T, lambda: swap("qty", "price")),
+        (lambda: r["qty"] % 3 == 0 or r["region"] in ("north", "west", "central"),
+         lambda: S("code", r["code"][::-1])),
+        (lambda: r["price"] % 6 == 0, stop),
+        (lambda: r["score"] > 17, lambda: S("code", r["code"][:8])),
+        (lambda: len(r["name"]) == 17, lambda: S("code", r["code"].upper())),
+        (lambda: r["score"] % 2 != 0, lambda: S("score", r["score"] + nt())),
+        (T, lambda: remove_tag("sale")),
+        # 51
+        (T, lambda: S("price", r["price"] - 12)),
+        (lambda: r["region"] in ("north", "west") or r["qty"] % 2 == 1,
+         lambda: S("name", r["name"].replace("y", "zx"))),
+        (lambda: r["score"] % 2 == 1, lambda: S("name", r["name"].upper())),
+        (T, lambda: S("name", r["name"].replace("x", "z"))),
+        (T, lambda: S("tags", sorted(r["tags"]))),
+        (T, lambda: S("region", "north")),
+        (T, lambda: clamp("score", -59, -47)),
+        (lambda: len(r["name"]) < 17, lambda: skip(2)),
+        (T, lambda: S("score", r["score"] - 11)),
+        (T, lambda: S("code", lpad(r["code"], "0", 13))),
+        # 61
+        (lambda: r["price"] % 4 == 0, lambda: S("qty", r["qty"] // 2)),
+        (T, lambda: S("vip", not r["vip"])),
+        (lambda: r["price"] <= -9, lambda: S("name", lpad(r["name"], "x", 17))),
+        (T, lambda: S("qty", r["qty"] // 2)),
+        (T, lambda: S("score", r["score"] * 2)),
+        (lambda: r["price"] % 2 == 0 or r["region"] in ("south", "east", "west"),
+         lambda: S("name", r["name"].lower())),
+        (lambda: "zx" in r["name"] or r["name"].startswith("VZX"),
+         lambda: S("score", r["score"] // 5)),
+        (lambda: nt() > 4, lambda: S("score", r["score"] + r["price"])),
+        (lambda: r["score"] % 2 == 0, lambda: S("score", r["score"] // 2)),
+        (T, lambda: S("score", r["score"] // 4)),
+        # 71
+        (lambda: r["name"].startswith("z"), lambda: remove_tag("blue")),
+        (lambda: nt() == 0, lambda: S("name", r["name"] + "-")),
+        (lambda: nt() == 1, lambda: clamp("score", -30, -27)),
+        (lambda: nt() <= 1, lambda: S("name", r["name"].upper())),
+        (T, lambda: S("code", r["code"][::-1])),
+        (lambda: r["score"] % 2 == 0, stop),
+        (lambda: r["qty"] % 3 == 0, lambda: S("score", r["score"] + r["qty"])),
+        (T, lambda: S("score", r["score"] * 3)),
+        (lambda: r["name"].startswith("X"), lambda: S("name", r["name"].replace("O", "y"))),
+        (lambda: nt() >= 3, lambda: S("code", r["code"].replace("R", "Q0"))),
+        # 81
+        (lambda: "blue" in r["tags"], lambda: swap("name", "code")),
+        (T, lambda: S("score", r["score"] + len(r["name"]))),
+        (T, lambda: S("price", r["price"] // 3)),
+        (T, lambda: S("tags", r["tags"][::-1])),
+        (lambda: r["code"].startswith("c"), lambda: S("price", r["price"] - 4)),
+        (lambda: r["score"] >= -8, lambda: S("code", "yK-" + r["code"])),
+        (lambda: nt() > 1, stop),
+        (T, lambda: S("price", r["price"] * 3)),
+        (T, lambda: S("name", collapse(r["name"]))),
+        (lambda: nt() <= 0, lambda: skip(3)),
+        # 91
+        (T, lambda: S("name", r["name"].replace("K", "y"))),
+        (T, lambda: S("qty", r["qty"] + 14)),
+        (lambda: "green" in r["tags"], lambda: add_tag("bulk")),
+        (T, lambda: S("qty", r["qty"] // 3)),
+        (T, lambda: S("qty", r["qty"] + r["price"])),
+        (lambda: r["qty"] % 6 == 0, lambda: S("qty", r["qty"] - 16)),
+        (T, lambda: swap("qty", "score")),
+        (T, lambda: swap("price", "score")),
+        (lambda: r["score"] % 2 == 1, lambda: add_tag("red")),
+        (lambda: r["price"] % 2 == 0, lambda: S("region", "east")),
+        # 101
+        (lambda: r["score"] % 5 == 0, lambda: skip(1)),
+        (T, lambda: S("qty", r["qty"] + 5)),
+        (lambda: r["score"] == -21, lambda: S("score", r["score"] + nt())),
+        (T, lambda: remove_tag("new")),
+        (T, lambda: S("qty", r["qty"] + 15)),
+        (T, lambda: S("price", r["price"] + 2)),
+        (lambda: r["qty"] % 2 == 0 and nt() <= 1, lambda: swap("score", "price")),
+        (lambda: "old" not in r["tags"], lambda: S("score", r["score"] - 5)),
+        (lambda: r["price"] % 2 == 1, lambda: S("score", r["score"] + nt())),
+        (lambda: r["score"] % 3 == 0, lambda: S("qty", r["qty"] + 8)),
+        # 111
+        (T, lambda: swap("qty", "price")),
+        (T, lambda: S("tags", r["tags"][::-1])),
+        (lambda: r["price"] % 4 == 0, lambda: skip(3)),
+        (lambda: r["score"] == -5, lambda: S("code", r["code"][::-1])),
+        (lambda: r["score"] % 5 == 0, lambda: add_tag("gift")),
+        (T, lambda: S("name", r["name"] + "KK")),
+        (T, lambda: S("qty", r["qty"] - 13)),
+        (T, lambda: S("score", r["score"] * 2)),
+        (lambda: r["qty"] % 2 == 1, lambda: S("code", collapse(r["code"]))),
+        (lambda: nt() == 1, lambda: S("name", r["name"].replace("X", "bR"))),
+        # 121
+        (T, lambda: S("score", r["score"] + len(r["name"]))),
+        (lambda: r["score"] % 2 == 1, lambda: S("score", r["score"] + r["qty"])),
+        (lambda: "gift" in r["tags"], lambda: S("name", "R9" + r["name"])),
+        (lambda: r["qty"] % 2 == 0, lambda: S("score", r["score"] - 16)),
+        (lambda: nt() <= 1, lambda: remove_tag("old")),
+        (T, lambda: S("qty", -21)),
+        (lambda: r["score"] % 2 != 1, lambda: S("region", "west")),
+        (T, lambda: S("score", r["score"] * 3)),
+        (T, lambda: S("price", r["price"] + nt())),
+        (T, lambda: S("price", r["price"] % 11)),
+        # 131
+        (lambda: r["score"] % 2 == 0, lambda: add_tag("blue")),
+        (lambda: "0" in r["code"] or r["score"] % 2 == 0, lambda: S("qty", r["qty"] - 21)),
+        (lambda: r["price"] % 5 == 0, lambda: S("price", r["price"] * 2)),
+        (lambda: "red" in r["tags"], lambda: S("price", r["price"] + 16)),
+        (T, lambda: S("tags", r["tags"][::-1])),
+        (T, lambda: S("name", r["name"][:4])),
+        (T, lambda: S("code", r["code"] + "1")),
+        (lambda: nt() == 1, lambda: S("name", "bQ" + r["name"])),
+        (T, lambda: S("price", r["price"] + 12)),
+        (lambda: r["score"] % 6 == 0, lambda: S("tags", r["tags"][::-1])),
+        # 141
+        (lambda: r["region"] in ("north", "south", "central"), lambda: S("code", r["code"] + "9yK")),
+        (T, lambda: S("tags", r["tags"][:1])),
+        (T, lambda: S("name", "-9" + r["name"])),
+        (lambda: r["price"] <= 36, lambda: add_tag("blue")),
+        (T, lambda: S("price", r["price"] + 7)),
+        (T, lambda: S("name", lpad(r["name"], "x", 9))),
+        (lambda: r["score"] % 6 == 0, lambda: S("qty", r["qty"] + 23)),
+        (lambda: r["price"] % 2 == 1 and "red" in r["tags"], lambda: skip(2)),
+        (T, lambda: S("price", r["price"] + len(r["name"]))),
+        (T, lambda: S("code", r["code"] + "R")),
+        # 151
+        (T, lambda: S("name", r["name"][:7])),
+        (T, lambda: swap("qty", "score")),
+        (T, lambda: S("code", r["code"] + "byx")),
+        (lambda: r["score"] % 2 == 1, lambda: S("code", r["code"] + "0x")),
+        (lambda: "red" not in r["tags"], lambda: S("code", r["code"] + "Kcb")),
+        (T, lambda: S("price", r["price"] - 1)),
+        (lambda: nt() <= 1, lambda: S("region", "north")),
+        (T, lambda: S("code", r["code"].replace("cK", ""))),
+        (T, lambda: S("code", r["code"].replace("1", "az"))),
+        (lambda: r["price"] >= 35, lambda: add_tag("old")),
+        # 161
+        (T, lambda: swap("code", "name")),
+        (T, lambda: S("code", r["code"] + "zy")),
+        (lambda: r["price"] % 3 != 0, lambda: S("name", r["name"].upper())),
+        (T, lambda: S("score", 15)),
+        (T, lambda: S("name", lpad(r["name"], "x", 21))),
+        (T, lambda: S("qty", r["qty"] + r["score"])),
+        (lambda: r["score"] % 5 == 0 and r["price"] % 6 == 0, lambda: swap("score", "qty")),
+        (lambda: r["region"] in ("north", "west"), lambda: S("code", r["code"].upper())),
+        (T, lambda: S("name", r["name"] + "9c")),
+        (T, lambda: S("code", r["code"] + "R9")),
+        # 171
+        (T, lambda: S("score", r["score"] + 12)),
+        (lambda: "old" in r["tags"], lambda: S("name", r["name"][::-1])),
+        (lambda: r["price"] < 29, lambda: S("price", r["price"] - 3)),
+        (lambda: r["price"] % 2 == 1, lambda: skip(3)),
+        (T, lambda: swap("code", "name")),
+        (lambda: r["price"] % 4 == 0, lambda: S("score", r["score"] + nt())),
+        (T, lambda: S("qty", 17)),
+        (T, lambda: S("qty", r["qty"] - 12)),
+        (lambda: r["region"] in ("south", "east"), lambda: S("qty", r["qty"] + nt())),
+        (T, lambda: S("name", r["name"][::-1])),
+        # 181
+        (lambda: r["score"] < 29, lambda: S("name", "9" + r["name"])),
+        (T, lambda: S("name", lpad(r["name"], "-", 28))),
+        (T, lambda: swap("score", "price")),
+        (T, lambda: remove_tag("old")),
+        (lambda: r["score"] % 6 == 0, lambda: remove_tag("red")),
+        (T, lambda: S("name", r["name"] + "RKz")),
+        (T, lambda: S("code", r["code"].replace("x", "zb"))),
+        (lambda: r["price"] > 28, lambda: S("qty", r["qty"] + nt())),
+        (T, lambda: S("qty", r["qty"] + 18)),
+        (T, lambda: S("name", r["name"].lower())),
+        # 191
+        (T, lambda: S("name", "z" + r["name"])),
+        (lambda: r["score"] % 2 == 0, lambda: clamp("price", 27, 717)),
+        (lambda: nt() < 1, lambda: skip(3)),
+        (lambda: r["qty"] % 5 == 0, lambda: S("tags", sorted(r["tags"]))),
+        (lambda: "c" not in r["name"], stop),
+        (T, lambda: S("qty", r["qty"] * 3)),
+        (T, lambda: clamp("score", 3, 15)),
+        (lambda: nt() < 1, lambda: S("name", r["name"] + "Rx")),
+        (T, lambda: S("score", r["score"] + 10)),
+        (T, lambda: S("score", r["score"] // 4)),
+        # 201
+        (T, lambda: S("score", r["score"] + len(r["code"]))),
+        (T, lambda: swap("qty", "score")),
+        (T, lambda: S("qty", r["qty"] + len(r["name"]))),
+        (lambda: nt() < 2, lambda: S("score", r["score"] - 15)),
+        (lambda: "C" not in r["code"], lambda: S("name", r["name"] + "Q")),
+    ]
+
+    i = 0
+    n = len(rules)
+    while i < n:
+        cond, act = rules[i]
+        res = None
+        if cond():
+            res = act()
+        if res == STOP:
+            break
+        if isinstance(res, int) and not isinstance(res, bool):
+            i += res + 1
+        else:
+            i += 1
+    return r
+```

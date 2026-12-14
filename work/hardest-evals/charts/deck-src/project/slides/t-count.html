@@ -1,0 +1,24 @@
+<section id="t-count" class="s" data-transition="fade">
+<p class="eyebrow">TASK 2 OF 9 · COUNT · LADDER LEVEL 3</p>
+<h2>Count strings that avoid forbidden blocks</h2>
+<p class="find">Fewest to pass: Sonnet 5.5 medium, 35,567. Most: Haiku 5.5 low, 123,901, about 3.5 times as many. Haiku max found no answer in 20 minutes; Opus high answered wrongly.</p>
+<div class="cols" style="gap:64px">
+<div class="col" style="width:800px;gap:20px">
+<p class="body" style="font-size:26px;line-height:1.35">The model must count the strings of length 30 over the letters A, B, C, D that contain none of five forbidden blocks and whose first and last letters differ. The answer is one exact whole number, so the model has to invent a counting method and do exact arithmetic by hand.</p>
+<p class="small">Graded: a script compares the number with the key. Size: 872 characters, about 249 tokens (ESTIMATED).</p>
+<div class="exc"><p class="mono">Consider strings of length 30 written with the letters A, B, C, D (each position holds one of them, and a letter may repeat). A string is allowed when none of these forbidden blocks occurs in it as consecutive letters, overlapping occurrences included: AAAC, BD, BB, BCAC, CAAD. […]</p></div>
+</div>
+<div class="bars" style="width:800px;gap:6px">
+<div class="brow2"><div class="bcol"><span class="blab2">Haiku 5.5 · low</span><span class="bsub2">471 s · $0.06</span></div><div class="btrack2"><div class="bfill l-haiku" style="width:280px"></div></div><span class="bval2">123,901</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Haiku 5.5 · max</span><span class="bsub2">1,200 s limit reached</span></div><div class="btrack2"><span class="bnote">no answer in 20 min</span></div><span class="bval2">—</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Sonnet 5.5 · medium</span><span class="bsub2">222 s · $0.36</span></div><div class="btrack2"><div class="bfill l-sonnet" style="width:80px"></div></div><span class="bval2">35,567</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Sonnet 5.5 · max</span><span class="bsub2">588 s · $1.03</span></div><div class="btrack2"><div class="bfill f-sonnet" style="width:231px"></div></div><span class="bval2">102,071</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Opus 5.5 · high</span><span class="bsub2">Wrong · 358 s · $0.98</span></div><div class="btrack2"><div class="bfill f-none" style="width:109px"></div></div><span class="bval2">48,144</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Opus 5.5 · max</span><span class="bsub2">701 s · $1.88</span></div><div class="btrack2"><div class="bfill f-opus" style="width:212px"></div></div><span class="bval2">93,700</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Fable 5.2 · high</span><span class="bsub2">usage limit until Dec 17</span></div><div class="btrack2"><span class="bnote">not run (Fable limit)</span></div><span class="bval2">—</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Fable 5.2 · max</span><span class="bsub2">usage limit until Dec 17</span></div><div class="btrack2"><span class="bnote">not run (Fable limit)</span></div><span class="bval2">—</span></div>
+</div>
+</div>
+<p class="foot"><span>MEASURED · one run per setting · output tokens, thinking included · bars scaled to this slide's largest</span><span class="pg"></span></p>
+<aside>Why it takes tokens: the model has to invent a counting method, such as tracking the last few letters, and then do 30 rounds of exact big-number arithmetic without a calculator. Haiku 5.5 max hit the 20-minute limit with no answer; Haiku 5.5 low answered in 471 seconds.</aside>
+</section>

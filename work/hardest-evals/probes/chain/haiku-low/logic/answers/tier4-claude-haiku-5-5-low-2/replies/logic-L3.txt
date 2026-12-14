@@ -1,0 +1,3 @@
+I solved this by hand, working from the aster/scooter/cricket block and the tram and vehicle constraints. The arrangement satisfies all 44 clues when checked house by house.
+
+ANSWER: [["kiwi", "sudoku", "cat", "orchid", "rugby", "Ines", "sled"], ["plum", "painting", "dog", "daisy", "fencing", "Kira", "tractor"], ["fig", "juggling", "hamster", "peony", "cycling", "Boris", "truck"], ["peach", "poetry", "turtle", "lotus", "tennis", "Hugo", "bicycle"], ["grape", "knitting", "rabbit", "aster", "cricket", "Ada", "scooter"], ["melon", "sketching", "parrot", "crocus", "archery", "Clara", "tram"], ["banana", "quilting", "goat", "lily", "skiing", "Jonas", "canoe"], ["pear", "chess", "horse", "rose", "polo", "Lars", "kayak"]]

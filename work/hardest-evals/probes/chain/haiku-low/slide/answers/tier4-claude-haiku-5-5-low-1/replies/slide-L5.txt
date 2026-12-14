@@ -1,0 +1,11 @@
+I could not find a 25-move sequence that I verified, so I won't give an ANSWER line. Any string I offered now would be a guess.
+
+What I did establish:
+
+- **Parity:** The blank moves from the centre-bottom cell (2,1) to the bottom-right corner (2,2), an odd distance, so any solution has an odd number of moves. 25 is consistent with this.
+- **Budget:** The Manhattan distance from start to goal is 17. Each move changes it by ±1, so a 25-move solution must contain exactly 4 moves that increase the distance. Every other move must decrease it. That is a strong constraint for hand search.
+- **Verified prefix:** The moves U, U, L, D are valid and reach `1 5 4 / _ 7 8 / 2 6 3`. Three of the four moves decrease the distance and one increases it, leaving 21 moves with 3 allowed increases.
+
+I searched the continuations by hand with this constraint. Most branches got stuck with the left column and the 4/5 tiles in the top row needing a cycle that costs an extra move. I did not find a path that uses exactly 4 increasing moves and reaches the goal.
+
+To finish, I would need to run a breadth-first or IDA* search with the Manhattan-distance pruning above, which I can't do in this session. If you can run code, a short IDA* script with that heuristic will return a 25-move answer quickly.

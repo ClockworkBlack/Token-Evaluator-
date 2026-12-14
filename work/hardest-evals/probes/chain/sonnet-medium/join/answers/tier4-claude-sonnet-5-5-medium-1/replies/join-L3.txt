@@ -1,0 +1,16 @@
+Six SKUs are below their reorder level at the cutoff. I worked this by hand from the log, without running code.
+
+I handled VOIDs by their own timestamps against the cutoff. E1015 (voids E0989) falls after the cutoff, so E0989 still counts. E1039 and E1061 also fall after the cutoff, so they cancel nothing.
+
+| SKU | Total on hand | Reorder level |
+|---|---|---|
+| K-347 | 123 | 126 |
+| K-537 | 327 | 329 |
+| K-635 | 203 | 205 |
+| K-822 | 95 | 98 |
+| K-899 | 246 | 250 |
+| K-961 | 263 | 264 |
+
+K-489 (358) and K-552 (355) sit exactly at their reorder levels, so they are not strictly below.
+
+ANSWER: K-347, K-537, K-635, K-822, K-899, K-961

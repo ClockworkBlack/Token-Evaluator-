@@ -1,0 +1,6 @@
+tier4-claude-sonnet-5-5-max-1 0/3  join-L6 FAIL  join-L7 FAIL  join-L8 FAIL
+TASKS {"join-L6": 0.0, "join-L7": 0.0, "join-L8": 0.0}
+SCORE 0/3
+join-L6: no ANSWER line
+join-L7: not attempted
+join-L8: not attempted

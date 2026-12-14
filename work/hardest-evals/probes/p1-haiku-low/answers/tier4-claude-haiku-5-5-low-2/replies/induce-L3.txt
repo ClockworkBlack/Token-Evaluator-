@@ -1,0 +1,6 @@
+The rule is INC, then INIT, then POS. It fits all six examples, and applying it gives [11, 5, 2] for A and [1] for B.
+
+- **A:** [10, 4, 1, -8, 5] → INC [11, 5, 2, -7, 6] → INIT [11, 5, 2, -7] → POS [11, 5, 2]
+- **B:** [-9, 0, -1, -5, 7] → INC [-8, 1, 0, -4, 8] → INIT [-8, 1, 0, -4] → POS [1]
+
+ANSWER: [[11, 5, 2], [1]]

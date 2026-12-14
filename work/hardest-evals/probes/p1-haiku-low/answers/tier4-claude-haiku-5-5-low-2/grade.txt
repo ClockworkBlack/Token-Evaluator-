@@ -1,0 +1,10 @@
+tier4-claude-haiku-5-5-low-2 49/56  count-L1 ok  count-L2 ok  count-L3 ok  count-L4 ok  count-L5 ok  count-L6 FAIL  count-L7 ok  count-L8 FAIL  slide-L1 ok  slide-L2 ok  slide-L3 ok  slide-L4 ok  slide-L5 ok  slide-L6 ok  slide-L7 ok  slide-L8 FAIL  order-L1 ok  order-L2 ok  order-L3 ok  order-L4 ok  order-L5 ok  order-L6 ok  order-L7 ok  order-L8 FAIL  logic-L1 ok  logic-L2 ok  logic-L3 ok  logic-L4 ok  logic-L5 ok  logic-L6 ok  logic-L7 ok  logic-L8 ok  induce-L1 ok  induce-L2 ok  induce-L3 ok  induce-L4 ok  induce-L5 ok  induce-L6 ok  induce-L7 ok  induce-L8 ok  join-L1 ok  join-L2 ok  join-L3 ok  join-L4 ok  join-L5 ok  join-L6 FAIL  join-L7 FAIL  join-L8 FAIL  spec-L1 ok  spec-L2 ok  spec-L3 ok  spec-L4 ok  spec-L5 ok  spec-L6 ok  spec-L7 ok  spec-L8 ok
+TASKS {"count-L1": 1.0, "count-L2": 1.0, "count-L3": 1.0, "count-L4": 1.0, "count-L5": 1.0, "count-L6": 0.0, "count-L7": 1.0, "count-L8": 0.0, "induce-L1": 1.0, "induce-L2": 1.0, "induce-L3": 1.0, "induce-L4": 1.0, "induce-L5": 1.0, "induce-L6": 1.0, "induce-L7": 1.0, "induce-L8": 1.0, "join-L1": 1.0, "join-L2": 1.0, "join-L3": 1.0, "join-L4": 1.0, "join-L5": 1.0, "join-L6": 0.0, "join-L7": 0.0, "join-L8": 0.0, "logic-L1": 1.0, "logic-L2": 1.0, "logic-L3": 1.0, "logic-L4": 1.0, "logic-L5": 1.0, "logic-L6": 1.0, "logic-L7": 1.0, "logic-L8": 1.0, "order-L1": 1.0, "order-L2": 1.0, "order-L3": 1.0, "order-L4": 1.0, "order-L5": 1.0, "order-L6": 1.0, "order-L7": 1.0, "order-L8": 0.0, "slide-L1": 1.0, "slide-L2": 1.0, "slide-L3": 1.0, "slide-L4": 1.0, "slide-L5": 1.0, "slide-L6": 1.0, "slide-L7": 1.0, "slide-L8": 0.0, "spec-L1": 1.0, "spec-L2": 1.0, "spec-L3": 1.0, "spec-L4": 1.0, "spec-L5": 1.0, "spec-L6": 1.0, "spec-L7": 1.0, "spec-L8": 1.0}
+SCORE 49/56
+count-L6: number differs
+count-L8: number differs
+join-L6: wrong set of SKUs (9 named)
+join-L7: wrong set of SKUs (1 named)
+join-L8: wrong set of SKUs (1 named)
+order-L8: that statement is not the one to remove
+slide-L8: only the letters U, D, L, R are allowed

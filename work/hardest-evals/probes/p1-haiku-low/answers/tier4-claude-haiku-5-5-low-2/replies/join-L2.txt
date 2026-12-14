@@ -1,0 +1,21 @@
+Working through the log by hand (no tools):
+
+- **Cutoff filter:** Events at or after 2026-10-30T04:30:00Z were dropped. E0384 (VOID E0377) falls at 05:06:42Z, so it has no effect and E0377 still counts. E0324 is voided by E0349 at 11:04:40Z, which is before the cutoff, so E0324 is removed.
+- **Ordering:** Converting to UTC and sorting matters for K-290, where E0371 (17:39) is overwritten by the COUNT at 18:46.
+
+Per-SKU totals at the cutoff (all warehouses summed):
+
+| SKU | Total on hand | Reorder | Below? |
+|---|---|---|---|
+| K-111 | 59 + 40 + 6 = 105 | 103 | No |
+| K-218 | 75 + 214 + 201 = 490 | 488 | No |
+| K-290 | 204 + 16 + 19 = 239 | 242 | **Yes** |
+| K-328 | 43 + 161 + 100 = 304 | 205 | No |
+| K-379 | 110 + 100 + 45 = 255 | 184 | No |
+| K-536 | 73 + 29 + (−31) = 71 | 74 | **Yes** |
+| K-556 | 207 − 53 = 154 | 154 | No (equal, not strictly below) |
+| K-573 | 20 + 15 − 17 = 18 | 14 | No |
+
+K-290 and K-536 are the two SKUs strictly below their reorder levels.
+
+ANSWER: K-290, K-536

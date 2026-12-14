@@ -1,0 +1,25 @@
+The input (a, b, c, d) = (14, 0, 11, 2) makes the function return True. I found it by checking the conditions one at a time, keeping only the inputs that survived each one, and then traced this input through the whole function. With b = 0, every product involving b is 0, which keeps the arithmetic simple.
+
+**Trace for (14, 0, 11, 2):**
+
+1. **First check**
+   - s = (14 + 0 + 17) % 43 = 31
+   - t = (155 + 0 + 9) % 67 = 30
+   - |31 − 30| = 1, which is ≤ 8, so it passes.
+2. **Second check**
+   - s = (124 + 0 + 90 + 8) % 43 = 7
+   - t = (210 + 14 + 14 + 5) % 67 = 42
+   - 42 is in [38, 47], so it passes.
+3. **Third check**
+   - s = (35 + 0 + 210 + 13) % 43 = 0
+   - t = (294 + 0 + 14) % 67 = 40
+   - t + c = 51 is in [49, 52], so it passes.
+4. **Fourth check**
+   - s = (0 + 40 + 19) % 43 = 16
+   - t = (240 + 16 + 55 + 7) % 67 = 50
+   - s + d = 18 is in [18, 20], so it passes.
+5. **Last check**
+   - t = (300 + 112 + 18) % 67 = 28
+   - t + b = 28, so the function returns True.
+
+ANSWER: [14, 0, 11, 2]

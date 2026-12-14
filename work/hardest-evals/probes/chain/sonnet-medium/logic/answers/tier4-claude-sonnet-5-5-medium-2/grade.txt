@@ -1,0 +1,3 @@
+tier4-claude-sonnet-5-5-medium-2 4/4  logic-L5 ok  logic-L6 ok  logic-L7 ok  logic-L8 ok
+TASKS {"logic-L5": 1.0, "logic-L6": 1.0, "logic-L7": 1.0, "logic-L8": 1.0}
+SCORE 4/4

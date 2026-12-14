@@ -1,0 +1,4 @@
+tier4-claude-haiku-5-5-low-2 0/1  spec-L9 FAIL
+TASKS {"spec-L9": 0.0}
+SCORE 0/1
+spec-L9: 12 of 671 hidden tests give a wrong result (first: test 138)

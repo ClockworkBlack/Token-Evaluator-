@@ -1,0 +1,3 @@
+The arrangement satisfies all 39 clues. I checked each one against the final table, and the derivation was by hand, since no tools were available.
+
+ANSWER: [["white", "Boris", "juice", "glider", "fencing", "nurse", "mango"], ["orange", "Kira", "cocoa", "kayak", "rowing", "baker", "pear"], ["blue", "Ada", "tea", "yacht", "skiing", "pilot", "banana"], ["yellow", "Clara", "lemonade", "tram", "golf", "miner", "apple"], ["red", "Greta", "soda", "truck", "archery", "potter", "plum"], ["purple", "Hugo", "milk", "canoe", "hockey", "sailor", "peach"], ["grey", "Felix", "smoothie", "moped", "rugby", "dentist", "grape"]]

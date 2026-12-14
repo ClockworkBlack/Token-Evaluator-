@@ -1,0 +1,7 @@
+The winning move is to take 2 stones from H2, leaving 36. I worked out the Grundy values by hand (no tools), so this is a careful hand calculation rather than a machine-checked result.
+
+Grundy values for the relevant heaps: g(45)=1, g(38)=8, g(34)=4, g(31)=1, g(49)=0, g(40)=7, and g(36)=3.
+
+The current XOR is 1⊕8⊕4⊕1⊕0⊕7 = 11, which is nonzero, so the position is a first-player win. Taking 2 from H2 changes its value from 8 to 3 (g(36)=3), giving a total XOR of 1⊕3⊕4⊕1⊕0⊕7 = 0, so the opponent is left in a losing position.
+
+ANSWER: H2 -> 36

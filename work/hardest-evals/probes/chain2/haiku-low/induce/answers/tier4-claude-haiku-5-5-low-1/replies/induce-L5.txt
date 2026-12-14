@@ -1,0 +1,14 @@
+I could not determine the hidden pipeline, so I can't give a verified answer.
+
+What I checked:
+- **Output shape:** Five of the six outputs have length 3 despite inputs of length 5 to 7, which suggests LAST3 is in the pipeline.
+- **Partial fits, each to one example only:**
+  - DIFFS, RANK, DIFFS reproduces example 4's output [2, -1, 2].
+  - DIFFS, CLIP4, RANK, LAST3 reproduces example 2's output [0, 0, 2].
+- **Failures:** Neither chain fits the other examples, and I found no 6-op pipeline that fits all six.
+
+The guess below is the DIFFS, CLIP4, RANK, LAST3 chain applied to the test inputs. It fails example 1 and fits only example 2, so treat it as unverified:
+- A: DIFFS → [0, -10, -3, 2, 18, -5], CLIP4 → [0, -4, -3, 2, 4, -4], RANK → [3, 0, 2, 4, 5, 0], LAST3 → [4, 5, 0]
+- B: DIFFS → [5, -8, -11, 17], CLIP4 → [4, -4, -4, 4], RANK → [2, 0, 0, 2], LAST3 → [0, 0, 2]
+
+ANSWER: [[4, 5, 0], [0, 0, 2]]

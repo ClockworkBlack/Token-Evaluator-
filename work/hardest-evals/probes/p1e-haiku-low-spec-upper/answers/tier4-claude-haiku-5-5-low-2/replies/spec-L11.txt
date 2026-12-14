@@ -1,0 +1,656 @@
+I couldn't run this, so I checked it by reading the code. The rules run in order through a small interpreter. Skips jump the index past the next j rules, and stop ends the loop.
+
+```python
+import re
+
+STOP = ('stop', 0)
+
+
+def SKIP(j):
+    return ('skip', j)
+
+
+def ADD(f, c):
+    def a(r):
+        r[f] = r[f] + c
+    return a
+
+
+def MUL(f, c):
+    def a(r):
+        r[f] = r[f] * c
+    return a
+
+
+def ADDF(f, g):
+    def a(r):
+        r[f] = r[f] + r[g]
+    return a
+
+
+def ADDLEN(f, s):
+    def a(r):
+        r[f] = r[f] + len(r[s])
+    return a
+
+
+def ADDNT(f):
+    def a(r):
+        r[f] = r[f] + len(r['tags'])
+    return a
+
+
+def FDIV(f, c):
+    def a(r):
+        r[f] = r[f] // c
+    return a
+
+
+def MOD(f, c):
+    def a(r):
+        r[f] = r[f] % c
+    return a
+
+
+def CLAMP(f, lo, hi):
+    def a(r):
+        r[f] = min(max(r[f], lo), hi)
+    return a
+
+
+def SWAP(f, g):
+    def a(r):
+        r[f], r[g] = r[g], r[f]
+    return a
+
+
+def SET(f, v):
+    def a(r):
+        r[f] = v
+    return a
+
+
+def SA(s, fn):
+    def a(r):
+        r[s] = fn(r[s])
+    return a
+
+
+def LP(s, z, n):
+    def a(r):
+        x = r[s]
+        r[s] = z * (n - len(x)) + x
+    return a
+
+
+def TA(fn):
+    def a(r):
+        r['tags'] = fn(r['tags'])
+    return a
+
+
+def ADDTAG(x):
+    return TA(lambda t: t if x in t else t + [x])
+
+
+def RMTAG(x):
+    return TA(lambda t: [u for u in t if u != x])
+
+
+def _dedup(t):
+    out = []
+    for u in t:
+        if u not in out:
+            out.append(u)
+    return out
+
+
+def TOG(r):
+    r['vip'] = not r['vip']
+
+
+RULES = [
+    (lambda r: len(r['name']) <= 17 and 'gift' in r['tags'], ADD('qty', -13)),  # 1
+    (lambda r: len(r['tags']) > 4, SA('code', lambda x: x + '0')),  # 2
+    (lambda r: len(r['code']) >= 8, SWAP('code', 'name')),  # 3
+    (lambda r: len(r['code']) <= 9, ADDF('score', 'price')),  # 4
+    (lambda r: r['name'].startswith('mi') or r['vip'], TOG),  # 5
+    (None, ADD('qty', -22)),  # 6
+    (lambda r: r['price'] > 770, SWAP('code', 'name')),  # 7
+    (lambda r: len(r['tags']) >= 5, SA('name', lambda x: re.sub(' {2,}', ' ', x))),  # 8
+    (lambda r: r['code'].startswith('e'), ADD('price', 21)),  # 9
+    (lambda r: r['score'] <= 1096 and r['qty'] <= 25, ADD('price', 2)),  # 10
+    (lambda r: 'bulk' in r['tags'], SA('code', lambda x: x[:3])),  # 11
+    (None, SA('code', lambda x: 'y0' + x)),  # 12
+    (lambda r: r['score'] == 922, ADD('score', -4)),  # 13
+    (lambda r: r['qty'] < 28, ADD('qty', 9)),  # 14
+    (lambda r: r['region'] in ('west', 'central'), SA('code', lambda x: x.replace('y', ''))),  # 15
+    (lambda r: '0h' in r['code'], SA('name', lambda x: x + 'Rc')),  # 16
+    (None, TOG),  # 17
+    (lambda r: len(r['tags']) >= 5, SA('name', lambda x: x.strip(' '))),  # 18
+    (lambda r: r['qty'] % 5 == 0, SA('name', lambda x: x.strip(' '))),  # 19
+    (lambda r: len(r['tags']) < 4, ADDNT('qty')),  # 20
+    (lambda r: len(r['name']) >= 15, RMTAG('old')),  # 21
+    (lambda r: len(r['tags']) > 2, SA('name', lambda x: 'z' + x)),  # 22
+    (lambda r: len(r['tags']) >= 4, TA(sorted)),  # 23
+    (lambda r: r['score'] > 1002, ADD('qty', -22)),  # 24
+    (lambda r: 'R' in r['code'], ADD('score', -25)),  # 25
+    (None, ADD('price', -11)),  # 26
+    (lambda r: r['score'] % 3 == 0, LP('name', 'x', 3)),  # 27
+    (lambda r: not r['vip'], SA('name', lambda x: x + 'cz')),  # 28
+    (lambda r: len(r['tags']) < 5, MOD('qty', 8)),  # 29
+    (lambda r: r['qty'] <= 5, SA('code', lambda x: x.replace('y0', 'xz'))),  # 30
+    (None, ADD('score', 13)),  # 31
+    (lambda r: not (r['qty'] % 2 == 0), TA(sorted)),  # 32
+    (lambda r: r['qty'] % 3 == 0, TA(lambda t: t[::-1])),  # 33
+    (lambda r: len(r['code']) >= 6, ADDTAG('old')),  # 34
+    (lambda r: r['region'] in ('south', 'east', 'central'), SA('name', lambda x: x[::-1])),  # 35
+    (lambda r: 724 <= r['price'] <= 832, SKIP(2)),  # 36
+    (lambda r: len(r['tags']) == 1, ADD('price', 24)),  # 37
+    (lambda r: not (1160 <= r['price'] <= 1261), ADD('score', -8)),  # 38
+    (lambda r: len(r['tags']) == 5, CLAMP('qty', 1, 5)),  # 39
+    (lambda r: r['qty'] == 0, TA(lambda t: t[:1])),  # 40
+    (lambda r: len(r['tags']) < 2, ADDNT('qty')),  # 41
+    (lambda r: r['price'] % 4 == 0, ADDLEN('score', 'code')),  # 42
+    (lambda r: not (r['qty'] % 5 == 0), ADDNT('score')),  # 43
+    (lambda r: not r['vip'], RMTAG('old')),  # 44
+    (lambda r: len(r['tags']) <= 3, SA('name', lambda x: x[:6])),  # 45
+    (lambda r: not r['vip'], MUL('price', 3)),  # 46
+    (None, ADDNT('qty')),  # 47
+    (None, SA('name', lambda x: x.replace('V', ''))),  # 48
+    (lambda r: r['score'] <= 526, SKIP(3)),  # 49
+    (None, ADDF('price', 'qty')),  # 50
+    (lambda r: r['price'] % 2 == 0, TOG),  # 51
+    (lambda r: len(r['tags']) < 1, SA('code', lambda x: x.lower())),  # 52
+    (None, ADDNT('qty')),  # 53
+    (None, LP('name', 'x', 12)),  # 54
+    (lambda r: not (r['score'] < 298), ADDTAG('sale')),  # 55
+    (lambda r: r['price'] % 2 == 1, SA('name', lambda x: x.replace('I', '1'))),  # 56
+    (lambda r: r['price'] % 4 == 0, SKIP(2)),  # 57
+    (None, SA('name', lambda x: x + '00')),  # 58
+    (lambda r: r['score'] >= 920, TA(lambda t: t[::-1])),  # 59
+    (lambda r: r['score'] < 1225 or r['qty'] % 3 == 0, SKIP(1)),  # 60
+    (lambda r: len(r['tags']) >= 2, ADD('price', 13)),  # 61
+    (lambda r: len(r['code']) < 12, SA('code', lambda x: 'x' + x)),  # 62
+    (None, ADDNT('score')),  # 63
+    (lambda r: r['price'] >= 863, MOD('score', 5)),  # 64
+    (lambda r: not (len(r['tags']) == 1), SA('code', lambda x: x.replace(' ', ''))),  # 65
+    (lambda r: len(r['tags']) <= 4 and r['score'] % 3 == 0, ADD('price', -1)),  # 66
+    (None, SA('name', lambda x: x.replace('DH', ''))),  # 67
+    (lambda r: not r['vip'], FDIV('qty', 4)),  # 68
+    (None, SET('region', 'east')),  # 69
+    (lambda r: r['region'] == 'south' or r['price'] <= 345, FDIV('score', 5)),  # 70
+    (lambda r: len(r['name']) >= 14, LP('code', '0', 11)),  # 71
+    (lambda r: r['score'] % 6 == 0 or r['code'].startswith('00'), RMTAG('new')),  # 72
+    (lambda r: '0' in r['code'], SA('code', lambda x: x.strip(' '))),  # 73
+    (lambda r: 'bulk' in r['tags'], TOG),  # 74
+    (None, LP('name', '0', 17)),  # 75
+    (lambda r: len(r['name']) >= 21, CLAMP('qty', 3, 11)),  # 76
+    (lambda r: r['score'] == 662, SWAP('score', 'price')),  # 77
+    (lambda r: r['qty'] == 12, ADD('qty', 22)),  # 78
+    (None, ADDTAG('green')),  # 79
+    (lambda r: not (r['qty'] % 6 == 0), TA(lambda t: t[::-1])),  # 80
+    (lambda r: r['price'] % 2 == 1, SA('code', lambda x: x.replace('0', 'c'))),  # 81
+    (lambda r: len(r['code']) > 6, ADD('qty', -23)),  # 82
+    (lambda r: '3z' in r['name'], ADDLEN('score', 'name')),  # 83
+    (lambda r: r['price'] > 398, SKIP(2)),  # 84
+    (lambda r: len(r['tags']) >= 4, SET('vip', False)),  # 85
+    (lambda r: len(r['code']) > 9, ADD('score', 9)),  # 86
+    (lambda r: r['score'] % 2 == 1 or '00i' in r['name'], TOG),  # 87
+    (lambda r: r['qty'] % 4 == 0, SA('code', lambda x: x.replace('x', 'c'))),  # 88
+    (None, ADD('qty', 22)),  # 89
+    (lambda r: r['qty'] >= 25, SKIP(2)),  # 90
+    (None, MUL('qty', 2)),  # 91
+    (lambda r: r['qty'] == 14, ADD('price', 10)),  # 92
+    (None, SA('name', lambda x: x.replace(' ', ''))),  # 93
+    (lambda r: r['code'].startswith('cc'), TOG),  # 94
+    (None, ADD('qty', 16)),  # 95
+    (None, SWAP('code', 'name')),  # 96
+    (lambda r: 'z' in r['name'], SA('name', lambda x: x.replace(' ', ''))),  # 97
+    (lambda r: 782 <= r['price'] <= 879, ADD('score', 3)),  # 98
+    (lambda r: not (r['score'] % 2 == 1), ADD('score', -6)),  # 99
+    (lambda r: not r['vip'], SA('code', lambda x: '0z' + x)),  # 100
+    (lambda r: len(r['tags']) >= 6, SA('code', lambda x: x[:15])),  # 101
+    (None, TA(lambda t: t[::-1])),  # 102
+    (lambda r: r['price'] < 746, SA('code', lambda x: x[:15])),  # 103
+    (lambda r: r['score'] >= 31, SA('code', lambda x: '-' + x)),  # 104
+    (lambda r: r['price'] < 568, SA('name', lambda x: x + '0')),  # 105
+    (lambda r: 'sale' in r['tags'], SA('name', lambda x: x[::-1])),  # 106
+    (lambda r: r['name'].startswith('00'), SA('name', lambda x: x + 'zz')),  # 107
+    (None, SA('code', lambda x: x + '-y')),  # 108
+    (lambda r: r['qty'] == 46 or len(r['tags']) == 5, SA('name', lambda x: x + '0xc')),  # 109
+    (lambda r: r['vip'], ADD('qty', 21)),  # 110
+    (lambda r: len(r['name']) >= 8, SA('code', lambda x: x + 'x0')),  # 111
+    (lambda r: r['score'] > 567, SWAP('score', 'qty')),  # 112
+    (lambda r: not (r['price'] % 5 == 0), ADD('score', 22)),  # 113
+    (lambda r: r['qty'] >= 577, ADD('score', -15)),  # 114
+    (lambda r: r['qty'] < 640 or r['name'].startswith('0Fe'), TA(lambda t: t[::-1])),  # 115
+    (None, RMTAG('blue')),  # 116
+    (None, ADD('score', 5)),  # 117
+    (lambda r: len(r['tags']) >= 3, ADDLEN('score', 'code')),  # 118
+    (lambda r: len(r['name']) < 11 and len(r['code']) >= 19, TOG),  # 119
+    (lambda r: len(r['name']) < 9, SA('name', lambda x: x.replace('h', ''))),  # 120
+    (lambda r: len(r['name']) == 10, ADD('price', -18)),  # 121
+    (None, SA('code', lambda x: x.replace('0', ''))),  # 122
+    (None, LP('code', 'x', 19)),  # 123
+    (lambda r: r['qty'] % 2 == 0, ADD('qty', -8)),  # 124
+    (lambda r: (not r['vip']) or 'x' in r['name'], ADD('price', 6)),  # 125
+    (lambda r: not (len(r['name']) > 8), RMTAG('green')),  # 126
+    (lambda r: len(r['tags']) > 5, SET('vip', True)),  # 127
+    (lambda r: not (r['score'] % 2 == 0), SWAP('score', 'price')),  # 128
+    (lambda r: len(r['name']) <= 14, ADD('price', -1)),  # 129
+    (lambda r: r['qty'] % 3 == 0 and len(r['code']) == 19, SA('code', lambda x: x[:16])),  # 130
+    (None, SA('code', lambda x: x.upper())),  # 131
+    (lambda r: len(r['tags']) >= 5, ADD('qty', -15)),  # 132
+    (None, ADDTAG('red')),  # 133
+    (lambda r: 634 <= r['qty'] <= 678, SKIP(2)),  # 134
+    (lambda r: r['qty'] == 625, FDIV('price', 2)),  # 135
+    (None, TOG),  # 136
+    (lambda r: r['score'] <= 389, SA('code', lambda x: x[::-1])),  # 137
+    (lambda r: r['price'] >= 995, ADD('score', 8)),  # 138
+    (lambda r: r['price'] >= 905, ADDF('score', 'qty')),  # 139
+    (lambda r: r['qty'] < 34, ADD('qty', -12)),  # 140
+    (None, FDIV('price', 2)),  # 141
+    (lambda r: len(r['code']) >= 20, ADD('qty', 3)),  # 142
+    (None, SA('name', lambda x: x[::-1])),  # 143
+    (lambda r: r['qty'] % 5 == 0, ADD('price', 8)),  # 144
+    (lambda r: len(r['tags']) <= 6, ADD('score', 23)),  # 145
+    (lambda r: not r['vip'], SKIP(3)),  # 146
+    (lambda r: r['price'] % 2 == 0, SWAP('name', 'code')),  # 147
+    (lambda r: 275 <= r['price'] <= 481 or len(r['code']) == 9, ADD('score', -25)),  # 148
+    (None, SA('code', lambda x: x.replace('X', 'QR'))),  # 149
+    (None, SA('name', lambda x: re.sub(' {2,}', ' ', x))),  # 150
+    (lambda r: r['name'].startswith('0'), SKIP(3)),  # 151
+    (lambda r: not (len(r['name']) < 11), SWAP('name', 'code')),  # 152
+    (lambda r: r['score'] >= 917, MOD('price', 10)),  # 153
+    (None, RMTAG('old')),  # 154
+    (None, ADDF('qty', 'price')),  # 155
+    (None, SA('code', lambda x: x.replace('X', 'Q'))),  # 156
+    (lambda r: r['score'] == 559, LP('name', '-', 18)),  # 157
+    (None, ADD('qty', 19)),  # 158
+    (lambda r: not (r['score'] >= 151), SWAP('code', 'name')),  # 159
+    (lambda r: r['price'] % 2 == 1, ADDTAG('flash')),  # 160
+    (lambda r: r['price'] < 493, ADD('price', -23)),  # 161
+    (None, ADDF('price', 'qty')),  # 162
+    (None, ADD('qty', 1)),  # 163
+    (lambda r: len(r['code']) == 13, SET('vip', True)),  # 164
+    (lambda r: 949 <= r['score'] <= 970, SET('qty', 940)),  # 165
+    (lambda r: r['price'] % 2 == 1, SKIP(1)),  # 166
+    (None, SA('code', lambda x: x + '01-')),  # 167
+    (None, SA('name', lambda x: x[::-1])),  # 168
+    (lambda r: '-RQ' in r['name'] or r['score'] > 351, SKIP(2)),  # 169
+    (None, ADD('qty', 18)),  # 170
+    (lambda r: r['score'] <= 142, ADDF('qty', 'price')),  # 171
+    (lambda r: len(r['name']) >= 17, SWAP('name', 'code')),  # 172
+    (lambda r: r['price'] < 1000, MUL('qty', 2)),  # 173
+    (None, SWAP('name', 'code')),  # 174
+    (lambda r: r['code'].startswith('c'), SWAP('name', 'code')),  # 175
+    (None, ADDLEN('qty', 'code')),  # 176
+    (lambda r: r['score'] == 326, STOP),  # 177
+    (lambda r: not (len(r['name']) > 13), ADDNT('score')),  # 178
+    (lambda r: r['vip'], SA('name', lambda x: x.lower())),  # 179
+    (lambda r: not (r['qty'] == 184), ADD('score', 10)),  # 180
+    (lambda r: r['score'] <= 498, ADD('qty', 9)),  # 181
+    (lambda r: 'X' in r['code'], SWAP('code', 'name')),  # 182
+    (lambda r: r['price'] <= 1140, FDIV('price', 4)),  # 183
+    (lambda r: r['price'] % 2 == 0, SKIP(1)),  # 184
+    (None, LP('name', 'x', 26)),  # 185
+    (lambda r: len(r['tags']) == 4, TOG),  # 186
+    (lambda r: len(r['name']) < 30 and len(r['code']) >= 16, SA('name', lambda x: x[::-1])),  # 187
+    (lambda r: r['price'] % 2 == 1, SA('name', lambda x: x + 'x')),  # 188
+    (None, SA('name', lambda x: x.replace(' ', ''))),  # 189
+    (lambda r: 'flash' in r['tags'], SKIP(1)),  # 190
+    (lambda r: r['price'] >= 168, SKIP(1)),  # 191
+    (lambda r: len(r['code']) > 10, SKIP(2)),  # 192
+    (lambda r: 'zxx' in r['code'], SA('code', lambda x: '0R' + x)),  # 193
+    (lambda r: not (len(r['code']) == 7), ADD('qty', -8)),  # 194
+    (None, TA(lambda t: t[::-1])),  # 195
+    (lambda r: len(r['code']) == 12, TA(lambda t: t[::-1])),  # 196
+    (lambda r: 'QQ' in r['code'], MUL('price', 2)),  # 197
+    (lambda r: r['qty'] % 6 == 0, ADD('price', -3)),  # 198
+    (None, ADD('qty', -24)),  # 199
+    (None, ADD('price', 9)),  # 200
+    (lambda r: len(r['tags']) >= 3, ADDLEN('price', 'code')),  # 201
+    (lambda r: r['score'] < 633, ADDF('score', 'price')),  # 202
+    (lambda r: 239 <= r['price'] <= 1259, ADD('price', -14)),  # 203
+    (lambda r: r['price'] < 91, SA('code', lambda x: '1R' + x)),  # 204
+    (lambda r: r['vip'], ADDLEN('score', 'code')),  # 205
+    (lambda r: r['qty'] >= 1231, SA('code', lambda x: 'cQ' + x)),  # 206
+    (None, MUL('price', 2)),  # 207
+    (lambda r: r['score'] % 5 == 0, ADD('qty', 21)),  # 208
+    (lambda r: len(r['name']) == 24, ADD('score', 11)),  # 209
+    (lambda r: r['score'] > 1405, SKIP(3)),  # 210
+    (None, SA('code', lambda x: re.sub(' {2,}', ' ', x))),  # 211
+    (lambda r: 'green' in r['tags'] or r['qty'] % 2 == 1, ADDLEN('qty', 'code')),  # 212
+    (lambda r: r['qty'] <= 306, RMTAG('green')),  # 213
+    (None, ADD('qty', 25)),  # 214
+    (lambda r: len(r['name']) > 27, SET('vip', False)),  # 215
+    (lambda r: not (r['qty'] >= 2245), ADD('qty', 8)),  # 216
+    (lambda r: len(r['tags']) <= 3 and 'gift' in r['tags'], SKIP(2)),  # 217
+    (None, ADDTAG('promo')),  # 218
+    (lambda r: len(r['tags']) == 4, TA(sorted)),  # 219
+    (lambda r: 'rq' in r['name'], SKIP(2)),  # 220
+    (lambda r: r['vip'], SA('code', lambda x: x + 'R0c')),  # 221
+    (None, TOG),  # 222
+    (None, SA('code', lambda x: x.replace('cB', ''))),  # 223
+    (lambda r: r['score'] % 2 == 1 or 'q' in r['name'], MOD('score', 14)),  # 224
+    (lambda r: r['qty'] % 4 == 0 or len(r['name']) >= 27, FDIV('price', 5)),  # 225
+    (lambda r: r['score'] % 6 == 0, ADDTAG('blue')),  # 226
+    (lambda r: not (r['score'] == 170), SKIP(2)),  # 227
+    (lambda r: r['name'].startswith('Q'), SKIP(1)),  # 228
+    (lambda r: r['code'].startswith('1R0') or 'X0' in r['name'], SA('code', lambda x: x.upper())),  # 229
+    (lambda r: r['price'] < 195, SA('code', lambda x: x + 'cbx')),  # 230
+    (None, SA('code', lambda x: 'yQx' + x)),  # 231
+    (None, ADDTAG('old')),  # 232
+    (None, ADDNT('price')),  # 233
+    (None, ADDTAG('bulk')),  # 234
+    (lambda r: r['qty'] < 155, TA(lambda t: t[::-1])),  # 235
+    (None, ADD('qty', -4)),  # 236
+    (None, MUL('score', 3)),  # 237
+    (lambda r: r['vip'], MUL('price', 3)),  # 238
+    (lambda r: r['qty'] % 4 == 0, SA('name', lambda x: x.upper())),  # 239
+    (None, ADD('price', 10)),  # 240
+    (None, ADDNT('qty')),  # 241
+    (lambda r: r['qty'] <= 239, TOG),  # 242
+    (lambda r: 'Rc' in r['code'], SA('name', lambda x: x + 'Qa')),  # 243
+    (lambda r: r['price'] <= 41, FDIV('score', 2)),  # 244
+    (lambda r: 10 <= r['score'] <= 12, TA(lambda t: t[::-1])),  # 245
+    (lambda r: r['score'] < 7 and r['code'].startswith('yQ'), ADD('score', 12)),  # 246
+    (None, TA(lambda t: t[::-1])),  # 247
+    (lambda r: r['name'].startswith('r'), ADD('price', 12)),  # 248
+    (None, SA('name', lambda x: 'bRQ' + x)),  # 249
+    (lambda r: r['score'] <= 15, SKIP(1)),  # 250
+    (lambda r: not (len(r['tags']) < 7), ADD('price', 20)),  # 251
+    (None, ADD('price', 5)),  # 252
+    (lambda r: len(r['tags']) <= 6, SKIP(3)),  # 253
+    (lambda r: 'sale' in r['tags'], FDIV('score', 4)),  # 254
+    (lambda r: r['price'] >= 699 or r['vip'], TA(lambda t: t[::-1])),  # 255
+    (None, RMTAG('new')),  # 256
+    (None, TA(lambda t: t[::-1])),  # 257
+    (lambda r: not (r['price'] % 2 == 0), FDIV('price', 5)),  # 258
+    (lambda r: r['score'] % 5 == 0, SA('code', lambda x: 'QK' + x)),  # 259
+    (lambda r: len(r['tags']) < 6, ADDNT('score')),  # 260
+    (None, SA('name', lambda x: x.replace('QQ', 'zc'))),  # 261
+    (lambda r: not (r['qty'] < 1779), SET('vip', False)),  # 262
+    (None, LP('code', 'x', 28)),  # 263
+    (lambda r: r['vip'], ADD('price', 18)),  # 264
+    (lambda r: r['score'] <= 749, ADD('qty', 25)),  # 265
+    (lambda r: r['price'] < 24, SA('name', lambda x: x[:21])),  # 266
+    (lambda r: r['score'] > 7, ADD('price', 5)),  # 267
+    (lambda r: r['price'] % 2 == 0, SA('name', lambda x: x.replace('z', '9'))),  # 268
+    (lambda r: r['price'] >= 329, SKIP(2)),  # 269
+    (lambda r: not r['vip'], LP('name', '-', 31)),  # 270
+    (None, SA('name', lambda x: x + 'x1')),  # 271
+    (None, LP('name', '0', 35)),  # 272
+    (lambda r: r['price'] == 361, ADDTAG('gift')),  # 273
+    (lambda r: not (len(r['tags']) >= 8), SA('name', lambda x: '-' + x)),  # 274
+    (None, SA('code', lambda x: x.replace(' ', ''))),  # 275
+    (lambda r: len(r['tags']) == 6, SA('name', lambda x: x + '0')),  # 276
+    (None, SA('code', lambda x: x.replace('R', ''))),  # 277
+    (None, TOG),  # 278
+    (lambda r: not r['code'].startswith('xx'), FDIV('score', 5)),  # 279
+    (lambda r: 67 <= r['score'] <= 592, ADDNT('qty')),  # 280
+    (lambda r: not ('QBG' in r['code']), SKIP(3)),  # 281
+    (lambda r: len(r['tags']) < 7, MUL('qty', 2)),  # 282
+    (None, SA('name', lambda x: 'x' + x)),  # 283
+    (None, SWAP('score', 'price')),  # 284
+    (lambda r: len(r['name']) >= 37, ADDNT('price')),  # 285
+    (None, ADD('qty', -19)),  # 286
+    (lambda r: len(r['code']) >= 28 and r['price'] % 2 == 0, ADDF('score', 'qty')),  # 287
+    (lambda r: not (len(r['name']) == 35), ADD('qty', -23)),  # 288
+    (lambda r: r['score'] > 37, MOD('score', 8)),  # 289
+    (lambda r: not ('xxx' in r['name']), SA('name', lambda x: 'K' + x)),  # 290
+    (lambda r: r['qty'] >= 725, MUL('score', 3)),  # 291
+    (None, SA('name', lambda x: x.upper())),  # 292
+    (None, ADD('score', -9)),  # 293
+    (lambda r: r['score'] <= 9, ADD('qty', -25)),  # 294
+    (lambda r: 'ob' in r['code'], SET('vip', True)),  # 295
+    (lambda r: r['vip'], SKIP(3)),  # 296
+    (lambda r: r['price'] % 2 == 0, TA(_dedup)),  # 297
+    (None, SA('code', lambda x: x[::-1])),  # 298
+    (lambda r: len(r['name']) == 38, TA(_dedup)),  # 299
+    (lambda r: not (len(r['tags']) >= 8), ADD('qty', -14)),  # 300
+    (lambda r: len(r['name']) >= 36, SKIP(1)),  # 301
+    (None, SWAP('price', 'score')),  # 302
+    (lambda r: len(r['name']) == 36 and len(r['tags']) > 5, SWAP('name', 'code')),  # 303
+    (lambda r: r['qty'] % 5 == 0, ADD('price', 22)),  # 304
+    (None, ADD('score', 3)),  # 305
+    (lambda r: not r['vip'], TA(lambda t: t[::-1])),  # 306
+    (None, ADD('price', -1)),  # 307
+    (lambda r: r['name'].startswith('-0'), RMTAG('red')),  # 308
+    (lambda r: len(r['tags']) == 5, ADD('qty', 8)),  # 309
+    (lambda r: len(r['tags']) > 7, FDIV('qty', 2)),  # 310
+    (None, FDIV('qty', 2)),  # 311
+    (lambda r: r['score'] % 4 == 0, ADDF('qty', 'score')),  # 312
+    (lambda r: len(r['tags']) <= 6, MUL('price', 2)),  # 313
+    (lambda r: 'gift' in r['tags'], SKIP(2)),  # 314
+    (None, MUL('price', 2)),  # 315
+    (lambda r: r['qty'] <= 910, MOD('price', 15)),  # 316
+    (lambda r: r['code'].startswith('-0'), SKIP(3)),  # 317
+    (lambda r: r['code'].startswith('xx'), ADD('qty', -1)),  # 318
+    (lambda r: len(r['name']) == 35 and r['code'].startswith('QK'), FDIV('price', 5)),  # 319
+    (None, SA('name', lambda x: x.replace('00', 'Ka'))),  # 320
+    (None, RMTAG('bulk')),  # 321
+    (lambda r: r['vip'], SWAP('score', 'price')),  # 322
+    (lambda r: len(r['name']) >= 36, SKIP(2)),  # 323
+    (lambda r: 'gift' in r['tags'] and len(r['code']) >= 29, ADD('price', -23)),  # 324
+    (lambda r: r['score'] < 121, SKIP(3)),  # 325
+    (lambda r: 22 <= r['price'] <= 26, SET('region', 'central')),  # 326
+    (lambda r: r['qty'] > 102, ADDTAG('gift')),  # 327
+    (lambda r: r['price'] <= 8, ADDNT('qty')),  # 328
+    (lambda r: len(r['name']) < 29, ADDTAG('bulk')),  # 329
+    (None, SA('name', lambda x: x[:35])),  # 330
+    (None, MUL('score', 3)),  # 331
+    (lambda r: r['qty'] == 672, SWAP('score', 'price')),  # 332
+    (lambda r: 12 <= r['price'] <= 57, SA('code', lambda x: x.replace('BR', ''))),  # 333
+    (lambda r: r['score'] % 3 == 0 and len(r['code']) >= 29, ADDTAG('new')),  # 334
+    (lambda r: 'Q' in r['code'], SA('code', lambda x: x + 'b')),  # 335
+    (lambda r: r['qty'] < 55, SKIP(3)),  # 336
+    (None, SA('code', lambda x: 'Q-' + x)),  # 337
+    (lambda r: r['name'].startswith('K'), ADD('price', -7)),  # 338
+    (lambda r: r['score'] < 10, SWAP('code', 'name')),  # 339
+    (None, SA('name', lambda x: x[::-1])),  # 340
+    (lambda r: r['price'] >= -6, ADDNT('qty')),  # 341
+    (lambda r: not (r['qty'] < 66), ADD('score', -12)),  # 342
+    (lambda r: r['region'] in ('south', 'central') or r['qty'] % 5 == 0, LP('name', 'x', 36)),  # 343
+    (lambda r: r['qty'] >= 289, FDIV('score', 3)),  # 344
+    (lambda r: len(r['code']) >= 29, ADD('qty', 18)),  # 345
+    (lambda r: len(r['tags']) <= 4, ADDF('score', 'price')),  # 346
+    (lambda r: r['qty'] == 875, ADDF('qty', 'score')),  # 347
+    (None, SA('name', lambda x: x[::-1])),  # 348
+    (None, ADD('qty', -9)),  # 349
+    (lambda r: r['score'] % 4 == 0, SET('vip', False)),  # 350
+    (lambda r: not r['name'].startswith('-'), SWAP('code', 'name')),  # 351
+    (lambda r: 784 <= r['qty'] <= 1117, SA('code', lambda x: x.upper())),  # 352
+    (lambda r: r['region'] in ('south', 'east', 'west'), FDIV('price', 2)),  # 353
+    (None, TOG),  # 354
+    (lambda r: r['name'].startswith('K-K') and r['qty'] <= 338, SA('code', lambda x: x + 'QK')),  # 355
+    (lambda r: 782 <= r['qty'] <= 1092, SA('name', lambda x: x[::-1])),  # 356
+    (None, SET('region', 'south')),  # 357
+    (lambda r: (not r['vip']) and r['price'] % 3 == 0, CLAMP('score', -12, 24)),  # 358
+    (lambda r: len(r['tags']) <= 5, SA('name', lambda x: x[::-1])),  # 359
+    (lambda r: not r['vip'], TOG),  # 360
+    (lambda r: r['qty'] < 918, SKIP(3)),  # 361
+    (None, SA('name', lambda x: x[:28])),  # 362
+    (None, FDIV('qty', 3)),  # 363
+    (lambda r: r['code'].startswith('K'), SKIP(1)),  # 364
+    (None, TOG),  # 365
+    (lambda r: r['qty'] == 449, SKIP(3)),  # 366
+    (None, ADD('qty', 10)),  # 367
+    (None, SA('name', lambda x: x.replace('Q', ''))),  # 368
+    (lambda r: r['score'] <= -2 and 'XXX' in r['name'], MUL('qty', 3)),  # 369
+    (lambda r: r['code'].startswith('x'), FDIV('qty', 3)),  # 370
+    (lambda r: len(r['name']) <= 23, ADD('qty', 2)),  # 371
+    (lambda r: len(r['tags']) > 7, SA('code', lambda x: x.upper())),  # 372
+    (lambda r: not (r['price'] < -4), ADD('price', 4)),  # 373
+    (lambda r: len(r['tags']) == 7, MUL('price', 3)),  # 374
+    (lambda r: not (r['price'] % 2 == 0), LP('name', 'x', 27)),  # 375
+    (lambda r: '0xx' in r['code'], MUL('score', 3)),  # 376
+    (None, MOD('price', 9)),  # 377
+    (None, ADDF('price', 'qty')),  # 378
+    (lambda r: r['qty'] % 4 == 0, MUL('score', 2)),  # 379
+    (lambda r: r['vip'] or '0B' in r['name'], MUL('price', 3)),  # 380
+    (lambda r: r['name'].startswith('-'), ADD('qty', 6)),  # 381
+    (lambda r: r['price'] % 3 == 0, SA('name', lambda x: x + 'ax')),  # 382
+    (None, RMTAG('bulk')),  # 383
+    (None, SA('code', lambda x: 'z' + x)),  # 384
+    (lambda r: r['qty'] % 5 == 0 and r['score'] <= 105, TA(sorted)),  # 385
+    (lambda r: len(r['name']) >= 36, ADD('price', -14)),  # 386
+    (lambda r: 'green' in r['tags'], ADDNT('score')),  # 387
+    (None, ADD('score', -6)),  # 388
+    (lambda r: len(r['name']) <= 29, ADD('qty', 8)),  # 389
+    (lambda r: 'red' in r['tags'], ADD('price', 20)),  # 390
+    (None, SET('vip', False)),  # 391
+    (lambda r: len(r['tags']) < 4, RMTAG('gift')),  # 392
+    (None, SA('name', lambda x: x + 'K-b')),  # 393
+    (lambda r: len(r['tags']) >= 8, ADD('price', 3)),  # 394
+    (None, MUL('qty', 2)),  # 395
+    (lambda r: r['qty'] % 2 == 1 or r['qty'] == 1466, ADD('price', -2)),  # 396
+    (lambda r: r['score'] % 2 == 0 and len(r['name']) > 33, SA('name', lambda x: '0-c' + x)),  # 397
+    (lambda r: len(r['code']) <= 35, MUL('qty', 2)),  # 398
+    (lambda r: len(r['tags']) <= 4, ADD('qty', -12)),  # 399
+    (lambda r: r['price'] <= 208, ADD('price', 11)),  # 400
+    (lambda r: r['qty'] == 368, SKIP(3)),  # 401
+    (None, FDIV('score', 2)),  # 402
+    (lambda r: 'promo' in r['tags'], RMTAG('blue')),  # 403
+    (lambda r: not (r['price'] > 88), SKIP(3)),  # 404
+    (lambda r: len(r['code']) >= 31, SWAP('score', 'price')),  # 405
+    (lambda r: r['score'] > 897, LP('code', '-', 37)),  # 406
+    (lambda r: r['score'] % 6 == 0, ADDTAG('flash')),  # 407
+    (lambda r: r['code'].startswith('z') or len(r['name']) > 31, ADD('score', -25)),  # 408
+    (None, ADDNT('price')),  # 409
+    (None, ADDLEN('score', 'code')),  # 410
+    (lambda r: not (len(r['code']) <= 29), ADD('qty', 9)),  # 411
+    (lambda r: r['price'] <= 109, SET('vip', True)),  # 412
+    (lambda r: r['name'].startswith('-'), ADDF('qty', 'price')),  # 413
+    (None, ADD('price', -24)),  # 414
+    (None, MOD('qty', 14)),  # 415
+    (lambda r: r['qty'] <= 3, ADD('price', -17)),  # 416
+    (lambda r: r['name'].startswith('b'), SA('code', lambda x: 'x9' + x)),  # 417
+    (lambda r: 'red' in r['tags'] and len(r['name']) == 37, ADD('qty', -7)),  # 418
+    (lambda r: r['qty'] > 2, SA('code', lambda x: x.replace('Ka', ''))),  # 419
+    (lambda r: r['price'] > 82, ADD('qty', 19)),  # 420
+    (lambda r: 'o0x' in r['code'], ADD('price', -15)),  # 421
+    (lambda r: len(r['tags']) <= 6, FDIV('qty', 5)),  # 422
+    (lambda r: r['name'].startswith('bxx'), SET('vip', False)),  # 423
+    (lambda r: r['vip'] or len(r['name']) >= 37, ADD('price', -22)),  # 424
+    (None, SA('code', lambda x: x + 'RKK')),  # 425
+    (lambda r: r['price'] == 227, SET('score', 345)),  # 426
+    (None, ADD('qty', -13)),  # 427
+    (lambda r: r['price'] >= 127, SA('name', lambda x: x.replace('b', 'zx'))),  # 428
+    (None, MUL('price', 2)),  # 429
+    (lambda r: r['qty'] % 6 == 0, ADD('score', -9)),  # 430
+    (None, ADD('price', 4)),  # 431
+    (None, LP('name', '0', 31)),  # 432
+    (lambda r: r['qty'] >= -4, SKIP(2)),  # 433
+    (None, SWAP('qty', 'price')),  # 434
+    (lambda r: 'xc-' in r['name'], LP('code', 'x', 43)),  # 435
+    (lambda r: not (len(r['code']) > 35), CLAMP('score', 146, 1166)),  # 436
+    (lambda r: r['qty'] < 0, ADDNT('qty')),  # 437
+    (lambda r: r['qty'] <= -4, ADD('price', -2)),  # 438
+    (lambda r: len(r['name']) > 36, ADD('price', 18)),  # 439
+    (lambda r: len(r['name']) == 38, ADDNT('score')),  # 440
+    (lambda r: r['qty'] % 2 == 1 and 'promo' in r['tags'], SA('name', lambda x: x[:28])),  # 441
+    (None, ADDTAG('new')),  # 442
+    (lambda r: not (len(r['tags']) == 8), MUL('price', 3)),  # 443
+    (lambda r: -88 <= r['qty'] <= -5, SWAP('qty', 'price')),  # 444
+    (None, ADD('score', -23)),  # 445
+    (lambda r: r['name'].startswith('0bc'), LP('code', '-', 38)),  # 446
+    (lambda r: r['price'] % 4 == 0 or len(r['code']) <= 32, TA(_dedup)),  # 447
+    (None, SA('name', lambda x: '-' + x)),  # 448
+    (lambda r: r['code'].startswith('x9'), SA('code', lambda x: x + '1c')),  # 449
+    (lambda r: not (len(r['tags']) >= 7), ADD('score', 13)),  # 450
+    (lambda r: len(r['tags']) <= 7 and r['score'] >= 243, ADDNT('score')),  # 451
+    (lambda r: len(r['tags']) == 5 or r['price'] < -16, ADD('price', 4)),  # 452
+    (lambda r: r['price'] < -28, ADD('price', 8)),  # 453
+    (None, ADD('price', -21)),  # 454
+    (lambda r: r['qty'] > 3, SET('region', 'east')),  # 455
+    (lambda r: r['vip'], ADD('price', 8)),  # 456
+    (None, SWAP('price', 'score')),  # 457
+    (lambda r: r['vip'], SKIP(1)),  # 458
+    (lambda r: not (len(r['tags']) == 5), MUL('price', 3)),  # 459
+    (lambda r: r['region'] in ('north', 'east', 'central'), SA('code', lambda x: x[:34])),  # 460
+    (lambda r: r['score'] >= -34, ADDF('score', 'price')),  # 461
+    (lambda r: r['score'] >= 181, SWAP('code', 'name')),  # 462
+    (lambda r: r['vip'], SA('code', lambda x: x.replace('-', 'K'))),  # 463
+    (None, SA('name', lambda x: x.replace('0', ''))),  # 464
+    (lambda r: len(r['code']) >= 34, ADDF('score', 'price')),  # 465
+    (lambda r: (-99 <= r['qty'] <= 3) or r['qty'] >= 19, ADD('score', 7)),  # 466
+    (lambda r: r['price'] < 851, LP('name', '-', 39)),  # 467
+    (lambda r: r['qty'] > -100 or r['name'].startswith('-'), SET('region', 'central')),  # 468
+    (lambda r: len(r['tags']) < 7, SA('code', lambda x: '1-' + x)),  # 469
+    (lambda r: not (r['price'] < 1477), ADD('score', -10)),  # 470
+    (lambda r: r['name'].startswith('-'), SA('name', lambda x: x[:37])),  # 471
+    (lambda r: len(r['tags']) > 7, ADDTAG('sale')),  # 472
+    (lambda r: len(r['code']) >= 33 or len(r['tags']) == 7, ADD('score', -15)),  # 473
+    (lambda r: 'flash' in r['tags'], ADD('price', -14)),  # 474
+    (lambda r: len(r['code']) >= 40, SKIP(1)),  # 475
+    (None, ADD('qty', -3)),  # 476
+    (lambda r: r['price'] > 3018, SA('code', lambda x: x[::-1])),  # 477
+    (lambda r: r['name'].startswith('-K-'), SA('name', lambda x: x + 'R')),  # 478
+    (None, RMTAG('blue')),  # 479
+    (None, SA('name', lambda x: '0-' + x)),  # 480
+    (None, SET('vip', True)),  # 481
+    (lambda r: r['qty'] >= 352, MUL('qty', 3)),  # 482
+    (lambda r: r['score'] > 681, ADDLEN('qty', 'code')),  # 483
+    (None, LP('name', '0', 41)),  # 484
+    (lambda r: len(r['name']) >= 45, ADDF('qty', 'score')),  # 485
+    (lambda r: 'gift' in r['tags'], ADDF('score', 'qty')),  # 486
+    (lambda r: len(r['tags']) >= 8, MOD('qty', 5)),  # 487
+    (lambda r: r['price'] % 6 == 0, TA(_dedup)),  # 488
+    (lambda r: 'KC9' in r['code'], MOD('qty', 8)),  # 489
+    (lambda r: len(r['code']) >= 44, FDIV('qty', 2)),  # 490
+    (lambda r: r['price'] % 5 == 0, ADD('price', 15)),  # 491
+    (None, SA('code', lambda x: x.replace('X', 'b'))),  # 492
+    (lambda r: len(r['name']) <= 41, TA(lambda t: t[::-1])),  # 493
+    (None, ADD('score', 8)),  # 494
+    (lambda r: 345 <= r['score'] <= 569 or r['score'] > 2174, SWAP('qty', 'score')),  # 495
+    (lambda r: not r['code'].startswith('-'), ADDNT('qty')),  # 496
+    (lambda r: 145 <= r['qty'] <= 356, ADDNT('score')),  # 497
+    (lambda r: r['price'] == 3198, ADDF('score', 'price')),  # 498
+    (None, ADD('qty', -18)),  # 499
+    (lambda r: not (r['price'] % 6 == 0), SA('code', lambda x: 'xxa' + x)),  # 500
+    (None, TA(lambda t: t[::-1])),  # 501
+    (lambda r: r['price'] <= 786, ADD('price', -16)),  # 502
+    (lambda r: 'BRQ' in r['name'], SA('code', lambda x: x + 'Q')),  # 503
+    (None, ADD('score', -5)),  # 504
+    (lambda r: r['qty'] % 2 == 0, SA('code', lambda x: x + 'abx')),  # 505
+    (None, MUL('qty', 2)),  # 506
+    (lambda r: 'CR' in r['code'], ADD('qty', -12)),  # 507
+    (lambda r: not (r['score'] % 2 == 1), MOD('qty', 14)),  # 508
+    (lambda r: len(r['name']) >= 43 or len(r['code']) <= 39, SKIP(1)),  # 509
+    (lambda r: len(r['tags']) > 5, ADD('qty', -25)),  # 510
+    (lambda r: r['qty'] % 2 == 0, ADDF('qty', 'score')),  # 511
+    (lambda r: 131 <= r['price'] <= 207, MOD('score', 6)),  # 512
+    (lambda r: 'KR' in r['code'], ADD('price', -16)),  # 513
+    (lambda r: not (r['score'] % 2 == 1), ADD('price', -10)),  # 514
+    (None, SA('code', lambda x: x.replace('AK', 'a'))),  # 515
+    (None, ADD('qty', -22)),  # 516
+    (lambda r: len(r['code']) < 35, ADDLEN('score', 'name')),  # 517
+    (lambda r: r['price'] < 458, MOD('score', 13)),  # 518
+    (lambda r: '00' in r['name'], SWAP('qty', 'score')),  # 519
+    (lambda r: len(r['tags']) >= 5, MUL('price', 2)),  # 520
+    (lambda r: r['price'] % 2 == 1, FDIV('price', 4)),  # 521
+    (lambda r: len(r['tags']) <= 7, MOD('qty', 12)),  # 522
+    (lambda r: len(r['tags']) > 8, TA(lambda t: t[:3])),  # 523
+    (lambda r: r['price'] % 4 == 0 and r['region'] in ('north', 'south', 'west'), SA('code', lambda x: x + 'Qc')),  # 524
+]
+
+
+def transform(rec):
+    r = dict(rec)
+    r['tags'] = list(rec['tags'])
+    i = 0
+    n = len(RULES)
+    while i < n:
+        cond, act = RULES[i]
+        if cond is None or cond(r):
+            if isinstance(act, tuple):
+                if act[0] == 'stop':
+                    break
+                i += act[1] + 1
+                continue
+            act(r)
+        i += 1
+    return {k: r[k] for k in ('qty', 'price', 'score', 'name', 'code', 'tags', 'vip', 'region')}
+```

@@ -1,0 +1,5 @@
+tier4-claude-haiku-5-5-max-1 0/2  logic-L7 FAIL  logic-L8 FAIL
+TASKS {"logic-L7": 0.0, "logic-L8": 0.0}
+SCORE 0/2
+logic-L7: no ANSWER line
+logic-L8: not attempted

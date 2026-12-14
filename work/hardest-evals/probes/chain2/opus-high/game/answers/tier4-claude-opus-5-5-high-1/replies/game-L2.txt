@@ -1,0 +1,30 @@
+**Winning move: split H4 (49) into 17 + 32.** This works by computing the Sprague–Grundy value G(n) of every heap size: the position is lost for the player to move exactly when the XOR of the heap values is 0.
+
+**1. How G(n) is computed.** G(n) is the smallest non-negative integer not found among the values of the positions you can reach from n. From a heap of n you can reach:
+- n−3, n−4 or n−7 (by taking stones), and
+- a + b with a ≠ b, whose value is G(a) XOR G(b) (by splitting).
+
+**2. Values for n = 0 … 50.** I worked these out by hand, so a slip in an early value would carry forward.
+
+| n | 0–9 | 10–19 | 20–29 | 30–39 | 40–49 |
+|---|---|---|---|---|---|
+| values | 0,0,0,1,2,3,4,5,1,2 | 0,3,4,5,6,0,1,2,5,3 | 4,1,6,0,3,2,5,6,0,1 | 2,5,4,6,1,8,2,3,4,5 | 1,2,7,8,9,5,4,7,1,8 |
+
+G(50) = 2.
+
+**3. Current position.**
+- G(45) = 5
+- G(50) = 2
+- G(31) = 5
+- G(49) = 8
+- G(25) = 2
+- G(27) = 6
+
+The XOR is 5 ⊕ 2 ⊕ 5 ⊕ 8 ⊕ 2 ⊕ 6 = 14. That is not 0, so the player to move can win.
+
+**4. Finding the move.** We need to change one heap so the total XOR becomes 0.
+- For H4, the heap's value must become 8 ⊕ 14 = 6.
+- Splitting 49 into 17 + 32 gives G(17) ⊕ G(32) = 2 ⊕ 4 = 6.
+- After this move the total XOR is 0, so the opponent is left in a losing position.
+
+ANSWER: H4 -> 17 + 32

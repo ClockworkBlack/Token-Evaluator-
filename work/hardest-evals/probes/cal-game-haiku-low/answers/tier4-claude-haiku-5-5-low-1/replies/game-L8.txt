@@ -1,0 +1,7 @@
+Splitting H6 (27 stones) into 1 + 26 is a winning move.
+
+I computed Grundy values by hand for every heap size up to 50. Those values are g(45)=7, g(50)=10, g(31)=8, g(49)=2, g(25)=2, g(27)=1. Their XOR is 4, so the current position is a win for the player to move. Splitting 27 into 1 + 26 changes the XOR to 0, using g(1)=0 and g(26)=5.
+
+The position after the move has Grundy XOR 0, so every reply from the opponent can be answered by a move that restores XOR 0. Because the values were computed by hand, a small arithmetic error somewhere is possible. Two other winning moves also check out under the same values: splitting H1 into 2 + 43, or splitting H4 into 17 + 32.
+
+ANSWER: H6 -> 1 + 26

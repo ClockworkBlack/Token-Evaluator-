@@ -1,0 +1,3 @@
+The sequence below reaches the goal in 16 moves. I checked each move by hand on the grid.
+
+ANSWER: UULDLURDRULLDRDR

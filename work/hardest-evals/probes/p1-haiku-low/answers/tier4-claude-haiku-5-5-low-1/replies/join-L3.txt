@@ -1,0 +1,11 @@
+I worked through the log by hand. Five SKUs have a total on hand below their reorder level at the cutoff:
+
+- **K-163:** 112 on hand vs. reorder level 113
+- **K-451:** 199 vs. 204
+- **K-487:** 125 vs. 138
+- **K-709:** 202 vs. 260
+- **K-930:** 99 vs. 100
+
+I also checked the close calls. K-996 ends at 155 against 153, and K-677 at 175 against 173, so both are above their levels. K-138 ends at 245 against 242, which is also above.
+
+ANSWER: K-163, K-451, K-487, K-709, K-930

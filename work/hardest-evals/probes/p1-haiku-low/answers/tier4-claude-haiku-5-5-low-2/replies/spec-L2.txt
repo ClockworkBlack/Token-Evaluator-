@@ -1,0 +1,50 @@
+```python
+def transform(rec):
+    qty = rec["qty"]
+    price = rec["price"]
+    score = rec["score"]
+    name = rec["name"]
+    code = rec["code"]
+    tags = list(rec["tags"])
+    vip = rec["vip"]
+    region = rec["region"]
+
+    # Rule 1: if tags include "red" then set price to 1322.
+    if "red" in tags:
+        price = 1322
+
+    # Rule 2: always add the tag "flash".
+    if "flash" not in tags:
+        tags.append("flash")
+
+    # Rule 3: if code starts with "B85" then multiply score by 2.
+    if code.startswith("B85"):
+        score = score * 2
+
+    # Rule 4: if price is more than 650 then multiply qty by 2.
+    if price > 650:
+        qty = qty * 2
+
+    # Rule 5: if qty is exactly 82 then swap the values of qty and score.
+    if qty == 82:
+        qty, score = score, qty
+
+    # Rule 6: if vip is false then append "0Q" to name.
+    if vip is False:
+        name = name + "0Q"
+
+    # Rule 7: if vip is false then floor-divide price by 5.
+    if vip is False:
+        price = price // 5
+
+    return {
+        "qty": int(qty),
+        "price": int(price),
+        "score": int(score),
+        "name": str(name),
+        "code": str(code),
+        "tags": list(tags),
+        "vip": bool(vip),
+        "region": str(region),
+    }
+```

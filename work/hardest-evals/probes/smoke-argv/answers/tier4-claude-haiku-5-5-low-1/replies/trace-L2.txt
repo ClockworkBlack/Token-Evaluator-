@@ -1,0 +1,3 @@
+I traced the program by hand. `x` never changes, so `m[x % 5]` is always `m[1]`. The output is `6 676 954 988 710`: `x` stays 6, `y` ends at 676, `z` at 954, `w` at 988, and the final `m` is all 942s, which sums to 4710.
+
+ANSWER: 6 676 954 988 710

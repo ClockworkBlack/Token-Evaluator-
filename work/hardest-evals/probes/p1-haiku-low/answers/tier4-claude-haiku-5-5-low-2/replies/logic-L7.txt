@@ -1,0 +1,12 @@
+The arrangement is unique, and I found it by case analysis on the chess/painting/origami block, then the cider/soda/white clues. I checked all 26 clues against it.
+
+| House | food | fruit | colour | job | drink | hobby |
+|---|---|---|---|---|---|---|
+| 1 | cheese | grape | pink | baker | smoothie | origami |
+| 2 | curry | cherry | white | sailor | milk | painting |
+| 3 | salad | lime | black | miner | cider | chess |
+| 4 | waffle | pear | brown | tailor | soda | karaoke |
+| 5 | soup | peach | teal | plumber | water | juggling |
+| 6 | bread | mango | red | judge | coffee | quilting |
+
+ANSWER: [["cheese", "grape", "pink", "baker", "smoothie", "origami"], ["curry", "cherry", "white", "sailor", "milk", "painting"], ["salad", "lime", "black", "miner", "cider", "chess"], ["waffle", "pear", "brown", "tailor", "soda", "karaoke"], ["soup", "peach", "teal", "plumber", "water", "juggling"], ["bread", "mango", "red", "judge", "coffee", "quilting"]]

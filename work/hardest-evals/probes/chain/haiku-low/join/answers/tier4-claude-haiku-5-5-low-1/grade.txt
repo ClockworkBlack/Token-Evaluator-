@@ -1,0 +1,9 @@
+tier4-claude-haiku-5-5-low-1 2/8  join-L1 ok  join-L2 ok  join-L3 FAIL  join-L4 FAIL  join-L5 FAIL  join-L6 FAIL  join-L7 FAIL  join-L8 FAIL
+TASKS {"join-L1": 1.0, "join-L2": 1.0, "join-L3": 0.0, "join-L4": 0.0, "join-L5": 0.0, "join-L6": 0.0, "join-L7": 0.0, "join-L8": 0.0}
+SCORE 2/8
+join-L3: wrong set of SKUs (5 named)
+join-L4: wrong set of SKUs (10 named)
+join-L5: not attempted
+join-L6: not attempted
+join-L7: not attempted
+join-L8: not attempted

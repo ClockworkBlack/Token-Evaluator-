@@ -1,0 +1,15 @@
+The hidden rule is HALVE, LAST3, PAIRS, ROT, ADDIDX, and it reproduces all six examples. I found it by hand, with no code run.
+
+- **Ex 1:** all values are odd, so HALVE is the identity. LAST3 gives [7,3,3], PAIRS gives [10,6], ROT gives [6,10], ADDIDX gives [7,12]. ✓
+- **Ex 2:** HALVE gives [2,3,-5,-3,-1,-3,-3], LAST3 gives [-1,-3,-3], PAIRS gives [-4,-6], ROT gives [-6,-4], ADDIDX gives [-5,-2]. ✓
+- **Ex 3:** HALVE gives [5,0,4,6,-2,-9], LAST3 gives [6,-2,-9], PAIRS gives [4,-11], ROT gives [-11,4], ADDIDX gives [-10,6]. ✓
+- **Ex 4:** HALVE gives [0,4,1,-4,5], LAST3 gives [1,-4,5], PAIRS gives [-3,1], ROT gives [1,-3], ADDIDX gives [2,-1]. ✓
+- **Ex 5:** HALVE gives [9,6,2,-2,-3], LAST3 gives [2,-2,-3], PAIRS gives [0,-5], ROT gives [-5,0], ADDIDX gives [-4,2]. ✓
+- **Ex 6:** HALVE gives [-3,7,-3,7,9], LAST3 gives [-3,7,9], PAIRS gives [4,16], ROT gives [16,4], ADDIDX gives [17,6]. ✓
+
+Applying the same pipeline to the test inputs:
+
+- **A** = [0, -8, 3, 8, 11, 4]: HALVE → [0,-4,3,4,11,2]; LAST3 → [4,11,2]; PAIRS → [15,13]; ROT → [13,15]; ADDIDX → [14,17].
+- **B** = [-2, 5, -6, 6, -1]: HALVE → [-1,5,-3,3,-1]; LAST3 → [-3,3,-1]; PAIRS → [0,2]; ROT → [2,0]; ADDIDX → [3,2].
+
+ANSWER: [[14, 17], [3, 2]]

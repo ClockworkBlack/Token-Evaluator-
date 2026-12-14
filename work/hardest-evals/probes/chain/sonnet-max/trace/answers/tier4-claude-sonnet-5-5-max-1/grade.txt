@@ -1,0 +1,5 @@
+tier4-claude-sonnet-5-5-max-1 2/4  trace-L5 ok  trace-L6 ok  trace-L7 FAIL  trace-L8 FAIL
+TASKS {"trace-L5": 1.0, "trace-L6": 1.0, "trace-L7": 0.0, "trace-L8": 0.0}
+SCORE 2/4
+trace-L7: no ANSWER line
+trace-L8: not attempted

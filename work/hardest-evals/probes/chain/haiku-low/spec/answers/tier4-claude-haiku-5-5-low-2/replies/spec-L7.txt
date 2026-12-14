@@ -1,0 +1,1606 @@
+```python
+import re
+
+
+def _lp(s, ch, n):
+    return ch * (n - len(s)) + s if len(s) < n else s
+
+
+def _dd(t):
+    return list(dict.fromkeys(t))
+
+
+def _at(t, x):
+    if x not in t:
+        t.append(x)
+
+
+def _rt(t, x):
+    t[:] = [e for e in t if e != x]
+
+
+def transform(rec):
+    qty = rec["qty"]; price = rec["price"]; score = rec["score"]
+    name = rec["name"]; code = rec["code"]; tags = list(rec["tags"])
+    vip = rec["vip"]; region = rec["region"]
+    sk = 0
+
+    def _o():
+        return {"qty": qty, "price": price, "score": score, "name": name,
+                "code": code, "tags": list(tags), "vip": vip, "region": region}
+
+    # 1
+    if sk: sk -= 1
+    elif len(name) <= 17 and "gift" in tags: qty -= 13
+    # 2
+    if sk: sk -= 1
+    elif len(tags) > 4: code += "0"
+    # 3
+    if sk: sk -= 1
+    elif len(code) >= 8: code, name = name, code
+    # 4
+    if sk: sk -= 1
+    elif len(code) <= 9: score += price
+    # 5
+    if sk: sk -= 1
+    elif name.startswith("mi") or vip: vip = not vip
+    # 6
+    if sk: sk -= 1
+    else: qty -= 22
+    # 7
+    if sk: sk -= 1
+    elif price > 770: code, name = name, code
+    # 8
+    if sk: sk -= 1
+    elif len(tags) >= 5: name = re.sub(" {2,}", " ", name)
+    # 9
+    if sk: sk -= 1
+    elif code.startswith("e"): price += 21
+    # 10
+    if sk: sk -= 1
+    elif score <= 1096 and qty <= 25: price += 2
+    # 11
+    if sk: sk -= 1
+    elif "bulk" in tags: code = code[:3]
+    # 12
+    if sk: sk -= 1
+    else: code = "y0" + code
+    # 13
+    if sk: sk -= 1
+    elif score == 922: score -= 4
+    # 14
+    if sk: sk -= 1
+    elif qty < 28: qty += 9
+    # 15
+    if sk: sk -= 1
+    elif region in ("west", "central"): code = code.replace("y", "")
+    # 16
+    if sk: sk -= 1
+    elif "0h" in code: name += "Rc"
+    # 17
+    if sk: sk -= 1
+    else: vip = not vip
+    # 18
+    if sk: sk -= 1
+    elif len(tags) >= 5: name = name.strip(" ")
+    # 19
+    if sk: sk -= 1
+    elif qty % 5 == 0: name = name.strip(" ")
+    # 20
+    if sk: sk -= 1
+    elif len(tags) < 4: qty += len(tags)
+    # 21
+    if sk: sk -= 1
+    elif len(name) >= 15: _rt(tags, "old")
+    # 22
+    if sk: sk -= 1
+    elif len(tags) > 2: name = "z" + name
+    # 23
+    if sk: sk -= 1
+    elif len(tags) >= 4: tags = sorted(tags)
+    # 24
+    if sk: sk -= 1
+    elif score > 1002: qty -= 22
+    # 25
+    if sk: sk -= 1
+    elif "R" in code: score -= 25
+    # 26
+    if sk: sk -= 1
+    else: price -= 11
+    # 27
+    if sk: sk -= 1
+    elif score % 3 == 0: name = _lp(name, "x", 3)
+    # 28
+    if sk: sk -= 1
+    elif not vip: name += "cz"
+    # 29
+    if sk: sk -= 1
+    elif len(tags) < 5: qty = qty % 8
+    # 30
+    if sk: sk -= 1
+    elif qty <= 5: code = code.replace("y0", "xz")
+    # 31
+    if sk: sk -= 1
+    else: score += 13
+    # 32
+    if sk: sk -= 1
+    elif not (qty % 2 == 0): tags = sorted(tags)
+    # 33
+    if sk: sk -= 1
+    elif qty % 3 == 0: tags.reverse()
+    # 34
+    if sk: sk -= 1
+    elif len(code) >= 6: _at(tags, "old")
+    # 35
+    if sk: sk -= 1
+    elif region in ("south", "east", "central"): name = name[::-1]
+    # 36
+    if sk: sk -= 1
+    elif 724 <= price <= 832: sk = 2
+    # 37
+    if sk: sk -= 1
+    elif len(tags) == 1: price += 24
+    # 38
+    if sk: sk -= 1
+    elif not (1160 <= price <= 1261): score -= 8
+    # 39
+    if sk: sk -= 1
+    elif len(tags) == 5: qty = min(max(qty, 1), 5)
+    # 40
+    if sk: sk -= 1
+    elif qty == 0: tags = tags[:1]
+    # 41
+    if sk: sk -= 1
+    elif len(tags) < 2: qty += len(tags)
+    # 42
+    if sk: sk -= 1
+    elif price % 4 == 0: score += len(code)
+    # 43
+    if sk: sk -= 1
+    elif not (qty % 5 == 0): score += len(tags)
+    # 44
+    if sk: sk -= 1
+    elif not vip: _rt(tags, "old")
+    # 45
+    if sk: sk -= 1
+    elif len(tags) <= 3: name = name[:6]
+    # 46
+    if sk: sk -= 1
+    elif not vip: price *= 3
+    # 47
+    if sk: sk -= 1
+    else: qty += len(tags)
+    # 48
+    if sk: sk -= 1
+    else: name = name.replace("V", "")
+    # 49
+    if sk: sk -= 1
+    elif score <= 526: sk = 3
+    # 50
+    if sk: sk -= 1
+    else: price += qty
+    # 51
+    if sk: sk -= 1
+    elif price % 2 == 0: vip = not vip
+    # 52
+    if sk: sk -= 1
+    elif len(tags) < 1: code = code.lower()
+    # 53
+    if sk: sk -= 1
+    else: qty += len(tags)
+    # 54
+    if sk: sk -= 1
+    else: name = _lp(name, "x", 12)
+    # 55
+    if sk: sk -= 1
+    elif not (score < 298): _at(tags, "sale")
+    # 56
+    if sk: sk -= 1
+    elif price % 2 == 1: name = name.replace("I", "1")
+    # 57
+    if sk: sk -= 1
+    elif price % 4 == 0: sk = 2
+    # 58
+    if sk: sk -= 1
+    else: name += "00"
+    # 59
+    if sk: sk -= 1
+    elif score >= 920: tags.reverse()
+    # 60
+    if sk: sk -= 1
+    elif score < 1225 or qty % 3 == 0: sk = 1
+    # 61
+    if sk: sk -= 1
+    elif len(tags) >= 2: price += 13
+    # 62
+    if sk: sk -= 1
+    elif len(code) < 12: code = "x" + code
+    # 63
+    if sk: sk -= 1
+    else: score += len(tags)
+    # 64
+    if sk: sk -= 1
+    elif price >= 863: score = score % 5
+    # 65
+    if sk: sk -= 1
+    elif not (len(tags) == 1): code = code.replace(" ", "")
+    # 66
+    if sk: sk -= 1
+    elif len(tags) <= 4 and score % 3 == 0: price -= 1
+    # 67
+    if sk: sk -= 1
+    else: name = name.replace("DH", "")
+    # 68
+    if sk: sk -= 1
+    elif not vip: qty = qty // 4
+    # 69
+    if sk: sk -= 1
+    else: region = "east"
+    # 70
+    if sk: sk -= 1
+    elif region == "south" or price <= 345: score = score // 5
+    # 71
+    if sk: sk -= 1
+    elif len(name) >= 14: code = _lp(code, "0", 11)
+    # 72
+    if sk: sk -= 1
+    elif score % 6 == 0 or code.startswith("00"): _rt(tags, "new")
+    # 73
+    if sk: sk -= 1
+    elif "0" in code: code = code.strip(" ")
+    # 74
+    if sk: sk -= 1
+    elif "bulk" in tags: vip = not vip
+    # 75
+    if sk: sk -= 1
+    else: name = _lp(name, "0", 17)
+    # 76
+    if sk: sk -= 1
+    elif len(name) >= 21: qty = min(max(qty, 3), 11)
+    # 77
+    if sk: sk -= 1
+    elif score == 662: score, price = price, score
+    # 78
+    if sk: sk -= 1
+    elif qty == 12: qty += 22
+    # 79
+    if sk: sk -= 1
+    else: _at(tags, "green")
+    # 80
+    if sk: sk -= 1
+    elif not (qty % 6 == 0): tags.reverse()
+    # 81
+    if sk: sk -= 1
+    elif price % 2 == 1: code = code.replace("0", "c")
+    # 82
+    if sk: sk -= 1
+    elif len(code) > 6: qty -= 23
+    # 83
+    if sk: sk -= 1
+    elif "3z" in name: score += len(name)
+    # 84
+    if sk: sk -= 1
+    elif price > 398: sk = 2
+    # 85
+    if sk: sk -= 1
+    elif len(tags) >= 4: vip = False
+    # 86
+    if sk: sk -= 1
+    elif len(code) > 9: score += 9
+    # 87
+    if sk: sk -= 1
+    elif score % 2 == 1 or "00i" in name: vip = not vip
+    # 88
+    if sk: sk -= 1
+    elif qty % 4 == 0: code = code.replace("x", "c")
+    # 89
+    if sk: sk -= 1
+    else: qty += 22
+    # 90
+    if sk: sk -= 1
+    elif qty >= 25: sk = 2
+    # 91
+    if sk: sk -= 1
+    else: qty *= 2
+    # 92
+    if sk: sk -= 1
+    elif qty == 14: price += 10
+    # 93
+    if sk: sk -= 1
+    else: name = name.replace(" ", "")
+    # 94
+    if sk: sk -= 1
+    elif code.startswith("cc"): vip = not vip
+    # 95
+    if sk: sk -= 1
+    else: qty += 16
+    # 96
+    if sk: sk -= 1
+    else: code, name = name, code
+    # 97
+    if sk: sk -= 1
+    elif "z" in name: name = name.replace(" ", "")
+    # 98
+    if sk: sk -= 1
+    elif 782 <= price <= 879: score += 3
+    # 99
+    if sk: sk -= 1
+    elif not (score % 2 == 1): score -= 6
+    # 100
+    if sk: sk -= 1
+    elif not vip: code = "0z" + code
+    # 101
+    if sk: sk -= 1
+    elif len(tags) >= 6: code = code[:15]
+    # 102
+    if sk: sk -= 1
+    else: tags.reverse()
+    # 103
+    if sk: sk -= 1
+    elif price < 746: code = code[:15]
+    # 104
+    if sk: sk -= 1
+    elif score >= 31: code = "-" + code
+    # 105
+    if sk: sk -= 1
+    elif price < 568: name += "0"
+    # 106
+    if sk: sk -= 1
+    elif "sale" in tags: name = name[::-1]
+    # 107
+    if sk: sk -= 1
+    elif name.startswith("00"): name += "zz"
+    # 108
+    if sk: sk -= 1
+    else: code += "-y"
+    # 109
+    if sk: sk -= 1
+    elif qty == 46 or len(tags) == 5: name += "0xc"
+    # 110
+    if sk: sk -= 1
+    elif vip: qty += 21
+    # 111
+    if sk: sk -= 1
+    elif len(name) >= 8: code += "x0"
+    # 112
+    if sk: sk -= 1
+    elif score > 567: score, qty = qty, score
+    # 113
+    if sk: sk -= 1
+    elif not (price % 5 == 0): score += 22
+    # 114
+    if sk: sk -= 1
+    elif qty >= 577: score -= 15
+    # 115
+    if sk: sk -= 1
+    elif qty < 640 or name.startswith("0Fe"): tags.reverse()
+    # 116
+    if sk: sk -= 1
+    else: _rt(tags, "blue")
+    # 117
+    if sk: sk -= 1
+    else: score += 5
+    # 118
+    if sk: sk -= 1
+    elif len(tags) >= 3: score += len(code)
+    # 119
+    if sk: sk -= 1
+    elif len(name) < 11 and len(code) >= 19: vip = not vip
+    # 120
+    if sk: sk -= 1
+    elif len(name) < 9: name = name.replace("h", "")
+    # 121
+    if sk: sk -= 1
+    elif len(name) == 10: price -= 18
+    # 122
+    if sk: sk -= 1
+    else: code = code.replace("0", "")
+    # 123
+    if sk: sk -= 1
+    else: code = _lp(code, "x", 19)
+    # 124
+    if sk: sk -= 1
+    elif qty % 2 == 0: qty -= 8
+    # 125
+    if sk: sk -= 1
+    elif (not vip) or ("x" in name): price += 6
+    # 126
+    if sk: sk -= 1
+    elif not (len(name) > 8): _rt(tags, "green")
+    # 127
+    if sk: sk -= 1
+    elif len(tags) > 5: vip = True
+    # 128
+    if sk: sk -= 1
+    elif not (score % 2 == 0): score, price = price, score
+    # 129
+    if sk: sk -= 1
+    elif len(name) <= 14: price -= 1
+    # 130
+    if sk: sk -= 1
+    elif qty % 3 == 0 and len(code) == 19: code = code[:16]
+    # 131
+    if sk: sk -= 1
+    else: code = code.upper()
+    # 132
+    if sk: sk -= 1
+    elif len(tags) >= 5: qty -= 15
+    # 133
+    if sk: sk -= 1
+    else: _at(tags, "red")
+    # 134
+    if sk: sk -= 1
+    elif 634 <= qty <= 678: sk = 2
+    # 135
+    if sk: sk -= 1
+    elif qty == 625: price = price // 2
+    # 136
+    if sk: sk -= 1
+    else: vip = not vip
+    # 137
+    if sk: sk -= 1
+    elif score <= 389: code = code[::-1]
+    # 138
+    if sk: sk -= 1
+    elif price >= 995: score += 8
+    # 139
+    if sk: sk -= 1
+    elif price >= 905: score += qty
+    # 140
+    if sk: sk -= 1
+    elif qty < 34: qty -= 12
+    # 141
+    if sk: sk -= 1
+    else: price = price // 2
+    # 142
+    if sk: sk -= 1
+    elif len(code) >= 20: qty += 3
+    # 143
+    if sk: sk -= 1
+    else: name = name[::-1]
+    # 144
+    if sk: sk -= 1
+    elif qty % 5 == 0: price += 8
+    # 145
+    if sk: sk -= 1
+    elif len(tags) <= 6: score += 23
+    # 146
+    if sk: sk -= 1
+    elif not vip: sk = 3
+    # 147
+    if sk: sk -= 1
+    elif price % 2 == 0: name, code = code, name
+    # 148
+    if sk: sk -= 1
+    elif 275 <= price <= 481 or len(code) == 9: score -= 25
+    # 149
+    if sk: sk -= 1
+    else: code = code.replace("X", "QR")
+    # 150
+    if sk: sk -= 1
+    else: name = re.sub(" {2,}", " ", name)
+    # 151
+    if sk: sk -= 1
+    elif name.startswith("0"): sk = 3
+    # 152
+    if sk: sk -= 1
+    elif not (len(name) < 11): name, code = code, name
+    # 153
+    if sk: sk -= 1
+    elif score >= 917: price = price % 10
+    # 154
+    if sk: sk -= 1
+    else: _rt(tags, "old")
+    # 155
+    if sk: sk -= 1
+    else: qty += price
+    # 156
+    if sk: sk -= 1
+    else: code = code.replace("X", "Q")
+    # 157
+    if sk: sk -= 1
+    elif score == 559: name = _lp(name, "-", 18)
+    # 158
+    if sk: sk -= 1
+    else: qty += 19
+    # 159
+    if sk: sk -= 1
+    elif not (score >= 151): code, name = name, code
+    # 160
+    if sk: sk -= 1
+    elif price % 2 == 1: _at(tags, "flash")
+    # 161
+    if sk: sk -= 1
+    elif price < 493: price -= 23
+    # 162
+    if sk: sk -= 1
+    else: price += qty
+    # 163
+    if sk: sk -= 1
+    else: qty += 1
+    # 164
+    if sk: sk -= 1
+    elif len(code) == 13: vip = True
+    # 165
+    if sk: sk -= 1
+    elif 949 <= score <= 970: qty = 940
+    # 166
+    if sk: sk -= 1
+    elif price % 2 == 1: sk = 1
+    # 167
+    if sk: sk -= 1
+    else: code += "01-"
+    # 168
+    if sk: sk -= 1
+    else: name = name[::-1]
+    # 169
+    if sk: sk -= 1
+    elif "-RQ" in name or score > 351: sk = 2
+    # 170
+    if sk: sk -= 1
+    else: qty += 18
+    # 171
+    if sk: sk -= 1
+    elif score <= 142: qty += price
+    # 172
+    if sk: sk -= 1
+    elif len(name) >= 17: name, code = code, name
+    # 173
+    if sk: sk -= 1
+    elif price < 1000: qty *= 2
+    # 174
+    if sk: sk -= 1
+    else: name, code = code, name
+    # 175
+    if sk: sk -= 1
+    elif code.startswith("c"): name, code = code, name
+    # 176
+    if sk: sk -= 1
+    else: qty += len(code)
+    # 177
+    if sk: sk -= 1
+    elif score == 326: return _o()
+    # 178
+    if sk: sk -= 1
+    elif not (len(name) > 13): score += len(tags)
+    # 179
+    if sk: sk -= 1
+    elif not vip: name = name.lower()
+    # 180
+    if sk: sk -= 1
+    elif not (qty == 184): score += 10
+    # 181
+    if sk: sk -= 1
+    elif score <= 498: qty += 9
+    # 182
+    if sk: sk -= 1
+    elif "X" in code: name, code = code, name
+    # 183
+    if sk: sk -= 1
+    elif price <= 1140: price = price // 4
+    # 184
+    if sk: sk -= 1
+    elif price % 2 == 0: sk = 1
+    # 185
+    if sk: sk -= 1
+    else: name = _lp(name, "x", 26)
+    # 186
+    if sk: sk -= 1
+    elif len(tags) == 4: vip = not vip
+    # 187
+    if sk: sk -= 1
+    elif len(name) < 30 and len(code) >= 16: name = name[::-1]
+    # 188
+    if sk: sk -= 1
+    elif price % 2 == 1: name += "x"
+    # 189
+    if sk: sk -= 1
+    else: name = name.replace(" ", "")
+    # 190
+    if sk: sk -= 1
+    elif "flash" in tags: sk = 1
+    # 191
+    if sk: sk -= 1
+    elif price >= 168: sk = 1
+    # 192
+    if sk: sk -= 1
+    elif len(code) > 10: sk = 2
+    # 193
+    if sk: sk -= 1
+    elif "zxx" in code: code = "0R" + code
+    # 194
+    if sk: sk -= 1
+    elif not (len(code) == 7): qty -= 8
+    # 195
+    if sk: sk -= 1
+    else: tags.reverse()
+    # 196
+    if sk: sk -= 1
+    elif len(code) == 12: tags.reverse()
+    # 197
+    if sk: sk -= 1
+    elif "QQ" in code: price *= 2
+    # 198
+    if sk: sk -= 1
+    elif qty % 6 == 0: price -= 3
+    # 199
+    if sk: sk -= 1
+    else: qty -= 24
+    # 200
+    if sk: sk -= 1
+    else: price += 9
+    # 201
+    if sk: sk -= 1
+    elif len(tags) >= 3: price += len(code)
+    # 202
+    if sk: sk -= 1
+    elif score < 633: score += price
+    # 203
+    if sk: sk -= 1
+    elif 239 <= price <= 1259: price -= 14
+    # 204
+    if sk: sk -= 1
+    elif price < 91: code = "1R" + code
+    # 205
+    if sk: sk -= 1
+    elif vip: score += len(code)
+    # 206
+    if sk: sk -= 1
+    elif qty >= 1231: code = "cQ" + code
+    # 207
+    if sk: sk -= 1
+    else: price *= 2
+    # 208
+    if sk: sk -= 1
+    elif score % 5 == 0: qty += 21
+    # 209
+    if sk: sk -= 1
+    elif len(name) == 24: score += 11
+    # 210
+    if sk: sk -= 1
+    elif score > 1405: sk = 3
+    # 211
+    if sk: sk -= 1
+    else: code = re.sub(" {2,}", " ", code)
+    # 212
+    if sk: sk -= 1
+    elif "green" in tags or qty % 2 == 1: qty += len(code)
+    # 213
+    if sk: sk -= 1
+    elif qty <= 306: _rt(tags, "green")
+    # 214
+    if sk: sk -= 1
+    else: qty += 25
+    # 215
+    if sk: sk -= 1
+    elif len(name) > 27: vip = False
+    # 216
+    if sk: sk -= 1
+    elif not (qty >= 2245): qty += 8
+    # 217
+    if sk: sk -= 1
+    elif len(tags) <= 3 and "gift" in tags: sk = 2
+    # 218
+    if sk: sk -= 1
+    else: _at(tags, "promo")
+    # 219
+    if sk: sk -= 1
+    elif len(tags) == 4: tags = sorted(tags)
+    # 220
+    if sk: sk -= 1
+    elif "rq" in name: sk = 2
+    # 221
+    if sk: sk -= 1
+    elif vip: code += "R0c"
+    # 222
+    if sk: sk -= 1
+    else: vip = not vip
+    # 223
+    if sk: sk -= 1
+    else: code = code.replace("cB", "")
+    # 224
+    if sk: sk -= 1
+    elif score % 2 == 1 or "q" in name: score = score % 14
+    # 225
+    if sk: sk -= 1
+    elif qty % 4 == 0 or len(name) >= 27: price = price // 5
+    # 226
+    if sk: sk -= 1
+    elif score % 6 == 0: _at(tags, "blue")
+    # 227
+    if sk: sk -= 1
+    elif not (score == 170): sk = 2
+    # 228
+    if sk: sk -= 1
+    elif name.startswith("Q"): sk = 1
+    # 229
+    if sk: sk -= 1
+    elif code.startswith("1R0") or "X0" in name: code = code.upper()
+    # 230
+    if sk: sk -= 1
+    elif price < 195: code += "cbx"
+    # 231
+    if sk: sk -= 1
+    else: code = "yQx" + code
+    # 232
+    if sk: sk -= 1
+    else: _at(tags, "old")
+    # 233
+    if sk: sk -= 1
+    else: price += len(tags)
+    # 234
+    if sk: sk -= 1
+    else: _at(tags, "bulk")
+    # 235
+    if sk: sk -= 1
+    elif qty < 155: tags.reverse()
+    # 236
+    if sk: sk -= 1
+    else: qty -= 4
+    # 237
+    if sk: sk -= 1
+    else: score *= 3
+    # 238
+    if sk: sk -= 1
+    elif vip: price *= 3
+    # 239
+    if sk: sk -= 1
+    elif qty % 4 == 0: name = name.upper()
+    # 240
+    if sk: sk -= 1
+    else: price += 10
+    # 241
+    if sk: sk -= 1
+    else: qty += len(tags)
+    # 242
+    if sk: sk -= 1
+    elif qty <= 239: vip = not vip
+    # 243
+    if sk: sk -= 1
+    elif "Rc" in code: name += "Qa"
+    # 244
+    if sk: sk -= 1
+    elif price <= 41: score = score // 2
+    # 245
+    if sk: sk -= 1
+    elif 10 <= score <= 12: tags.reverse()
+    # 246
+    if sk: sk -= 1
+    elif score < 7 and code.startswith("yQ"): score += 12
+    # 247
+    if sk: sk -= 1
+    else: tags.reverse()
+    # 248
+    if sk: sk -= 1
+    elif name.startswith("r"): price += 12
+    # 249
+    if sk: sk -= 1
+    else: name = "bRQ" + name
+    # 250
+    if sk: sk -= 1
+    elif score <= 15: sk = 1
+    # 251
+    if sk: sk -= 1
+    elif not (len(tags) < 7): price += 20
+    # 252
+    if sk: sk -= 1
+    else: price += 5
+    # 253
+    if sk: sk -= 1
+    elif len(tags) <= 6: sk = 3
+    # 254
+    if sk: sk -= 1
+    elif "sale" in tags: score = score // 4
+    # 255
+    if sk: sk -= 1
+    elif price >= 699 or vip: tags.reverse()
+    # 256
+    if sk: sk -= 1
+    else: _rt(tags, "new")
+    # 257
+    if sk: sk -= 1
+    else: tags.reverse()
+    # 258
+    if sk: sk -= 1
+    elif not (price % 2 == 0): price = price // 5
+    # 259
+    if sk: sk -= 1
+    elif score % 5 == 0: code = "QK" + code
+    # 260
+    if sk: sk -= 1
+    elif len(tags) < 6: score += len(tags)
+    # 261
+    if sk: sk -= 1
+    else: name = name.replace("QQ", "zc")
+    # 262
+    if sk: sk -= 1
+    elif not (qty < 1779): vip = False
+    # 263
+    if sk: sk -= 1
+    else: code = _lp(code, "x", 28)
+    # 264
+    if sk: sk -= 1
+    elif vip: price += 18
+    # 265
+    if sk: sk -= 1
+    elif score <= 749: qty += 25
+    # 266
+    if sk: sk -= 1
+    elif price < 24: name = name[:21]
+    # 267
+    if sk: sk -= 1
+    elif score > 7: price += 5
+    # 268
+    if sk: sk -= 1
+    elif price % 2 == 0: name = name.replace("z", "9")
+    # 269
+    if sk: sk -= 1
+    elif price >= 329: sk = 2
+    # 270
+    if sk: sk -= 1
+    elif not vip: name = _lp(name, "-", 31)
+    # 271
+    if sk: sk -= 1
+    else: name += "x1"
+    # 272
+    if sk: sk -= 1
+    else: name = _lp(name, "0", 35)
+    # 273
+    if sk: sk -= 1
+    elif price == 361: _at(tags, "gift")
+    # 274
+    if sk: sk -= 1
+    elif not (len(tags) >= 8): name = "-" + name
+    # 275
+    if sk: sk -= 1
+    else: code = code.replace(" ", "")
+    # 276
+    if sk: sk -= 1
+    elif len(tags) == 6: name += "0"
+    # 277
+    if sk: sk -= 1
+    else: code = code.replace("R", "")
+    # 278
+    if sk: sk -= 1
+    else: vip = not vip
+    # 279
+    if sk: sk -= 1
+    elif not code.startswith("xx"): score = score // 5
+    # 280
+    if sk: sk -= 1
+    elif 67 <= score <= 592: qty += len(tags)
+    # 281
+    if sk: sk -= 1
+    elif not ("QBG" in code): sk = 3
+    # 282
+    if sk: sk -= 1
+    elif len(tags) < 7: qty *= 2
+    # 283
+    if sk: sk -= 1
+    else: name = "x" + name
+    # 284
+    if sk: sk -= 1
+    else: score, price = price, score
+    # 285
+    if sk: sk -= 1
+    elif len(name) >= 37: price += len(tags)
+    # 286
+    if sk: sk -= 1
+    else: qty -= 19
+    # 287
+    if sk: sk -= 1
+    elif len(code) >= 28 and price % 2 == 0: score += qty
+    # 288
+    if sk: sk -= 1
+    elif not (len(name) == 35): qty -= 23
+    # 289
+    if sk: sk -= 1
+    elif score > 37: score = score % 8
+    # 290
+    if sk: sk -= 1
+    elif not ("xxx" in name): name = "K" + name
+    # 291
+    if sk: sk -= 1
+    elif qty >= 725: score *= 3
+    # 292
+    if sk: sk -= 1
+    else: name = name.upper()
+    # 293
+    if sk: sk -= 1
+    else: score -= 9
+    # 294
+    if sk: sk -= 1
+    elif score <= 9: qty -= 25
+    # 295
+    if sk: sk -= 1
+    elif "ob" in code: vip = True
+    # 296
+    if sk: sk -= 1
+    elif vip: sk = 3
+    # 297
+    if sk: sk -= 1
+    elif price % 2 == 0: tags = _dd(tags)
+    # 298
+    if sk: sk -= 1
+    else: code = code[::-1]
+    # 299
+    if sk: sk -= 1
+    elif len(name) == 38: tags = _dd(tags)
+    # 300
+    if sk: sk -= 1
+    elif not (len(tags) >= 8): qty -= 14
+    # 301
+    if sk: sk -= 1
+    elif len(name) >= 36: sk = 1
+    # 302
+    if sk: sk -= 1
+    else: price, score = score, price
+    # 303
+    if sk: sk -= 1
+    elif len(name) == 36 and len(tags) > 5: name, code = code, name
+    # 304
+    if sk: sk -= 1
+    elif qty % 5 == 0: price += 22
+    # 305
+    if sk: sk -= 1
+    else: score += 3
+    # 306
+    if sk: sk -= 1
+    elif not vip: tags.reverse()
+    # 307
+    if sk: sk -= 1
+    else: price -= 1
+    # 308
+    if sk: sk -= 1
+    elif name.startswith("-0"): _rt(tags, "red")
+    # 309
+    if sk: sk -= 1
+    elif len(tags) == 5: qty += 8
+    # 310
+    if sk: sk -= 1
+    elif len(tags) > 7: qty = qty // 2
+    # 311
+    if sk: sk -= 1
+    else: qty = qty // 2
+    # 312
+    if sk: sk -= 1
+    elif score % 4 == 0: qty += score
+    # 313
+    if sk: sk -= 1
+    elif len(tags) <= 6: price *= 2
+    # 314
+    if sk: sk -= 1
+    elif "gift" in tags: sk = 2
+    # 315
+    if sk: sk -= 1
+    else: price *= 2
+    # 316
+    if sk: sk -= 1
+    elif qty <= 910: price = price % 15
+    # 317
+    if sk: sk -= 1
+    elif code.startswith("-0"): sk = 3
+    # 318
+    if sk: sk -= 1
+    elif code.startswith("xx"): qty -= 1
+    # 319
+    if sk: sk -= 1
+    elif len(name) == 35 and code.startswith("QK"): price = price // 5
+    # 320
+    if sk: sk -= 1
+    else: name = name.replace("00", "Ka")
+    # 321
+    if sk: sk -= 1
+    else: _rt(tags, "bulk")
+    # 322
+    if sk: sk -= 1
+    elif vip: score, price = price, score
+    # 323
+    if sk: sk -= 1
+    elif len(name) >= 36: sk = 2
+    # 324
+    if sk: sk -= 1
+    elif "gift" in tags and len(code) >= 29: price -= 23
+    # 325
+    if sk: sk -= 1
+    elif score < 121: sk = 3
+    # 326
+    if sk: sk -= 1
+    elif 22 <= price <= 26: region = "central"
+    # 327
+    if sk: sk -= 1
+    elif qty > 102: _at(tags, "gift")
+    # 328
+    if sk: sk -= 1
+    elif price <= 8: qty += len(tags)
+    # 329
+    if sk: sk -= 1
+    elif len(name) < 29: _at(tags, "bulk")
+    # 330
+    if sk: sk -= 1
+    else: name = name[:35]
+    # 331
+    if sk: sk -= 1
+    else: score *= 3
+    # 332
+    if sk: sk -= 1
+    elif qty == 672: score, price = price, score
+    # 333
+    if sk: sk -= 1
+    elif 12 <= price <= 57: code = code.replace("BR", "")
+    # 334
+    if sk: sk -= 1
+    elif score % 3 == 0 and len(code) >= 29: _at(tags, "new")
+    # 335
+    if sk: sk -= 1
+    elif "Q" in code: code += "b"
+    # 336
+    if sk: sk -= 1
+    elif qty < 55: sk = 3
+    # 337
+    if sk: sk -= 1
+    else: code = "Q-" + code
+    # 338
+    if sk: sk -= 1
+    elif name.startswith("K"): price -= 7
+    # 339
+    if sk: sk -= 1
+    elif score < 10: code, name = name, code
+    # 340
+    if sk: sk -= 1
+    else: name = name[::-1]
+    # 341
+    if sk: sk -= 1
+    elif price >= -6: qty += len(tags)
+    # 342
+    if sk: sk -= 1
+    elif not (qty < 66): score -= 12
+    # 343
+    if sk: sk -= 1
+    elif region in ("south", "central") or qty % 5 == 0: name = _lp(name, "x", 36)
+    # 344
+    if sk: sk -= 1
+    elif qty >= 289: score = score // 3
+    # 345
+    if sk: sk -= 1
+    elif len(code) >= 29: qty += 18
+    # 346
+    if sk: sk -= 1
+    elif len(tags) <= 4: score += price
+    # 347
+    if sk: sk -= 1
+    elif qty == 875: qty += score
+    # 348
+    if sk: sk -= 1
+    else: name = name[::-1]
+    # 349
+    if sk: sk -= 1
+    else: qty -= 9
+    # 350
+    if sk: sk -= 1
+    elif score % 4 == 0: vip = False
+    # 351
+    if sk: sk -= 1
+    elif not name.startswith("-"): code, name = name, code
+    # 352
+    if sk: sk -= 1
+    elif 784 <= qty <= 1117: code = code.upper()
+    # 353
+    if sk: sk -= 1
+    elif region in ("south", "east", "west"): price = price // 2
+    # 354
+    if sk: sk -= 1
+    else: vip = not vip
+    # 355
+    if sk: sk -= 1
+    elif name.startswith("K-K") and qty <= 338: code += "QK"
+    # 356
+    if sk: sk -= 1
+    elif 782 <= qty <= 1092: name = name[::-1]
+    # 357
+    if sk: sk -= 1
+    else: region = "south"
+    # 358
+    if sk: sk -= 1
+    elif not vip and price % 3 == 0: score = min(max(score, -12), 24)
+    # 359
+    if sk: sk -= 1
+    elif len(tags) <= 5: name = name[::-1]
+    # 360
+    if sk: sk -= 1
+    elif not vip: vip = not vip
+    # 361
+    if sk: sk -= 1
+    elif qty < 918: sk = 3
+    # 362
+    if sk: sk -= 1
+    else: name = name[:28]
+    # 363
+    if sk: sk -= 1
+    else: qty = qty // 3
+    # 364
+    if sk: sk -= 1
+    elif code.startswith("K"): sk = 1
+    # 365
+    if sk: sk -= 1
+    else: vip = not vip
+    # 366
+    if sk: sk -= 1
+    elif qty == 449: sk = 3
+    # 367
+    if sk: sk -= 1
+    else: qty += 10
+    # 368
+    if sk: sk -= 1
+    else: name = name.replace("Q", "")
+    # 369
+    if sk: sk -= 1
+    elif score <= -2 and "XXX" in name: qty *= 3
+    # 370
+    if sk: sk -= 1
+    elif code.startswith("x"): qty = qty // 3
+    # 371
+    if sk: sk -= 1
+    elif len(name) <= 23: qty += 2
+    # 372
+    if sk: sk -= 1
+    elif len(tags) > 7: code = code.upper()
+    # 373
+    if sk: sk -= 1
+    elif not (price < -4): price += 4
+    # 374
+    if sk: sk -= 1
+    elif len(tags) == 7: price *= 3
+    # 375
+    if sk: sk -= 1
+    elif not (price % 2 == 0): name = _lp(name, "x", 27)
+    # 376
+    if sk: sk -= 1
+    elif "0xx" in code: score *= 3
+    # 377
+    if sk: sk -= 1
+    else: price = price % 9
+    # 378
+    if sk: sk -= 1
+    else: price += qty
+    # 379
+    if sk: sk -= 1
+    elif qty % 4 == 0: score *= 2
+    # 380
+    if sk: sk -= 1
+    elif vip or "0B" in name: price *= 3
+    # 381
+    if sk: sk -= 1
+    elif name.startswith("-"): qty += 6
+    # 382
+    if sk: sk -= 1
+    elif price % 3 == 0: name += "ax"
+    # 383
+    if sk: sk -= 1
+    else: _rt(tags, "bulk")
+    # 384
+    if sk: sk -= 1
+    else: code = "z" + code
+    # 385
+    if sk: sk -= 1
+    elif qty % 5 == 0 and score <= 105: tags = sorted(tags)
+    # 386
+    if sk: sk -= 1
+    elif len(name) >= 36: price -= 14
+    # 387
+    if sk: sk -= 1
+    elif "green" in tags: score += len(tags)
+    # 388
+    if sk: sk -= 1
+    else: score -= 6
+    # 389
+    if sk: sk -= 1
+    elif len(name) <= 29: qty += 8
+    # 390
+    if sk: sk -= 1
+    elif "red" in tags: price += 20
+    # 391
+    if sk: sk -= 1
+    else: vip = False
+    # 392
+    if sk: sk -= 1
+    elif len(tags) < 4: _rt(tags, "gift")
+    # 393
+    if sk: sk -= 1
+    else: name += "K-b"
+    # 394
+    if sk: sk -= 1
+    elif len(tags) >= 8: price += 3
+    # 395
+    if sk: sk -= 1
+    else: qty *= 2
+    # 396
+    if sk: sk -= 1
+    elif qty % 2 == 1 or qty == 1466: price -= 2
+    # 397
+    if sk: sk -= 1
+    elif score % 2 == 0 and len(name) > 33: name = "0-c" + name
+    # 398
+    if sk: sk -= 1
+    elif len(code) <= 35: qty *= 2
+    # 399
+    if sk: sk -= 1
+    elif len(tags) <= 4: qty -= 12
+    # 400
+    if sk: sk -= 1
+    elif price <= 208: price += 11
+    # 401
+    if sk: sk -= 1
+    elif qty == 368: sk = 3
+    # 402
+    if sk: sk -= 1
+    else: score = score // 2
+    # 403
+    if sk: sk -= 1
+    elif "promo" in tags: _rt(tags, "blue")
+    # 404
+    if sk: sk -= 1
+    elif not (price > 88): sk = 3
+    # 405
+    if sk: sk -= 1
+    elif len(code) >= 31: score, price = price, score
+    # 406
+    if sk: sk -= 1
+    elif score > 897: code = _lp(code, "-", 37)
+    # 407
+    if sk: sk -= 1
+    elif score % 6 == 0: _at(tags, "flash")
+    # 408
+    if sk: sk -= 1
+    elif code.startswith("z") or len(name) > 31: score -= 25
+    # 409
+    if sk: sk -= 1
+    else: price += len(tags)
+    # 410
+    if sk: sk -= 1
+    else: score += len(code)
+    # 411
+    if sk: sk -= 1
+    elif not (len(code) <= 29): qty += 9
+    # 412
+    if sk: sk -= 1
+    elif price <= 109: vip = True
+    # 413
+    if sk: sk -= 1
+    elif name.startswith("-"): qty += price
+    # 414
+    if sk: sk -= 1
+    else: price -= 24
+    # 415
+    if sk: sk -= 1
+    else: qty = qty % 14
+    # 416
+    if sk: sk -= 1
+    elif qty <= 3: price -= 17
+    # 417
+    if sk: sk -= 1
+    elif name.startswith("b"): code = "x9" + code
+    # 418
+    if sk: sk -= 1
+    elif "red" in tags and len(name) == 37: qty -= 7
+    # 419
+    if sk: sk -= 1
+    elif qty > 2: code = code.replace("Ka", "")
+    # 420
+    if sk: sk -= 1
+    elif price > 82: qty += 19
+    # 421
+    if sk: sk -= 1
+    elif "o0x" in code: price -= 15
+    # 422
+    if sk: sk -= 1
+    elif len(tags) <= 6: qty = qty // 5
+    # 423
+    if sk: sk -= 1
+    elif name.startswith("bxx"): vip = False
+    # 424
+    if sk: sk -= 1
+    elif vip or len(name) >= 37: price -= 22
+    # 425
+    if sk: sk -= 1
+    else: code += "RKK"
+    # 426
+    if sk: sk -= 1
+    elif price == 227: score = 345
+    # 427
+    if sk: sk -= 1
+    else: qty -= 13
+    # 428
+    if sk: sk -= 1
+    elif price >= 127: name = name.replace("b", "zx")
+    # 429
+    if sk: sk -= 1
+    else: price *= 2
+    # 430
+    if sk: sk -= 1
+    elif qty % 6 == 0: score -= 9
+    # 431
+    if sk: sk -= 1
+    else: price += 4
+    # 432
+    if sk: sk -= 1
+    else: name = _lp(name, "0", 31)
+    # 433
+    if sk: sk -= 1
+    elif qty >= -4: sk = 2
+    # 434
+    if sk: sk -= 1
+    else: qty, price = price, qty
+    # 435
+    if sk: sk -= 1
+    elif "xc-" in name: code = _lp(code, "x", 43)
+    # 436
+    if sk: sk -= 1
+    elif not (len(code) > 35): score = min(max(score, 146), 1166)
+    # 437
+    if sk: sk -= 1
+    elif qty < 0: qty += len(tags)
+    # 438
+    if sk: sk -= 1
+    elif qty <= -4: price -= 2
+    # 439
+    if sk: sk -= 1
+    elif len(name) > 36: price += 18
+    # 440
+    if sk: sk -= 1
+    elif len(name) == 38: score += len(tags)
+    # 441
+    if sk: sk -= 1
+    elif qty % 2 == 1 and "promo" in tags: name = name[:28]
+    # 442
+    if sk: sk -= 1
+    else: _at(tags, "new")
+    # 443
+    if sk: sk -= 1
+    elif not (len(tags) == 8): price *= 3
+    # 444
+    if sk: sk -= 1
+    elif -88 <= qty <= -5: qty, price = price, qty
+    # 445
+    if sk: sk -= 1
+    else: score -= 23
+    # 446
+    if sk: sk -= 1
+    elif name.startswith("0bc"): code = _lp(code, "-", 38)
+    # 447
+    if sk: sk -= 1
+    elif price % 4 == 0 or len(code) <= 32: tags = _dd(tags)
+    # 448
+    if sk: sk -= 1
+    else: name = "-" + name
+    # 449
+    if sk: sk -= 1
+    elif code.startswith("x9"): code += "1c"
+    # 450
+    if sk: sk -= 1
+    elif not (len(tags) >= 7): score += 13
+    # 451
+    if sk: sk -= 1
+    elif len(tags) <= 7 and score >= 243: score += len(tags)
+    # 452
+    if sk: sk -= 1
+    elif len(tags) == 5 or price < -16: price += 4
+    # 453
+    if sk: sk -= 1
+    elif price < -28: price += 8
+    # 454
+    if sk: sk -= 1
+    else: price -= 21
+    # 455
+    if sk: sk -= 1
+    elif qty > 3: region = "east"
+    # 456
+    if sk: sk -= 1
+    elif vip: price += 8
+    # 457
+    if sk: sk -= 1
+    else: price, score = score, price
+    # 458
+    if sk: sk -= 1
+    elif vip: sk = 1
+    # 459
+    if sk: sk -= 1
+    elif not (len(tags) == 5): price *= 3
+    # 460
+    if sk: sk -= 1
+    elif region in ("north", "east", "central"): code = code[:34]
+    # 461
+    if sk: sk -= 1
+    elif score >= -34: score += price
+    # 462
+    if sk: sk -= 1
+    elif score >= 181: code, name = name, code
+    # 463
+    if sk: sk -= 1
+    elif vip: code = code.replace("-", "K")
+    # 464
+    if sk: sk -= 1
+    else: name = name.replace("0", "")
+    # 465
+    if sk: sk -= 1
+    elif len(code) >= 34: score += price
+    # 466
+    if sk: sk -= 1
+    elif -99 <= qty <= 3 or qty >= 19: score += 7
+    # 467
+    if sk: sk -= 1
+    elif price < 851: name = _lp(name, "-", 39)
+    # 468
+    if sk: sk -= 1
+    elif qty > -100 or name.startswith("-"): region = "central"
+    # 469
+    if sk: sk -= 1
+    elif len(tags) < 7: code = "1-" + code
+    # 470
+    if sk: sk -= 1
+    elif not (price < 1477): score -= 10
+    # 471
+    if sk: sk -= 1
+    elif name.startswith("-"): name = name[:37]
+    # 472
+    if sk: sk -= 1
+    elif len(tags) > 7: _at(tags, "sale")
+    # 473
+    if sk: sk -= 1
+    elif len(code) >= 33 or len(tags) == 7: score -= 15
+    # 474
+    if sk: sk -= 1
+    elif "flash" in tags: price -= 14
+    # 475
+    if sk: sk -= 1
+    elif len(code) >= 40: sk = 1
+    # 476
+    if sk: sk -= 1
+    else: qty -= 3
+    # 477
+    if sk: sk -= 1
+    elif price > 3018: code = code[::-1]
+    # 478
+    if sk: sk -= 1
+    elif name.startswith("-K-"): name += "R"
+    # 479
+    if sk: sk -= 1
+    else: _rt(tags, "blue")
+    # 480
+    if sk: sk -= 1
+    else: name = "0-" + name
+    # 481
+    if sk: sk -= 1
+    else: vip = True
+    # 482
+    if sk: sk -= 1
+    elif qty >= 352: qty *= 3
+    # 483
+    if sk: sk -= 1
+    elif score > 681: qty += len(code)
+    # 484
+    if sk: sk -= 1
+    else: name = _lp(name, "0", 41)
+    # 485
+    if sk: sk -= 1
+    elif len(name) >= 45: qty += score
+    # 486
+    if sk: sk -= 1
+    elif "gift" in tags: score += qty
+    # 487
+    if sk: sk -= 1
+    elif len(tags) >= 8: qty = qty % 5
+    # 488
+    if sk: sk -= 1
+    elif price % 6 == 0: tags = _dd(tags)
+    # 489
+    if sk: sk -= 1
+    elif "KC9" in code: qty = qty % 8
+    # 490
+    if sk: sk -= 1
+    elif len(code) >= 44: qty = qty // 2
+    # 491
+    if sk: sk -= 1
+    elif price % 5 == 0: price += 15
+    # 492
+    if sk: sk -= 1
+    else: code = code.replace("X", "b")
+    # 493
+    if sk: sk -= 1
+    elif len(name) <= 41: tags.reverse()
+    # 494
+    if sk: sk -= 1
+    else: score += 8
+    # 495
+    if sk: sk -= 1
+    elif 345 <= score <= 569 or score > 2174: qty, score = score, qty
+    # 496
+    if sk: sk -= 1
+    elif not code.startswith("-"): qty += len(tags)
+    # 497
+    if sk: sk -= 1
+    elif 145 <= qty <= 356: score += len(tags)
+    # 498
+    if sk: sk -= 1
+    elif price == 3198: score += price
+    # 499
+    if sk: sk -= 1
+    else: qty -= 18
+    # 500
+    if sk: sk -= 1
+    elif not (price % 6 == 0): code = "xxa" + code
+    # 501
+    if sk: sk -= 1
+    else: tags.reverse()
+    # 502
+    if sk: sk -= 1
+    elif price <= 786: price -= 16
+    # 503
+    if sk: sk -= 1
+    elif "BRQ" in name: code += "Q"
+    # 504
+    if sk: sk -= 1
+    else: score -= 5
+    # 505
+    if sk: sk -= 1
+    elif qty % 2 == 0: code += "abx"
+    # 506
+    if sk: sk -= 1
+    else: qty *= 2
+    # 507
+    if sk: sk -= 1
+    elif "CR" in code: qty -= 12
+    # 508
+    if sk: sk -= 1
+    elif not (score % 2 == 1): qty = qty % 14
+    # 509
+    if sk: sk -= 1
+    elif len(name) >= 43 or len(code) <= 39: sk = 1
+    # 510
+    if sk: sk -= 1
+    elif len(tags) > 5: qty -= 25
+    # 511
+    if sk: sk -= 1
+    elif qty % 2 == 0: qty += score
+    # 512
+    if sk: sk -= 1
+    elif 131 <= price <= 207: score = score % 6
+    # 513
+    if sk: sk -= 1
+    elif "KR" in code: price -= 16
+    # 514
+    if sk: sk -= 1
+    elif not (score % 2 == 1): price -= 10
+    # 515
+    if sk: sk -= 1
+    else: code = code.replace("AK", "a")
+    # 516
+    if sk: sk -= 1
+    else: qty -= 22
+    # 517
+    if sk: sk -= 1
+    elif len(code) < 35: score += len(name)
+    # 518
+    if sk: sk -= 1
+    elif price < 458: score = score % 13
+    # 519
+    if sk: sk -= 1
+    elif "00" in name: qty, score = score, qty
+    # 520
+    if sk: sk -= 1
+    elif len(tags) >= 5: price *= 2
+    # 521
+    if sk: sk -= 1
+    elif price % 2 == 1: price = price // 4
+    # 522
+    if sk: sk -= 1
+    elif len(tags) <= 7: qty = qty % 12
+    # 523
+    if sk: sk -= 1
+    elif len(tags) > 8: tags = tags[:3]
+    # 524
+    if sk: sk -= 1
+    elif price % 4 == 0 and region in ("north", "south", "west"): code += "Qc"
+
+    return _o()
+```

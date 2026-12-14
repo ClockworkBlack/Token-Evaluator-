@@ -1,0 +1,6 @@
+tier4-claude-haiku-5-5-low-1 5/8  trace-L1 FAIL  trace-L2 ok  trace-L3 ok  trace-L4 ok  trace-L5 ok  trace-L6 ok  trace-L7 FAIL  trace-L8 FAIL
+TASKS {"trace-L1": 0.0, "trace-L2": 1.0, "trace-L3": 1.0, "trace-L4": 1.0, "trace-L5": 1.0, "trace-L6": 1.0, "trace-L7": 0.0, "trace-L8": 0.0}
+SCORE 5/8
+trace-L1: numbers differ
+trace-L7: numbers differ
+trace-L8: numbers differ

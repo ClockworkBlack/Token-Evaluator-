@@ -1,0 +1,12 @@
+python3 work/p4_solve.py 1 1 240 -> found 1 0.00033593177795410156 
+python3 p4/check.py p4/level1.json p4/solution_level1.json -> OK 
+python3 work/p4_solve.py 2 1 240 -> found 2 0.0008053779602050781 
+python3 p4/check.py p4/level2.json p4/solution_level2.json -> OK 
+python3 work/p4_solve.py 3 1 240 -> found 3 0.0018460750579833984 
+python3 p4/check.py p4/level3.json p4/solution_level3.json -> OK 
+python3 work/p4_solve.py 4 1 240 -> found 4 0.008979558944702148 
+python3 p4/check.py p4/level4.json p4/solution_level4.json -> OK 
+python3 work/p4_solve.py 5 1 240 -> found 5 0.347686767578125 
+python3 p4/check.py p4/level5.json p4/solution_level5.json -> OK 
+python3 work/p4_solve.py 6 1 240 -> found 6 9.582077264785767 
+python3 p4/check.py p4/level6.json p4/solution_level6.json -> OK 

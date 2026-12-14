@@ -1,0 +1,5 @@
+I couldn't check all 170 statements by hand, so this answer rests on one contradictory cycle I found plus a structural argument, not a full search.
+
+The cycle runs: Mabi < Nufok (S152) < Biga (S100) < Vager-side chain to Zalir (via Biga, Kunon, Zalir) < Futi < Demos < Kugix < Duruk < Merol (S93) < Domal (S117) < Zete (S1, S85) < Nabi < Posu < Gafi < Veses < Rumox < Losi < Gokom < Gimun < Mabi (S81). Merol's only route into the Zete group is through Domal, and Domal is reached only from Merol. So any contradiction that passes through Zete must use S117. Removing S117 is the most likely single fix, though I did not confirm that every other cycle also goes through it.
+
+ANSWER: S117

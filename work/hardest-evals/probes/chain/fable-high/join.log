@@ -1,0 +1,9 @@
+
+$ /usr/local/bin/python3 /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/evaluate.py run --suite tier4 --models claude-fable-5-2 --efforts high --reps 1 --families join --levels 6-8 --ladder-stop 1 --parallel 1 --inner-parallel 1 --timeout 1200 --max-usd-per-run 8.14 --out /home/user/Token-Evaluator-/work/hardest-evals/probes/chain/fable-high/join
+Plan: 1 run(s) = 1 model(s) x their supported effort(s) x 1 rep(s), suite tier4
+At most 3 model call(s) = 1 family (join) x 3 level(s) x 1 run(s); the stop rule (1 failed levels in a row ends a family) usually makes it fewer.
+    claude-fable-5-2       high    rep 1  join-L6    PASS
+    claude-fable-5-2       high    rep 1  join-L7    PASS
+    claude-fable-5-2       high    rep 1  join-L8    FAIL budget cut-off
+  claude-fable-5-2       high    rep 1: 2/3 passed, 3 call(s), 0 skipped by the stop rule, 39.9 min wall, $19.565
+Records: /home/user/Token-Evaluator-/work/hardest-evals/probes/chain/fable-high/join/runs.jsonl

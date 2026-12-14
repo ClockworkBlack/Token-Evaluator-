@@ -1,0 +1,7 @@
+House 1 has rose, water, and yacht. House 2 has orchid, cider, and kayak. House 3 has iris, tea, and moped.
+
+Clue 4 puts water and yacht together, so tea (not in that house) can't be next to yacht. Tea must therefore sit two houses away, which puts it in house 1 or 3, with the water/yacht house at the other end. Clue 2 makes kayak next to water, so kayak is in house 2. Clue 5 requires rose to be left of kayak, so rose is in house 1. That leaves the water/yacht house as house 1 and the tea/iris house as house 3.
+
+All five clues check out against this arrangement.
+
+ANSWER: [["rose", "water", "yacht"], ["orchid", "cider", "kayak"], ["iris", "tea", "moped"]]

@@ -1,0 +1,23 @@
+Ten SKUs are below their reorder level at the cutoff. I worked this out by hand, per SKU and per warehouse, with no code run.
+
+Several SKUs land within a few units of the line, so the exact boundary calls are:
+
+| SKU | On hand | Reorder level | Result |
+|---|---|---|---|
+| K-332 | 161 | 162 | below |
+| K-482 | 364 | 369 | below |
+| K-424 | 514 | 519 | below |
+| K-513 | 361 | 361 | not below (equal) |
+| K-881 | 177 | 177 | not below (equal) |
+| K-500 | 218 | 218 | not below (equal) |
+| K-150 | 238 | 237 | not below |
+| K-208 | 396 | 394 | not below |
+| K-802 | 494 | 492 | not below |
+| K-674 | 499 | 496 | not below |
+| K-242 | 331 | 326 | not below |
+
+Events that fall just after the cutoff were left out, for example E1688 (13:45:26 UTC), E1689 (13:45:59 UTC), E1693 (13:53 UTC) and E1694 (13:55 UTC). VOIDs dated before the cutoff, such as E1687, were applied.
+
+The six remaining below-level SKUs are K-143 (159 vs 179), K-318 (153 vs 189), K-347 (238 vs 324), K-476 (293 vs 358), K-694 (267 vs 333) and K-736 (253 vs 313).
+
+ANSWER: K-143, K-318, K-332, K-347, K-424, K-476, K-482, K-694, K-736, K-978

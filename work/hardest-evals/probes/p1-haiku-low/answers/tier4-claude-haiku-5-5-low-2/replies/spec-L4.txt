@@ -1,0 +1,84 @@
+The function applies the 20 rules in order. Rules 1 to 20 contain no skip or stop actions, so every rule is evaluated. Rule 3 swaps `qty` and `score`, so later rules read the swapped values. Rule 18 uses a regex because it must collapse runs of spaces without removing leading or trailing ones.
+
+```python
+import re
+
+def transform(rec):
+    qty = rec["qty"]
+    price = rec["price"]
+    score = rec["score"]
+    name = rec["name"]
+    code = rec["code"]
+    tags = list(rec["tags"])
+    vip = rec["vip"]
+    region = rec["region"]
+
+    # Rule 1
+    if score > 11:
+        price = 1152
+    # Rule 2
+    if region in ("north", "east"):
+        price -= 19
+    # Rule 3
+    if qty >= 20:
+        qty, score = score, qty
+    # Rule 4
+    code = code.replace("C7", "")
+    # Rule 5
+    if "bulk" in tags:
+        score += 25
+    # Rule 6
+    if "i" in name:
+        qty -= 3
+    # Rule 7
+    if -41 <= qty <= -8:
+        score += 1
+    # Rule 8
+    if price >= 377:
+        price, score = score, price
+    # Rule 9
+    if price > 22:
+        qty += 10
+    # Rule 10
+    if len(name) <= 9:
+        price = price // 2
+    # Rule 11
+    tags = [t for t in tags if t != "bulk"]
+    # Rule 12
+    price += 11
+    # Rule 13
+    if score < 1152:
+        score = 1152
+    elif score > 1158:
+        score = 1158
+    # Rule 14
+    if len(tags) <= 2:
+        tags = [t for t in tags if t != "green"]
+    # Rule 15
+    vip = False
+    # Rule 16
+    if price % 2 == 0:
+        tags = sorted(tags)
+    # Rule 17
+    if "old" in tags:
+        score *= 3
+    # Rule 18
+    if -25 <= qty <= 40:
+        name = re.sub(" {2,}", " ", name)
+    # Rule 19
+    if len(name) >= 11:
+        score = score % 7
+    # Rule 20
+    tags = [t for t in tags if t != "gift"]
+
+    return {
+        "qty": int(qty),
+        "price": int(price),
+        "score": int(score),
+        "name": name,
+        "code": code,
+        "tags": tags,
+        "vip": bool(vip),
+        "region": region,
+    }
+```

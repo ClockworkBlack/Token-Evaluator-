@@ -1,0 +1,64 @@
+```python
+def transform(rec):
+    qty = rec["qty"]
+    price = rec["price"]
+    score = rec["score"]
+    name = rec["name"]
+    code = rec["code"]
+    tags = list(rec["tags"])
+    vip = rec["vip"]
+    region = rec["region"]
+
+    # Rule 1: left-pad name with "0" to 11 characters
+    name = name.rjust(11, "0")
+
+    # Rule 2: if len(code) == 3 then qty += score
+    if len(code) == 3:
+        qty = qty + score
+
+    # Rule 3: score = 44
+    score = 44
+
+    # Rule 4: price += 13
+    price = price + 13
+
+    # Rule 5: score = floor(score / 4)
+    score = score // 4
+
+    # Rule 6: if vip is true then append "RQa" to name
+    if vip is True:
+        name = name + "RQa"
+
+    # Rule 7: if code starts with "e" then region = "west"
+    if code.startswith("e"):
+        region = "west"
+
+    # Rule 8: if price <= 1077 then price += score
+    if price <= 1077:
+        price = price + score
+
+    # Rule 9: if code contains "d" then remove all spaces from name
+    if "d" in code:
+        name = name.replace(" ", "")
+
+    # Rule 10: code = "z" + code
+    code = "z" + code
+
+    # Rule 11: append "zKQ" to name
+    name = name + "zKQ"
+
+    # Rule 12: if len(name) < 22 then qty -= 14
+    if len(name) < 22:
+        qty = qty - 14
+
+    return {
+        "qty": int(qty),
+        "price": int(price),
+        "score": int(score),
+        "name": str(name),
+        "code": str(code),
+        "tags": tags,
+        "vip": bool(vip),
+        "region": str(region),
+    }
+```

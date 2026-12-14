@@ -1,0 +1,8 @@
+The input `a=0, b=5` returns True.
+
+- `abs(b - a) + max(b, a) + 14 = 5 + 5 + 14 = 24`, so `s = 24`.
+- `(24 + 0) % 5 = 4`, so the first check passes.
+- `s = (24 * 9 + 0 + 7) % 79 = 223 % 79 = 65`.
+- `65 + 5 = 70`, which is not less than 65, so the function returns True.
+
+ANSWER: [0, 5]

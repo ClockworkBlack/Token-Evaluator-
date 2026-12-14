@@ -1,0 +1,11 @@
+**Method:** Sprague-Grundy. A heap of n has value g(n) = mex of {g(n−5), g(n−6), g(n−7)} (for the takes that are legal) together with g(a) ⊕ g(n−a) for every split a + (n−a) with a < n−a. I computed g(n) for n = 0..54 by hand and rechecked each value, without running code.
+
+**Key values:** g(41) = 2, g(43) = 3, g(44) = 2, g(46) = 3, g(47) = 0, g(54) = 9.
+
+**Current position:** 3 ⊕ 2 ⊕ 3 ⊕ 2 ⊕ 0 ⊕ 9 = 9 ≠ 0, so the player to move (you) has a winning move.
+
+**Winning move:** take 7 from H6, leaving 47 (54 − 7 = 47). The resulting heaps are 46, 41, 43, 44, 47, 47, with value 3 ⊕ 2 ⊕ 3 ⊕ 2 ⊕ 0 ⊕ 0 = 0, so the opponent is in a lost position. The two 47-heaps cancel, since any move in one can be copied in the other.
+
+I also checked the other heaps. For each of H1–H5, the option value needed to bring the total to 0 does not appear among that heap's options. Under this table, H6 → 47 is the only winning move.
+
+ANSWER: H6 -> 47

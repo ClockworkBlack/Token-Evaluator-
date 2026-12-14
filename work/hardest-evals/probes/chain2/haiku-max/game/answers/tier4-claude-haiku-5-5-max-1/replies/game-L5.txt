@@ -1,0 +1,17 @@
+The winning move is to split H7 (111 stones) into 5 + 106.
+
+I worked this out by hand, since no tools were available. I computed Grundy values g(n) for n up to 115, with g(n) = mex of {g(n−1), g(n−4), g(n−7)} together with g(a) XOR g(n−a) for each split a < n−a. The relevant values are:
+
+- H1 = 78 → 6
+- H2 = 115 → 3
+- H3 = 81 → 3
+- H4 = 106 → 4
+- H5 = 93 → 5
+- H6 = 74 → 0
+- H7 = 111 → 10
+
+The total XOR is 13, so the position is an N-position. Splitting 111 into 5 + 106 gives Grundy value g(5) XOR g(106) = 3 XOR 4 = 7. The other six heaps XOR to 7, so the new total is 7 XOR 7 = 0, a losing position for the opponent.
+
+I re-checked the mex conditions for the heaps involved (78, 81, 93, 106, 115, 74) against the table. Those checks passed, but the table itself was computed once by hand, so an error earlier in the table would be the main way this answer could be wrong.
+
+ANSWER: H7 -> 5 + 106

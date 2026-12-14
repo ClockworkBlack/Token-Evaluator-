@@ -1,0 +1,5 @@
+tier4-claude-fable-5-2-high-1 1/3  trace-L9 ok  trace-L10 FAIL  trace-L11 FAIL
+TASKS {"trace-L10": 0.0, "trace-L11": 0.0, "trace-L9": 1.0}
+SCORE 1/3
+trace-L10: no ANSWER line
+trace-L11: not attempted

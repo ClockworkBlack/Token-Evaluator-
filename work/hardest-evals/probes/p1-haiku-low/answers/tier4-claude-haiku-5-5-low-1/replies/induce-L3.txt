@@ -1,0 +1,6 @@
+The hidden rule is POS, then SORTD, then INC. It fits all six examples; for example 6, POS gives [6, 9, 6], SORTD gives [9, 6, 6], and INC gives [10, 7, 7].
+
+- **Test A:** [12, 3, -8, 6, 1, 11] → POS [12, 3, 6, 1, 11] → SORTD [12, 11, 6, 3, 1] → INC [13, 12, 7, 4, 2]
+- **Test B:** [5, -9, -6, -3, -4, 4] → POS [5, 4] → SORTD [5, 4] → INC [6, 5]
+
+ANSWER: [[13, 12, 7, 4, 2], [6, 5]]

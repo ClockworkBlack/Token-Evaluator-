@@ -1,0 +1,15 @@
+The sequence is URDLDRR. I worked it out by hand, with no tools. Since the Manhattan distance of the start is 7 and the puzzle needs 7 moves, every move must lower that distance by exactly 1, which prunes the search heavily. Moving the empty cell down first leads to a dead end, so I started with U and followed the moves that each reduce the distance.
+
+Checking each step from the start (empty at row 1, column 0):
+
+1. U: `_ 1 3 / 5 2 6 / 4 7 8`
+2. R: `1 _ 3 / 5 2 6 / 4 7 8`
+3. D: `1 2 3 / 5 _ 6 / 4 7 8`
+4. L: `1 2 3 / _ 5 6 / 4 7 8`
+5. D: `1 2 3 / 4 5 6 / _ 7 8`
+6. R: `1 2 3 / 4 5 6 / 7 _ 8`
+7. R: `1 2 3 / 4 5 6 / 7 8 _`
+
+The last board is the goal.
+
+ANSWER: URDLDRR

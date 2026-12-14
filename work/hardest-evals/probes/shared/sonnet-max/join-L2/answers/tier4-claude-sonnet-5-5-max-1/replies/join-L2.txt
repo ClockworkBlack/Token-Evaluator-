@@ -1,0 +1,26 @@
+Four SKUs are below their reorder level at the cutoff. Each timestamp was converted to UTC, only events strictly before 2026-11-12T14:15:00Z were kept, and every VOID that falls before the cutoff was applied. COUNT events were applied in instant order, not file order.
+
+- **VOIDs:** E0912, E0917, E0952, E0969, E0972, E0973, E1071 and E1091 are cancelled. E1161 falls after the cutoff, so E1129 stands.
+- **Excluded as after the cutoff:** E1132 and everything after it in the file. Several of these only look early by local clock time, for example E1145, E1138 and E1148.
+- **COUNT ordering:** E1105 (K-377 WEST +23) happens before E1092 (COUNT 113), so the count overwrites it. E0983 (COUNT) and E0984 (MOVE) share an instant, so the count is applied first.
+
+| SKU | Total on hand | Reorder level | Below? |
+|---|---|---|---|
+| K-168 | 404 | 402 | no |
+| K-213 | 196 | 198 | **yes** |
+| K-320 | 214 | 217 | **yes** |
+| K-323 | 197 | 194 | no |
+| K-367 | 262 | 223 | no |
+| K-377 | 280 | 284 | **yes** |
+| K-380 | 238 | 197 | no |
+| K-517 | 235 | 218 | no |
+| K-603 | 237 | 156 | no |
+| K-626 | 256 | 255 | no |
+| K-785 | 301 | 306 | **yes** |
+| K-866 | 411 | 302 | no |
+| K-954 | 264 | 261 | no |
+| K-981 | 239 | 238 | no |
+| K-982 | 191 | 175 | no |
+| K-996 | 83 | 82 | no |
+
+ANSWER: K-213, K-320, K-377, K-785

@@ -1,0 +1,19 @@
+There are 27373230242193038939099 allowed strings of length 44. I computed this by hand with no code run, using a transfer recurrence per first letter.
+
+**Method.** Appending C never creates a forbidden block, since every forbidden block ends in A, B or D. That gives a short recurrence on four counts: strings ending in A, B, C and D. I ran it separately for each first letter f (A, B, C, D), starting from the 1-, 2- and 3-letter strings enumerated by hand. For each f I took (strings of length 44 starting with f) minus (those also ending in f).
+
+**Results for length 44, by first letter:**
+
+| First letter | Allowed strings | Ending in the same letter | Last ≠ first |
+|---|---|---|---|
+| A | 7639765548961950300844 | 2137278912224571684506 | 5502486636737378616338 |
+| B | 10424453831477949688108 | 1234808427701148073744 | 9189645403776801614364 |
+| C | 7230274110836711192282 | 2236798192215804335071 | 4993475918620906857211 |
+| D | 10864733112797317314668 | 3177110829739365463482 | 7687622283057951851186 |
+
+**Checks.**
+- I recomputed every step modulo 9 for all four runs. This caught one subtraction error in the D run, which I redid from length 28 onward.
+- The identity T^B_n = T_{n−1} − T_{n−3} + T^B_{n−3}, where T_n is the all-start total, is independent of the recurrence. It holds exactly at n = 44, which ties the four runs together.
+- The same-end counts (the third column) are checked only by the mod-9 pass, not by an independent identity.
+
+ANSWER: 27373230242193038939099

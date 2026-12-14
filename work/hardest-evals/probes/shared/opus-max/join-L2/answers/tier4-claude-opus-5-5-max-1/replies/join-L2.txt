@@ -1,0 +1,37 @@
+Four SKUs are below their reorder level at the cutoff: K-213, K-320, K-377 and K-785.
+
+**How it was worked out:**
+- **Cutoff:** every timestamp was converted to UTC first. All events from E1132 onward fall at or after the 2026-11-12 14:15Z cutoff. That includes E1145 (local time 14:13:37-03:00, which is 17:13:37Z) and the two VOIDs E1161 and E1163.
+- **Shipment still counted:** because E1161 comes after the cutoff, E1129 (SHIP K-377 WEST 35) still counts.
+- **Voided events:** VOIDs before the cutoff remove E0912, E0917, E0952, E0969, E0972, E0973, E1071 and E1091.
+- **Same instant:** E0983 (COUNT K-866 VALLEY 83) and E0984 (MOVE K-866 WEST→VALLEY 4) share 21:08:23Z, so they apply in file order: the count first, then the move.
+- **Counts:** COUNT events reset a single warehouse, and only events after the count at that warehouse still change it.
+
+**Totals at the cutoff:**
+
+| SKU | Total | Reorder | Below? |
+|---|---|---|---|
+| K-168 | 404 | 402 | no |
+| **K-213** | **196** | 198 | **yes** |
+| **K-320** | **214** | 217 | **yes** |
+| K-323 | 197 | 194 | no |
+| K-367 | 262 | 223 | no |
+| **K-377** | **280** | 284 | **yes** |
+| K-380 | 238 | 197 | no |
+| K-517 | 235 | 218 | no |
+| K-603 | 237 | 156 | no |
+| K-626 | 256 | 255 | no |
+| **K-785** | **301** | 306 | **yes** |
+| K-866 | 411 | 302 | no |
+| K-954 | 264 | 261 | no |
+| K-981 | 239 | 238 | no |
+| K-982 | 191 | 175 | no |
+| K-996 | 83 | 82 | no |
+
+**The four SKUs below their level:**
+- **K-213:** VALLEY is counted at 92 at 04:40Z on 11-11, after the receipts of 40, 50 and 10. The move of 39 to WEST then leaves VALLEY at 53, WEST at 83 and NORTH at 60, for a total of 196.
+- **K-320:** E0973 (RECV 18) is voided. Receipts of 243 minus shipments of 29 give 214.
+- **K-377:** WEST is counted at 113, after the 23-unit receipt in E1105. The still-valid E1129 shipment of 35 brings WEST to 78, and the other warehouses add 202, for a total of 280.
+- **K-785:** RIVER is counted at 32 (4 cases). WEST is 101, NORTH 68 and VALLEY 100, for a total of 301.
+
+ANSWER: K-213, K-320, K-377, K-785

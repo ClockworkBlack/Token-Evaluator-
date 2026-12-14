@@ -95,7 +95,7 @@ Each request re-reads the whole context. Measured on one task (three CSV files m
 
 Label every figure `MEASURED (source)` or `ESTIMATED`, whatever unit it is shown in.
 
-- Claude Code: `token_counter.py session` (spend), `token_counter.py limits --probe` (plan reading and reset). Apps and subagents: the `explain-usage` skill if listed, else ask for a /usage or Settings > Usage reading as a card (`tbr.py cards reading`). Detail: references/measuring.md.
+- Claude Code: `token_counter.py session` (spend), `token_counter.py limits --probe` (plan reading and reset), `token_counter.py steps` (reading and cache request by request: input, cache write, cache read, output, cost by kind, cache misses; `--agent list` for subagents, `--follow` to watch live). Apps and subagents: the `explain-usage` skill if listed, else ask for a /usage or Settings > Usage reading as a card (`tbr.py cards reading`). Detail: references/measuring.md.
 - Other sessions share the same plan limit. Gate on the plan-wide reading, not this session's spend alone.
 - Weighted tokens of different models do not add up; use `token_counter.py --cost` to compare or total across models.
 
@@ -246,7 +246,9 @@ Each is optional. Ask once, as a card, then keep the answer with prefs (this pro
 
 ## 13. Evaluating models and efforts
 
-`evaluate.py run --suite tier1|tier2 --models all|current|id,id --efforts all|low,high`, or a custom task: `--suite custom --task "<text>"` with `--check`, `--expect` or `--judge`. Future model ids pass straight through. Cost first with `evaluate.py estimate`; results with `evaluate.py summarize <dir>`. Keep parallelism moderate: other sessions share the plan. To leave an effort out of every `--efforts all` run (for example Max, which cost 5-10x more with no gain so far): `prefs.py set x.eval.exclude_efforts max --scope project|alltime`; naming it explicitly (`--efforts max`) still runs it. `tests.auto` on lets you run useful tests without asking. Detail: references/routing.md.
+`evaluate.py run --suite tier1|tier2|tier4|tier4tools --models all|current|id,id --efforts all|low,high`, or a custom task: `--suite custom --task "<text>"` with `--check`, `--expect` or `--judge`. Future model ids pass straight through. Cost first with `evaluate.py estimate`; results with `evaluate.py summarize <dir>`. Keep parallelism moderate: other sessions share the plan. To leave an effort out of every `--efforts all` run (for example Max, which cost 5-10x more with no gain so far): `prefs.py set x.eval.exclude_efforts max --scope project|alltime`; naming it explicitly (`--efforts max`) still runs it. `tests.auto` on lets you run useful tests without asking. Detail: references/routing.md.
+`tier4` is a no-tools ladder of ten families (TRACE, COUNT, SLIDE, ORDER, LOGIC, INDUCE, JOIN, SPEC, UNLOCK, GAME), each climbing levels until a stop rule (`--levels`, `--families`, `--ladder-stop`). `tier4tools` is with-tools certificate ladders (SUBSET, PACK, FACTOR, LATIN): the model gets the checker and must find a certificate as sizes grow.
+Run the tier4 ladder as a staged chain, cheapest setting first: `tests/tier4-ladder/chain4.py run|report|spent --out DIR` (`run` needs `--budget-usd`). Results: RESULTS.md section 15.
 
 ## 14. Platforms
 

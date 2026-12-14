@@ -1,0 +1,3 @@
+Tracing the loop by hand, the final values are x=494, y=483, z=95, w=41, and m=[498, 498, 7, 578, 0], so the sum is 1581, which is 581 mod 1000.
+
+ANSWER: 494 483 95 41 581

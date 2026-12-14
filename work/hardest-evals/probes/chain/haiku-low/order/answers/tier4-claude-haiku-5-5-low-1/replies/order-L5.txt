@@ -1,0 +1,5 @@
+I could not verify the full set of 390 statements by hand, so this answer is a best guess, not a confirmed result.
+
+I found a cycle that a consistent order cannot contain: Mamon < Betel < Duri < Fetok < Manal < Lapuk < Gulul < Pabil < Kebul < Navor < Fevuk < Ganel < Dubos < Bofux < Pufi < Vunom < Lodur < Bivo < Nafum < Nesol < Lules < Nisak < Kabax < Livun < Kamem < Kedom < Vufax < Fotax < Napen < Bizas < Gunax < Kazik < Sizux < Zegam < Barox < Guzi < Muve < Koros < Vamil < Zabox < Kazem < Girus < Komem < Mamon. Its closing link is S24 ("Komem finished before Mamon"), which is the only statement that places Komem before Mamon. I chose S24 because it runs against the rest of the chain, but I did not check whether other cycles exist, so the answer may be wrong.
+
+ANSWER: S24

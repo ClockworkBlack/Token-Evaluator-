@@ -1,0 +1,40 @@
+**ANSWER: H2 -> 217** (take 2 stones from H2). After this move every heap's Grundy value XORs to 0, which is a losing position for the opponent.
+
+**Approach.** Each heap is an independent game, so the whole position is the XOR (nim-sum) of the heaps' Grundy values. A move wins if it leaves a nim-sum of 0.
+
+**Grundy values.** I worked these out by hand for n = 0 … 27.
+
+| n | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | … |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| g(n) | 0 | 1 | 2 | 0 | 3 | 1 | 2 | 0 | 3 | 4 | 6 | 1 | 2 | … |
+
+From n = 1 on, g(n) depends only on n mod 10:
+
+| n mod 10 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 0 (n ≥ 10) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| g | 1 | 2 | 0 | 3 | 1 | 2 | 0 | 3 | 4 | 6 |
+
+**Why the pattern continues.** For each residue I listed every reachable value:
+- the three takes (−1, −2, −8);
+- every split, as a pair of residues (r, s) with r + s ≡ n (mod 10).
+
+For n ≥ 20 every residue pair can actually occur as a split, so the set of reachable values depends only on the residue. Its mex matched the table in all ten cases. I also checked n = 20 to 27 directly, and they agree.
+
+**Current heaps.**
+
+| Heap | Size | Residue | Grundy value |
+|---|---|---|---|
+| H1 | 154 | 4 | 3 |
+| H2 | 219 | 9 | 4 |
+| H3 | 176 | 6 | 2 |
+| H4 | 175 | 5 | 1 |
+| H5 | 171 | 1 | 1 |
+| H6 | 211 | 1 | 1 |
+| H7 | 226 | 6 | 2 |
+| H8 | 146 | 6 | 2 |
+
+Nim-sum: 3⊕4⊕2⊕1⊕1⊕1⊕2⊕2 = 4.
+
+**Winning move.** H2 has value 4, so it must move to a heap with value 0. Taking 2 stones leaves 217, which ends in 7 and has value 0. The nim-sum becomes 0.
+
+ANSWER: H2 -> 217

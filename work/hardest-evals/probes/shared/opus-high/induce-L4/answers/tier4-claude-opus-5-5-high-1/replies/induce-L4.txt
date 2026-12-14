@@ -1,0 +1,25 @@
+The hidden pipeline is **PAIRS → SUBFIRST → FOLD → NEGALT → INC**.
+
+**How it was found**
+
+1. All four examples with an even-length input give a palindrome one element shorter. That points to PAIRS (one shorter) and FOLD (makes a palindrome).
+2. The two odd-length examples are not palindromes. Instead, every mirror pair in their outputs sums to 2. A palindrome of even length passed through NEGALT has mirror pairs summing to 0, and INC then raises that to 2. On odd lengths, NEGALT keeps a palindrome a palindrome. So the pipeline ends with FOLD … NEGALT → INC.
+3. Removing INC and NEGALT from each output leaves a palindrome. Each one equals FOLD(PAIRS(input)) shifted by −2 × (first element of PAIRS(input)). That shift is exactly what SUBFIRST between PAIRS and FOLD produces.
+
+I checked the pipeline against all six examples and it reproduces each one. For example, in Ex. 4 FOLD(SUBFIRST(PAIRS(input))) = [-19, 3, 6, 0, 6, 3, -19], which matches.
+
+**Test A:** [-4, 6, 5, -4, 4, -5]
+- PAIRS → [2, 11, 1, 0, -1]
+- SUBFIRST → [0, 9, -1, -2, -3]
+- FOLD → [-3, 7, -2, 7, -3]
+- NEGALT → [-3, -7, -2, -7, -3]
+- INC → **[-2, -6, -1, -6, -2]**
+
+**Test B:** [-1, -6, 11, -7, 2, -9, 11, 8]
+- PAIRS → [-7, 5, 4, -5, -7, 2, 19]
+- SUBFIRST → [0, 12, 11, 2, 0, 9, 26]
+- FOLD → [26, 21, 11, 4, 11, 21, 26]
+- NEGALT → [26, -21, 11, -4, 11, -21, 26]
+- INC → **[27, -20, 12, -3, 12, -20, 27]**
+
+ANSWER: [[-2, -6, -1, -6, -2], [27, -20, 12, -3, 12, -20, 27]]

@@ -1,0 +1,16 @@
+Five SKUs are below their reorder level at the cutoff. I worked this out by hand, so I checked the borderline cases (K-428, K-746, K-903, K-962, K-990) against the log again.
+
+| SKU | Total on hand | Reorder level | Below? |
+|---|---|---|---|
+| K-183 | 236 | 240 | Yes |
+| K-506 | 212 | 216 | Yes |
+| K-561 | 143 | 164 | Yes |
+| K-656 | 358 | 363 | Yes |
+| K-905 | 177 | 180 | Yes |
+| K-428 | 161 | 160 | No |
+| K-903 | 137 | 134 | No |
+| K-962 | 258 | 254 | No |
+
+Voided events excluded: E0618, E0626, E0658, E0693, E0745, E0752, E0796, E0802. Events after the cutoff (for example E0846 and E0850) were ignored.
+
+ANSWER: K-183, K-506, K-561, K-656, K-905

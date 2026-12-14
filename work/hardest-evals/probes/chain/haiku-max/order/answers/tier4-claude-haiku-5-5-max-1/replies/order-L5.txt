@@ -1,0 +1,17 @@
+The bad statement must lie on every cycle, so I started from one cycle and checked whether each of its other edges could be bypassed.
+
+**Cycle (42 statements):** Bivo → Begas → Nafum → Nesol → Lules → Nisak → Nodax → Pikek → Pemem → Fodel → Fotax → Napen → Bumen → Zezor → Kazik → Nikix → Mufex → Muve → Lozik → Zabox → Kazem → Girus → Komem → Mamon → Gekox → Betel → Duri → Fetok → Manal → Podus → Zizam → Gulul → Ridul → Dabar → Navor → Fevuk → Ganel → Dubos → Bofux → Pufi → Tina → Zibar → Bivo.
+
+The removed statement must be one of these 42. For every other edge, I found a walk between the same endpoints that avoids it, so that edge is on a cycle that does not contain the bad statement and cannot be the one removed. Examples:
+- S7 (Bivo before Nafum) bypasses S48 and S159.
+- S168 and S66 (Zibar → Pare → Nesol) bypass S207.
+- S239 and S298 (Nisak → Kabax → Pikek) bypass S208 and S113.
+- S259 and S191 (Muve → Koros → Zabox) bypass S277 and S275.
+- S363 and S375 (Tina → Lodur → Bivo) bypass S212 and S344.
+- S383 and S202 (Manal → Lapuk → Zizam) bypass S170 and S180.
+- S328 (Zizam → Ridul) bypasses S179 and S126.
+- S165, S244, S95 (Ganel → Baras → Nabux → Bofux) bypass S94.
+
+The same argument covers the remaining edges, so only S76 (Bofux before Pufi) is left. I did not check the full graph for acyclicity after removing S76; that rests on the problem's guarantee that exactly one such statement exists.
+
+ANSWER: S76

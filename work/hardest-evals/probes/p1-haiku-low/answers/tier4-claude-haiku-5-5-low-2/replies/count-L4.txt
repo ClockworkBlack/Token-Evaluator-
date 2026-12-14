@@ -1,0 +1,12 @@
+I worked this out by hand with a transfer-matrix count, since no tools were available. I tracked the last two letters plus one flag (the letter before a `BA` or `AB` pair), which is enough to enforce all three forbidden blocks. I ran the count separately for each first letter and kept only strings whose last letter differs from the first.
+
+Per first letter, the counts of allowed length-12 strings with last letter different from first are:
+- First A: 66187
+- First B: 65728
+- First C: 64431
+
+Each total was cross-checked by confirming that the per-ending-letter sums add up to the full allowed count for that first letter.
+
+Total: 66187 + 65728 + 64431 = 196346
+
+ANSWER: 196346

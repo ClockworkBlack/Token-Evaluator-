@@ -1,0 +1,10 @@
+I traced all 200 iterations by hand, then re-checked every step, the data indexing and the `m` totals a second time. Both passes agree.
+
+Final state after the loop:
+- x = 639
+- y = 215
+- z = 439
+- w = 29
+- m = [138, 779, 667, 44, 651], so sum(m) = 2279 and 2279 % 1000 = 279
+
+ANSWER: 639 215 439 29 279

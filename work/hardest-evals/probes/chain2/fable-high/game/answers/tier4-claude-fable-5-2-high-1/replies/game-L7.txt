@@ -1,0 +1,28 @@
+**Approach:** this is a sum of independent heaps, so I computed the Grundy value g(n) of a single heap and looked for a move that makes the XOR of all heaps zero.
+
+**Grundy values.** Working them out by hand from n = 0 gives:
+
+| n | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| g(n) | 1 | 2 | 0 | 3 | 1 | 2 | 0 | 3 | 4 | 6 |
+
+I continued through n = 30 and the values repeat with period 10 (g(11..20) and g(21..30) are both 1, 2, 0, 3, 1, 2, 0, 3, 4, 6). The period then holds for all n ≥ 1: from n = 21 on, the takes land on heaps of at least 1 stone, and the splits already cover every pair of residues mod 10, so the option set depends only on n mod 10.
+
+**Current position.**
+
+| Heap | Size | n mod 10 | g |
+|---|---|---|---|
+| H1 | 154 | 4 | 3 |
+| H2 | 219 | 9 | 4 |
+| H3 | 176 | 6 | 2 |
+| H4 | 175 | 5 | 1 |
+| H5 | 171 | 1 | 1 |
+| H6 | 211 | 1 | 1 |
+| H7 | 226 | 6 | 2 |
+| H8 | 146 | 6 | 2 |
+
+XOR of all: 3 ^ 4 ^ 2 ^ 1 ^ 1 ^ 1 ^ 2 ^ 2 = 4, which is non-zero, so the player to move wins.
+
+**Winning move.** H2 has g = 4 and must go to g = 0. Taking 2 stones leaves 217, and 217 mod 10 = 7 gives g = 0. The new XOR is 3 ^ 0 ^ 2 ^ 1 ^ 1 ^ 1 ^ 2 ^ 2 = 0, a losing position for the opponent.
+
+ANSWER: H2 -> 217

@@ -1,0 +1,82 @@
+{
+ "unit": "output tokens for all 11 tasks",
+ "items": [
+  {
+   "model": "claude-haiku-5-5",
+   "effort": "high",
+   "value": 26084
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "effort": "max",
+   "value": 108636
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "effort": "low",
+   "value": 7341
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "effort": "medium",
+   "value": 7408
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "effort": "high",
+   "value": 9273
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "effort": "xhigh",
+   "value": 17044
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "effort": "max",
+   "value": 65836
+  },
+  {
+   "model": "claude-opus-5-5",
+   "effort": "medium",
+   "value": 7941
+  },
+  {
+   "model": "claude-opus-5-5",
+   "effort": "xhigh",
+   "value": 20691
+  },
+  {
+   "model": "claude-opus-5-5",
+   "effort": "max",
+   "value": 63504
+  },
+  {
+   "model": "claude-fable-5-2",
+   "effort": "low",
+   "value": 6804
+  },
+  {
+   "model": "claude-fable-5-2",
+   "effort": "medium",
+   "value": 7875
+  },
+  {
+   "model": "claude-fable-5-2",
+   "effort": "high",
+   "value": 11003
+  },
+  {
+   "model": "claude-fable-5-2",
+   "effort": "xhigh",
+   "value": 24687
+  },
+  {
+   "model": "claude-fable-5-2",
+   "effort": "max",
+   "value": 66014
+  }
+ ],
+ "title": "Tokens to fully pass the same 11 tasks",
+ "takeaway": "MEASURED, 1 run per setting: 15 of 20 settings passed all 11 tasks. Fewest output tokens: fable 5.2 low at 6,804; most: haiku 5.5 max at 108,636."
+}

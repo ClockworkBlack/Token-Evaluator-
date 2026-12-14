@@ -1,0 +1,16 @@
+I could not determine the hidden rule, so I can't give a verified answer for A and B.
+
+What I established:
+- Output lengths are always 3, which suggests LAST3 is in the pipeline.
+- Outputs contain negatives (-1 in examples 4 and 6, -3 in example 5), so RANK cannot be the last operation before LAST3 unless a sign-producing operation (DIFFS, NEG, or NEGALT) follows it.
+- DIFFS, CLIP4, RANK, LAST3 reproduces example 2 exactly, but it gives [0, 2, 3] style ranks that fail example 1 ([3, 0, 3] instead of [2, 0, 4]). It is only a 4-operation partial match, not a 6-operation solution.
+- DIFFS, RANK, DIFFS gives [2, -1, 2] for example 4, but fails example 6 under any continuation of the pipeline.
+
+The best-supported guess I have is the partial-match pipeline DIFFS, CLIP4, RANK, LAST3. It fails examples 1, 3, 4, 5 and 6, so the result below is not a verified answer:
+
+- A: [4, 5, 0]
+- B: not computed
+
+I'm not confident in any output for B, so I'm leaving it out of the answer line rather than guessing it.
+
+ANSWER: [[4, 5, 0], []]

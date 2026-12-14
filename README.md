@@ -50,7 +50,7 @@ The skill ships with figures measured on a real account (full table in [RESULTS.
 - **One weekly plan point was worth about $6 to $13 of list-price usage.** Until you give a plan reading (Settings > Usage), dollars are shown as a range of weekly percent and labelled ESTIMATED. Your first reading replaces it.
 - **Plan readings are whole percents**, so a 1-point change can really be 0 to 2. The skill only trusts plan-% results for changes of 5 points or more.
 - **Estimates start from real runs.** `evaluate.py estimate` uses measured cost and time for every model and effort that was run, instead of a guess. Cost estimates were within about 10% to 20% in both directions, so the budget gate uses the high figure.
-- **Max effort cost 5 to 10 times Low with no accuracy gain.** `prefs.py set x.eval.exclude_efforts max` leaves it out of every "all efforts" run.
+- **Max effort cost 5 to 10 times Low; whether it gains accuracy depends on the task** (it raised the hard-ladder horizons but lost easy passes to timeouts and output-limit stops; (corrected 2026-12-11 per updates in repo/Update 1b corrections.md item 11; log: Update 3)). `prefs.py set x.eval.exclude_efforts max` leaves it out of every "all efforts" run.
 - **Most settings passed nearly everything**, with 1 run each, so differences are not yet significant. A routing change needs a significant difference with at least 5 runs on each side. A harder test suite is being built for that.
 
 Refresh the shipped figures after any new run with `python3 skill/token-budget-runner/scripts/evaluate.py priors --write`.

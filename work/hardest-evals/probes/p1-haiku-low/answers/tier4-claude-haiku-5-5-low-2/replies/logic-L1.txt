@@ -1,0 +1,14 @@
+The clues force a unique arrangement:
+
+- Clue 4 puts lemonade directly left of grey. If lemonade were in house 2, grey would be in house 3, and clue 3 would then need white to be to the right of house 2, which is impossible. So lemonade is in house 1 and grey in house 2.
+- Clue 3 requires white to be to the right of lemonade, so white is in house 3. That leaves orange in house 1.
+- Clue 5: tea is next to orange (house 1), so tea is in house 2. Juice is then in house 3.
+- Clue 2: grape shares a house with tea, so grape is in house 2.
+- Clue 1: melon and juice are in different houses, so melon is not in house 3. Melon is in house 1, and plum is in house 3.
+
+Resulting houses:
+1. melon, orange, lemonade
+2. grape, grey, tea
+3. plum, white, juice
+
+ANSWER: [["melon", "orange", "lemonade"], ["grape", "grey", "tea"], ["plum", "white", "juice"]]

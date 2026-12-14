@@ -1,0 +1,9 @@
+Working through the function by hand with b = 0 and a = 7, c = 5:
+
+- `s = (min(0,7) + 0 + 4) % 67 = 4`. Then `s + b = 4`, which is not greater than 11, so the first check passes.
+- `s = (4*3 + 5*2 + 7*6 + 7) % 67 = 71 % 67 = 4`. Then `4 % 13 = 4`, so the second check passes.
+- `s = (4*4 + 0*7 + max(7,0) + 7) % 67 = 30`. Then `(30 + 0) % 13 = 4`, so the third check passes.
+
+The function returns True.
+
+ANSWER: [7, 0, 5]

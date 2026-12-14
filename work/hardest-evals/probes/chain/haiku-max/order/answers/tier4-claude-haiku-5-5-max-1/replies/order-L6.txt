@@ -1,0 +1,12 @@
+The contradiction is the cycle Kuker → Natuk → Kosol → Luner → Sotin → Bofos → Bikan → Nafir → Gukun → Sotek → Dimis → … → Mevix → Barus → Kuker, built from 65 statements. The removed statement must lie on every cycle, so it must be one of these 65.
+
+For every other statement on this cycle I found a different cycle that avoids it, so none of those can be the one removed. Examples:
+- Sotek → Ligux → Dipel replaces S2 and S181.
+- Kuker → Natuk → Zasox → Resin → Ferul → Sotin replaces S146, S327 and S228.
+- Gukun is avoided by Nafir → Fezam → Gukun (S106).
+
+The statement S239 (Gukun before Sotek) is eliminated by this cycle, which does not use Sotek or Gukun: Kuker → Natuk → Kosol → Luner → Sotin → Tepok → Pozam → Gisi → Fuko → Kuduk → Dipel → … → Barus → Kuker.
+
+That leaves only S19 (Kuker finished before Natuk). I did this by hand without running code, so the conclusion rests on checking each bypass against the statement list.
+
+ANSWER: S19

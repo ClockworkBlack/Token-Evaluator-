@@ -1,0 +1,8 @@
+Working through the clues: waffle sits directly left of judge (clue 2), and lizard shares waffle's house (clue 3). Miner is in house 3, so judge can't be there. That leaves two cases for waffle and judge.
+
+- **Waffle in house 3, judge in house 4:** Turtle must be in house 2 (clue 6). Baker must be directly left of goat (clue 7), so goat in house 4 would put baker in house 3, which is taken by miner. Goat in house 1 has no house to its left for baker. Contradiction.
+- **Waffle in house 1, judge in house 2:** Turtle must be in house 4, and lizard in house 1. Goat must be in house 2 (if goat were in house 3, baker would need to be in house 2, which is judge's house). So baker is in house 1 and parrot is in house 3. Potter is in house 4 (house 1 is baker, house 2 is judge, house 3 is miner). Pie must be next to potter, so pie is in house 3. Curry can't share a house with goat (house 2), so curry is in house 4 and taco is in house 2.
+
+Checking all seven clues against this arrangement: miner in 3 ✓; waffle (1) directly left of judge (2) ✓; lizard and waffle both in 1 ✓; goat (2) and curry (4) in different houses ✓; pie (3) next to potter (4) ✓; turtle (4) and judge (2) have exactly one house between them ✓; baker (1) directly left of goat (2) ✓.
+
+ANSWER: [["waffle","baker","lizard"],["taco","judge","goat"],["pie","miner","parrot"],["curry","potter","turtle"]]

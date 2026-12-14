@@ -1,0 +1,5 @@
+tier4-claude-sonnet-5-5-medium-1 2/4  logic-L5 ok  logic-L6 ok  logic-L7 FAIL  logic-L8 FAIL
+TASKS {"logic-L5": 1.0, "logic-L6": 1.0, "logic-L7": 0.0, "logic-L8": 0.0}
+SCORE 2/4
+logic-L7: 10 of the 10 houses are wrong
+logic-L8: not attempted

@@ -1,0 +1,10 @@
+I computed Grundy values by hand for heaps up to 36. The position has nonzero XOR, so a winning move exists.
+
+- Grundy values used: g(30)=1, g(33)=9, g(36)=3, g(24)=6, g(35)=0.
+- Total XOR: 1 ⊕ 9 ⊕ 3 ⊕ 6 ⊕ 0 = 13.
+- Heap H2 (33, Grundy 9) needs to move to Grundy value 9 ⊕ 13 = 4. Splitting 33 into 11 + 22 gives g(11) ⊕ g(22) = 5 ⊕ 1 = 4.
+- New total: 1 ⊕ 4 ⊕ 3 ⊕ 6 ⊕ 0 = 0, so the opponent is left in a losing position.
+
+These values were computed without running code, so an arithmetic slip is possible. I checked the key entries, but the answer depends on them being right.
+
+ANSWER: H2 -> 11 + 22

@@ -1,0 +1,6 @@
+tier4-claude-haiku-5-5-low-2 5/8  logic-L1 ok  logic-L2 ok  logic-L3 ok  logic-L4 ok  logic-L5 ok  logic-L6 FAIL  logic-L7 FAIL  logic-L8 FAIL
+TASKS {"logic-L1": 1.0, "logic-L2": 1.0, "logic-L3": 1.0, "logic-L4": 1.0, "logic-L5": 1.0, "logic-L6": 0.0, "logic-L7": 0.0, "logic-L8": 0.0}
+SCORE 5/8
+logic-L6: no ANSWER line
+logic-L7: no ANSWER line
+logic-L8: not attempted

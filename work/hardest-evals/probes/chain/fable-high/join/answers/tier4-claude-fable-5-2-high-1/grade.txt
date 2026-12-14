@@ -1,0 +1,4 @@
+tier4-claude-fable-5-2-high-1 2/3  join-L6 ok  join-L7 ok  join-L8 FAIL
+TASKS {"join-L6": 1.0, "join-L7": 1.0, "join-L8": 0.0}
+SCORE 2/3
+join-L8: no ANSWER line

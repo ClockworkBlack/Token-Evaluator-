@@ -1,0 +1,3 @@
+I traced all 120 iterations by hand, checking each branch condition and the `m` array updates.
+
+ANSWER: 372 164 29 637 67

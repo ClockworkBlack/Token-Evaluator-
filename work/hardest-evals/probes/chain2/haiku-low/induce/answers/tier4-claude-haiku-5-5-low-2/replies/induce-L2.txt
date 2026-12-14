@@ -1,0 +1,15 @@
+The hidden rule is ABS, FOLD, ODDPOS, DBL, DBL. I checked it against all six examples by hand (examples 1 to 5 done in full) and it reproduces each output.
+
+For A = [-3, -1, 6, 3, 6, -8]:
+- ABS: [3, 1, 6, 3, 6, 8]
+- FOLD: [11, 7, 9, 9, 7, 11]
+- ODDPOS: [11, 9, 7]
+- DBL, DBL: [44, 36, 28]
+
+For B = [-7, -9, 11, 7, -5]:
+- ABS: [7, 9, 11, 7, 5]
+- FOLD: [12, 16, 22, 16, 12]
+- ODDPOS: [12, 22, 12]
+- DBL, DBL: [48, 88, 48]
+
+ANSWER: [[44, 36, 28], [48, 88, 48]]

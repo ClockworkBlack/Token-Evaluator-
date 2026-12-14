@@ -1,0 +1,15 @@
+**Move:** split H3 (153 stones) into 1 + 152.
+
+Each heap's Grundy value follows a period-5 pattern for n ≥ 6, which I checked by hand through n = 18 but did not prove for all n. The values are:
+
+- n ≡ 1 (mod 5): 0
+- n ≡ 2: 1
+- n ≡ 3: 4
+- n ≡ 4: 2
+- n ≡ 0: 3
+
+For the current heaps, the Grundy values are H1=0, H2=2, H3=4, H4=0, H5=1, H6=3, H7=2, H8=3. Their XOR is 5, which is nonzero, so the position is a first-player win.
+
+After the split, H3 becomes heaps of 1 (Grundy 0) and 152 (Grundy 1, since 152 ≡ 2 mod 5), contributing 0 ⊕ 1 = 1 in place of H3's 4. The new XOR is 5 ⊕ 4 ⊕ 1 = 0, so the opponent is in a losing position.
+
+ANSWER: H3 -> 1 + 152

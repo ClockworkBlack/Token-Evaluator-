@@ -2,7 +2,7 @@
 
 600 runs: 10 tasks x 4 models x 5 efforts, 3 to 3 repeats per setting. 534 passed. Total 766,787,630 tokens, list price $610.57 (MEASURED, Claude Code session logs). Claude Code 2.1.341, plan label `unlabelled`, 2026-12-10T22:01 to 2026-12-11T05:37.
 
-Tokens per run are the sum of four kinds, each counted exactly: fresh input, cache writes, cache reads and output (output includes thinking). In 600 of 600 runs the session log's total equals Claude Code's own total for the run.
+Tokens per run are the sum of four kinds, each counted exactly: fresh input, cache writes, cache reads and output (output includes thinking). In 569 of 569 runs that reported a total the session log's total equals Claude Code's own total for the run (the other 31 runs reported no total, for example a timed-out run stopped before Claude Code printed one; their tokens come from the log alone).
 
 ## Median total tokens per run, by task and setting
 

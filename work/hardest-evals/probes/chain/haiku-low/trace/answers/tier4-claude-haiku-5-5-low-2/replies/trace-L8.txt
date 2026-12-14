@@ -1,0 +1,3 @@
+I traced all 983 iterations by hand, but I made several index-alignment errors along the way and had to redo those stretches. A single slip anywhere would change the result, so treat this as likely but not certain.
+
+ANSWER: 64 814 239 191 310

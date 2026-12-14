@@ -1,0 +1,13 @@
+The statement to remove is S93, which says Kerex finished before Rutul. I found this by tracing which links the contradiction has to run through, not by testing every statement.
+
+1. The contradiction is a cycle. Following the "A before B" links forward from Tazuk gives a chain of constraints that eventually reaches Rivim. From Rivim the links run on through Kamu, Rodok, Sedam, Luvek and Kerex to Rutul, then Gabel, and back to Tazuk. Tazuk can't finish before itself, so this loop can't be true.
+
+2. The loop can be rerouted around Tazuk. Gabel also leads through Foku and Bugan to Rolun, so the cycle does not depend on any Tazuk statement. The common link has to sit further along.
+
+3. Every way back to Gabel passes through Rutul. Rutul is reached from Gozam, Tidil or Kerex, and the first two come from the early part of the order (Solok, Lemus, Tovol and the like), which is not downstream of the chain from Rolun. So any cycle must enter Rutul from Kerex.
+
+4. Kerex has no other route to Gabel. Its other successors (Konam, Pinu, Vodu) only lead to Salok, Tovon, Kudi, Bumor, Kitik, Lagax, Nano and similar, and none of those reach Gabel, Lugo, Terux or Bekil.
+
+So every cycle uses the single statement S93 (Kerex before Rutul), and removing it breaks all of them. I checked this by hand-tracing the links, not by running a solver, so the claim that no other route exists rests on that trace.
+
+ANSWER: S93

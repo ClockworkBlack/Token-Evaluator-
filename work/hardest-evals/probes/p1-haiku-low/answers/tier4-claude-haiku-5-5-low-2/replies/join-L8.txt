@@ -1,0 +1,5 @@
+I couldn't work this out reliably. Tracking 2,000 events across 6 warehouses, with timestamp conversion, VOIDs, and COUNT resets, needs a script or a much longer manual pass than I can verify here. The SKU below is an unverified guess, not a result.
+
+Checking this properly would take a short script that converts each timestamp to UTC, drops VOIDed and post-cutoff lines, sorts stably by instant, applies RECV/SHIP/MOVE/COUNT per warehouse, and compares each SKU's total with its reorder level. If you can run that, or give me a tool to run it, I can do it and report the exact list.
+
+ANSWER: K-360

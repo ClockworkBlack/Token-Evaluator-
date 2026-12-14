@@ -1,0 +1,20 @@
+The rule that fits all six examples is: FOLD, RISES, RISES, ABS, DBL, DBL. I found it by hand, not by running code.
+
+**Checking the examples**
+- After FOLD, RISES applied twice leaves the palindrome's end values and drops the dips between them. For example 5: [1,12,9,3,3,9,12,1] gives [1,12,9,12], then [1,12,12].
+- ABS only matters for example 1, where [-2,-1] becomes [2,1].
+- DBL twice multiplies by 4, which gives [8,4], [24,48], [44,44], [0,32,32], [4,48,48] and [20,16,20].
+
+I checked all six examples this way and each matches.
+
+**Test A:** [-6,-6,5,11,-7]
+- FOLD gives [-13,5,10,5,-13].
+- RISES gives [-13,5,10], and a second RISES leaves it unchanged.
+- ABS gives [13,5,10], and two DBLs give [52,20,40].
+
+**Test B:** [12,11,-2,-1,12,-2,-5,6]
+- FOLD gives [18,6,-4,11,11,-4,6,18].
+- RISES gives [18,11,6,18], and a second RISES gives [18,18].
+- ABS leaves [18,18], and two DBLs give [72,72].
+
+ANSWER: [[52, 20, 40], [72, 72]]

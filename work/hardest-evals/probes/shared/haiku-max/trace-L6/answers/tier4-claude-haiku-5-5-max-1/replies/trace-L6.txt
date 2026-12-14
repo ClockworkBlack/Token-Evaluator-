@@ -1,0 +1,3 @@
+Tracing all 340 iterations by hand, with `w` fixed at 63, the first branch fires exactly when `y % 5 == 2`. The final state is `x=652`, `y=218`, `z=649`, `m=[369, 96, 635, 457, 949]`, so `sum(m) % 1000 = 506`.
+
+ANSWER: 652 218 649 63 506

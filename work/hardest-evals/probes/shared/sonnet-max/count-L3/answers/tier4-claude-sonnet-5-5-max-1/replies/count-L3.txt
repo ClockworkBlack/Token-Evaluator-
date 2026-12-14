@@ -1,0 +1,20 @@
+There are 17012503068863690 allowed strings of length 30. I got this by hand (no code run), using a 10-state matching automaton and a linear recurrence.
+
+**Automaton.** The states are the prefixes of the forbidden blocks that can be live suffixes: ε, A, AA, AAA, B, BC, BCA, C, CA, CAA. The blocks BD, BB, AAAC, BCAC and CAAD are the dead transitions. The last letter of a string is determined by the state, so the first ≠ last condition can be checked from the final state.
+
+**Counting.** For each first letter f, I ran the automaton from f's state for n = 29 steps and counted the end states whose last letter is not f. Let H(n) be the sum over f. Then H(n) is the number of allowed strings of length n+1 with first ≠ last. I computed H(0..11) exactly by direct DP. Spot checks against brute force:
+- N(3) = 50, N(4) = 175 and N(5) = 611 allowed strings of those lengths.
+- 37 allowed length-3 strings with first ≠ last.
+
+**Recurrence.** Eliminating variables gives det(I − zM) = 1 − 3z − 2z² + 3z⁴ + 2z⁵ − 2z⁷ − z⁸. So for k ≥ 10:
+
+H(k) = 3H(k−1) + 2H(k−2) − 3H(k−4) − 2H(k−5) + 2H(k−7) + H(k−8)
+
+I checked this several ways:
+- The trace of M, of M², and of M³ (3, 13, 45) matches the polynomial's first coefficients.
+- The recurrence reproduces the directly computed H(8..11). It also fits the total counts of all four runs at k = 8, 9, 10.
+- Every extended value passes a congruence check mod 9 and mod 1001.
+
+Extending to k = 29 (strings of length 30) gives H(29) = 17,012,503,068,863,690. The ratio H(29)/H(28) ≈ 3.49025 matches the dominant root of the characteristic polynomial.
+
+ANSWER: 17012503068863690

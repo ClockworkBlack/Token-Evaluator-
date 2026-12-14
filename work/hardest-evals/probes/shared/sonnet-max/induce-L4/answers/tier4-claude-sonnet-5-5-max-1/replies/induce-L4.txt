@@ -1,0 +1,28 @@
+The hidden rule is the pipeline PAIRS → SUBFIRST → FOLD → NEGALT → INC. It reproduces all six examples exactly.
+
+Even-length outputs satisfy out[i] + out[n+1-i] = 2, and odd-length outputs are palindromes. That points to a palindrome from FOLD, then NEGALT, then INC. Putting PAIRS and SUBFIRST before FOLD accounts for the length drop and for the data-dependent constant. That constant equals -2·(x1+x2), where x1 and x2 are the first two input elements.
+
+Example 1, as a check: [9, -7, -6, -5, 8, 7, -3] becomes:
+- PAIRS: [2, -13, -11, 3, 15, 4]
+- SUBFIRST: [0, -15, -13, 1, 13, 2]
+- FOLD: [2, -2, -12, -12, -2, 2]
+- NEGALT: [2, 2, -12, 12, -2, -2]
+- INC: [3, 3, -11, 13, -1, -1], which matches.
+
+I checked examples 2–6 the same way and they match too.
+
+**A** = [-4, 6, 5, -4, 4, -5]
+- PAIRS: [2, 11, 1, 0, -1]
+- SUBFIRST: [0, 9, -1, -2, -3]
+- FOLD: [-3, 7, -2, 7, -3]
+- NEGALT: [-3, -7, -2, -7, -3]
+- INC: [-2, -6, -1, -6, -2]
+
+**B** = [-1, -6, 11, -7, 2, -9, 11, 8]
+- PAIRS: [-7, 5, 4, -5, -7, 2, 19]
+- SUBFIRST: [0, 12, 11, 2, 0, 9, 26]
+- FOLD: [26, 21, 11, 4, 11, 21, 26]
+- NEGALT: [26, -21, 11, -4, 11, -21, 26]
+- INC: [27, -20, 12, -3, 12, -20, 27]
+
+ANSWER: [[-2, -6, -1, -6, -2], [27, -20, 12, -3, 12, -20, 27]]

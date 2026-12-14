@@ -1,0 +1,12 @@
+I found the input by hand and traced the full function on it, with no code run. Every check passes and the function returns True.
+
+| Step | Values |
+|---|---|
+| Start | s = 66, t = 26, and `s < b + 47` is `66 < 66`, so it passes |
+| After step 2 | s = 51, t = 49, with \|s − t\| = 2 |
+| After step 3 | t = 52, s = 22, then s = 81 (even-parity branch) |
+| After step 4 | t = 33, s = 43; `(t + e) % 13 = 7` and `(s + a) % 13 = 4` both pass |
+| Loop (M = 12) | s, t go (56, 39), (81, 51), (42, 28), (3, 8) |
+| Final | s + c = 20, in [16, 24]; new s = 58, and 58 + 17 = 75 |
+
+ANSWER: [0, 19, 17, 12, 0]

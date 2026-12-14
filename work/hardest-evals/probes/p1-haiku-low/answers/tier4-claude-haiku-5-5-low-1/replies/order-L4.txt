@@ -1,0 +1,6 @@
+Removing S4 is the only option that breaks every cycle. S4 is in the cycle Kafix → Kamak → Sopok → Gobi → Polun → Lerom → Kizil → Pasek → Funu → Kafix, and it is also in every other cycle I checked. Removing any other statement in that cycle, such as S16, S19, S17, S32, S11, or S30, leaves a different cycle intact.
+
+Without S4, the remaining 41 constraints have a consistent order, for example:
+Rodus, Lekal, Doner, Kizil, Zemel, Pasek, Risin, Funu, Megis, Zivex, Kafix, Duvak, Gibo, Kamak, Sopok, Gobi, Ranax, Polun, Nemo, Dafix, Nunel, Lerom, followed by the remaining people in any order.
+
+ANSWER: S4

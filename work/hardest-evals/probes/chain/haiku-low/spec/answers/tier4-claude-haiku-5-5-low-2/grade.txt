@@ -1,0 +1,5 @@
+tier4-claude-haiku-5-5-low-2 6/8  spec-L1 ok  spec-L2 ok  spec-L3 ok  spec-L4 ok  spec-L5 ok  spec-L6 ok  spec-L7 FAIL  spec-L8 FAIL
+TASKS {"spec-L1": 1.0, "spec-L2": 1.0, "spec-L3": 1.0, "spec-L4": 1.0, "spec-L5": 1.0, "spec-L6": 1.0, "spec-L7": 0.0, "spec-L8": 0.0}
+SCORE 6/8
+spec-L7: 253 of 400 hidden tests give a wrong result (first: test 1)
+spec-L8: 189 of 419 hidden tests give a wrong result (first: test 1)

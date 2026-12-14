@@ -1,0 +1,11 @@
+$ python3 /home/user/Token-Evaluator-/tests/tier4-ladder/ladder.py selfcheck --levels 1-8 --seeds 1-3
+trace   OK
+count   OK
+slide   OK
+order   OK
+logic   OK
+induce  OK
+join    OK
+spec    OK
+[exit 0] 2026-12-10T16:19:15+00:00
+

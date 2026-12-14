@@ -1,0 +1,184 @@
+{
+ "rows": [
+  {
+   "task": "TRACE L6",
+   "setting": "S med",
+   "pct": 0.099
+  },
+  {
+   "task": "COUNT L3",
+   "setting": "S med",
+   "pct": 0.2
+  },
+  {
+   "task": "SLIDE L4",
+   "setting": "S med",
+   "pct": 0.23
+  },
+  {
+   "task": "ORDER L4",
+   "setting": "S med",
+   "pct": 0.054
+  },
+  {
+   "task": "LOGIC L6",
+   "setting": "S med",
+   "pct": 0.36
+  },
+  {
+   "task": "JOIN L2",
+   "setting": "S med",
+   "pct": 0.063
+  },
+  {
+   "task": "SPEC L5",
+   "setting": "S med",
+   "pct": 0.072
+  },
+  {
+   "task": "INDUCE L4",
+   "setting": "S med",
+   "pct": 0.083
+  },
+  {
+   "task": "UNLOCK L3",
+   "setting": "S med",
+   "pct": 1.0
+  },
+  {
+   "task": "TRACE L6",
+   "setting": "S max",
+   "pct": 1.2
+  },
+  {
+   "task": "COUNT L3",
+   "setting": "S max",
+   "pct": 0.58
+  },
+  {
+   "task": "SLIDE L4",
+   "setting": "S max",
+   "pct": 0.5
+  },
+  {
+   "task": "ORDER L4",
+   "setting": "S max",
+   "pct": 0.29
+  },
+  {
+   "task": "LOGIC L6",
+   "setting": "S max",
+   "pct": 1.5
+  },
+  {
+   "task": "JOIN L2",
+   "setting": "S max",
+   "pct": 0.33
+  },
+  {
+   "task": "SPEC L5",
+   "setting": "S max",
+   "pct": 0.27
+  },
+  {
+   "task": "INDUCE L4",
+   "setting": "S max",
+   "pct": 0.17
+  },
+  {
+   "task": "UNLOCK L3",
+   "setting": "S max",
+   "pct": 0.11
+  },
+  {
+   "task": "TRACE L6",
+   "setting": "O high",
+   "pct": 0.14
+  },
+  {
+   "task": "COUNT L3",
+   "setting": "O high",
+   "pct": 0.41
+  },
+  {
+   "task": "SLIDE L4",
+   "setting": "O high",
+   "pct": 0.18
+  },
+  {
+   "task": "ORDER L4",
+   "setting": "O high",
+   "pct": 0.073
+  },
+  {
+   "task": "LOGIC L6",
+   "setting": "O high",
+   "pct": 0.13
+  },
+  {
+   "task": "JOIN L2",
+   "setting": "O high",
+   "pct": 0.085
+  },
+  {
+   "task": "SPEC L5",
+   "setting": "O high",
+   "pct": 0.11
+  },
+  {
+   "task": "INDUCE L4",
+   "setting": "O high",
+   "pct": 0.063
+  },
+  {
+   "task": "UNLOCK L3",
+   "setting": "O high",
+   "pct": 0.36
+  },
+  {
+   "task": "TRACE L6",
+   "setting": "O max",
+   "pct": 0.5
+  },
+  {
+   "task": "COUNT L3",
+   "setting": "O max",
+   "pct": 0.78
+  },
+  {
+   "task": "SLIDE L4",
+   "setting": "O max",
+   "pct": 0.23
+  },
+  {
+   "task": "ORDER L4",
+   "setting": "O max",
+   "pct": 0.19
+  },
+  {
+   "task": "LOGIC L6",
+   "setting": "O max",
+   "pct": 0.18
+  },
+  {
+   "task": "JOIN L2",
+   "setting": "O max",
+   "pct": 0.32
+  },
+  {
+   "task": "SPEC L5",
+   "setting": "O max",
+   "pct": 0.38
+  },
+  {
+   "task": "INDUCE L4",
+   "setting": "O max",
+   "pct": 0.087
+  },
+  {
+   "task": "UNLOCK L3",
+   "setting": "O max",
+   "pct": 0.67
+  }
+ ]
+}

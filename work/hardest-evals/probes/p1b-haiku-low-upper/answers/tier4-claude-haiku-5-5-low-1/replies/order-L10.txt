@@ -1,0 +1,3 @@
+I could not verify this by hand. The one thing I found is a five-statement cycle: Sukox < Barus (S17), Barus < Ridak (S73), Ridak < Katel (S142), Katel < Geren (S105), and Geren < Sikox (S141). Sikox < Barus would close the loop, so these five cannot all hold. Removing any one of them breaks this cycle, but I did not check the other ~580 statements for further contradictions, so I can't confirm which of the five is the unique answer. S141 is a guess among them.
+
+ANSWER: S141

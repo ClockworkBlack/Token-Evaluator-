@@ -1,0 +1,30 @@
+I worked this out by hand without running code, so arithmetic slips are possible. Several SKUs are within a few units of their reorder level, so I've listed the closest calls below.
+
+**Method:** I converted each timestamp to UTC, dropped the 27 events voided before the cutoff, and kept only events strictly before 2026-11-02T13:45:00Z. For each SKU I summed receipts minus shipments, and tracked per-warehouse balances where a COUNT reset one. MOVEs net to zero across the total.
+
+**Below reorder level:**
+
+| SKU | Total at cutoff | Reorder |
+|---|---|---|
+| K-143 | 159 | 179 |
+| K-318 | 174 | 189 |
+| K-332 | 129 | 162 |
+| K-347 | 238 | 324 |
+| K-424 | 514 | 519 |
+| K-476 | 293 | 358 |
+| K-482 | 364 | 369 |
+| K-694 | 267 | 333 |
+| K-736 | 253 | 313 |
+| K-978 | 208 | 212 |
+
+**Close calls that are not below:**
+- K-500: 218, equal to its reorder level of 218.
+- K-513: 361, equal to 361.
+- K-881: 177, equal to 177.
+- K-802: 494 against 492.
+- K-674: 499 against 496.
+- K-208: 396 against 394.
+
+Those margins are small enough that a single misread event would change the result. The most error-prone ones are K-424, K-482 and K-978.
+
+ANSWER: K-143, K-318, K-332, K-347, K-424, K-476, K-482, K-694, K-736, K-978

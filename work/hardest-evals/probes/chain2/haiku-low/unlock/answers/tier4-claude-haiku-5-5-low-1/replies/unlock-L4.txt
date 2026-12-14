@@ -1,0 +1,7 @@
+I could not find a verified input. Working by hand, I searched every case with a = b (where the first check forces a = b in 14..21) and found no input that passes all the checks. The inputs with a ≠ b are unsearched.
+
+The closest candidate I found is [14, 14, 21, 5]. It passes every check up to the last range test, where s + d = 84, but the function needs 97 to 105. So it returns False. I have not verified it, and I expect it to fail.
+
+I did not search the a ≠ b cases, and my hand arithmetic could contain errors, so this is not proof that no solution exists in the a = b cases. Running the function over the 25⁴ inputs would settle it immediately, but I have no tools in this conversation.
+
+ANSWER: [14, 14, 21, 5]

@@ -1,0 +1,26 @@
+I worked this out by hand, since no tools were available, so the tight margins on a few SKUs are worth a second check if you need certainty.
+
+Events are included if their UTC instant is before 2026-11-25T01:45:00Z. VOIDs at or after the cutoff were ignored. For SKUs with a stock count, I tracked each warehouse in time order, since a count's effect on the total depends on the on-hand at that warehouse. Moves net to zero in the total.
+
+Totals against reorder level (below = flagged):
+
+| SKU | Total | Reorder | Result |
+|---|---|---|---|
+| K-119 | 176 | 180 | below |
+| K-178 | 263 | 267 | below |
+| K-267 | 301 | 405 | below |
+| K-378 | 489 | 490 | below |
+| K-489 | 272 | 274 | below |
+| K-491 | 230 | 231 | below |
+| K-622 | 220 | 259 | below |
+| K-682 | 237 | 258 | below |
+| K-711 | 77 | 99 | below |
+| K-761 | 335 | 442 | below |
+| K-742 | 333 | 333 | equal, not below |
+| K-774 | 323 | 323 | equal, not below |
+| K-835 | 415 | 414 | not below |
+| K-862 | 354 | 353 | not below |
+
+The remaining SKUs are comfortably above their reorder levels.
+
+ANSWER: K-119, K-178, K-267, K-378, K-489, K-491, K-622, K-682, K-711, K-761

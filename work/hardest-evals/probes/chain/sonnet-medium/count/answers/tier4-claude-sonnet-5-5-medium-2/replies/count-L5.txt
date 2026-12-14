@@ -1,0 +1,17 @@
+There are 9,634,435,809,972,695,367,398,107,019,476 allowed strings of length 66 whose first and last letters differ. I counted them with a transfer-matrix count, then extended the count to length 66 with a linear recurrence.
+
+**Automaton.** I tracked the longest suffix that is a prefix of a forbidden block. This gives 9 states: A, B, C, D-with-no-relevant-suffix, BD, AD, CC, CD and CDA.
+
+**Small cases.** I ran this automaton separately for each of the four starting letters, up to length 12. For each length n, R(n) is the number of allowed strings with first ≠ last. That is the total number of allowed strings minus those that start and end with the same letter. Checks:
+- R(1) = 0, as it must be.
+- R(2) = 9, matching 16 − 3 forbidden pairs − 4 doubled letters.
+
+**Recurrence.** Eliminating the delayed states gives the characteristic polynomial
+1 − 3x + x² − 2x³ − x⁴ − x⁵ + x⁷ − x⁸.
+For n ≥ 10 this gives
+R(n) = 3R(n−1) − R(n−2) + 2R(n−3) + R(n−4) + R(n−5) − R(n−7) + R(n−8).
+I checked it directly against the computed values R(10), R(11) and R(12). I then iterated it up to n = 66.
+
+**Arithmetic checks.** I tested every step from R(13) to R(66) mod 9. I also recomputed the whole sequence mod 1001 independently from the early terms and compared it with the big numbers at every step; all of them matched, including R(66).
+
+ANSWER: 9634435809972695367398107019476

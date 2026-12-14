@@ -1,0 +1,7 @@
+**Winning move: split H2 (20 stones) into 3 + 17.**
+
+I computed Grundy values for heap sizes up to 20 directly. From 9 onward they repeat with period 5 (4, 3, 1, 2, 0), which I checked against the direct computation up to 20 and extended to 27–34 by that pattern, so the later values are less certain. Under that pattern the heaps have Grundy values 27→2, 20→3, 33→0, 34→4, 28→0, so the total XOR is 2⊕3⊕0⊕4⊕0 = 5 ≠ 0.
+
+To reach XOR 0, H2 must move to a heap with Grundy value 3⊕5 = 6. No single take from 20 gives that. The split 3 + 17 does: g(3) = 4 and g(17) = 2, and 4⊕2 = 6. Heap 3 ≠ heap 17, so the split is legal. The new XOR is 2⊕4⊕2⊕0⊕4⊕0 = 0, so the opponent is left in a losing position.
+
+ANSWER: H2 -> 3 + 17

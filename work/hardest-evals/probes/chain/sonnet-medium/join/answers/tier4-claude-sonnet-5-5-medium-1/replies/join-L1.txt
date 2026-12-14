@@ -1,0 +1,24 @@
+Five SKUs are below their reorder level at the cutoff. The cutoff is 2026-11-05T10:45 UTC, and I worked this by hand, converting each timestamp to UTC.
+
+**Voids and cutoff.** E0560 voids E0537, E0577 voids E0564, and E0638 voids E0624; all three are before the cutoff, so they apply. E0658 and E0663 are at or after the cutoff, so they cancel nothing.
+
+**Counts.** Only two stock counts fall before the cutoff and change a result: E0603 (K-677) and E0611 (K-930). E0657 (K-871) is after the cutoff and is ignored.
+
+Totals at the cutoff (on hand summed over all warehouses, against reorder level):
+
+| SKU | On hand | Reorder level | Below? |
+|---|---|---|---|
+| K-138 | 245 | 242 | no |
+| K-163 | 112 | 113 | yes |
+| K-450 | 23 | 20 | no |
+| K-451 | 199 | 204 | yes |
+| K-487 | 125 | 138 | yes |
+| K-677 | 186 | 173 | no |
+| K-709 | 202 | 260 | yes |
+| K-744 | 41 | 31 | no |
+| K-811 | 189 | 145 | no |
+| K-871 | 184 | 148 | no |
+| K-930 | 99 | 100 | yes |
+| K-996 | 155 | 153 | no |
+
+ANSWER: K-163, K-451, K-487, K-709, K-930

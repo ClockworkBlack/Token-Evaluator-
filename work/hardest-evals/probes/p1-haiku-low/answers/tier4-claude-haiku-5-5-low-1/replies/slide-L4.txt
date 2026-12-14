@@ -1,0 +1,3 @@
+I worked this out by hand, tracking the blank cell through each move and checking that the final board matches the goal. The 13-move sequence is URULDDRULLDRR.
+
+ANSWER: URULDDRULLDRR

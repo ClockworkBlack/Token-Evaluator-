@@ -1,0 +1,49 @@
+  haiku-low     induce  start L1..L11
+  haiku-low     unlock  start L1..L9
+  haiku-low     unlock  done: horizon L3 (start L1)
+  haiku-low     game    start L1..L12
+  haiku-max     unlock  start L4..L9
+  sonnet-medium unlock  start L2..L9
+  haiku-max     unlock  done: horizon L3 (start L4)
+  haiku-low     game    done: horizon L2 (start L1)
+  haiku-max     game    start L3..L12
+  sonnet-medium game    start L1..L12
+  sonnet-medium game    done: horizon L0 (start L1)
+  opus-high     game    start L1..L12
+  sonnet-max    game    start L1..L12
+  sonnet-medium unlock  done: horizon L4 (start L2)
+  opus-high     unlock  start L3..L9
+  sonnet-max    unlock  start L5..L9
+  haiku-low     induce  done: horizon L4 (start L1)
+  haiku-max     induce  start L5..L11
+  sonnet-medium induce  start L3..L11
+  opus-high     game    done: horizon L7 (start L1)
+  sonnet-max    game    done: horizon L4 (start L1)
+  fable-high    game    start L7..L12
+  haiku-max     game    done: horizon L5 (start L3)
+  opus-max      game    start L8..L12
+  sonnet-max    unlock  done: horizon L5 (start L5)
+  opus-high     unlock  done: horizon L3 (start L3)
+  fable-high    unlock  start L3..L9
+  opus-max      unlock  start L4..L9
+  fable-high    game    done: horizon L7 (start L7)
+  fable-max     game    start L8..L12
+  opus-max      game    done: horizon L7 (start L8)
+  opus-max      unlock  done: horizon L3 (start L4)
+  fable-max     game    done: horizon L7 (start L8)
+  sonnet-medium induce  done: horizon L6 (start L3)
+  opus-high     induce  start L5..L11
+  sonnet-max    induce  start L7..L11
+  haiku-max     induce  done: horizon L8 (start L5)
+  fable-high    unlock  done: horizon L5 (start L3)
+  fable-max     unlock  start L6..L9
+  sonnet-max    induce  done: horizon L8 (start L7)
+  opus-high     induce  done: horizon L6 (start L5)
+  fable-high    induce  start L6..L11
+  opus-max      induce  start L7..L11
+  fable-max     unlock  done: horizon L5 (start L6)
+  fable-high    induce  done: horizon L6 (start L6)
+  fable-max     induce  start L7..L11
+  opus-max      induce  done: horizon L8 (start L7)
+  fable-max     induce  done: horizon L8 (start L7)
+chain: 117 calls, MEASURED $35.28, ESTIMATED +$76.14 for timed-out calls

@@ -1,0 +1,21 @@
+Ten SKUs are below their reorder level at the cutoff. I worked this out by hand, since I have no tools here. Each SKU was tracked per warehouse, with COUNT resets applied in UTC order. The closest calls are K-748 (396 vs. 395), K-841 (189 vs. 190), K-802 (192 vs. 195), and K-175 (388 vs. 390), so an arithmetic slip on any one of them would change the result.
+
+| SKU | Total on hand | Reorder | Below? |
+|---|---|---|---|
+| K-107 | 248 | 251 | yes |
+| K-175 | 388 | 390 | yes |
+| K-242 | 324 | 326 | yes |
+| K-387 | 135 | 139 | yes |
+| K-576 | 427 | 428 | yes |
+| K-660 | 647 | 757 | yes |
+| K-680 | 130 | 133 | yes |
+| K-802 | 192 | 195 | yes |
+| K-841 | 189 | 190 | yes |
+| K-947 | 225 | 288 | yes |
+
+Key treatments:
+- Cutoff: lines with UTC instant on or after 2026-10-31T01:15:00 were excluded. That removed E1287 onward, plus E1288–E1307 and the other late-October-30/31 lines that convert past the cutoff.
+- VOIDs applied: E0890→E0866, E0950→E0944, E0985→E0978, E1010→E0997, E1012→E0974, E1111→E1093, E1127→E1095, E1158→E1136, E1196→E1186, E1208→E1204, E1214→E1175, E1267→E1250, E1284→E1263. Voids whose own line falls after the cutoff (E1304, E1338, E1360, E1361, E1364) had no effect.
+- MOVE quantities written as bare numbers (e.g., `MOVE K-230 EAST VALLEY 1`) were treated as units, not cases.
+
+ANSWER: K-107, K-175, K-242, K-387, K-576, K-660, K-680, K-802, K-841, K-947

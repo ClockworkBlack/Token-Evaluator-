@@ -1,0 +1,16 @@
+The hidden rule is SORTD, SWAP, ODDS, INC, NEG, applied in that order. It matches all six examples:
+
+- SORTD puts the input in decreasing order.
+- SWAP exchanges the two largest values.
+- ODDS keeps the odd values.
+- INC then NEG maps each odd x to -(x+1).
+
+Applying it to A = [-4, -5, -3, 11, -9, -1]:
+SORTD → [11, -1, -3, -4, -5, -9]; SWAP → [-1, 11, -3, -4, -5, -9]; ODDS → [-1, 11, -3, -5, -9]; INC → [0, 12, -2, -4, -8]; NEG → [0, -12, 2, 4, 8].
+
+Applying it to B = [8, 8, 7, 5, 9, 9, -7]:
+SORTD → [9, 9, 8, 8, 7, 5, -7]; SWAP (two equal 9s) → unchanged; ODDS → [9, 9, 7, 5, -7]; INC → [10, 10, 8, 6, -6]; NEG → [-10, -10, -8, -6, 6].
+
+I checked the pipeline by hand against all six examples, and each one matches. I have not verified that no other pipeline of at most 5 operations fits, so I am relying on the uniqueness guarantee in the task.
+
+ANSWER: [[0, -12, 2, 4, 8], [-10, -10, -8, -6, 6]]

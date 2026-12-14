@@ -1,0 +1,17 @@
+The hidden rule is UNIQ, ROT, ROT, NEG, INC, MOD3. It reproduces all six examples, and the output for each test input follows from it.
+
+**Derivation.** Every output value is 0, 1 or 2, so MOD3 comes last. Examples 1, 3 and 5 shrink by exactly the number of repeated values, so UNIQ runs first. Examples 2, 4 and 6 have no repeats and keep their length, which is consistent. Once the residues are known, the first two ops of the rest are ROT, ROT, and the last two are NEG then INC, which together map each residue r to (1 − r) mod 3.
+
+**Check against the examples** (residues of the list after UNIQ, then ROT twice, then r → 1 − r):
+1. [-9, 9, 10, 4] → [10, 4, -9, 9] → [0, 0, 1, 1] ✓
+2. [6, -1, -6, 4, -2] → [-6, 4, -2, 6, -1] → [1, 0, 0, 1, 2] ✓
+3. [6, -3, -4, 10, 6, -8] → UNIQ [6, -3, -4, 10, -8] → [-4, 10, -8, 6, -3] → [2, 0, 0, 1, 1] ✓
+4. [0, -4, -7, 8, -2] → [-7, 8, -2, 0, -4] → [2, 2, 0, 1, 2] ✓
+5. [0, -9, -4, -3, -9, -2, -4] → UNIQ [0, -9, -4, -3, -2] → [-4, -3, -2, 0, -9] → [2, 1, 0, 1, 1] ✓
+6. [-5, -8, -7, 4, -4, -1] → [-7, 4, -4, -1, -5, -8] → [2, 0, 2, 2, 0, 0] ✓
+
+**Test A** [10, 7, -7, 10, -7]: UNIQ gives [10, 7, -7]; ROT twice gives [-7, 10, 7]; NEG then INC gives [8, -9, -6]; MOD3 gives [2, 0, 0].
+
+**Test B** [12, -7, -6, 7, -1, 0, 5]: no repeats; ROT twice gives [-6, 7, -1, 0, 5, 12, -7]; NEG then INC gives [7, -6, 2, 1, -4, -11, 8]; MOD3 gives [1, 0, 2, 1, 2, 1, 2].
+
+ANSWER: [[2, 0, 0], [1, 0, 2, 1, 2, 1, 2]]

@@ -1,0 +1,34 @@
+The hidden rule is SUMS, TAIL, SUMS, DBL, NEG, INC, DBL. It reproduces all six examples, and the test outputs follow from it.
+
+**Pipeline:** x → SUMS → TAIL → SUMS → DBL → NEG → INC → DBL
+
+**Check on example 6:** x = [-3, -9, 7, 4, 0, 10]
+- SUMS: [-3, -12, -5, -1, -1, 9]
+- TAIL: [-12, -5, -1, -1, 9]
+- SUMS: [-12, -17, -18, -19, -10]
+- DBL: [-24, -34, -36, -38, -20]
+- NEG: [24, 34, 36, 38, 20]
+- INC: [25, 35, 37, 39, 21]
+- DBL: [50, 70, 74, 78, 42] ✓
+
+The other five examples also match when run through the same pipeline.
+
+**Test A:** [10, -7, -9, 4, 7, 6, 2, 1]
+- SUMS: [10, 3, -6, -2, 5, 11, 13, 14]
+- TAIL: [3, -6, -2, 5, 11, 13, 14]
+- SUMS: [3, -3, -5, 0, 11, 24, 38]
+- DBL: [6, -6, -10, 0, 22, 48, 76]
+- NEG: [-6, 6, 10, 0, -22, -48, -76]
+- INC: [-5, 7, 11, 1, -21, -47, -75]
+- DBL: [-10, 14, 22, 2, -42, -94, -150]
+
+**Test B:** [-9, 10, 6, 4, 4, 11]
+- SUMS: [-9, 1, 7, 11, 15, 26]
+- TAIL: [1, 7, 11, 15, 26]
+- SUMS: [1, 8, 19, 34, 60]
+- DBL: [2, 16, 38, 68, 120]
+- NEG: [-2, -16, -38, -68, -120]
+- INC: [-1, -15, -37, -67, -119]
+- DBL: [-2, -30, -74, -134, -238]
+
+ANSWER: [[-10, 14, 22, 2, -42, -94, -150], [-2, -30, -74, -134, -238]]

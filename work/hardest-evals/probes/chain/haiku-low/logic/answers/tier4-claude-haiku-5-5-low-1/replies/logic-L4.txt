@@ -1,0 +1,15 @@
+The arrangement is unique, and I checked all 47 clues against it.
+
+Working through the constraints: pasta, Kira, origami, and soda/archery must sit at houses p, p-1, and p (with hockey and bicycle at p+1). Case analysis on that position and on the scooter/cello house eliminated every other option.
+
+House contents, left to right:
+1. bread, plumber, lemonade, poetry, banjo, Jonas, tennis, truck
+2. taco, judge, soda, origami, cello, Kira, archery, scooter
+3. pasta, chemist, cocoa, knitting, piano, Felix, polo, canoe
+4. soup, sailor, water, quilting, drum, Lars, hockey, bicycle
+5. salad, baker, kefir, sketching, tuba, Boris, judo, glider
+6. pie, pilot, smoothie, painting, flute, Ines, cricket, kayak
+7. waffle, farmer, coffee, gardening, organ, Greta, cycling, moped
+8. rice, potter, tea, chess, violin, Ada, rowing, van
+
+ANSWER: [["bread", "plumber", "lemonade", "poetry", "banjo", "Jonas", "tennis", "truck"], ["taco", "judge", "soda", "origami", "cello", "Kira", "archery", "scooter"], ["pasta", "chemist", "cocoa", "knitting", "piano", "Felix", "polo", "canoe"], ["soup", "sailor", "water", "quilting", "drum", "Lars", "hockey", "bicycle"], ["salad", "baker", "kefir", "sketching", "tuba", "Boris", "judo", "glider"], ["pie", "pilot", "smoothie", "painting", "flute", "Ines", "cricket", "kayak"], ["waffle", "farmer", "coffee", "gardening", "organ", "Greta", "cycling", "moped"], ["rice", "potter", "tea", "chess", "violin", "Ada", "rowing", "van"]]

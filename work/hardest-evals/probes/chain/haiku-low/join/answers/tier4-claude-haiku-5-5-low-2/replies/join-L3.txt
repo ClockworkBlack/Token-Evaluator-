@@ -1,0 +1,21 @@
+Working through the log by hand (no tools available), I converted each timestamp to UTC, dropped the 13 voided events and anything at or after the cutoff, and then computed each SKU's total from its last COUNT per warehouse plus the later RECV, SHIP, and MOVE activity. MOVEs net to zero across warehouses, so they don't change a SKU's total except through COUNT resets.
+
+Totals below reorder level at the cutoff:
+
+| SKU | Total on hand | Reorder | Below? |
+|---|---|---|---|
+| K-107 | 248 | 251 | yes |
+| K-175 | 388 | 390 | yes |
+| K-242 | 324 | 326 | yes |
+| K-387 | 135 | 139 | yes |
+| K-576 | 427 | 428 | yes |
+| K-660 | 647 | 757 | yes |
+| K-680 | 130 | 133 | yes |
+| K-790 | 107 | 165 | yes |
+| K-802 | 192 | 195 | yes |
+| K-841 | 189 | 190 | yes |
+| K-947 | 225 | 288 | yes |
+
+Several of these are within 1–3 units of their reorder level, so a single conversion error would change the answer. The closest SKUs not on the list are K-748 (396 vs 395) and K-514 (181 vs 179). I rechecked the voids, the cutoff boundary, and the same-instant ordering (E1161/E1162 for K-420), but this was done by hand, not by a script.
+
+ANSWER: K-107, K-175, K-242, K-387, K-576, K-660, K-680, K-790, K-802, K-841, K-947

@@ -1,0 +1,8 @@
+I could not pin down the hidden pipeline with confidence, so this answer is a low-confidence guess.
+
+The best-supported candidate is LAST3, REV, SWAP, SUBFIRST. It reproduces examples 1 and 3 exactly, but it gives [0,20,2] for example 2 (expected [0,16,-2]) and misses examples 4, 5 and 6, so it is probably not the true rule. Applying it to the test inputs:
+
+- A = [-8, 3, 9, -8, 8] → LAST3 [9, -8, 8] → REV [8, -8, 9] → SWAP [-8, 8, 9] → SUBFIRST [0, 16, 17]
+- B = [-4, -8, -6, 9, 3] → LAST3 [-6, 9, 3] → REV [3, 9, -6] → SWAP [9, 3, -6] → SUBFIRST [0, -6, -15]
+
+ANSWER: [[0, 16, 17], [0, -6, -15]]

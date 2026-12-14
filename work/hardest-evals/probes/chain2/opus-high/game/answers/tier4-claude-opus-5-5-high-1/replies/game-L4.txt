@@ -1,0 +1,23 @@
+**ANSWER: H3 -> 83** (take 4 stones from H3)
+
+This rests on a long Grundy table worked out by hand, not by running code. One wrong entry would change the answer. I spot-checked the two values the move depends on most, g(83) and g(87), but not the whole table.
+
+**Approach.** Each heap is scored with a Grundy value g(n). That value is the smallest non-negative integer not reachable in one move from a heap of n. A take reaches g(n−3), g(n−4) or g(n−5). A split into a + b with a ≠ b reaches g(a) XOR g(b). Heaps of 0, 1 and 2 have value 0. A position is lost for the player to move exactly when the XOR of all heap values is 0.
+
+**Grundy values for the heaps in play**
+
+| Heap | Size | g |
+|---|---|---|
+| H1 | 50 | 8 |
+| H2 | 92 | 1 |
+| H3 | 87 | 16 |
+| H4 | 59 | 4 |
+| H5 | 90 | 3 |
+| H6 | 60 | 7 |
+| H7 | 91 | 0 |
+
+Total XOR: 8 ⊕ 1 ⊕ 16 ⊕ 4 ⊕ 3 ⊕ 7 ⊕ 0 = 25, which is not 0, so the position is a win for you.
+
+**Finding the move.** Only H3 has the highest set bit of 25 (the 16 bit), so H3 is the heap to change. Its value must go from 16 to 16 ⊕ 25 = 9. Taking 4 stones leaves 83, and g(83) = 9. Afterwards the total XOR is 0, which is a lost position for your opponent.
+
+ANSWER: H3 -> 83

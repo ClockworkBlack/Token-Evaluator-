@@ -1,0 +1,31 @@
+Count binary strings of length 6 with no run of three or more identical letters. Let f(n) be the number of valid strings of length n. Every valid string ends in a run of length 1, 2, or 3, and the earlier part must itself be valid, which gives f(n) = f(n-1) + f(n-2) + f(n-3), with each term counting one run length in the prefix.
+
+Base values, with a letter choice times the run-length constraint:
+- f(0) = 1 (empty string)
+- f(1) = 2
+- f(2) = 4
+- f(3) = 8 - 1 (AAA, BBB excluded) = 7
+
+Then:
+- f(4) = 7 + 4 + 2 = 13
+- f(5) = 13 + 7 + 4 = 24
+- f(6) = 24 + 13 + 7 = 44
+
+Check of f(4) by complement: 16 strings, minus those containing AAA or BBB. Strings with AAA: AAAA, AAAB, BAAA (3). Strings with BBB: 3 more. Total 6 bad, 16 - 6 = 10? Let me recheck: strings of length 4 containing AAA are AAAA, AAAB, BAAA; containing BBB are BBBB, BBBA, ABBB. These six are distinct, so 16 - 6 = 10, not 13.
+
+That contradicts the recurrence, so I need to recheck the base case. The recurrence f(n) = f(n-1)+f(n-2)+f(n-3) is correct for avoiding three identical in a row only when the prefix-run argument is used with the letter alternation. The correct count: strings avoiding AAA only (not BBB) follow the tribonacci recurrence. Here both AAA and BBB are forbidden, so the recurrence changes.
+
+Recount properly. Forbidden: AAA and BBB. Equivalent: all runs have length 1 or 2. A string of length n is a sequence of runs alternating letters, each run length 1 or 2. Count compositions of 6 into parts 1 or 2: c(6) with c(n)=c(n-1)+c(n-2), c(1)=1, c(2)=2, c(3)=3, c(4)=5, c(5)=8, c(6)=13 compositions. Each composition gives 2 strings (choice of starting letter). So total = 2 × 13 = 26.
+
+Check n=4: compositions of 4 into 1s and 2s = 5, times 2 = 10. Matches the complement count. Good.
+
+Answer: 26.There are 26 allowed strings.
+
+Since both AAA and BBB are forbidden, every run of identical letters has length 1 or 2. A string is therefore an alternating sequence of runs, each of length 1 or 2, and it is fixed by its run lengths plus its first letter.
+
+- The number of ways to write 6 as an ordered sum of 1s and 2s is c(6), where c(n) = c(n-1) + c(n-2), c(1) = 1, c(2) = 2. This gives c(6) = 13.
+- Each such sequence can start with A or B, so the total is 2 × 13 = 26.
+
+Check at length 4: c(4) = 5, so the count is 10. Direct complement counting also gives 16 − 6 = 10 (the six bad strings are AAAA, AAAB, BAAA, BBBB, BBBA, ABBB), so the method is consistent.
+
+ANSWER: 26

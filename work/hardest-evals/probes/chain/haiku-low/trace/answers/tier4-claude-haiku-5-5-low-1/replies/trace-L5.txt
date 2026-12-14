@@ -1,0 +1,3 @@
+I traced all 200 iterations by hand, so an arithmetic slip is possible. The final state is x=639, y=215, z=439, w=29, with m=[138, 779, 667, 44, 651], whose sum is 2279.
+
+ANSWER: 639 215 439 29 279

@@ -1,0 +1,17 @@
+The hidden rule is MOD5, then SWAP, then HALFSWAP, then DROPMAX, then RANK. I found it by fitting the examples and checked it against all six.
+
+Applied to test input A `[-7, -2, -6, 7, 2, -3, 5]`:
+- MOD5: `[3, 3, 4, 2, 2, 2, 0]`
+- SWAP: `[3, 3, 4, 2, 2, 2, 0]`
+- HALFSWAP: `[2, 2, 2, 0, 3, 3, 4]`
+- DROPMAX: `[2, 2, 2, 0, 3, 3]`
+- RANK: `[1, 1, 1, 0, 4, 4]`
+
+Applied to test input B `[-9, -4, 9, 9, 6]`:
+- MOD5: `[1, 1, 4, 4, 1]`
+- SWAP: `[1, 1, 4, 4, 1]`
+- HALFSWAP: `[4, 4, 1, 1, 1]`
+- DROPMAX: `[4, 1, 1, 1]`
+- RANK: `[3, 0, 0, 0]`
+
+ANSWER: [[1, 1, 1, 0, 4, 4], [3, 0, 0, 0]]

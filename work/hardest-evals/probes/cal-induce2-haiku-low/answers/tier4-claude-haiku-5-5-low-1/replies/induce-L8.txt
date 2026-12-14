@@ -1,0 +1,25 @@
+The hidden rule is HALVE, then CLIP4, then FOLD, then MINS. It reproduces all six examples, and the test outputs follow from it.
+
+**Derivation.** Every example has the same output length as its input, so the pipeline uses only length-preserving operations. Every output is non-increasing, which points to MINS as the last operation. Working backwards from the first example's output [7, 0, -6, -6, -6] and checking the candidates led to HALVE, CLIP4, FOLD, MINS.
+
+**Checks against the examples** (each matches the given output):
+1. [6, 2, -3, -2, 12] → [3,1,-3,-1,6] → [3,1,-3,-1,4] → [7,0,-6,0,7] → [7,0,-6,-6,-6]
+2. → [-2,-3,-6,7,7,-6,-3,-2] → [-2,-3,-6,-6,-6,-6,-6,-6]
+3. → [3,-1,8,-1,3] → [3,-1,-1,-1,-1]
+4. → [0,7,-6,0,0,-6,7,0] → [0,0,-6,-6,-6,-6,-6,-6]
+5. → [8,6,-4,-4,6,8] → [8,6,-4,-4,-4,-4]
+6. → [0,0,7,7,0,0] → [0,0,0,0,0,0]
+
+**Test input A** [1, 7, -5, 7, 5, 7]:
+- HALVE: [1, 7, -5, 7, 5, 7] (all odd, unchanged)
+- CLIP4: [1, 4, -4, 4, 4, 4]
+- FOLD: [5, 8, 0, 0, 8, 5]
+- MINS: [5, 5, 0, 0, 0, 0]
+
+**Test input B** [3, -6, 12, 6, 0]:
+- HALVE: [3, -3, 6, 3, 0]
+- CLIP4: [3, -3, 4, 3, 0]
+- FOLD: [3, 0, 8, 0, 3]
+- MINS: [3, 0, 0, 0, 0]
+
+ANSWER: [[5, 5, 0, 0, 0, 0], [3, 0, 0, 0, 0]]

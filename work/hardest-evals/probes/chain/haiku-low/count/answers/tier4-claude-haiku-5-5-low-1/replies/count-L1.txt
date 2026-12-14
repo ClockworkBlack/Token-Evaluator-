@@ -1,0 +1,26 @@
+I computed this by hand with a transfer-matrix count, tracking the first letter, since the first and last letters must differ. I could not run code, so this is unverified beyond spot-checks of the small lengths (3-letter counts for each starting letter matched direct enumeration).
+
+**States** (last letters, with the context the forbidden blocks need):
+- `aA`: ends in AA. The next letter cannot be C.
+- `aB`: ends in BA. Next C leads to `cBA`.
+- `b`: ends in B. The next letter cannot be B.
+- `c`: ends in C, not after BA. The next letter cannot be A.
+- `cBA`: ends in BAC. The only allowed next letter is C.
+
+A single A at the start is a separate initial state. A is never preceded by C, since CA is forbidden.
+
+**Transitions:**
+- aA' = aA + aB + a0
+- aB' = b
+- b' = aA + aB + a0 + c
+- c' = b + c + cBA + a0
+- cBA' = aB
+
+**Counts at length 18, by starting letter:**
+- Start A: ends in B = 108042, ends in C = 148860. Ends not in A: 256902.
+- Start B: ends in A = 72917, ends in C = 108042. Ends not in B: 180959.
+- Start C: ends in A = 67791, ends in B = 72917. Ends not in C: 140708.
+
+Total with first letter different from last letter: 256902 + 180959 + 140708 = 578569.
+
+ANSWER: 578569

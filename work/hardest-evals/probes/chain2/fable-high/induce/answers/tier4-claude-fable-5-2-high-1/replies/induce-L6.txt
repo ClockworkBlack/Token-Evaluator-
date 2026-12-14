@@ -1,0 +1,21 @@
+A pipeline that fits all six examples is MAXS → ADDIDX → HALFSWAP → MAXS → HALFSWAP → COUNT.
+
+Why it fits: MAXS makes the list non-decreasing, and ADDIDX then makes it strictly increasing. HALFSWAP puts the larger half first, so the second MAXS leaves that half rising to the overall maximum and turns everything after it into that maximum. The second HALFSWAP and COUNT then give an output that depends only on the length, matching the examples for lengths 8, 6, 5 and 7.
+
+**A.** [-5, 3, -9, 11, -9, 11, 10]
+- MAXS: [-5, 3, 3, 11, 11, 11, 11]
+- ADDIDX: [-4, 5, 6, 15, 16, 17, 18]
+- HALFSWAP: [15, 16, 17, 18, -4, 5, 6]
+- MAXS: [15, 16, 17, 18, 18, 18, 18]
+- HALFSWAP: [18, 18, 18, 18, 15, 16, 17]
+- COUNT: [4, 4, 4, 4, 1, 1, 1]
+
+**B.** [6, 12, 0, 12, 3, 3]
+- MAXS: [6, 12, 12, 12, 12, 12]
+- ADDIDX: [7, 14, 15, 16, 17, 18]
+- HALFSWAP: [16, 17, 18, 7, 14, 15]
+- MAXS: [16, 17, 18, 18, 18, 18]
+- HALFSWAP: [18, 18, 18, 16, 17, 18]
+- COUNT: [4, 4, 4, 1, 1, 4]
+
+ANSWER: [[4, 4, 4, 4, 1, 1, 1], [4, 4, 4, 1, 1, 4]]

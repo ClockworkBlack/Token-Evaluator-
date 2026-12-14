@@ -1,0 +1,3 @@
+I could not find the contradiction by hand. I checked several clusters of statements (the Ruton/Pigax/Visax group, the Lapi/Labox/Libok group, and the Nerus/Fugir/Laver group) and found no cycle. Without running code, I can't verify which statement is the inconsistent one, so the answer below is a low-confidence guess.
+
+ANSWER: S294

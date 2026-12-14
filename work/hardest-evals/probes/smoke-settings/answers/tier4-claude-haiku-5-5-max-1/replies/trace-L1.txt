@@ -1,0 +1,11 @@
+The final values are x=494, y=483, z=95, w=41, and m=[498, 498, 7, 578, 0], so sum(m) = 1581.
+
+Key steps:
+- `w` is never assigned, so it stays 41. `z` becomes 95 at i=0 and stays there after the swaps at i=0–2 (which leave y=8, z=95).
+- Values with `v % 3 == 1` occur at i=3, 5, 6, 15, 16, 19, which set x to 478, 480, 481, 490, 491, 494. These use z·5 + i with z=95.
+- `y` updates: i=4 → 108 (branch 2); i=7–10 → 118, 129, 141, 154 (branch 3, adding m[1]=3 and i); i=11 → 263 (branch 2); i=12–14 → 278, 294, 311 (branch 3); i=17 → 403 (branch 2); i=22 → 483 (branch 2).
+- `m` updates fall through to the else branch at i=18, 20, 21, 23: m[3]=498, m[0]=498, m[1]=498, m[3]=578.
+
+Final output: `494 483 95 41 581`
+
+ANSWER: 494 483 95 41 581

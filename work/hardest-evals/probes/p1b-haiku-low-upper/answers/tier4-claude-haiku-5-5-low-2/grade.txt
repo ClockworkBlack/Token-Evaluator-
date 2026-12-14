@@ -1,0 +1,6 @@
+tier4-claude-haiku-5-5-low-2 6/9  order-L9 FAIL  order-L10 FAIL  order-L11 FAIL  logic-L9 ok  logic-L10 ok  logic-L11 ok  induce-L9 ok  induce-L10 ok  induce-L11 ok
+TASKS {"induce-L10": 1.0, "induce-L11": 1.0, "induce-L9": 1.0, "logic-L10": 1.0, "logic-L11": 1.0, "logic-L9": 1.0, "order-L10": 0.0, "order-L11": 0.0, "order-L9": 0.0}
+SCORE 6/9
+order-L10: that statement is not the one to remove
+order-L11: that statement is not the one to remove
+order-L9: that statement is not the one to remove

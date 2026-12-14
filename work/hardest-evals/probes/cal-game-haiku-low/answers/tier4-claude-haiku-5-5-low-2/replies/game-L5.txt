@@ -1,0 +1,15 @@
+**Winning move:** split H1 (14 stones) into 2 + 12.
+
+Grundy values for heaps 0 to 16 (computed by hand, not by running code):
+
+| n | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| G | 0 | 1 | 0 | 2 | 1 | 3 | 4 | 0 | 2 | 1 | 3 | 4 | 0 | 2 | 1 | 3 | 4 |
+
+For the current heaps, G(14) = 1, G(16) = 4, G(12) = 0, G(11) = 4. Their XOR is 1, so the position is a first-player win.
+
+To reach XOR 0, I need H1 to move to a position with Grundy value equal to the XOR of the other heaps, which is 4 ⊕ 0 ⊕ 4 = 0. From 14, the options are: take 1 → 13 (G=2), take 4 → 10 (G=3), splits 1+13 (3), 2+12 (0 ⊕ 0 = 0), 3+11 (6), 4+10 (2), 5+9 (2), 6+8 (6). The split 2+12 is legal (the parts differ) and has value 0.
+
+After the move the heaps are 2, 12, 16, 12, 11, with XOR 0 ⊕ 0 ⊕ 4 ⊕ 0 ⊕ 4 = 0, so the opponent is in a losing position.
+
+ANSWER: H1 -> 2 + 12

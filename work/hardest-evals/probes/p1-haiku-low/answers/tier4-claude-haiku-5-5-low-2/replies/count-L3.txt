@@ -1,0 +1,3 @@
+I counted this with a 6-state automaton over the forbidden blocks, tracking the longest suffix that is a proper prefix of ABB or BBAB, and propagated counts for 9 letters. I checked the totals at lengths 3 and 4 by direct counting (26 and 74), which matched.
+
+ANSWER: 14247

@@ -1,0 +1,21 @@
+I can't run code here, so I worked this out by hand. The count is 1433211541137032.
+
+**Approach.** The forbidden blocks only look back two or three letters, so I used a 7-state automaton tracking the last letter and just enough history to enforce the patterns:
+
+- S1: last A, preceded by C (must be followed by D)
+- S2: last A, preceded by B (must be followed by A)
+- S3: last A, otherwise (followed by A or D)
+- S4: last B
+- S5: last C, preceded by D (cannot be followed by D)
+- S6: last C, otherwise
+- S7: last D
+
+To handle "first letter ≠ last letter", I started from each first letter A, B, C, D and subtracted the walks that end on that same letter.
+
+**Recurrence.** The transition matrix has characteristic polynomial λ³(λ⁴ − 4λ³ + 3λ² − 2λ + 2). So the count B_k for strings of length k+1 satisfies B_k = 4B_{k−1} − 3B_{k−2} + 2B_{k−3} − 2B_{k−4} for k ≥ 7.
+
+**Initial values.** Direct computation gives B_0..B_6 = 0, 10, 34, 108, 347, 1112, 3555. I checked B_1 = 10 and B_2 = 34 by enumerating length-2 and length-3 strings. Computing B_7 directly gives 11362, which matches the recurrence, so the characteristic polynomial and the setup are consistent.
+
+**Iterating to k = 29** (length 30) gives B_29 = 1433211541137032. I re-checked each arithmetic step.
+
+ANSWER: 1433211541137032

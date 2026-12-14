@@ -1,0 +1,7 @@
+The hidden rule is DBL, ADDIDX, DROPMAX, ABS, UNIQ, applied in that order. It reproduces all six examples. For example 1, DBL, ADDIDX, DROPMAX, ABS gives [3, 13, 4, 5, 8, 3, 2], and UNIQ then removes the repeated 3. I did not check every ≤5-operation pipeline, so I am relying on the stated uniqueness guarantee.
+
+Applying it to the test inputs:
+- **A** [-2, 9, -5, 9, -5]: DBL → [-4, 18, -10, 18, -10]; ADDIDX → [-3, 20, -7, 22, -5]; DROPMAX → [-3, 20, -7, -5]; ABS → [3, 20, 7, 5]; UNIQ → [3, 20, 7, 5].
+- **B** [-1, 8, 7, -3, 3]: DBL → [-2, 16, 14, -6, 6]; ADDIDX → [-1, 18, 17, -2, 11]; DROPMAX → [-1, 17, -2, 11]; ABS → [1, 17, 2, 11]; UNIQ → [1, 17, 2, 11].
+
+ANSWER: [[3, 20, 7, 5], [1, 17, 2, 11]]

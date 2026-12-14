@@ -1,0 +1,8 @@
+I found a 5-operation pipeline that fits all six examples: SORTD, SWAP, ODDS, INC, NEG. I checked it by hand against each example; I did not run code.
+
+- **A:** [-4, -5, -3, 11, -9, -1] → SORTD [11, -1, -3, -4, -5, -9] → SWAP [-1, 11, -3, -4, -5, -9] → ODDS [-1, 11, -3, -5, -9] → INC [0, 12, -2, -4, -8] → NEG [0, -12, 2, 4, 8]
+- **B:** [8, 8, 7, 5, 9, 9, -7] → SORTD [9, 9, 8, 8, 7, 5, -7] → SWAP [9, 9, 8, 8, 7, 5, -7] → ODDS [9, 9, 7, 5, -7] → INC [10, 10, 8, 6, -6] → NEG [-10, -10, -8, -6, 6]
+
+The uniqueness guarantee means this pipeline's outputs should be the answer, but I didn't verify uniqueness beyond the guarantee itself.
+
+ANSWER: [[0, -12, 2, 4, 8], [-10, -10, -8, -6, 6]]

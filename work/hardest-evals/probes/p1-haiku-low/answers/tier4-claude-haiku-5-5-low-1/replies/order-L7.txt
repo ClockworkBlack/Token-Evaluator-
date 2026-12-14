@@ -1,0 +1,10 @@
+I couldn't check all 170 statements by hand, so this rests on finding cycles of "finished before" constraints, which can't all hold together. The removed statement has to lie on every such cycle.
+
+I found two contradictory cycles that share only one statement:
+
+- **Cycle A:** Ludex < Dobax < Zamex < Duva < Mipon < Futir < Sovol < Tuver < Depik < Muvi < Mesel < Lasil < Rufo < Degek < Fire < Digas < Lubun < Fikal < Pumus < Lavox < Ludex (uses S68, S123, S161, S138, S56, S127, S85, S18, S98, S9, S8, S60, S116, S65, S54, S38, S42, S133, S35, S63).
+- **Cycle B:** Ludex < Bogis < Madox < Kopir < Sefur < Kamar < Depik < Favar < Muvi < Mesel < Zuzox < Tosus < Mupel < Butun < Fire < Rarik < Digas < Tapos < Lubun < Tubo < Fikal < Vusek < Lavox < Teto < Ludex (uses S57, S78, S111, S96, S21, S74, S64, S16, S9, S80, S149, S75, S49, S39, S71, S50, S115, S84, S72, S48, S164, S20, S142, S22).
+
+The only statement appearing in both is S9 (Muvi finished before Mesel). Removing it breaks both cycles. I did not verify that every other cycle passes through S9, so this is the statement that the two cycles I traced point to, not a full proof.
+
+ANSWER: S9

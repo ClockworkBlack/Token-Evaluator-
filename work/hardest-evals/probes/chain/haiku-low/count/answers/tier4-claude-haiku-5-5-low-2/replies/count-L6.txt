@@ -1,0 +1,43 @@
+I can't give you a verified number for this one. I have no way to execute code here, and the exact count needs a 99-step computation that I can't carry out reliably by hand.
+
+**What I did establish:**
+
+- **B placement:** B is never adjacent to D, and every B-block must be preceded by C (or the start) and followed by A, C, or the end. This comes from AB, DB, BD, and the B-related patterns.
+- **Automaton:** The forbidden blocks reduce to a 10-state automaton, with states for the last letter A, "AC", the D-run lengths 1–3, "DC", "DCC", a general C-ending state, "CB", and "BB", plus a start-B state.
+- **Generating function:** The total count's generating function is a rational function obtained by solving a 3×3 linear system. I haven't simplified its denominator or extracted the coefficient of x⁹⁹.
+- **First ≠ last:** This adds a start-letter dimension on top of the automaton, so it needs a separate pass.
+
+**Script to get the exact answer:**
+
+```python
+from collections import defaultdict
+
+FORBIDDEN = {"AB", "BBB", "ACB", "DB", "BD", "DCCA", "DDDD", "CBA"}
+
+def ok(s):
+    # Only blocks ending at the newest letter need checking.
+    return not any(s.endswith(w) for w in FORBIDDEN)
+
+N = 99
+# key = (first letter, last up to 3 letters)
+dp = defaultdict(int)
+for c in "ABCD":
+    dp[(c, c)] = 1
+
+for _ in range(N - 1):
+    nd = defaultdict(int)
+    for (f, t), v in dp.items():
+        for c in "ABCD":
+            s = t + c
+            if ok(s):
+                nd[(f, s[-3:])] += v
+    dp = nd
+
+print(sum(v for (f, t), v in dp.items() if t[-1] != f))
+```
+
+Sanity check: for length 2 this gives 9 (16 strings, minus AB, DB, BD, and the four equal-end strings AA, BB, CC, DD).
+
+I haven't run this script, so I can't confirm its output. Running it will give the exact count.
+
+ANSWER: not computed

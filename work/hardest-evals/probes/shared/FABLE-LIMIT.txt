@@ -1,0 +1,7 @@
+2026-12-11 (UTC): all 17 shared-run calls for Fable 5.2 (fable-high x 8, fable-max x 9) were refused by the CLI with
+"You've hit your Fable limit · resets Dec 17, 5am (UTC)". No call was made, so nothing was measured and no cost was charged.
+fable-high on unlock-L3 comes from the first chain (probes/chain2) and is MEASURED.
+To finish: after the limit resets, from the repository root run
+  python3 tests/tier4-ladder/shared4.py run --out work/hardest-evals/probes/shared --budget-usd 100 --parallel 6 --timeout 1200
+It makes only the 17 missing calls (every finished call is reused). Then
+  python3 tests/tier4-ladder/shared4.py collect --out work/hardest-evals/probes/shared

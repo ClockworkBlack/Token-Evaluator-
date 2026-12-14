@@ -1,0 +1,15 @@
+I traced all 200 iterations by hand.
+
+**Final state**
+
+- x = 639
+- y = 215
+- z = 439
+- w = 29
+
+**Final m**
+
+- m = [138, 779, 667, 44, 651]
+- The sum is 2279, so `sum(m) % 1000` = 279.
+
+ANSWER: 639 215 439 29 279

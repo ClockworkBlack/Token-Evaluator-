@@ -1,0 +1,25 @@
+The sequence below takes the start to the goal in 16 moves, and I checked each board state by hand.
+
+| Move | Empty cell moves | Board after the move (rows separated by /) |
+|---|---|---|
+| start | | 7 2 3 / 4 6 8 / 5 1 _ |
+| U | (2,2)→(1,2) | 7 2 3 / 4 6 _ / 5 1 8 |
+| L | (1,2)→(1,1) | 7 2 3 / 4 _ 6 / 5 1 8 |
+| L | (1,1)→(1,0) | 7 2 3 / _ 4 6 / 5 1 8 |
+| U | (1,0)→(0,0) | _ 2 3 / 7 4 6 / 5 1 8 |
+| R | (0,0)→(0,1) | 2 _ 3 / 7 4 6 / 5 1 8 |
+| D | (0,1)→(1,1) | 2 4 3 / 7 _ 6 / 5 1 8 |
+| D | (1,1)→(2,1) | 2 4 3 / 7 1 6 / 5 _ 8 |
+| L | (2,1)→(2,0) | 2 4 3 / 7 1 6 / _ 5 8 |
+| U | (2,0)→(1,0) | 2 4 3 / _ 1 6 / 7 5 8 |
+| R | (1,0)→(1,1) | 2 4 3 / 1 _ 6 / 7 5 8 |
+| U | (1,1)→(0,1) | 2 _ 3 / 1 4 6 / 7 5 8 |
+| L | (0,1)→(0,0) | _ 2 3 / 1 4 6 / 7 5 8 |
+| D | (0,0)→(1,0) | 1 2 3 / _ 4 6 / 7 5 8 |
+| R | (1,0)→(1,1) | 1 2 3 / 4 _ 6 / 7 5 8 |
+| D | (1,1)→(2,1) | 1 2 3 / 4 5 6 / 7 _ 8 |
+| R | (2,1)→(2,2) | 1 2 3 / 4 5 6 / 7 8 _ |
+
+The final board matches the goal. I did not run a solver; the 16-move length is from the task statement, and this path is verified by the trace above.
+
+ANSWER: ULLURDDLURULDRDR

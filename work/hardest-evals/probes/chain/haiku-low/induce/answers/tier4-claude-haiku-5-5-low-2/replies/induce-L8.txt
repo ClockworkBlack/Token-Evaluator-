@@ -1,0 +1,7 @@
+I could not determine the hidden rule with confidence, so the answer below is a guess.
+
+I worked out a candidate pipeline, but it does not fit all six examples. Its rule is: DIFFS, then SQR, then DIFFS, then map each element to 4 if it is not divisible by 3 and to 0 otherwise, then sort in decreasing order. It matches examples 1–4, but for example 5 it gives [4,0,0,0,0] where the expected output is [4,4,0,0,0], so it is wrong. It also uses 8 operations, one more than allowed. The guarantee that the answer is unique means this candidate cannot be the hidden rule.
+
+Applying that candidate to the test inputs gives [4,4,4,4] for A and [4,4,0] for B, but these are not verified and I would not rely on them.
+
+ANSWER: [[4, 4, 4, 4], [4, 4, 0]]

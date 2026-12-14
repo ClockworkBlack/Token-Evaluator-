@@ -1,0 +1,9 @@
+Removing S8 is the only single statement that breaks every contradiction.
+
+Two cycles of "finished before" constraints exist:
+- **Cycle A:** D < Ba (S4) < Mi (S10) < Z (S8) < D (S1)
+- **Cycle B:** D < Mel (S5) < Mi (S9) < Z (S8) < B (S14) < D (S3)
+
+Both cycles contain S8, so no other single removal breaks both. Without S8, the remaining constraints form an acyclic graph, so a consistent finishing order exists.
+
+ANSWER: S8

@@ -1,0 +1,5 @@
+The count is **11**. Strings with no AA and no BBA are of two kinds. The first kind has no BB at all, so it is one of the two alternating strings ABAB… or BABA…. The second kind contains a first BB, and everything after that must be B, since any A after BB would form BBA. Before that first BB, the prefix must be alternating and end in A, or be empty. For length n there are n−1 such prefix choices (prefix lengths 0 through n−2), giving n+1 strings in total. A transfer-matrix check gives the same n+1 for n = 2, 3, 4, and a brute-force check at n = 4 gives 5.
+
+For n = 10 this gives 10 + 1 = 11.
+
+ANSWER: 11

@@ -1,0 +1,12 @@
+I could not determine the hidden pipeline, so I can't give a verified output for A or B.
+
+What I established:
+
+- **Length:** every example drops the length by exactly 1. That suggests exactly one length-reducing op (PAIRS or DROPMAX) and the rest length-preserving.
+- **Palindromes:** outputs for examples 2, 3, 4 and 6 are palindromes, which points to FOLD. Examples 1 and 5 are not, so some later step must break the symmetry data-dependently.
+- **DROPMAX-after-FOLD:** this fits the palindrome pattern, but for example 4 I could not find a short chain of elementwise ops (INC, NEG, HALVE, with at most three after FOLD) that maps the centre-removed list to the output. I'm not confident this rules it out, but I didn't find a fit.
+- **PAIRS-last:** I checked this for examples 4 and 5 and didn't find a consistent pre-image from the inputs.
+
+Checking the full space of 5-op pipelines (20^5 ≈ 3.2M) by hand isn't feasible in this turn. A brute-force search over the table against the six examples would settle it quickly, and I can run that if you can give me a tool or a sandbox.
+
+I'm not giving an ANSWER line, because any output I wrote down now would be a guess presented as a result.

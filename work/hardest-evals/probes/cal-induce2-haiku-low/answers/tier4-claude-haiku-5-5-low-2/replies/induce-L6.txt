@@ -1,0 +1,14 @@
+The hidden rule is LAST3, then SQR, then ADDIDX, then HALVE. It reproduces all six examples:
+
+- **Ex. 6:** [-4, 7, -2] → squared [16, 49, 4] → +index [17, 51, 7] → HALVE leaves it unchanged.
+- **Ex. 5:** [6, 9, 3] → [36, 81, 9] → [37, 83, 12] → HALVE gives [37, 83, 6].
+- **Ex. 3:** [-7, -8, 9] → [49, 64, 81] → [50, 66, 84] → HALVE gives [25, 33, 42].
+
+For the test inputs:
+
+- **A:** [0, -9, -2, -8, -5] → LAST3 [-2, -8, -5] → SQR [4, 64, 25] → ADDIDX [5, 66, 28] → HALVE [5, 33, 14]
+- **B:** [10, 12, 6, -6, 8] → LAST3 [6, -6, 8] → SQR [36, 36, 64] → ADDIDX [37, 38, 67] → HALVE [37, 19, 67]
+
+I checked this by hand only, since no tools were available, and I did not verify the uniqueness guarantee separately.
+
+ANSWER: [[5, 33, 14], [37, 19, 67]]

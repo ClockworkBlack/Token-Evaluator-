@@ -1,0 +1,9 @@
+I found a genuine contradiction cycle, but I couldn't finish the uniqueness check by hand, so I can't confirm which statement is the one to remove.
+
+The cycle runs Rolun → Nifun → Lodon → Lufax → Megom → Zufux → Damis → Mubok → Nifuk → Ruga → Fobul → Tako → Linur → Dipex → Rasum → Potin → Tude → Kozus → Sibex → Favem → Vekam → Kamu → Varuk → Sedam → Nimes → Luvek → Kerex → Rutul → Gabel → Sivek → Tazuk → Rolun. The statements in it are S248, S90, S58, S25, S64, S22, S66, S258, S250, S233, S99, S119, S135, S155, S153, S142, S111, S18, S77, S238, S224, S124, S129, S158, S207, S92, S93, S132, S184, S75, S256.
+
+The cycle is not broken by a single edge removal in every case. For example, S132 (Rutul before Gabel) can be bypassed via Rutul → Tasom → Lugo → Gabel (S156, S211, S222), and S75 (Sivek before Tazuk) via Sivek → Foku → Bugan → Rolun (S12, S201, S220). The answer must lie on every contradiction cycle, and I haven't isolated that statement.
+
+My best guess is S132, but it is a low-confidence guess because the bypass above means it probably isn't the unique removal.
+
+ANSWER: S132

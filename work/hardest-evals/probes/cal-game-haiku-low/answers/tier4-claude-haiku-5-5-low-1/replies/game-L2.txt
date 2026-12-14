@@ -1,0 +1,5 @@
+Take 5 from H1, leaving it with 2 stones.
+
+Each heap's value is its Grundy number for the moves "take 3 or 5." The values are G(7)=2, G(11)=1, G(12)=1, so the total is 2 XOR 1 XOR 1 = 2, which is nonzero, so the position is a win for the player to move. The move H1 → 2 gives Grundy values 0, 1, 1 with XOR 0, which is a losing position for the opponent. The only other reachable heap from 7 is 4 (value 1), which does not zero the XOR.
+
+ANSWER: H1 -> 2

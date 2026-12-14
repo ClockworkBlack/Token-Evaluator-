@@ -1,0 +1,3 @@
+Traced by hand through all 200 items, without running the code. Since `sum(m)` doesn't depend on which slot gets each addition, the last value is just the initial total of 2 plus the sum of all odd items (5277), taken mod 1000, which is 279.
+
+ANSWER: 751 407 815 869 279

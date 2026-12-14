@@ -1,0 +1,11 @@
+The statement to remove is S1295 (Lomul finished before Fipol).
+
+I did this by hand rather than by running a search, so the check below is a structural argument, not an exhaustive cycle enumeration.
+
+**A contradictory cycle.** Following the statements gives a cycle of about 215 people that returns to its start. In outline it runs: Volux → Livan → Lazex → Savel → Tinus → Larik → … → Dolem → Lomul → Fipol → Kegam → Bivur → Puze → … → Fozer → … → Nonas → Kuke → … → Govu → Nekim → Zuver → Dosol → Redak → Livok → Tinux → Nopum → Rirak → Kirik → Visul → Volux. I checked each link against its statement.
+
+**Why this edge is on every cycle.** In S1295, Lomul is placed before Fipol. Fipol has three other predecessors (Kefu, Furol, Rokul). All of their ancestors lead back to statements with no predecessor of their own, and none of them are reachable from anything that Fipol leads to. So no cycle can enter Fipol except through Lomul → Fipol.
+
+Everything downstream of Fipol is reachable only through Fipol. That covers Kegam, Vezam, Bivur, Puze and the long chain beyond. Every cycle has to pass through that region, so every cycle uses S1295. By the problem's guarantee that exactly one removal works, S1295 is the one.
+
+ANSWER: S1295

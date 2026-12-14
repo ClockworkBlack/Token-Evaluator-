@@ -1,0 +1,76 @@
+```python
+import re
+
+def transform(rec):
+    qty = rec["qty"]
+    price = rec["price"]
+    score = rec["score"]
+    name = rec["name"]
+    code = rec["code"]
+    tags = list(rec["tags"])
+    vip = bool(rec["vip"])
+    region = rec["region"]
+
+    # Rule 1: if qty is more than 33 then toggle vip.
+    if qty > 33:
+        vip = not vip
+
+    # Rule 2: if score is divisible by 4 then append "99R" to code.
+    if score % 4 == 0:
+        code = code + "99R"
+
+    # Rule 3: if price is less than 409 then add the value of qty to score.
+    if price < 409:
+        score = score + qty
+
+    # Rule 4: always toggle vip.
+    vip = not vip
+
+    # Rule 5: if score is between -1 and 48 (inclusive) then set vip to false.
+    if -1 <= score <= 48:
+        vip = False
+
+    # Rule 6: always replace qty by qty modulo 12.
+    qty = qty % 12
+
+    # Rule 7: if not (score is at least 12) then de-duplicate tags.
+    if not (score >= 12):
+        out = []
+        seen = set()
+        for t in tags:
+            if t not in seen:
+                seen.add(t)
+                out.append(t)
+        tags = out
+
+    # Rule 8: if the number of tags is at least 4 then append "1z" to name.
+    if len(tags) >= 4:
+        name = name + "1z"
+
+    # Rule 9: if vip is true then add the tag "sale".
+    if vip is True:
+        if "sale" not in tags:
+            tags.append("sale")
+
+    # Rule 10: always collapse spaces in name.
+    name = re.sub(r" {2,}", " ", name)
+
+    # Rule 11: if the length of code is more than 10 then replace qty by qty modulo 6.
+    if len(code) > 10:
+        qty = qty % 6
+
+    # Rule 12: if (price is even) and (the number of tags is at most 2) then set vip to false.
+    if (price % 2 == 0) and (len(tags) <= 2):
+        vip = False
+
+    return {
+        "qty": int(qty),
+        "price": int(price),
+        "score": int(score),
+        "name": str(name),
+        "code": str(code),
+        "tags": [str(t) for t in tags],
+        "vip": bool(vip),
+        "region": str(region),
+    }
+```

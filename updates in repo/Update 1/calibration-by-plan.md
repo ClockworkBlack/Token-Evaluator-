@@ -1,106 +1,111 @@
-# Calibration by account type (Update 1, 11 Dec 2026)
+# Calibration by account type: what Update 1 adds
 
-**In short:** Pro, Max and Ultra have all been measured. The Compiler repository's sessions of 7 and 8 December switched one account from its earlier plan to Pro, then Max, then Ultra, and read both windows before and after every wave of agents. Free, Team and the API have not been measured. This page replaces the summary table in [../calibration-by-plan.md](../calibration-by-plan.md), which said only one account (labelled Ultra) had been measured.
+Compiled 2026-12-11 (UTC) from sources retrieved 2026-12-11 20:32 UTC (each source's retrieval time: [README.md](README.md), "Retrieval log"). The base page, [../calibration-by-plan.md](../calibration-by-plan.md) (written 2026-12-11 20:22 UTC on branch `ccr-67329ae2-cwx5pb`), says only one account, labelled Ultra, was measured and that Pro and Max are UNKNOWN. That is no longer true: the Compiler project's sessions measured **Pro, Max and Ultra on the owner's account on 7 and 8 December 2026**, while the plan was changed twice, and this repository's own later runs (10 and 11 December) measured Ultra again and found a Fable-only weekly limit. None of the figures below is in this repository's `main` or in the base folder.
 
-Labels: **MEASURED** (a plan reading or a count from the logs), **ESTIMATED** (the source's own working), **DERIVED** (arithmetic done here on measured figures, shown), **INFERRED** (a conclusion from several facts, not checked directly). Dollars are list-price usage, not what a plan charges.
+Every row gives the date and UTC time of the readings it rests on. Labels: **MEASURED** (a plan reading, or a count from Claude Code's logs), **ESTIMATED** (worked out from measured figures, shown how), **DERIVED** (arithmetic done here, on figures named in the row). Dollars are list-price usage, not money billed. "Effective" tokens are the skill's weighted tokens (input + 1.25 or 2 x cache writes + 0.1 x cache reads + 5 x output, `token_counter.py --effective`).
 
-## Which account was which
+## The plan timeline (one account, the owner's)
 
-Five periods. Every plan change reset the readings, and earlier figures do not carry over (the Compiler log records this at every switch).
-
-| Period (UTC) | Account (name used here) | Windows reported | Weekly reset | Source |
-|---|---|---|---|---|
-| to 7 Dec about 20:30 | **A: the plan before Pro.** Token-Evaluator labels it `ultra` | weekly only (no 5-hour window in 1,009 readings), plus `seven_day_overage_included` | Sunday 11:00 (13 Dec) | Token-Evaluator `tests/live/evaluator/ultra-cloud-2026-12/`; Compiler `handoff/2026-12-06-merge/step5/CALIBRATION.md` |
-| 7 Dec 20:30–21:15 | **Pro** | 5-hour and weekly | Saturday 22:00 (12 Dec) | Compiler `tbr-step6/handoff/context/decisions.md` 20:31 |
-| 7 Dec 21:15–23:08 | **Max** (5x or 20x not stated; the size points to **5x**, below) | 5-hour and weekly | Saturday 22:00 | Compiler `tbr-step6/TOKEN-ALLOCATION.md` rows 1–8 |
-| 7 Dec 23:08 – 8 Dec | **Ultra** ("We are now at an Ultra account 0 and 0%") | 5-hour and weekly | Saturday 22:00 | `TOKEN-ALLOCATION.md` rows 9–22 |
-| 10–11 Dec | **E: unlabelled** | weekly, `seven_day_overage_included`, and a **Fable-only weekly limit**; no 5-hour window | Thursday 05:00 (17 Dec) | Token-Evaluator branches `claude/eager-galileo-9g5zpo` and `claude/tender-brahmagupta-vrjbk7` |
-
-Compiler paths are on branch `ccr-c51c927a-rdkhdg-merge` (the same files are on `ccr-5756739d`, `ccr-f177fc09` and `ccr-5de7fa6e`), under `handoff/2026-12-06-merge/`.
-
-**Account A is most likely not the Ultra plan (INFERRED).** It reported no 5-hour window, while the Ultra of 8 December did. The weekly cost of one Opus/high agent was similar on both (0.13–0.14 points on A, 0.14 on Ultra), so A was a large plan, but which one is unknown. Read every `ultra` figure in RESULTS.md, `defaults/measured.json` and [../calibration-by-plan.md](../calibration-by-plan.md) as **account A**.
-
-**Token-Evaluator's measurements of 6–7 Dec and the Compiler sessions ran on the same account at the same time (INFERRED, strong):**
-- the same weekly reset (13 Dec 11:00 UTC);
-- readings that interleave: Token-Evaluator 21–22 % at about 18:40 on 6 Dec, then Compiler 25 % at 21:10; Token-Evaluator 37–41 % from 00:27 to 01:20 on 7 Dec, then Compiler 44 % at 02:25;
-- Token-Evaluator's unexplained rise (14 % to 19 % between 17:51 and 18:31 on 6 Dec, with only $8.65 logged on its machine) falls while a Compiler session was logging hundreds of dollars ($791 by 21:12 that day).
-
-So each repository's dollars-per-point figure misses the other's spend. Both are lower bounds, and the higher one wins.
-
-## Dollars and tokens per point
-
-| Plan | Window | Dollars a point | Effective tokens a point | n, label | Source |
-|---|---|---|---|---|---|
-| Pro | 5-hour | **at least $0.24** (ESTIMATED); about $0.35 ⚠ (DERIVED from notice tokens at Max's $1.82 per 88,000) | about 17,000 *notice* tokens | 1 session, owner's readings | Token-Evaluator main `docs/plans.md`; branch `tender-brahmagupta` `work/hardest-evals/charts/make_plan_data.py` |
-| Pro | weekly | **at least $1.48** (ESTIMATED); about $2.1 ⚠ (DERIVED, the same way) | about 0.1M notice tokens | same | same |
-| Max | 5-hour | **Opus $1.82, Sonnet $1.32–1.36** ⚠ | Opus about 454,000–463,000 | 5 waves, probe readings | `TOKEN-ALLOCATION.md` rows 1–8; $1.82 DERIVED: rows 2–5 $59.97 over 33 points |
-| Max | weekly | **Opus about $12** ⚠ (DERIVED: $59.97 over 5 points; $10–15 with rounding) | Opus about 3.06M (2.55M–3.82M) | 5 points, the first the skill trusted | same, row "all" |
-| Ultra | 5-hour | **Sonnet $5.3–5.6, Opus about $7.3–7.6** ⚠ | Sonnet 2.5M–2.64M; Opus 1.83M–1.89M | rows 9–12 | `TOKEN-ALLOCATION.md`; Opus dollars DERIVED (effective tokens × $4/M) |
-| Ultra | weekly | **Sonnet about $21, Opus about $26** ⚠ (DERIVED) | Sonnet about 9.8M (7 points); Opus about 6.4M (5 points) | rows 10, 12 | same |
-| A (before Pro) | weekly | **at least $18.1** (24 points, real cost readings) | about 6.8M ⚠ | Compiler 7 Dec | Compiler `step5/CALIBRATION.md` |
-| A | weekly | $6.4–12.6, one point $24 (n = 5): **too low** (above) | – | Token-Evaluator 6–7 Dec | RESULTS.md 1, 8, 12; `defaults/measured.json` |
-| E (unlabelled) | weekly | **at least about $8.7** (DERIVED: $625.75 over 72 points, 600 runs of all four models) | – | 1 long run | branch `eager-galileo` `tests/live/evaluator/baseline-10x-2026-12/runs.jsonl` |
-| E | overage-included | about $6.4 (DERIVED: about $569 over 89 points) | – | same | same |
-| E | Fable only | **at least $1.42**; at least $4.69 if the 600-run baseline was on the same account (INFERRED) | – | limit hit 11 Dec | branch `tender-brahmagupta` `work/hardest-evals/probes/shared/FABLE-LIMIT.txt` |
-| Free, Team, Enterprise | any | UNKNOWN | – | – | – |
-| API key | none | no plan window: gate in dollars or tokens | – | – | – |
-
-⚠ **The Compiler's dollar and effective-token figures for Max and Ultra are too high.** `TOKEN-ALLOCATION.md` priced every span as effective tokens × the model's input price, with cache reads weighted 0.1 (for example row 2: 6,271,297 effective × $4/M = $25.08). Claude Code reads Sonnet and Opus cache at 0.05 (RESULTS.md section 1; fixed in the skill on branch `magical-ritchie`), and cache reads are most of these agents' tokens (93.5 % of raw tokens in the 600-run baseline). So the true list price is lower, possibly by up to about half (INFERRED). The figure for account A ($18.1) came from Claude Code's own cost readings and is not affected. The 27.2 dollars a point in `docs/plans.md` is effective-based and not an upper bound.
-
-**Account E's $8.7 a point is also a lower bound (INFERRED).** The hardest-evals task, which ran in the same hours with the same reset time, spent on what was probably the same account. The $8.7 includes the $15.18 of Haiku long-prompt pricing that the baseline's counter missed (branch `eager-galileo`, against Claude Code's own cost).
-
-## Points per agent: the figures to plan with
-
-The Compiler sessions gated on these numbers, not on dollars, because effective-token weights misprice Opus against Sonnet. "Notice tokens" are the count in an agent's completion notice: they measure the agent's context, not its spend (one notice of 206,689 matched its log's cache writes within 0.4 %, while the log read 10.6M raw tokens). The lead's own turns are included in each row.
-
-| Plan | Role (model/effort) | 5-hour points | Weekly points | Source rows |
-|---|---|---|---|---|
-| A | Opus/high agent | – | 0.13–0.14 | Compiler step 5 and step 6 waves |
-| Pro | Opus/high agent (181k–243k notice tokens) | **10–12** | **about 2** | `docs/plans.md` |
-| Pro | the lead alone, 23 minutes | 15 | 2 | Compiler decisions.md 20:35–20:58 |
-| Max | Opus/high fixer (about 172k) | 1.95 | 0.37 | row 1 |
-| Max | Opus/high verifier (about 240k) | 2.4–2.8 | about 0.4 | rows 2–3 |
-| Max | Sonnet/medium checker | **1.0** (planned 1.3) | about 0.2 | rows 7–8 |
-| Max | the lead alone, 61 requests ($4.34) | 2 | 0 | row 4 |
-| Ultra | Sonnet/medium checker | 0.25–0.3 | 0.07–0.08 | rows 9–10 |
-| Ultra | Opus/high fixer, verifier or checker | 0.47–0.5 | 0.14 | rows 11–12 |
-| Ultra | exam answerer or grader (Opus/high) | about 0.3 | about 0.1 | row 14 |
-| Ultra | child session at depth 8 plus its one verifier | about 0.5–1 (ESTIMATED) | – | rows 18–22 |
-
-**On Ultra, Claude Code's limit of 20 agents at once was the binding limit, not the plan** (103 checkers took 21 minutes; rows 10, 12).
-
-## How the plans compare (DERIVED, one session each)
-
-| | Pro | Max | Ultra |
+| When (UTC) | Plan in force | What happened | Source |
 |---|---|---|---|
-| Notice tokens a 5-hour point (Opus/high) | about 17,000 | about 88,000 | about 360,000 (INFERRED from 1.86M effective at Max's ratio) |
-| Size against Pro, 5-hour window | 1 | **about 5.2** | about 20 |
-| Size against Pro, weekly window | 1 | about 4.7 | about 10–12 |
-| 5-hour points to one weekly point | about 6 | about 6.6 | about 3.7 |
-| A full 5-hour window, in weekly points | about 16–17 | about 15 | about 27 |
-| Full 5-hour windows in a week | about 6 | about 6.7 | about 3.7 |
+| 2026-12-06 16:38 to 18:52 | labelled Ultra (base page) | 1,009 readings; weekly window only; weekly reset read as Sun 2026-12-13 11:00 | `tests/live/evaluator/ultra-cloud-2026-12/` |
+| 2026-12-06 21:10 | "the plan before Pro" | weekly 25 % | Compiler `tbr-step5/handoff/metrics.jsonl` |
+| 2026-12-07 14:45 | "the plan before Pro" | weekly 68 % | Compiler `tbr-step6/handoff/REPORT.md` |
+| 2026-12-07 about 20:30 | **Pro** | plan changed; 5-hour window seen for the first time | Compiler `TOKEN-ALLOCATION.md`; this repo's `docs/plans.md` |
+| 2026-12-07 about 21:15 | **Max** (5x or 20x not recorded) | plan changed; readings started again at 5-hour 1 %, weekly 0 % | `TOKEN-ALLOCATION.md` row 1 |
+| 2026-12-07 23:08 | **Ultra** | plan changed; readings started again at 5-hour 0 %, weekly 0 % | `TOKEN-ALLOCATION.md` row 9 |
+| 2026-12-08 04:00 | Ultra | the 5-hour window reset (89 % at 03:50, 0 % at 04:06) | `TOKEN-ALLOCATION.md` row 22 |
+| 2026-12-10 22:01 | Ultra (bench rows say `unlabelled`) | weekly 8 %; weekly reset now read as **Thu 2026-12-17 05:00** | branch `claude/eager-galileo-9g5zpo`, `tests/live/evaluator/baseline-10x-2026-12/runs.jsonl` |
+| 2026-12-11 05:36 | Ultra | weekly 80 %; the second weekly window at 101 %, `rejected`, `using_overage: true` | same file |
+| 2026-12-11 (time not logged, before 19:13) | Ultra | "You've hit your Fable limit, resets Dec 17, 5am UTC": 17 Fable calls refused | branch `claude/tender-brahmagupta-vrjbk7`, RESULTS.md section 14 |
 
-- **Max was most likely Max 5x (INFERRED):** it held 4.7–5.2 times Pro's tokens a point.
-- **On Ultra the 5-hour window is about 20 times Pro's, but the week only about 10–12 times (INFERRED, weak: one session each, different work).** Ultra's week therefore fills after about 3.7 full 5-hour windows, against about 6 on Pro and Max.
-- **The plan weighs Opus and Sonnet differently from list price,** and the same way on both plans: one 5-hour point bought about 1.35 times as many list-price dollars of Opus as of Sonnet on Max ($1.82 against $1.34) and on Ultra ($7.3–7.6 against $5.3–5.6) (DERIVED; the cache-weight ⚠ above applies to both models).
-- **The window that fills first sets the budget.** That was the 5-hour window on Pro; this is already on main (`docs/plans.md`, `binding_window` in `tbr.py`). Main's "a week ... about 3 to 4 windows" on Pro does not match its own readings: 15 % → 97 % of the 5-hour window moved the week 3 % → 16 %, about 6.3 five-hour points a weekly point, so about 6 windows (see [corrections.md](corrections.md)).
-- **The Max ×5 and ×20 figures** in branch `tender-brahmagupta`'s `make_plan_data.py` ($1.22 and $4.88 a 5-hour point) are Pro × the plan name. The measured Max ($1.82 Opus, ⚠) replaces them for Max 5x; Max 20x is still unmeasured.
+Two findings come from the timeline alone:
 
-## Windows and limits seen
+1. **A plan change started both windows again from 0 %** (MEASURED twice: Max at 2026-12-07 21:15, Ultra at 23:08). So a calibration taken before a plan change does not carry over, and a before/after reading across a change is meaningless (the Compiler step 6 report shows "weekly 68 % before, 20 % after, change -48 points" for exactly this reason).
+2. **The weekly reset moved.** Read on 2026-12-06 as Sunday 2026-12-13 11:00 UTC (epoch 1797159600); read on 2026-12-10 22:01 and in all 600 later readings as Thursday 2026-12-17 05:00 UTC (epoch 1797483600). The plan changes of 7 December are the likely cause (ESTIMATED: a new plan starts a new week); the first new week would then have ended 2026-12-10 05:00 if it started then, which the readings cannot show. Read the reset time again after any plan change.
 
-- **5-hour window:** reported on Pro, Max and Ultra (7–8 Dec); not on A or E. On Ultra it reset at 04:00 UTC on 8 Dec (0 % at 04:06).
-- **`seven_day_overage_included`:** seen on A (3 readings, rising 0.33–0.44 times as fast as the weekly window, overage rejected) and on E. On E it first appeared at 23:17 on 10 Dec (12 % while the weekly window read 15 %), **rose about 1.37 times as fast as the weekly window** (89 points against 65), and reached **101 % at 05:36 on 11 Dec with status `rejected` and `using_overage: true`** while the weekly window read 80 %. Status `allowed_warning` appeared once it passed about 79 %. MEASURED, `runs.jsonl` on branch `eager-galileo`. What it counts is still unknown; it is not the same on both accounts.
-- **Fable-only weekly limit (E):** all 17 Fable 5.2 calls of the shared run were refused on 11 Dec, about 18:30–19:18 UTC: "You've hit your Fable limit · resets Dec 17, 5am (UTC)". Nothing was charged. Haiku, Sonnet and Opus calls went on working. Not seen on any other account.
-- **Weekly reset times:** Sunday 11:00 (A), Saturday 22:00 (Pro, Max and Ultra: the switch to Pro set it, the later switches kept it), Thursday 05:00 (E). So E followed another plan change between 8 and 10 Dec (INFERRED).
-- **Readings at 99 %:** on 6 Dec at about 00:17 (account A) agents were stopped at 99 % while still writing, and three of their outputs were left empty (Compiler `handoff/2026-12-05-queue-fold/QUEUE-FOLD.md`). After that the owner's rule was no launch at 95 % or more of either window, and stop by 97 %.
-- **Plan readings in Pro cloud containers:** the probe returned no limits, so every Pro figure is the owner's own reading (Settings > Usage).
+## Pro (MEASURED 2026-12-07, about 20:30 to 21:15 UTC)
 
-## Calibrating a new plan
+Already in this repo: `docs/plans.md` (the 5-hour window binds; 30 % to 66 % to 97 % of the window and 5 % to 11 % to 16 % of the week for four Opus/high agents and a verifier). New here:
 
-The procedure in [../calibration-by-plan.md](../calibration-by-plan.md) ("Other plans") still holds. The Compiler sessions add four rules:
-- calibrate per model;
-- gate on points per agent;
-- trust a weekly rise only at 5 points or more;
-- re-read both windows at every wave boundary.
+| Figure | Value | Kind | From |
+|---|---|---|---|
+| Tokens a 5-hour point | about 17,000 (completion-notice tokens, not effective) | ESTIMATED | Compiler `TOKEN-ALLOCATION.md` table "Why", resume 17 |
+| Tokens a weekly point | about 100,000 (notice tokens) | ESTIMATED | same |
+| Dollars a 5-hour point | at least $0.244 | ESTIMATED: $16.33 for 67 window points; agent cost scaled from a $3.23 Opus/high subagent of 163,825 tokens measured 2026-12-11 | branch `claude/tender-brahmagupta-vrjbk7`, `work/hardest-evals/charts/make_plan_data.py` (committed 2026-12-11 20:21 UTC) |
+| Dollars a weekly point | at least $1.48 | ESTIMATED: $16.33 for 11 weekly points, same caveat | same |
 
-Sizing a wave on Max: about 1 five-hour point per 86,000 notice tokens of expected agent context (`TOKEN-ALLOCATION.md`, "What row 2 shows").
+The notice counts are each agent's context, not its spend (row 2 of `TOKEN-ALLOCATION.md`: a notice of 206,689 against 10.6M raw tokens in the log). Do not compare a notice-based figure with an effective-token figure.
+
+## Max, tier not recorded (MEASURED 2026-12-07 21:15 to 23:07 UTC)
+
+Rows 1 to 8 of Compiler `handoff/2026-12-06-merge/tbr-step6/TOKEN-ALLOCATION.md` (branch `ccr-5de7fa6e-ud0c6z`, last changed 2026-12-08 04:08 UTC). Readings were the probe's (`token_counter.py limits --probe`) from 22:01; row 1's were the owner's.
+
+| Figure | Value | Kind | Readings (UTC, 2026-12-07) |
+|---|---|---|---|
+| Effective tokens a 5-hour point, Opus/high waves | about 454,000 to 463,000 (whole 5-hour window about 45M to 46M) | ESTIMATED from MEASURED logs | 22:01 to 22:47: 39 % to 72 % |
+| Effective tokens a weekly point, Opus waves | about 3.06M (2.55M to 3.82M); the first weekly rise of 5 points | ESTIMATED | 22:01 to 22:47: weekly 6 % to 11 % |
+| Effective tokens a 5-hour point, Sonnet/medium waves | about 594,000 to 632,000 | ESTIMATED | 22:57 to 23:07: 76 % to 91 % |
+| Dollars a 5-hour point | about $1.79 (Opus), $1.32 to $1.36 (Sonnet) | ESTIMATED | as above |
+| Dollars a weekly point, Opus | about $12.2 ($10.2 to $15.3) | DERIVED: 3.06M effective x $4.00 per million effective Opus tokens (row 2+3: $47.21 for 11.80M) | 22:01 to 22:47 |
+| Week against 5-hour | one weekly point about 6.6 five-hour points; five full windows about three quarters of the week | ESTIMATED | 22:01 to 22:47 |
+| Cost an agent | Opus/high fixer or verifier 1.95 to 2.8 five-hour points, about 0.4 weekly; Sonnet/medium checker about 1.0 five-hour, about 0.2 weekly | ESTIMATED | 21:15 to 23:07 |
+| Which window binds | the 5-hour window | MEASURED | whole span |
+
+## Ultra, measured again (2026-12-07 23:08 to 2026-12-08 04:10 UTC, and 2026-12-10 22:01 to 2026-12-11 05:36 UTC)
+
+**From Compiler `TOKEN-ALLOCATION.md` rows 9 to 22** (owner's account, Claude Code cloud sessions, probe readings):
+
+| Figure | Value | Kind | Readings (UTC) |
+|---|---|---|---|
+| A 5-hour window **was reported** on Ultra | 0 % at 23:08, 89 % at 03:50, reset 04:00 | MEASURED | 2026-12-07 23:08 to 2026-12-08 04:06 |
+| Effective tokens a 5-hour point, Sonnet | about 2.5M to 2.64M (window about 264M); about 4 x Max's | ESTIMATED | 2026-12-07 23:08 to 23:43: 0 % to 33 % |
+| Effective tokens a 5-hour point, Opus | about 1.83M to 1.89M (rows 11 and 12 together 1.87M) | ESTIMATED | 2026-12-07 23:47 to 2026-12-08 00:11: 33 % to 60 % |
+| Effective tokens a weekly point, Sonnet | about 9.8M (9.1M to 10.5M), trusted: 7 points | ESTIMATED | 2026-12-07 23:22 to 23:43: weekly 2 % to 9 % |
+| Effective tokens a weekly point, Opus | about 6.4M (5.8M to 7.1M), trusted: 5 points | ESTIMATED | 2026-12-07 23:57 to 2026-12-08 00:11: weekly 11 % to 16 % |
+| Dollars a 5-hour point | $5.31 (Sonnet, row 9); about $7.5 (Opus) | ESTIMATED; Opus DERIVED at $4.00 per million effective | as above |
+| Dollars a weekly point | about $20.8 (Sonnet, $19.3 to $22.3); about $25.6 (Opus, $23.2 to $28.4) | DERIVED: effective tokens a point x list price per effective token ($2.13 Sonnet from row 9, $4.00 Opus from rows 2 and 3) | as above |
+| The plan weighs models unlike the effective-token weights | Opus's weekly price about 1.5 x Sonnet's per effective token; a full 5-hour window is about 26 to 29 weekly points for either model | ESTIMATED | as above |
+| Cost an agent | Sonnet/medium checker about 0.25 five-hour and 0.07 weekly points; Opus/high agent about 0.47 to 0.5 five-hour and 0.14 weekly points | ESTIMATED | as above |
+| What bound | Claude Code's 20 agents at once, not the plan | MEASURED (103 checkers in 21 minutes) | 2026-12-07 23:22 to 23:43 |
+
+**From this repository's 600-run baseline** (branch `claude/eager-galileo-9g5zpo`, `tests/live/evaluator/baseline-10x-2026-12/`, runs 2026-12-10 22:01 to 2026-12-11 05:37 UTC; 600 plan readings, one per run):
+
+| Figure | Value | Kind | Readings (UTC) |
+|---|---|---|---|
+| Weekly reading over the run | 8 % to 80 % (72 points) | MEASURED | 2026-12-10 22:01 to 2026-12-11 05:36 |
+| Bench spend in that span | $610.57 (Haiku $9.70, Sonnet $102.19, Opus $171.46, Fable $327.22) | MEASURED | same |
+| Dollars a weekly point | at least about $8.3 to $8.5 over the whole run; by stretch $6.0 (22:01 to 23:17), $7.3 (to 00:47), $8.0 (to 03:18), $10.0 (to 05:36) | DERIVED, **lower bounds**: other work on the account (the hardest-evals chains of 2026-12-10 and 11) moved the same readings | as stated |
+| 5-hour window | not in any of the 600 readings | MEASURED (the bench stores the reading's `limit_type`, always `seven_day`) | whole run |
+| Readings out of order | readings minutes apart differ by up to 3 points (for example 58 % at 03:07, 55 % at 03:09, 59 % at 03:09) | MEASURED | 2026-12-11 |
+
+The 7 December Ultra figures ($20.8 to $25.6 a weekly point, one kind of work at a time, nothing else running) and the 10 to 11 December figures ($6 to $10, lower bounds with other work running) are not in conflict: the second set is a floor. The shipped prior in `defaults/measured.json` ($6.40 to $12.60, typical $9.00, updated 2026-12-07) sits between them and was taken on the account the base page calls Ultra on 2026-12-06, before the plan changes. See [open-items.md](open-items.md) item 1.
+
+## Ultra's Fable-only weekly limit (MEASURED 2026-12-10 23:17 to 2026-12-11 05:36 UTC)
+
+The base page found a second weekly window, `seven_day_overage_included`, in 19 readings of 2026-12-06 and could not say what it counts. The baseline's 150 readings that carry it say much more:
+
+| Time (UTC) | `seven_day_pct` | `seven_day_overage_included_pct` | its status |
+|---|---|---|---|
+| 2026-12-10 22:01 to 23:16 | 8 to 15 | not reported | - |
+| 2026-12-10 23:17 | 15 | 12 | allowed |
+| 2026-12-11 00:47 | 36 | 41 | allowed |
+| 2026-12-11 03:18 | 60 | 75 | allowed |
+| 2026-12-11 04:19 | 67 | 79 | **allowed_warning** (first) |
+| 2026-12-11 05:27 | 79 | 99 | allowed_warning |
+| 2026-12-11 05:36 | 80 | 101 | **rejected**, `using_overage: true` |
+
+- It first appears in the readings at 23:17, when the bench's first Fable runs began; no Fable ran 22:01 to 23:17 (MEASURED from the run rows).
+- It rose faster than the main weekly window while the bench ran heavy Fable work (89 points against 65), but slower than it on 2026-12-06 (0.33 to 0.44 of the main rate, base page).
+- It reset at the same time as the main window (Thu 2026-12-17 05:00 UTC), the time the refusal message gave for the Fable limit.
+- When it passed 100 % its status went to `rejected` and the account switched to extra usage, while the main weekly window stood at 80 %.
+
+So `seven_day_overage_included` is most likely the weekly Fable limit (ESTIMATED from the timing; nothing documents the name). Its size: at least about **$3.5 of Fable list-price usage a point** (DERIVED: $315 of bench Fable runs, by the rows' `usd` field, over 89 points, 23:17 to 05:36; a lower bound, as the hardest-evals chains also ran Fable), so the whole Fable week at least about $350. The hardest-evals session's own bound, at least $1.42 a point (at least $142 of Fable, `make_plan_data.py`), is weaker; use $3.5. A warning status appeared between 75 % (03:18, allowed) and 79 % (04:19).
+
+## Max 5x and Max 20x: the scaled guess, and why it is only a guess
+
+`make_plan_data.py` (2026-12-11 20:21 UTC) draws plan-usage heatmaps for Max 5x and Max 20x as Pro's figures x 5 and x 20, labelled "ESTIMATED from the plan names only". The base page says no plan should be scaled from another, and the measurements agree that a name multiple is not a dollar multiple: Max's 5-hour point held about $1.79 of Opus work against Pro's at least $0.244 (about 7 x, both ESTIMATED, the Pro figure a floor), and Ultra's about $7.5 (about 4 x Max). Use the measured rows above; use the scaled charts only as a picture.
+
+## Not measured yet
+
+Free, Team or Enterprise, Max with its tier recorded, Pro or Max with a Fable-only window, and every plan's weekly reset after a plan change. Procedure: the base page, "Other plans: how to calibrate". Record the plan label and the UTC time of every reading.

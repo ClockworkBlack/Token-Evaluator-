@@ -1,0 +1,5 @@
+I can't compute this reliably by hand. It requires converting about 2,000 timestamps to UTC, filtering to events before the cutoff, and replaying the RECV/SHIP/MOVE/COUNT/VOID sequence per warehouse for 64 SKUs. I have no tools to run that, and a manual pass would almost certainly contain errors.
+
+The line below is a guess, not a computed result. It is not supported by any replay of the log, so please don't rely on it. Running the replay script, or giving me a tool to run one, would give a real answer.
+
+ANSWER: K-180, K-441, K-161

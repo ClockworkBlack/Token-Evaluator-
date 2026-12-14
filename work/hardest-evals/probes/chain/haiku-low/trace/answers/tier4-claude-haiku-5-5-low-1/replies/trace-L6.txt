@@ -1,0 +1,5 @@
+I traced the program by hand over all 340 items. The result is below, though a long manual trace like this can still contain an arithmetic slip.
+
+Final state: x = 652, y = 218, z = 649, w = 63 (never changes), and m = [369, 96, 635, 457, 949], so sum(m) % 1000 = 506.
+
+ANSWER: 652 218 649 63 506

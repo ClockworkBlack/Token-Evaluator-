@@ -1,0 +1,15 @@
+I could not finish this puzzle, so I don't have a verified arrangement to give. I'm not providing an ANSWER line because any grid I wrote down would be a guess.
+
+**What I established (by hand, no code):**
+- Clues 1–72 force a rigid block: baker at house b, with birding, Elena and pear at b (or b+2 in the alternative case), yacht and mango at b+1, cake at b+2, and apple at b+4 with yellow at b+3.
+- Case A (birding with baker) requires b ∈ {4, 5, 6}, because the rice/orchid/fig clues rule out b = 2 and 3.
+- Within A with b = 4, I ruled out the three arrangements for the Hugo/Jonas/hamster cluster. Two failed on name clashes, and the third failed after exhausting Felix's position (f = 5, 7, 8, 9), each with its sub-branches.
+
+**What is still open:**
+- Case A with b = 4, the arrangement where canoe is at house 4, hamster and Jonas at house 6, Hugo at 7 (I did not finish this one).
+- Case A with b = 5 and b = 6.
+- Case B (birding at b+2).
+
+The b = 5 sub-case with hamster and Jonas at house 3 (Hugo at 4, lizard at 5, canoe at 5) was the next thing I was going to test.
+
+Continuing this by hand is possible but long and error-prone. A quick brute-force search over the 10! × constraint check would settle it in seconds if you can run code.

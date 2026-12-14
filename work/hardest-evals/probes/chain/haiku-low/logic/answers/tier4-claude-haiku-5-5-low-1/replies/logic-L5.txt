@@ -1,0 +1,15 @@
+I couldn't reach a verified arrangement, so I'm not giving an `ANSWER:` line. A guessed grid would likely be wrong, and I didn't want to present one as solved.
+
+**What I established (all from the clues):**
+- Green, aster and noodles share a house A. Glider and tulip share house A+1. Tram is left of A, truck is at A±2, and poetry is at A±2.
+- Lemonade, painting and cake share a house L. Banana is at L−1, iris and canoe and baker share a house at L±1, karaoke and kefir are at L±2, and tractor is at L+1 or L−3.
+- White, rose and nurse share a house W. Farmer is to the right of W, and blue and soda are each at W±1.
+- Black is at B with fig at B+1, and dentist is at B±1. Orange is left of B, with pear and bread at orange±2.
+- Plum and red share a house P. Purple is at P±1 and yacht is at P±2.
+
+**What I ruled out:**
+- A=2 with L=7 (all values of P and B were checked and each fails).
+- A=2 with L=6 (both possible sudoku/grape houses were checked and each fails).
+- I did not finish A=2 with L=5 or L=8, nor any A from 3 to 7.
+
+The next step would be to finish the A=2, L=5 and L=8 cases, then try A=3 onward. A systematic check of those branches would settle it.

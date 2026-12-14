@@ -1,0 +1,9 @@
+**S3181** ("Rimok finished before Limur") is the statement to remove. I found this by tracing chains of statements by hand, not by an exhaustive check, so it rests on the reasoning below.
+
+- **Structure of the statements:** almost every statement links two people who are close together in the finishing order, so each person's neighbours form a tight local cluster of mutually related names.
+- **The odd one out:** S3181 is the exception. Rimok's cluster (Sumal, Titu, Fumen, Fovul, Gibim, Surim) and Limur's cluster (Rosek, Keges, Punix, Napas, Tili, Gezal) share no other statement, so this is a long-range link.
+- **It points backwards:** following local statements forward from Limur leads, after several hundred steps, to Rimok. The chain runs Limur → Napas → … → Rotil → Nepim → Nikox → Fepel → Vomun → Rofel → Zavak → Buvir → Palek → Sumal → Rimok. So Limur finished well before Rimok, and S3181 closes a cycle.
+
+I re-checked the links at both ends of that chain and a sample from the middle, but not every one of the roughly 470 steps. Removing S3181 breaks the cycle, and being the only long-range statement it is the one every contradiction must pass through.
+
+ANSWER: S3181

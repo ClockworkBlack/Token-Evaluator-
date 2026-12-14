@@ -1,0 +1,41 @@
+```python
+import re
+
+
+def transform(rec):
+    qty = rec["qty"]
+    price = rec["price"]
+    score = rec["score"]
+    name = rec["name"]
+    code = rec["code"]
+    tags = list(rec["tags"])
+    vip = rec["vip"]
+    region = rec["region"]
+
+    # Rule 1: if score is more than 27 then collapse spaces in name.
+    if score > 27:
+        name = re.sub(r" {2,}", " ", name)
+
+    # Rule 2: if price is at least 728 then left-pad code with "0" to 7 characters.
+    if price >= 728:
+        if len(code) < 7:
+            code = "0" * (7 - len(code)) + code
+
+    # Rule 3: if the number of tags is less than 4 then sort tags.
+    if len(tags) < 4:
+        tags = sorted(tags)
+
+    # Rule 4: always append "0Qz" to code.
+    code = code + "0Qz"
+
+    return {
+        "qty": int(qty),
+        "price": int(price),
+        "score": int(score),
+        "name": str(name),
+        "code": str(code),
+        "tags": [str(t) for t in tags],
+        "vip": bool(vip),
+        "region": str(region),
+    }
+```

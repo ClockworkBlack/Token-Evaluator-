@@ -1,0 +1,182 @@
+I traced the rules in order and wrote the function as a direct translation. I could not run it, so it is untested.
+
+```python
+import re
+
+
+def transform(rec):
+    qty = rec["qty"]
+    price = rec["price"]
+    score = rec["score"]
+    name = rec["name"]
+    code = rec["code"]
+    tags = list(rec["tags"])
+    vip = rec["vip"]
+    region = rec["region"]
+
+    def collapse(s):
+        return re.sub(r" {2,}", " ", s)
+
+    def add_tag(lst, t):
+        if t not in lst:
+            lst.append(t)
+        return lst
+
+    def dedupe(lst):
+        seen = set()
+        out_list = []
+        for t in lst:
+            if t not in seen:
+                seen.add(t)
+                out_list.append(t)
+        return out_list
+
+    def out():
+        return {
+            "qty": int(qty),
+            "price": int(price),
+            "score": int(score),
+            "name": name,
+            "code": code,
+            "tags": list(tags),
+            "vip": bool(vip),
+            "region": region,
+        }
+
+    # Rule 1
+    if len(code) >= 5:
+        code = code.lower()
+    # Rule 2
+    if price == 601:
+        score = score // 5
+    # Rule 3
+    if qty % 2 == 1:
+        name, code = code, name
+    # Rule 4
+    if "blue" in tags:
+        name = collapse(name)
+    # Rule 5
+    price -= 15
+    # Rule 6
+    if score == 23:
+        price += len(tags)
+    # Rule 7
+    if len(tags) >= 4:
+        code += "Q0"
+    # Rule 8
+    if qty <= 34 and "Q" in code:
+        name = name.replace(" ", "")
+    # Rule 9
+    if vip is True:
+        code = code[:3]
+    # Rule 10
+    if vip is False:
+        score = score % 15
+    # Rule 11
+    region = "west"
+    # Rule 12
+    if qty < 51:
+        name = "9" + name
+    # Rule 13
+    qty = qty // 4
+    # Rule 14
+    tags = tags[::-1]
+    # Rule 15
+    if score < 36:
+        score -= 19
+    # Rule 16
+    if vip is True:
+        tags = tags[::-1]
+    # Rule 17
+    code = code.strip(" ")
+    # Rule 18
+    if 8 <= qty <= 13:
+        qty += len(code)
+    # Rule 19
+    if len(code) > 16:
+        name = collapse(name)
+    # Rule 20
+    vip = not vip
+    # Rule 21
+    if qty == 5 or score % 6 == 0:
+        price, qty = qty, price
+    # Rule 22
+    qty += 19
+    # Rule 23
+    if len(name) > 4:
+        score += qty
+    # Rule 24
+    if price % 5 == 0:
+        vip = False
+    # Rule 25
+    if qty >= 21:
+        score += 17
+    # Rule 26
+    if len(name) <= 15:
+        return out()
+    # Rule 27
+    if len(tags) < 4:
+        qty += score
+    # Rule 28
+    code = collapse(code)
+    # Rule 29
+    score = 13
+    # Rule 30
+    if not name.startswith("9R"):
+        tags = tags[:2]
+    # Rule 31
+    if qty % 2 == 0:
+        qty += 3
+    # Rule 32
+    tags = dedupe(tags)
+    # Rule 33
+    if len(tags) == 2:
+        tags = add_tag(tags, "gift")
+    # Rule 34
+    if "bulk" in tags:
+        tags = [t for t in tags if t != "red"]
+    # Rule 35
+    code += "yz"
+    # Rule 36
+    if price <= 94:
+        code, name = name, code
+    # Rule 37
+    if name.startswith("9"):
+        return out()
+    # Rule 38
+    score -= 1
+    # Rule 39
+    if len(name) >= 21:
+        name = name.replace(" ", "")
+    # Rule 40
+    if "new" in tags:
+        score *= 2
+    # Rule 41
+    if len(name) < 18:
+        price = price // 4
+    # Rule 42
+    if len(name) < 19:
+        tags = tags[:2]
+    # Rule 43
+    tags = add_tag(tags, "new")
+    # Rule 44
+    code += "bz"
+    # Rule 45
+    if len(tags) <= 2:
+        name = name.replace("z", "x1")
+    # Rule 46
+    if len(tags) < 3:
+        code = "-" + code
+    # Rule 47
+    if "gift" in tags:
+        qty += 21
+    # Rule 48
+    tags = add_tag(tags, "promo")
+    # Rule 49
+    if qty % 4 == 0:
+        tags = add_tag(tags, "bulk")
+    # Rule 50
+    score += qty
+
+    return out()
+```

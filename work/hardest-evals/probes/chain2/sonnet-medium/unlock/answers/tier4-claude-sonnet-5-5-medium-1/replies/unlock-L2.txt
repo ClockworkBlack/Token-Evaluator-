@@ -1,0 +1,8 @@
+I found a hand-traced input, a=19, b=8, c=6, but did not run it; the function returns True for it.
+
+1. First block: s = 30 and t = 46. Since t + a = 65 ≥ 57, the first check passes.
+2. Second block: s = (210 + 6 + 92 + 19) % 89 = 60 and t = (414 + 60 + 15) % 59 = 17. The minimum is 17, which lies in 17–20, so the check passes.
+3. Third block: s = (480 + 17 + 19 + 4) % 89 = 75 and t = (136 + 450 + 13) % 59 = 9. Since s = 75 ≥ c + 64 = 70, the check passes.
+4. Last check: t = 9 ≤ b + 3 = 11, so the function returns True.
+
+ANSWER: [19, 8, 6]

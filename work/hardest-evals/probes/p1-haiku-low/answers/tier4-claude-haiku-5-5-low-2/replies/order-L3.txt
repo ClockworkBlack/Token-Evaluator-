@@ -1,0 +1,12 @@
+Removing S11 is the only option that leaves the rest consistent.
+
+The statements S2, S11 and S21 each lie on every contradictory cycle I found, so they are the only candidates:
+
+- **Cycle 1:** Kafas < Suna < Vomur < Vote < Zefan < Rikul < Kafas (uses S2, S1, S8, S26, S11, S21).
+- **Cycle 2:** Rikul < Nugim < Suna < Kiron < Zefan < Rikul (uses S4, S10, S16, S15, S11).
+
+- **Remove S21:** Suna < Kiron < Vomur < Vote < Zefan < Rikul < Nugim < Suna still forms a cycle (S16, S24, S8, S26, S11, S4, S10). This fails.
+- **Remove S2:** the cycle Suna < Kiron < Vomur < Vote < Zefan < Rikul < Nugim < Suna does not use S2, so it still exists. This fails.
+- **Remove S11:** the graph becomes acyclic. Panu, Vopar and Bukik have no incoming constraints, and nothing reachable from Suna leads back to Rikul, Nugim or Kafas. So a consistent order exists.
+
+ANSWER: S11

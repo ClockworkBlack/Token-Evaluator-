@@ -1,0 +1,31 @@
+The pipeline is **PAIRS → SUBFIRST → FOLD → NEGALT → INC**.
+
+**How it was found**
+- Every output is one element shorter than its input, which points to PAIRS.
+- Outputs of odd length are palindromes. After subtracting 1, outputs of even length are anti-palindromes. That fits FOLD, then NEGALT, then INC at the end.
+- Undoing INC and NEGALT leaves a palindrome. It equals FOLD(PAIRS(x)) shifted by a constant. That constant is always −2(x₁+x₂), which is what SUBFIRST gives when applied between PAIRS and FOLD.
+
+**Check on example 5:** [-5, 9, 5, -8, -2]
+- PAIRS gives [4, 14, -3, -10].
+- SUBFIRST gives [0, 10, -7, -14].
+- FOLD gives [-14, 3, 3, -14].
+- NEGALT gives [-14, -3, 3, 14].
+- INC gives [-13, -2, 4, 15], which matches.
+
+I also traced the other five examples step by step, and all of them match.
+
+**A:** [-4, 6, 5, -4, 4, -5]
+- PAIRS gives [2, 11, 1, 0, -1].
+- SUBFIRST gives [0, 9, -1, -2, -3].
+- FOLD gives [-3, 7, -2, 7, -3].
+- NEGALT gives [-3, -7, -2, -7, -3].
+- INC gives **[-2, -6, -1, -6, -2]**.
+
+**B:** [-1, -6, 11, -7, 2, -9, 11, 8]
+- PAIRS gives [-7, 5, 4, -5, -7, 2, 19].
+- SUBFIRST gives [0, 12, 11, 2, 0, 9, 26].
+- FOLD gives [26, 21, 11, 4, 11, 21, 26].
+- NEGALT gives [26, -21, 11, -4, 11, -21, 26].
+- INC gives **[27, -20, 12, -3, 12, -20, 27]**.
+
+ANSWER: [[-2, -6, -1, -6, -2], [27, -20, 12, -3, 12, -20, 27]]

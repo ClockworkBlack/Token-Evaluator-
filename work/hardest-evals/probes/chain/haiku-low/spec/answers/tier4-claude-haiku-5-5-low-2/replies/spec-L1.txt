@@ -1,0 +1,158 @@
+The function applies the 32 rules in order. Rule 5 skips rule 6 when `qty` is not divisible by 6, and rule 16 skips rules 17 to 19 when `region` is "east". Rule 21 returns the record as it stands at that point. I could not run it here, so it is checked by reading only.
+
+```python
+import re
+
+
+def _dedupe(tags):
+    seen = set()
+    out = []
+    for t in tags:
+        if t not in seen:
+            seen.add(t)
+            out.append(t)
+    return out
+
+
+def transform(rec):
+    qty = rec["qty"]
+    price = rec["price"]
+    score = rec["score"]
+    name = rec["name"]
+    code = rec["code"]
+    tags = list(rec["tags"])
+    vip = rec["vip"]
+    region = rec["region"]
+
+    def build():
+        return {
+            "qty": qty,
+            "price": price,
+            "score": score,
+            "name": name,
+            "code": code,
+            "tags": list(tags),
+            "vip": vip,
+            "region": region,
+        }
+
+    # Rule 1
+    if "Lo" in name:
+        qty = qty + len(code)
+
+    # Rule 2
+    vip = False
+
+    # Rule 3
+    if len(name) < 5:
+        price = price - 7
+
+    # Rule 4
+    if not (len(tags) >= 2):
+        code = code.strip(" ")
+
+    # Rule 5
+    skip_rule_6 = not (qty % 6 == 0)
+
+    # Rule 6
+    if not skip_rule_6 and code.startswith("H2"):
+        price = price % 6
+
+    # Rule 7
+    if qty == 54:
+        score = score + 18
+
+    # Rule 8
+    if score % 4 == 0:
+        score = score + 7
+
+    # Rule 9
+    if len(tags) < 2:
+        code = re.sub(r" {2,}", " ", code)
+
+    # Rule 10
+    if len(name) > 12:
+        price, score = score, price
+
+    # Rule 11
+    qty = qty + price
+
+    # Rule 12
+    if qty % 2 == 0:
+        tags = _dedupe(tags)
+
+    # Rule 13
+    if len(tags) < 4:
+        tags = sorted(tags)
+
+    # Rule 14
+    name, code = code, name
+
+    # Rule 15
+    if price > 47:
+        price, score = score, price
+
+    # Rule 16
+    skip_17_to_19 = (region == "east")
+
+    # Rule 17
+    if not skip_17_to_19 and region == "south":
+        name = "9R" + name
+
+    # Rule 18
+    if not skip_17_to_19 and qty % 5 == 0:
+        name = name.strip(" ")
+
+    # Rule 19
+    if not skip_17_to_19 and ("red" in tags or len(name) <= 3):
+        score = score + 1
+
+    # Rule 20
+    if "94" in name:
+        score = score % 12
+
+    # Rule 21
+    if len(name) == 2:
+        return build()
+
+    # Rule 22
+    if len(tags) < 4:
+        qty = qty * 2
+
+    # Rule 23
+    if "old" in tags:
+        tags = _dedupe(tags)
+
+    # Rule 24
+    if "a" in code:
+        qty = min(max(qty, -8), 1432)
+
+    # Rule 25
+    price = min(max(price, -54), -52)
+
+    # Rule 26
+    if name.startswith("Hfg") and "old" not in tags:
+        tags.append("old")
+
+    # Rule 27
+    score = score * 3
+
+    # Rule 28
+    if len(name) <= 3:
+        score = score % 7
+
+    # Rule 29
+    if code.startswith("ra"):
+        qty = qty // 4
+
+    # Rule 30
+    score, price = price, score
+
+    # Rule 31
+    name = "1" + name
+
+    # Rule 32
+    score = score + qty
+
+    return build()
+```

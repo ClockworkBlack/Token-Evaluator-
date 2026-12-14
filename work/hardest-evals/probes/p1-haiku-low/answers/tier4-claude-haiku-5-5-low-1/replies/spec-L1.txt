@@ -1,0 +1,39 @@
+The four rules are simple, but rule 2 reads `price` before rule 4 changes it, so the order matters. The function applies the rules in sequence on local copies and returns a new dict with the eight keys. `tags` is copied so the input record is not mutated.
+
+```python
+def transform(rec):
+    qty = rec["qty"]
+    price = rec["price"]
+    score = rec["score"]
+    name = rec["name"]
+    code = rec["code"]
+    tags = list(rec["tags"])
+    vip = rec["vip"]
+    region = rec["region"]
+
+    # Rule 1: if qty is at most 38 then reverse tags.
+    if qty <= 38:
+        tags = tags[::-1]
+
+    # Rule 2: if price is at most 1320 then add 21 to score.
+    if price <= 1320:
+        score = score + 21
+
+    # Rule 3: if the length of name is exactly 17 then swap the values of name and code.
+    if len(name) == 17:
+        name, code = code, name
+
+    # Rule 4: always subtract 8 from price.
+    price = price - 8
+
+    return {
+        "qty": qty,
+        "price": price,
+        "score": score,
+        "name": name,
+        "code": code,
+        "tags": tags,
+        "vip": vip,
+        "region": region,
+    }
+```

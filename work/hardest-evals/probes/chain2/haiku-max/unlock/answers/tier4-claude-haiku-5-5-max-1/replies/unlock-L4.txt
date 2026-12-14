@@ -1,0 +1,12 @@
+I could not find an input I can verify, so I don't have an answer.
+
+The first two gates leave roughly 700 (a, b, c) combinations, and each needs up to 24 values of d traced by hand. That is too much to do reliably here, and the function is so sparse (at most three hits among 390,625 inputs) that a partial search is unlikely to find one.
+
+What I did establish:
+- **d must be at least 1.** The check `s + d >= 97` needs `s + d` to reach 97, and `s` is at most 96, so d = 0 can never pass.
+- **The first gate allows 144 ordered (a, b) pairs.** It requires `14 <= 2*max(a,b) - min(a,b) <= 21`.
+- **(a, b, c) = (15, 15, 3) has no passing d.** I traced every d from 1 to 24. The `(s + a) % 11 == 5` check fails for all of them.
+
+To get the answer quickly, run the function over all inputs with `sols = [t for t in itertools.product(range(25), repeat=4) if check(*t)]`. That finishes in well under a second. If you share the output, I can help check it.
+
+ANSWER: none found

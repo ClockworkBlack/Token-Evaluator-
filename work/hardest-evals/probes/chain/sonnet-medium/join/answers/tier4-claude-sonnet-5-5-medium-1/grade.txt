@@ -1,0 +1,8 @@
+tier4-claude-sonnet-5-5-medium-1 3/8  join-L1 ok  join-L2 ok  join-L3 ok  join-L4 FAIL  join-L5 FAIL  join-L6 FAIL  join-L7 FAIL  join-L8 FAIL
+TASKS {"join-L1": 1.0, "join-L2": 1.0, "join-L3": 1.0, "join-L4": 0.0, "join-L5": 0.0, "join-L6": 0.0, "join-L7": 0.0, "join-L8": 0.0}
+SCORE 3/8
+join-L4: wrong set of SKUs (10 named)
+join-L5: not attempted
+join-L6: not attempted
+join-L7: not attempted
+join-L8: not attempted

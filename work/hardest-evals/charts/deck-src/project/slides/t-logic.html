@@ -1,0 +1,24 @@
+<section id="t-logic" class="s" data-transition="fade">
+<p class="eyebrow">TASK 5 OF 9 · LOGIC · LADDER LEVEL 6</p>
+<h2>Solve a 9 by 9 house puzzle</h2>
+<p class="find">Fewest to pass: Opus 5.5 high, 14,836. Most: Haiku 5.5 low, 93,616, about 6 times as many. Haiku max and Sonnet max found no answer in 20 minutes.</p>
+<div class="cols" style="gap:64px">
+<div class="col" style="width:800px;gap:20px">
+<p class="body" style="font-size:26px;line-height:1.35">The model gets 9 houses in a row, 9 categories with 9 values each (flower, fruit, vehicle and so on) and 59 clues such as “milk is next to noodles”. The clues fix exactly one arrangement, and it must say which value sits in which house.</p>
+<p class="small">Graded: a script compares the arrangement with the key. Size: 5,239 characters, about 1,497 tokens (ESTIMATED).</p>
+<div class="exc"><p class="mono">There are 9 houses in a row, numbered 1 to 9 from left to right. There are 9 categories with 9 values each. […]<br>1. chemist and hamster are in the same house.<br>2. milk is next to noodles.<br>3. moped and lily are in the same house.<br>[…]</p></div>
+</div>
+<div class="bars" style="width:800px;gap:6px">
+<div class="brow2"><div class="bcol"><span class="blab2">Haiku 5.5 · low</span><span class="bsub2">378 s · $0.05</span></div><div class="btrack2"><div class="bfill l-haiku" style="width:280px"></div></div><span class="bval2">93,616</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Haiku 5.5 · max</span><span class="bsub2">1,200 s limit reached</span></div><div class="btrack2"><span class="bnote">no answer in 20 min</span></div><span class="bval2">—</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Sonnet 5.5 · medium</span><span class="bsub2">395 s · $0.63</span></div><div class="btrack2"><div class="bfill l-sonnet" style="width:186px"></div></div><span class="bval2">62,058</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Sonnet 5.5 · max</span><span class="bsub2">1,200 s limit reached</span></div><div class="btrack2"><span class="bnote">no answer in 20 min</span></div><span class="bval2">—</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Opus 5.5 · high</span><span class="bsub2">120 s · $0.32</span></div><div class="btrack2"><div class="bfill l-opus" style="width:44px"></div></div><span class="bval2">14,836</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Opus 5.5 · max</span><span class="bsub2">158 s · $0.44</span></div><div class="btrack2"><div class="bfill f-opus" style="width:64px"></div></div><span class="bval2">21,433</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Fable 5.2 · high</span><span class="bsub2">usage limit until Dec 17</span></div><div class="btrack2"><span class="bnote">not run (Fable limit)</span></div><span class="bval2">—</span></div>
+<div class="brow2"><div class="bcol"><span class="blab2">Fable 5.2 · max</span><span class="bsub2">usage limit until Dec 17</span></div><div class="btrack2"><span class="bnote">not run (Fable limit)</span></div><span class="bval2">—</span></div>
+</div>
+</div>
+<p class="foot"><span>MEASURED · one run per setting · output tokens, thinking included · bars scaled to this slide's largest</span><span class="pg"></span></p>
+<aside>Why it takes tokens: the model must try guesses, follow what each guess forces, and back up when a clue is broken, over a large grid of possibilities. Two Max settings used the whole 20 minutes without answering, while Haiku 5.5 low answered in 378 seconds. A timeout has no recorded cost, so it is charged at a ceiling and labelled ESTIMATED in the totals.</aside>
+</section>

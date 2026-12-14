@@ -1,0 +1,13 @@
+I worked this out by hand as a transfer-matrix count, with no code run. I tracked seven states for the last letters (ending in A, B after D, other B, C after DBC, other C, D after a non-B/C letter, and D after B or C), then ran the recurrence for each starting letter over 20 positions. For each start, I counted strings whose last letter differs from the first, then summed. Per-start totals were cross-checked against an outgoing-transition identity at length 20, which passed for all four starts.
+
+Per-start counts of allowed strings with last letter ≠ first letter:
+- Start A: 38,010,662,340
+- Start B: 33,689,052,521
+- Start C: 28,355,939,921
+- Start D: 35,469,992,512
+
+Total: 135,525,647,294
+
+The arithmetic was done manually, so a slip in an earlier step could go undetected by the cross-check. I have reasonable but not complete confidence in the exact figure.
+
+ANSWER: 135525647294

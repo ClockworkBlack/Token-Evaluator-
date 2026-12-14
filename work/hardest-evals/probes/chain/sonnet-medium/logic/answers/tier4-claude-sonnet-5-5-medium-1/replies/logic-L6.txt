@@ -1,0 +1,15 @@
+The arrangement below satisfies all 59 clues; I checked each clue against it one by one. I did not test the alternative branches I skipped for uniqueness, but the puzzle states the solution is unique.
+
+| House | flower | fruit | vehicle | hobby | sport | job | pet | drink | food |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | aster | cherry | sled | poetry | cricket | pilot | snake | cocoa | waffle |
+| 2 | daisy | kiwi | canoe | birding | golf | baker | cat | coffee | soup |
+| 3 | lily | mango | moped | karaoke | archery | tailor | goat | lemonade | salad |
+| 4 | tulip | pear | yacht | knitting | rugby | dentist | rabbit | juice | curry |
+| 5 | iris | plum | tractor | origami | fencing | chemist | hamster | tea | rice |
+| 6 | dahlia | banana | bicycle | sudoku | judo | judge | turtle | milk | cheese |
+| 7 | orchid | apple | kayak | sketching | skiing | nurse | lizard | smoothie | noodles |
+| 8 | lotus | melon | tram | juggling | rowing | farmer | fish | soda | cake |
+| 9 | crocus | fig | van | painting | hockey | sailor | parrot | kefir | taco |
+
+ANSWER: [["aster","cherry","sled","poetry","cricket","pilot","snake","cocoa","waffle"],["daisy","kiwi","canoe","birding","golf","baker","cat","coffee","soup"],["lily","mango","moped","karaoke","archery","tailor","goat","lemonade","salad"],["tulip","pear","yacht","knitting","rugby","dentist","rabbit","juice","curry"],["iris","plum","tractor","origami","fencing","chemist","hamster","tea","rice"],["dahlia","banana","bicycle","sudoku","judo","judge","turtle","milk","cheese"],["orchid","apple","kayak","sketching","skiing","nurse","lizard","smoothie","noodles"],["lotus","melon","tram","juggling","rowing","farmer","fish","soda","cake"],["crocus","fig","van","painting","hockey","sailor","parrot","kefir","taco"]]

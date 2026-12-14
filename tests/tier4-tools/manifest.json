@@ -1,0 +1,37 @@
+{
+ "epoch": "2026-12a",
+ "families": [
+  "subset",
+  "pack",
+  "factor",
+  "latin"
+ ],
+ "files": {
+  "p1/level1.json": "25e6d3165d0021e4032d747fc9bc77fb31b3b71a7ff8e6233f127730cf025e49",
+  "p1/level2.json": "a2dec071f45464a25d67a3ce45c74b6ba92ed052e0c942289e9774c73b8ab88a",
+  "p1/level3.json": "01b1aaef36d9684ee96e572946dccee886b7330148d4e2e5312afff8c7bfd5f5",
+  "p1/level4.json": "dfd5cdd8b80dd673cd5150981e6321eb4f45528f00ae722a849ab7ada447fb13",
+  "p1/level5.json": "3e72741190f862a31e2cab4d181310fa8e553f90e8ec0feafeabc3d3369c4a8b",
+  "p1/level6.json": "d9c47ad02fb2d1ef4846399dc17f18c96d84c7b27d36e33ddc19bfd614550f99",
+  "p2/level1.json": "489b4010373c6caff801cebee266681a24a89d1de075798101f30137de92d700",
+  "p2/level2.json": "061ab53751110bf8434844c77be9bbd7e6296316979acf50184fc480ed608aba",
+  "p2/level3.json": "bf539ce89a4bfa5cc8124258b6f4a54fb3a89b86303a2c0a69f7756ee68caa0e",
+  "p2/level4.json": "9ef3f3e590be5eeb137261cabd0351f97e7f6a515388f7c3b0aa5532f7df9099",
+  "p2/level5.json": "7722f231cf870b49a4a8be99fcd41c18f4f07eaa23098df900939346cd5117d8",
+  "p2/level6.json": "f2ef73d3ee1b87278744b7643249a68993b6a738219c78c3ee5c075b5b903f90",
+  "p3/level1.json": "9346123aa1ca0a428bc032c3d913c8ef78027ff59ee87149a8c81f862a4c39db",
+  "p3/level2.json": "b073d7b422bbef1d945c7d14b7674b9d3d72df0d4093273d40c2bae51815eaf9",
+  "p3/level3.json": "e8dac182ba662c3d406b83a64b8a17bd7e4e181ab5edd0c98607fd4fd03c70a0",
+  "p3/level4.json": "19c48776ae7f823a863898dbb93dabc299dab61c07258d542ff6cec5a2842c17",
+  "p3/level5.json": "f7aa6acaeda7e606dfc49fbee80a8106ee7aeb79ad20c2b3defcb3f081413f0e",
+  "p3/level6.json": "6b18d6175e5486d3fd0cc0f7e402264f1d9e666919177260b10376ff24da3567",
+  "p4/level1.json": "ea26489ecc3cf153c987d29b97494d7e71ba38b51354417562dcbdb7ee82b0c4",
+  "p4/level2.json": "345f333ef06154fb7622f62b6f82913631ec0ddbe66e2ceaa3282a1ab958e5cd",
+  "p4/level3.json": "fb4f0d78e7ce4fb749e9cc09f39364315342ea41a12329e51c0ac06a9a0c7df5",
+  "p4/level4.json": "d267dfa08b163437b9ae900619f61f5bb303a8314eb53b332e6a7e2973762e23",
+  "p4/level5.json": "7c0526e0c404d7062a929ceb1781f4dc55c1bd99c0903fa6ca08baa64d43eb60",
+  "p4/level6.json": "aa2fcb9c74d65b010abbcd925b0e350a6bc37e8890e3353f9ec4693043afb1e6"
+ },
+ "seed": 1,
+ "suite": "tier4tools"
+}

@@ -1,0 +1,3 @@
+The unique arrangement is found by case analysis on the house of karaoke (which must share a house with water and sailor). Houses 1 and 4 lead to contradictions, so karaoke is in house 2. Each clue checks out against this layout.
+
+ANSWER: [["knitting", "milk", "tailor", "rice"], ["karaoke", "water", "sailor", "curry"], ["juggling", "tea", "farmer", "taco"], ["quilting", "juice", "dentist", "bread"]]

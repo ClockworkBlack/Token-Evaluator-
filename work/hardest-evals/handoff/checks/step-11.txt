@@ -1,0 +1,4 @@
+$ python3 /home/user/Token-Evaluator-/tests/tier4-ladder/ladder.py selfcheck --family induce --levels 1-8 --seeds 1-3
+induce  OK
+[exit 0] 2026-12-11T02:35:36+00:00
+

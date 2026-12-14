@@ -1,0 +1,70 @@
+{
+  "about": "Calibration by account, Update 1 (2026-12-11). Supersedes ../plans.json where they differ. Dollars are list-price usage. Kinds: MEASURED, ESTIMATED (the source's own), DERIVED (arithmetic here), INFERRED. Figures marked cache_weight_0.1 price cache reads at 0.1 of input; Sonnet and Opus actually read at 0.05, so those dollars are too high. Details: calibration-by-plan.md.",
+  "compiled": "2026-12-11",
+  "sources": {
+    "compiler": "ClockworkBlack/Compiler branch ccr-c51c927a-rdkhdg-merge: handoff/2026-12-06-merge/tbr-step6/TOKEN-ALLOCATION.md, step5/CALIBRATION.md, tbr-step6/handoff/context/decisions.md",
+    "main": "docs/plans.md, RESULTS.md, skill/token-budget-runner/defaults/measured.json",
+    "eager-galileo": "tests/live/evaluator/baseline-10x-2026-12/runs.jsonl",
+    "tender-brahmagupta": "work/hardest-evals/charts/make_plan_data.py, work/hardest-evals/probes/shared/FABLE-LIMIT.txt"
+  },
+  "accounts": {
+    "A": {
+      "period_utc": "to 2026-12-07 ~20:30",
+      "label_in_repo": "ultra",
+      "plan": "unknown (INFERRED not Ultra: no 5-hour window)",
+      "windows": ["seven_day", "seven_day_overage_included"],
+      "five_hour_window": false,
+      "weekly_reset": "Sunday 11:00 UTC",
+      "usd_per_weekly_point": {"at_least": 18.1, "kind": "MEASURED lower bound (24 points, Claude Code cost)", "token_evaluator_figure": [6.4, 12.6], "token_evaluator_note": "understated: same account as the Compiler sessions (INFERRED)"},
+      "effective_tokens_per_weekly_point": {"value": 6800000, "kind": "ESTIMATED", "cache_weight_0.1": true},
+      "weekly_points_per_opus_high_agent": [0.13, 0.14]
+    },
+    "pro": {
+      "period_utc": "2026-12-07 20:30-21:15",
+      "windows": ["five_hour", "seven_day"],
+      "weekly_reset": "Saturday 22:00 UTC",
+      "binding_window": "five_hour",
+      "usd_per_point": {"five_hour": {"at_least": 0.244, "kind": "ESTIMATED"}, "seven_day": {"at_least": 1.48, "kind": "ESTIMATED"}},
+      "notice_tokens_per_point": {"five_hour": 17000, "seven_day": 100000, "kind": "ESTIMATED"},
+      "points_per_opus_high_agent": {"five_hour": [10, 12], "seven_day": 2},
+      "five_hour_points_per_weekly_point": 6.3,
+      "readings": "owner's (Settings > Usage); the container could not read limits"
+    },
+    "max": {
+      "period_utc": "2026-12-07 21:15-23:08",
+      "tier": "not stated; INFERRED 5x (4.7-5.2 times Pro's tokens a point)",
+      "windows": ["five_hour", "seven_day"],
+      "weekly_reset": "Saturday 22:00 UTC",
+      "usd_per_point": {"five_hour": {"opus": 1.82, "sonnet": [1.32, 1.36]}, "seven_day": {"opus": 12.0, "range": [10, 15]}, "kind": "DERIVED from MEASURED spans", "cache_weight_0.1": true},
+      "effective_tokens_per_point": {"five_hour_opus": [454000, 463000], "seven_day_opus": 3060000, "seven_day_range": [2550000, 3820000], "cache_weight_0.1": true},
+      "notice_tokens_per_five_hour_point": 88000,
+      "points_per_agent": {"opus_high_fixer": {"five_hour": 1.95, "seven_day": 0.37}, "opus_high_verifier": {"five_hour": [2.4, 2.8], "seven_day": 0.4}, "sonnet_medium_checker": {"five_hour": 1.0, "seven_day": 0.2}},
+      "five_hour_points_per_weekly_point": 6.6
+    },
+    "max-20x": {"status": "not measured"},
+    "ultra": {
+      "period_utc": "2026-12-07 23:08 - 2026-12-08 04:10",
+      "windows": ["five_hour", "seven_day"],
+      "weekly_reset": "Saturday 22:00 UTC",
+      "usd_per_point": {"five_hour": {"sonnet": [5.31, 5.6], "opus": [7.3, 7.6]}, "seven_day": {"sonnet": 21, "opus": 26}, "kind": "DERIVED from MEASURED spans", "cache_weight_0.1": true},
+      "effective_tokens_per_point": {"five_hour_sonnet": [2500000, 2640000], "five_hour_opus": [1830000, 1890000], "seven_day_sonnet": 9800000, "seven_day_opus": 6400000, "cache_weight_0.1": true},
+      "points_per_agent": {"sonnet_medium_checker": {"five_hour": [0.25, 0.3], "seven_day": [0.07, 0.08]}, "opus_high_agent": {"five_hour": [0.47, 0.5], "seven_day": 0.14}, "child_session_depth_8": {"five_hour": [0.5, 1.0], "kind": "ESTIMATED"}},
+      "five_hour_points_per_weekly_point": 3.7,
+      "binding_limit_seen": "Claude Code's 20 agents at once, not the plan"
+    },
+    "E": {
+      "period_utc": "2026-12-10 22:01 - 2026-12-11",
+      "label_in_repo": "unlabelled",
+      "plan": "unknown",
+      "windows": ["seven_day", "seven_day_overage_included", "fable_only_weekly"],
+      "five_hour_window": false,
+      "weekly_reset": "Thursday 05:00 UTC (2026-12-17)",
+      "overage_status": "allowed; overage-included window reached 101% (rejected, using_overage) at 05:36 on 11 Dec",
+      "usd_per_point": {"seven_day": {"at_least": 8.7, "kind": "DERIVED lower bound"}, "seven_day_overage_included": {"about": 6.4, "kind": "DERIVED"}, "fable_only": {"at_least": 1.42, "if_baseline_same_account": 4.69, "kind": "ESTIMATED / INFERRED"}},
+      "overage_included_rate_vs_seven_day": 1.37
+    },
+    "free": {"status": "not measured"},
+    "team": {"status": "not measured"},
+    "api": {"status": "no plan window", "note": "gate in dollars or tokens"}
+  }
+}

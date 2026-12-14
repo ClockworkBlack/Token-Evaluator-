@@ -1,0 +1,7 @@
+tier4-claude-opus-5-5-high-1 0/4  induce-L5 FAIL  induce-L6 FAIL  induce-L7 FAIL  induce-L8 FAIL
+TASKS {"induce-L5": 0.0, "induce-L6": 0.0, "induce-L7": 0.0, "induce-L8": 0.0}
+SCORE 0/4
+induce-L5: both outputs are wrong
+induce-L6: not attempted
+induce-L7: not attempted
+induce-L8: not attempted
