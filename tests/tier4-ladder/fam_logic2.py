@@ -69,6 +69,7 @@ ANSWER_KIND = "line"
 
 MAX_LEVEL = 16
 PNEW_EXTRA = 15
+PRUNE_BUDGET = 300
 _SUBSEEDS = 40
 # Minimum search class for levels 7+ (the pre-registered g2 fallback of section 4). "g2" unless the step 3 measurement
 # found fewer than 1 in 40 minimal puzzles of that size to be g2; then "g1r3". Filled in from the measurement note.
@@ -202,6 +203,10 @@ def _side(dx, dy, tab):
         if dy & ~t:
             q |= b
     return p, q
+
+
+class _Budget(Exception):
+    pass
 
 
 _MEMO = {}
@@ -467,16 +472,20 @@ class _Prop(object):
     def fresh(self):
         return [self.full] * self.nv
 
-    def solve(self, limit=2, hint=None):
+    def solve(self, limit=2, hint=None, budget=None):
         """Up to `limit` solutions, each a list of houses (0-based) per value (DFS on the smallest domain). With `hint`
-        (a known solution) the values of the hint are tried last, which only changes the order of the search."""
+        (a known solution) its values are tried last, which only changes the order of the search. With `budget` (search
+        nodes) the result is None when the search is not finished within it (undecided)."""
         out = []
         start = self.fresh()
         if not self.propagate(start, range(self.nv)):
             return out
-        n = self.n
+        n, nodes = self.n, [0]
 
         def rec(d):
+            nodes[0] += 1
+            if budget is not None and nodes[0] > budget:
+                raise _Budget()
             best, bs = -1, n + 1
             for i in range(self.nv):
                 k = bin(d[i]).count("1")
@@ -487,20 +496,21 @@ class _Prop(object):
             if best < 0:
                 out.append([x.bit_length() - 1 for x in d])
                 return
-            dom = d[best]
-            order = list(_bits(dom))
+            order = list(_bits(d[best]))
             if hint is not None:
                 order.sort(key=lambda h: h == hint[best])
             for h in order:
                 if len(out) >= limit:
                     break
-                bit = 1 << h
                 nd = list(d)
-                nd[best] = bit
+                nd[best] = 1 << h
                 if self.propagate(nd, (best,)):
                     rec(nd)
 
-        rec(start)
+        try:
+            rec(start)
+        except _Budget:
+            return None
         return out
 
 
@@ -782,13 +792,19 @@ def _build(r, level):
     rp = r.child("prune")  # one pass in seeded order
     order = rp.shuffle(list(range(len(clues))))
     keep = [True] * len(clues)
+    undecided = []
     for i in order:
         keep[i] = False
-        if len(_Prop(n, m, [c for j, c in enumerate(clues) if keep[j]]).solve(2, pos)) != 1:
+        res = _Prop(n, m, [c for j, c in enumerate(clues) if keep[j]]).solve(2, pos, PRUNE_BUDGET)
+        if res is None or len(res) != 1:
             keep[i] = True
+            if res is None:
+                undecided.append(i)
     final = [c for j, c in enumerate(clues) if keep[j]]
     r.child("shuffle").shuffle(final)
-    return {"n": n, "m": m, "names": names, "vals": vals, "pos": pos, "clues": final, "pool": len(clues)}
+    und = [k + 1 for k, c in enumerate(final) if any(c == clues[i] for i in undecided)]
+    return {"n": n, "m": m, "names": names, "vals": vals, "pos": pos, "clues": final, "pool": len(clues),
+            "undecided": und}
 
 
 def _finish(p):
@@ -939,7 +955,7 @@ def generate(level, seed):
     for c in p["clues"]:
         kinds[c[0]] = kinds.get(c[0], 0) + 1
     meta = dict(knobs(level), clues=len(p["clues"]), clues_before_pruning=p["pool"], search_class=p["class"],
-                rounds=p["rounds"], share_new=round(p["share"], 4), attempts=p["attempts"],
+                rounds=p["rounds"], undecided=p["undecided"], share_new=round(p["share"], 4), attempts=p["attempts"],
                 clue_kinds=dict(sorted(kinds.items())), chars=len(prompt))
     if knobs(level)["min_class"] == "g1r3":
         meta["search_class"] = "g1r3"

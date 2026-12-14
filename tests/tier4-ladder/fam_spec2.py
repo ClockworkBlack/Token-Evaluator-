@@ -742,6 +742,14 @@ def _skeleton(kn, r):
             rd["reader"] = rd["strict"] = rd["safe"] = 1
             i = j
         i += 1
+    # closers: the last three top-level units are readers as well (the very last one is strict)
+    ends = [x for x in range(len(top)) if top[x]["t"] == "r" and top[x]["k"] == "plain" and not top[x].get("orig")
+            and not top[x].get("reader")]
+    for x in ends[-3:]:
+        top[x]["reader"] = top[x]["strict"] = top[x]["safe"] = 1
+    if not (top[-1]["t"] == "r" and top[-1].get("reader")):
+        k = next(x for x in range(len(top) - 1, -1, -1) if top[x]["t"] == "r" and top[x].get("reader"))
+        top.append(top.pop(k))
     return top
 
 
@@ -825,6 +833,8 @@ def _mk_rule(r, ctx, slot, force=False):
             # a rare condition: few records hold such a counter, so little of what the claims track is overwritten
             ca = ["ctr", r.choice(cs)]
             return ["r", ca if r.chance(1, 3) else ["and", ca, S._atom(r, ctx.sts)], act, -1]
+    elif slot.get("reader") and getattr(ctx, "fb", False):
+        return ["r", ["ctr", ctx.rc[0]], ["cset", r.choice(NUMS)], -1]
     elif slot.get("reader"):
         f = r.choice(["add", "sub", "append", "prefix", "togglevip"])
         if f in ("add", "sub"):
@@ -993,6 +1003,7 @@ def _attempt(level, seed, att):
         sub = [order[(ui * 31 + i) % n] for i in range(120)]
         strict = ui == len(skel) - 1 or bool(slot.get("strict"))
         rc = None
+        fb = False
         if slot.get("strict"):
             # counter thresholds c for which a rule "if the counter is at least c then ..." tells the main run from
             # the mutated run of every claim that so far differs only in the counter
@@ -1001,18 +1012,28 @@ def _attempt(level, seed, att):
                 if all(set(dl) == {"_c"} for _j, dl in cl["wit"]):
                     pend.append([(min(ctrs[j], dl["_c"]), max(ctrs[j], dl["_c"])) for j, dl in cl["wit"]])
             if pend:
+                have = set(ctrs)
                 top_c = max(hi for iv in pend for _lo, hi in iv) + 1
                 cover = []
                 for c in range(1, top_c + 1):
-                    nsat = sum(1 for iv in pend if any(lo < c <= hi for lo, hi in iv))
-                    cover.append((-nsat, c))
+                    if c in have and c - 1 in have:
+                        nsat = sum(1 for iv in pend if any(lo < c <= hi for lo, hi in iv))
+                        cover.append((-nsat, c))
                 cover.sort()
-                best = -cover[0][0]
-                rc = [c for ns, c in cover if -ns == best]
-                strict = strict and best == len(pend)
+                if cover and -cover[0][0] == len(pend):
+                    rc = [c for ns, c in cover if -ns == len(pend)]
+                elif ui == len(skel) - 1 or not cover:
+                    # no single threshold tells every claim apart: read the counter into a field instead
+                    rc = [min(max(hi for _lo, hi in iv) for iv in pend)]
+                    fb = True
+                else:
+                    best = -cover[0][0]
+                    rc = [c for ns, c in cover if -ns == best]
+                    strict = False
         for t in range(_TRIES_UNIT):
             rr = r.child("u", ui, t)
             ctx = _Ctx([cur[j] for j in win], [pool[j] for j in win], [ctrs[j] for j in win], kn["compound"], rc, t)
+            ctx.fb = fb
             try:
                 unit = _build(rr, ctx, slot, t)
             except (IndexError, ValueError):
