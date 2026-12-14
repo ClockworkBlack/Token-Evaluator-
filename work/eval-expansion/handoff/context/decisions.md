@@ -7,3 +7,6 @@ Make It Go, 2026-12-14. Planning session (depth 0, fable/high, context 77% of a 
 
 --- 2026-12-14T19:58:48+00:00 ---
 2026-12-14 20:00 UTC, resume 1 (opus/high, depth 1). Step 1 done and pushed. handover.py auto proposed the next session as fable with effort 'high and fable/max (claude -p)': it reads the model column of step 8, whose Fable runs are claude -p calls, not the session. Corrected by hand to opus/high in the resume-2 handover. Also: tbr.py setup --apply was refused by the auto-mode permission classifier here; resume 2 is told not to retry it.
+
+--- 2026-12-14T20:06:02+00:00 ---
+2026-12-14, resume 2. Steps 4 and 5 run while step 2's spec subagent worked (independent of it). Suite v3 probe v3-cal-1: Sonnet medium 15/15; Haiku low failed only on definition-audit-notools (1/3) and bugfix-library-notools (2/3). Per calibration/HANDOFF.md, definition-audit, bugfix-library and csv-merge-notools are re-made under a new suite name (size and structure, never wording) as part of step 3's builder work, hashes re-pinned in selftest_bench3.py, and probed again as v3-cal-2 (Haiku low and Sonnet medium, 3 repeats) before step 7; the two separating tasks get their level marked MEASURED in EVALUATOR.md and bench_suite3.py.

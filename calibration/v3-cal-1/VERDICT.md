@@ -16,5 +16,5 @@ recognized_usd, credit_notes_usd, revenue_2026_02 and revenue_2026_03 2/3 each (
 The tool versions were easier than the no-tools versions for Haiku low: with tools it can compute; without them it must hold the arithmetic.
 So the re-made tasks raise size and structure (more rows, more rules, more seeded bugs), not wording, and the no-tools pair is the better separator.
 
-Cost: Haiku low $0.05 for 15 runs, Sonnet medium $1.32 for 15 runs (median list price per run in summary.md).
+Cost (list price, sum of runs.csv usd): Haiku low $0.15 for 15 runs, Sonnet medium $1.32 for 15 runs.
 Next: the three non-separating tasks are re-made in eval-expansion step 3 (builder work) and probed again as v3-cal-2.

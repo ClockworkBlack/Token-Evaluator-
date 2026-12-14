@@ -1,0 +1,3 @@
+$ bash -c test $(wc -l < /home/user/Token-Evaluator-/calibration/v3-cal-1/runs.csv) -eq 31 && grep -q 'csv-merge-notools.*re-make' /home/user/Token-Evaluator-/calibration/v3-cal-1/VERDICT.md
+[exit 0] 2026-12-14T20:06:01+00:00
+
