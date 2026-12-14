@@ -10,4 +10,4 @@ independent solver, extracts the graded part with `ladder.extract`, and scores i
 | UNLOCK X | family 21-24 (ladder L9-L12) | 1-3 | 12 of 12 |
 | GAME X | family 31-34 (ladder L9-L12) | 1-3 | 12 of 12 |
 | SPEC2 | 1-16 | 1-3 | 48 of 48 (every hidden test passed; 682 tests at L16) |
-| LOGIC2 | 1-8 (answers); 1-7 (search class) | 1-3 | 24 of 24 answers; search class agrees with the generator on 21 of 21 (L1-L5 g1, L6 g2/g1/g1, L7 g2; the table column is a minimum class). Solver alone: 48 of 48 prompts have exactly one arrangement |
+| LOGIC2 | 1-16 (answers); 1-7 (search class) | 1-3 | 48 of 48 answers; search class agrees with the generator on 21 of 21 (L1-L5 g1, L6 g2/g1/g1, L7 g2; the table column is a minimum class). Solver alone: 48 of 48 prompts have exactly one arrangement |
