@@ -1,0 +1,3 @@
+$ bash -c for k in COUNT2 LOGIC2 SPEC2 UNLOCK GAME 'Fairness' 'Scoring' 'Difficulty target' 'solver' 'Review response' '7a'; do grep -qi "$k" /home/user/Token-Evaluator-/work/eval-expansion/design/EXPANSION-SPEC.md || { echo missing $k; exit 1; }; done; grep -q BLOCKER /home/user/Token-Evaluator-/work/eval-expansion/design/EXPANSION-REVIEW.md
+[exit 0] 2026-12-14T20:39:08+00:00
+

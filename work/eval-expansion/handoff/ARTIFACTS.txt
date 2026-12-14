@@ -1,3 +1,5 @@
 /home/user/Token-Evaluator-/RESULTS.md
 /home/user/Token-Evaluator-/calibration/v3-cal-1/VERDICT.md
 /home/user/Token-Evaluator-/calibration/v3-cal-1/runs.csv
+design/EXPANSION-SPEC.md
+design/EXPANSION-REVIEW.md
