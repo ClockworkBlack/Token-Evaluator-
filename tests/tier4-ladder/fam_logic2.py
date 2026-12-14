@@ -69,8 +69,8 @@ ANSWER_KIND = "line"
 
 MAX_LEVEL = 16
 PNEW_EXTRA = 15
-PRUNE_BUDGET = 1000
-POOL_BUDGET = 1000
+PRUNE_BUDGET = 500
+POOL_BUDGET = 250
 MISREAD_BUDGET = 400
 _SUBSEEDS = 40
 # Minimum search class for levels 7+ (the pre-registered g2 fallback of section 4). "g2" unless the step 3 measurement
