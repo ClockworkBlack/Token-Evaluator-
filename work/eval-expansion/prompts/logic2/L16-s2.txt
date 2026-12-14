@@ -1,0 +1,194 @@
+You have no tools in this conversation and cannot run code: work everything out yourself, as carefully as the task needs.
+A script grades the reply. It reads only the LAST line that starts with `ANSWER:` (for a coding task: the last ```python block instead). Everything else is ignored, and an answer in any other place or form counts as wrong.
+
+# Task
+
+There are 12 houses in a row, numbered 1 to 12 from left to right. There are 12 categories with 12 values each. Every house has exactly one value of each category, and every value belongs to exactly one house. Every value is a different word, so a clue names a value without its category.
+
+Categories and their values (each list in alphabetical order, which says nothing about houses):
+- job: baker, chemist, dentist, farmer, judge, miner, nurse, pilot, plumber, potter, sailor, tailor
+- pet: cat, dog, ferret, fish, goat, hamster, horse, lizard, parrot, rabbit, snake, turtle
+- instrument: banjo, cello, drum, flute, guitar, harp, oboe, organ, piano, trumpet, tuba, violin
+- food: bread, cake, cheese, curry, noodles, pasta, pie, rice, salad, soup, taco, waffle
+- name: Ada, Boris, Clara, Dmitri, Elena, Felix, Greta, Hugo, Ines, Jonas, Kira, Lars
+- vehicle: bicycle, canoe, glider, kayak, moped, scooter, sled, tractor, tram, truck, van, yacht
+- colour: black, blue, brown, green, grey, orange, pink, purple, red, teal, white, yellow
+- drink: broth, cider, cocoa, coffee, juice, kefir, lemonade, milk, smoothie, soda, tea, water
+- hobby: birding, chess, gardening, juggling, karaoke, knitting, origami, painting, poetry, quilting, sketching, sudoku
+- flower: aster, crocus, dahlia, daisy, iris, lily, lotus, orchid, peony, poppy, rose, tulip
+- fruit: apple, banana, cherry, fig, grape, kiwi, lime, mango, melon, peach, pear, plum
+- sport: archery, cricket, cycling, fencing, golf, hockey, judo, polo, rowing, rugby, skiing, tennis
+
+The clues use only these phrases, with exactly these meanings (W, X, Y and Z stand for values, k, d, s and c for numbers; the values in one clue are different values):
+- "X and Y are in the same house": X and Y belong to the same house.
+- "X and Y are in different houses": X and Y belong to two different houses.
+- "X is not in house k": X belongs to some house other than house number k.
+- "X is somewhere to the left of Y": the house number of X is smaller than the house number of Y (any amount smaller, at least 1).
+- "X is directly left of Y": the house number of X plus 1 equals the house number of Y.
+- "X is next to Y": the house numbers of X and Y differ by exactly 1 (either may be on the left).
+- "X is not next to Y": the house numbers of X and Y do not differ by exactly 1 (they may be equal or further apart).
+- "there is exactly one house between X and Y": the house numbers of X and Y differ by exactly 2 (either may be on the left).
+- "X is in an odd-numbered house" and "X is in an even-numbered house": the house number of X is odd, respectively even (houses 1, 3, 5, ... are odd).
+- "X and Y are at least d houses apart": the house numbers of X and Y differ by d or more (d is a number given in the clue).
+- "the house numbers of X and Y add up to s": the house number of X plus the house number of Y equals s (s is a number given in the clue).
+- "Y is somewhere between X and Z": the house number of Y is strictly between the house numbers of X and Z (X left of Y left of Z, or Z left of Y left of X).
+- "exactly c of X, Y, Z are to the left of W": among X, Y and Z, exactly c have a house number smaller than the house number of W (c is 0, 1, 2 or 3; a value in the same house as W is not to its left).
+- "exactly one of these is true: A; B": exactly one of the two clues A and B is true and the other is false (A and B are clues of the forms above that compare two values).
+- "if A, then B": it is not the case that A is true and B is false (A and B as for `exactly one of these is true`); when A is false the clue says nothing about B.
+
+Clues (all of them are true, and together they fix exactly one arrangement):
+1. fencing is somewhere between birding and soup.
+2. The house numbers of peony and peach add up to 19.
+3. red is somewhere between dog and Kira.
+4. grey is somewhere between Ines and water.
+5. mango is somewhere between glider and cycling.
+6. If yellow is somewhere to the left of Felix, then cycling and pink are in the same house.
+7. The house numbers of rose and noodles add up to 13.
+8. The house numbers of judo and soup add up to 12.
+9. The house numbers of flute and polo add up to 21.
+10. Exactly one of these is true: juggling is next to polo; baker is next to kefir.
+11. Exactly one of these is true: there is exactly one house between cricket and plumber; nurse is not next to tuba.
+12. ferret and cocoa are at least 2 houses apart.
+13. The house numbers of knitting and golf add up to 15.
+14. The house numbers of teal and banjo add up to 10.
+15. The house numbers of canoe and daisy add up to 10.
+16. yellow is somewhere between Clara and smoothie.
+17. soda is somewhere between orchid and white.
+18. lotus is somewhere between cricket and juice.
+19. Exactly 0 of tennis, potter, cheese are to the left of snake.
+20. Exactly one of these is true: tram and baker are in the same house; pear is next to Dmitri.
+21. kefir is directly left of dentist.
+22. skiing and Ines are at least 4 houses apart.
+23. broth and tulip are at least 5 houses apart.
+24. sled is somewhere between noodles and pilot.
+25. tulip is in an even-numbered house.
+26. gardening is somewhere between plum and smoothie.
+27. rowing and dog are at least 2 houses apart.
+28. soda is somewhere between guitar and cake.
+29. rabbit is somewhere between grape and kefir.
+30. rowing and red are at least 2 houses apart.
+31. Exactly one of these is true: there is exactly one house between skiing and tuba; there is exactly one house between sketching and harp.
+32. harp and goat are at least 2 houses apart.
+33. rabbit and golf are at least 2 houses apart.
+34. judo is somewhere between black and Ines.
+35. turtle is next to mango.
+36. van is somewhere between sailor and painting.
+37. If green is somewhere to the left of Boris, then there is exactly one house between lime and brown.
+38. Exactly 1 of goat, chess, Elena are to the left of teal.
+39. The house numbers of kayak and cat add up to 15.
+40. The house numbers of banjo and melon add up to 18.
+41. Dmitri and cake are at least 4 houses apart.
+42. dahlia is directly left of cherry.
+43. Hugo and judge are at least 2 houses apart.
+44. Exactly one of these is true: organ and tennis are in different houses; bicycle is directly left of melon.
+45. The house numbers of chess and Jonas add up to 10.
+46. If karaoke is not next to van, then dahlia is next to chemist.
+47. tulip is somewhere between lemonade and fish.
+48. The house numbers of juggling and pear add up to 18.
+49. quilting is somewhere between lime and scooter.
+50. The house numbers of drum and taco add up to 15.
+51. Exactly 0 of karaoke, guitar, waffle are to the left of Dmitri.
+52. crocus is somewhere between kefir and cheese.
+53. coffee is in an even-numbered house.
+54. Exactly one of these is true: there is exactly one house between fig and cricket; rose and fish are in the same house.
+55. Exactly one of these is true: birding is directly left of Jonas; baker is directly left of lotus.
+56. Dmitri and goat are at least 2 houses apart.
+57. archery and noodles are at least 3 houses apart.
+58. fencing is in an odd-numbered house.
+59. oboe and Lars are at least 4 houses apart.
+60. The house numbers of sailor and orchid add up to 12.
+61. Exactly one of these is true: purple is not next to hamster; lemonade and banana are in different houses.
+62. Exactly 1 of purple, sailor, poetry are to the left of orchid.
+63. flute is somewhere between glider and plum.
+64. parrot is somewhere between sailor and drum.
+65. smoothie is somewhere between Jonas and canoe.
+66. skiing is in an even-numbered house.
+67. Exactly one of these is true: rabbit is not next to crocus; Boris is directly left of glider.
+68. hockey and juice are at least 3 houses apart.
+69. Exactly one of these is true: there is exactly one house between sled and banjo; ferret is directly left of dentist.
+70. tailor is in an odd-numbered house.
+71. milk is directly left of Jonas.
+72. Ada is somewhere between purple and golf.
+73. The house numbers of tuba and lily add up to 10.
+74. mango and bread are at least 5 houses apart.
+75. Exactly 3 of pink, cycling, cocoa are to the left of potter.
+76. The house numbers of poetry and canoe add up to 20.
+77. broth is next to taco.
+78. If dahlia is not next to juice, then Clara and gardening are in the same house.
+79. cycling and violin are at least 6 houses apart.
+80. If origami and rabbit are in different houses, then judo is next to Hugo.
+81. black and tea are at least 5 houses apart.
+82. The house numbers of oboe and lily add up to 12.
+83. lotus is in an odd-numbered house.
+84. If Felix is somewhere to the left of lizard, then melon and drum are in different houses.
+85. crocus is somewhere between blue and organ.
+86. piano is somewhere between judge and lime.
+87. The house numbers of fencing and cake add up to 11.
+88. Exactly 3 of peony, Ada, kefir are to the left of yacht.
+89. The house numbers of smoothie and orange add up to 13.
+90. The house numbers of Felix and nurse add up to 17.
+91. cat is next to pear.
+92. Exactly one of these is true: dentist is next to cat; there is exactly one house between lemonade and curry.
+93. The house numbers of pasta and gardening add up to 15.
+94. black is in an even-numbered house.
+95. The house numbers of salad and rowing add up to 20.
+96. The house numbers of piano and miner add up to 7.
+97. Lars and tuba are at least 4 houses apart.
+98. Exactly 0 of rabbit, Kira, polo are to the left of cider.
+99. orchid is somewhere between fish and archery.
+100. Exactly one of these is true: milk is somewhere to the left of daisy; hamster and iris are in the same house.
+101. Exactly 1 of hockey, glider, rose are to the left of harp.
+102. pilot and judo are at least 7 houses apart.
+103. The house numbers of guitar and tea add up to 22.
+104. purple and Felix are at least 2 houses apart.
+105. The house numbers of cat and fig add up to 19.
+106. Jonas is in an even-numbered house.
+107. Exactly one of these is true: crocus and juggling are in the same house; melon is directly left of Ada.
+108. ferret and pear are at least 2 houses apart.
+109. If judge and cycling are in the same house, then banjo is directly left of bicycle.
+110. peony and white are at least 7 houses apart.
+111. turtle is in an even-numbered house.
+112. moped is somewhere between dog and iris.
+113. Exactly one of these is true: goat is next to green; cocoa and pink are in the same house.
+114. snake and rice are at least 7 houses apart.
+115. Exactly 1 of scooter, Greta, tennis are to the left of baker.
+116. Exactly one of these is true: soup and Dmitri are in the same house; brown and pilot are in different houses.
+117. Exactly 3 of juice, waffle, lotus are to the left of fig.
+118. Lars is in an even-numbered house.
+119. orange is in an even-numbered house.
+120. Exactly 2 of rabbit, rose, taco are to the left of poetry.
+121. Exactly 3 of trumpet, peach, tram are to the left of potter.
+122. piano is somewhere between teal and Kira.
+123. salad and white are at least 7 houses apart.
+124. juice and pear are at least 5 houses apart.
+125. white is somewhere between lemonade and noodles.
+126. The house numbers of pie and peach add up to 10.
+127. apple is in an odd-numbered house.
+128. The house numbers of quilting and iris add up to 10.
+129. Exactly 2 of birding, drum, sailor are to the left of Greta.
+130. curry is somewhere between dog and smoothie.
+131. If birding is somewhere to the left of moped, then Lars is directly left of lizard.
+132. Exactly one of these is true: lemonade is not next to banjo; ferret is somewhere to the left of red.
+133. Exactly 2 of glider, green, poetry are to the left of drum.
+134. Dmitri is somewhere between yacht and rabbit.
+135. The house numbers of lizard and Felix add up to 22.
+136. If birding is next to taco, then hockey is next to green.
+137. dog is somewhere between truck and plum.
+138. Exactly one of these is true: milk is next to sailor; Greta is next to smoothie.
+139. Exactly 0 of karaoke, glider, white are to the left of horse.
+140. Exactly one of these is true: cheese is next to orchid; bread is not next to fig.
+141. trumpet and Kira are at least 2 houses apart.
+142. cello and cider are in the same house.
+143. fig is in an odd-numbered house.
+144. If Felix is somewhere to the left of tea, then poetry is somewhere to the left of violin.
+145. The house numbers of hamster and oboe add up to 7.
+146. Lars is somewhere to the left of fish.
+147. The house numbers of kiwi and trumpet add up to 8.
+148. The house numbers of peach and Kira add up to 13.
+149. chemist is somewhere between noodles and peony.
+150. Exactly one of these is true: tractor and smoothie are in the same house; orchid is not next to rowing.
+151. aster is somewhere between tea and goat.
+152. The house numbers of pink and polo add up to 11.
+
+Find the arrangement. Answer with a JSON list of 12 lists, one per house from house 1 to house 12; each inner list holds that house's 12 values in the category order job, pet, instrument, food, name, vehicle, colour, drink, hobby, flower, fruit, sport.
+Finish with one line in that form; with 2 houses and 3 categories it would look like this, for example: `ANSWER: [["a", "b", "c"], ["d", "e", "f"]]`
