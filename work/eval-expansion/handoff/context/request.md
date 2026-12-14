@@ -1,0 +1,1 @@
+Give COUNT, LOGIC and SPEC the INDUCE treatment. Use UNLOCK and GAME. Do the probe for suite v3. We should expand tasks and difficulty of tests greatly. We should have fair suite exam separations for every model in order to have usable data for this goal. Let's make sure our tests also measure accuracy and precision, not just speed.
