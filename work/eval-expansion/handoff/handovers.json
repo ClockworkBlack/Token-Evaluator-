@@ -23,5 +23,16 @@
     "time": "2026-12-14T19:58:21",
     "session_id": "session_01SzSEKvQVPWoxeaHhuLkB6t",
     "from_session_id": "session_01SzSEKwJaxkz3PqSWGgKNoN"
+  },
+  {
+    "n": 3,
+    "name": "Token-Evaluator- \u00b7 resume 3 \u00b7 Expand the evaluation suites: fair se\u2026 \u00b7 opus/high",
+    "path": "/home/user/Token-Evaluator-/work/eval-expansion/handoff/handovers/2026-12-14-expand-the-evaluation-suites-fair-separa-3.md",
+    "format": "document",
+    "model": "opus",
+    "effort": "high",
+    "time": "2026-12-14T23:54:23",
+    "session_id": null,
+    "from_session_id": "session_01SzSEKvQVPWoxeaHhuLkB6t"
   }
 ]
