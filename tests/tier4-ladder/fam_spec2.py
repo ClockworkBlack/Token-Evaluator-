@@ -1298,8 +1298,10 @@ def score(key, answer):
     tests = key["tests"]
     q = len(tests)
     try:
-        if not isinstance(answer, str) or "transform" not in answer:
+        if not isinstance(answer, str) or not answer.strip():
             return 0, q, _split("unreadable", q)
+        if "transform" not in answer:   # EXPANSION-SPEC 5 "Grader": no `transform` is a code-error
+            return 0, q, _split("code-error", q)
         res, why = S._run_child(answer, tests)
         if res is None:
             return 0, q, _split("code-timeout" if "timed out" in why else "code-error", q)

@@ -405,7 +405,9 @@ def score(key, answer):
         vals = _parse(answer)
     except Exception:
         vals = None
-    if vals is None or all(v is None for v in vals):
+    # EXPANSION-SPEC 3 "Answer": each field a whole number and exactly three fields, else unreadable (8.1: the parser
+    # rejects it); a reply with one field that is not a whole number gets no partial credit for the others.
+    if vals is None or any(v is None for v in vals):
         return 0, 3, {"sub": [0, 0, 0], "parsed": [], "wrong_kind": "unreadable", "num": [], "diag": {}}
     sub, num, kinds = [], [], []
     for i, nm in enumerate(names):
