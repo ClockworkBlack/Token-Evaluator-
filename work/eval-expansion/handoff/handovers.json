@@ -7,7 +7,10 @@
     "model": "opus",
     "effort": "high",
     "time": "2026-12-14T19:41:25",
-    "session_id": null,
-    "from_session_id": "session_01SzSEKwJ2UuutEK2KKrpVxz"
+    "session_id": "session_01SzSEKwJaxkz3PqSWGgKNoN",
+    "from_session_id": "session_01SzSEKwJ2UuutEK2KKrpVxz",
+    "opened_status": "OPEN",
+    "opened_checked_at": "2026-12-14T19:43:30",
+    "opened_why": "status running"
   }
 ]
