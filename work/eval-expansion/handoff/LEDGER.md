@@ -5,3 +5,4 @@ step | status | spend | files | time
 5 | started | - | - | 2026-12-14T20:02:27+00:00
 5 | done | MEASURED $1.47 list price (30 runs). 2 of 5 tasks separate (definition-audit-notools, bugfix-library-notools: MEASURED); definition-audit, bugfix-library and csv-merge-notools do not and are re-made in step 3, probed again as v3-cal-2 | /home/user/Token-Evaluator-/calibration/v3-cal-1/VERDICT.md, /home/user/Token-Evaluator-/calibration/v3-cal-1/runs.csv | 2026-12-14T20:06:01+00:00
 2 | done | ESTIMATED ~$11 (two opus/high subagents, ~535k subagent tokens MEASURED by the harness) | design/EXPANSION-SPEC.md, design/EXPANSION-REVIEW.md | 2026-12-14T20:39:08+00:00
+3 | started | - | - | 2026-12-14T20:39:24+00:00
