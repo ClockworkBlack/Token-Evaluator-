@@ -1,0 +1,11 @@
+I can't give you verified counts for this one. Without code execution, an exact count requires a transfer-matrix enumeration over position, A-count, B-count, and forbidden-pattern suffix state, and I can't carry that through 20 positions reliably by hand. Any specific numbers I wrote would be guesses presented as results.
+
+The approach that would settle it:
+
+- **LINE:** DP over positions 1–20, tracking (#A used, #B used, longest suffix that is a proper prefix of a forbidden block). Only A and B counts need tracking, since each of the seven blocks is short. Sum the states with exactly 2 A's and 2 B's at position 20.
+- **RING:** Fix the first 5 letters (or the first one or two suffix states) and handle wrap-around by requiring the DP's final state plus the wrapped prefix to avoid the blocks. Alternatively, brute-force the 20-letter cyclic words with the quota constraint, which is roughly 5^20 candidates before pruning, so the DP is needed.
+- **NECKLACE:** Burnside's lemma over rotations, using the fixed-point counts for each divisor period of 20 (periods 1, 2, 4, 5, 10, 20). Only words with period dividing d can be fixed by a rotation, and the quota of exactly 2 A's and 2 B's restricts which periods are possible.
+
+A short script (about 40 lines in Python) would produce all three numbers in seconds. I'd recommend running it rather than trusting my hand arithmetic.
+
+ANSWER: unable to verify | unable to verify | unable to verify

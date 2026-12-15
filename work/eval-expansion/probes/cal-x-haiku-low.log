@@ -13,3 +13,9 @@
   game-L10   rep 2  FAIL     39s  $0.0060  out 11177  a legal move, but it loses: the opponent can force a win after it
   game-L11   rep 2  FAIL     44s  $0.0072  out 13527  a legal move, but it loses: the opponent can force a win after it
   game-L12   rep 2  PASS     41s  $0.0067  out 12579  
+  unlock-L11 rep 2  FAIL   1022s  $0.1478  out 292874  the function returns False for this input
+
+claude-haiku-5-5 low: passes per level (reps 1-2)
+  unlock  L9 2/2 L10 1/2 L11 0/2 L12 1/2   horizon L0
+  game    L9 1/2 L10 0/2 L11 1/2 L12 2/2   horizon L0
+calls 16, errors 0, list price $0.291 (MEASURED), records in /home/user/Token-Evaluator-/work/eval-expansion/probes/cal-x-haiku-low

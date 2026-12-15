@@ -1,0 +1,88 @@
+I can't give you verified numbers for this. I have no way to run code here, and a hand count over 18 positions with these forbidden blocks and quotas is too error-prone to trust. Any number I wrote down would be a guess, so I'm not giving an `ANSWER:` line.
+
+The script below computes all three counts. It uses a DP over the last four letters plus the A and B counts, so it runs in seconds. I haven't executed it, so please run it and check the output.
+
+```python
+from collections import defaultdict
+from itertools import product
+
+FORB = ["DBAB", "AACB", "ABCAB", "BAD", "DDCD", "CBA"]
+L = 18
+
+def step(dp, start, end):
+    """Extend DP states (last<=4 letters, #A, #B) from position `start` to `end`."""
+    for pos in range(start, end):
+        nd = defaultdict(int)
+        for (s, a, b), c in dp.items():
+            for x in "ABCD":
+                na, nb = a + (x == "A"), b + (x == "B")
+                if na > 3 or nb > 3:
+                    continue
+                t = s + x
+                if any(t.endswith(f) for f in FORB):
+                    continue
+                nd[(t[-4:], na, nb)] += c
+        dp = nd
+    return dp
+
+def count_linear():
+    dp = step({("", 0, 0): 1}, 0, L)
+    return sum(c for (s, a, b), c in dp.items() if a == 3 and b == 3)
+
+def count_ring():
+    total = 0
+    for pre in map("".join, product("ABCD", repeat=4)):
+        if any(f in pre for f in FORB):
+            continue
+        a0, b0 = pre.count("A"), pre.count("B")
+        if a0 > 3 or b0 > 3:
+            continue
+        dp = step({(pre, a0, b0): 1}, 4, L)
+        for (s, a, b), c in dp.items():
+            if a != 3 or b != 3:
+                continue
+            T = s + pre  # last 4 letters, then first 4 letters
+            wrap_bad = any(
+                T.startswith(f, i) and i + len(f) > 4
+                for f in FORB for i in range(4)
+            )
+            if not wrap_bad:
+                total += c
+    return total
+
+def cyc_ok(w):
+    n, ext = len(w), w + w
+    for f in FORB:
+        for i in range(n):
+            if all(ext[i + j] == f[j] for j in range(len(f))):
+                return False
+    return True
+
+def count_period6():
+    # length-6 blocks with one A and one B; the 18-letter word is block*3
+    total = 0
+    for pos_a, pos_b in product(range(6), repeat=2):
+        if pos_a == pos_b:
+            continue
+        for rest in product("CD", repeat=4):
+            blk = [None] * 6
+            blk[pos_a], blk[pos_b] = "A", "B"
+            it = iter(rest)
+            for i in range(6):
+                if blk[i] is None:
+                    blk[i] = next(it)
+            if cyc_ok("".join(blk) * 3):
+                total += 1
+    return total
+
+LINE = count_linear()
+RING = count_ring()
+F6 = count_period6()
+NECK = (RING + 2 * F6) // 18   # Burnside: rotations by 6 and 12 fix period-6 words
+assert (RING + 2 * F6) % 18 == 0
+print("LINE", LINE)
+print("RING", RING)
+print("NECKLACE", NECK)
+```
+
+The necklace step uses Burnside's lemma. Only rotations by 0, 6, and 12 can fix a word with three A's and three B's, because the period must divide 18 and the letter counts must split evenly across the repeats. The identity fixes all RING words, and each of the two rotations by 6 or 12 fixes the period-6 words counted by `F6`. The `assert` checks that the division is exact, which is a useful sanity check on the output.

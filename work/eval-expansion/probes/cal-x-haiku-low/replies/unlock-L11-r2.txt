@@ -1,0 +1,15 @@
+I could not find a verified input. I checked the cases with a = 3 and found none that pass. The space of 15^4 = 50,625 inputs is too large to finish by hand here, and I did not check any other value of a.
+
+Here is what I ruled out for a = 3:
+- `s1 + a ≤ 24` forces b ≤ 3.
+- `t3 + a` in [39, 43] with t3 ≤ 36 forces t3 = 36. This fixes s4 = (4·s3 + 70) mod 83 and t4 = (6 + s4) mod 37.
+- `min(s4, t4) = 2` then allows only s3 ∈ {66, 53, 0}.
+- For each b in 0..3 I tabulated every (c, d) pair with t2 ≥ 32 − b and checked the s3 and t3 conditions. None passed the full chain. A few pairs matched the s3 value (for example c=11, d=4 for b=1, and c=14, d=11 for b=3), but they failed the t3 = 36 check.
+
+Hand arithmetic over this many cases could contain slips, so treat "no solution with a = 3" as likely but not certain.
+
+The remaining candidates are a = 4 through 13 with b = 0 (where s1 = 11 and t1 = 18 for every a), plus pairs with a·b ≥ 72 that wrap modulo 83. Checking those needs the same per-(c, d) enumeration for each a, which I did not finish.
+
+The line below is an unverified guess, not a checked answer:
+
+ANSWER: [4, 0, 4, 0]

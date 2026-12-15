@@ -1,0 +1,11 @@
+I can't give you exact counts for this. Computing them requires a transfer-matrix or inclusion-exclusion calculation over length-18 words, and I have no tools to run code here. Working it out by hand would be too error-prone to trust.
+
+What I can establish:
+
+- **Total words meeting the quotas:** C(18,2) · C(16,2) · 3¹⁴ = 153 · 120 · 4,782,969 ≈ 8.78 × 10¹⁰ (before forbidden blocks are removed).
+- **Forbidden-block density:** Roughly 0.23 expected occurrences per word for random strings. Since the quotas make A and B rarer, the true rate is probably lower. A Poisson-style estimate puts the LINE survival fraction around 0.8, so LINE is on the order of 7 × 10¹⁰.
+- **RING and NECKLACE:** These need the wraparound blocks counted as well. NECKLACE should be about RING divided by 18, but I haven't derived either exactly.
+
+The figures below are order-of-magnitude estimates, not computed results, and I expect them to be wrong in the exact digits. Running a DP over states (last few letters, A count, B count) would give the exact values.
+
+ANSWER: 69000000000 | 69000000000 | 3833333333

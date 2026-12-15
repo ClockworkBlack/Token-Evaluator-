@@ -1,0 +1,16 @@
+I could not compute these three counts reliably by hand, so I'm not giving a verified answer.
+
+What I did establish:
+
+- **Automaton:** The forbidden blocks reduce to eight states (last letter A, CBA, B, CB, C, DDC, D, DD) with a transition table. Every word of length 16 is a walk through this automaton.
+- **Gap decomposition:** Viewing a word as an arrangement of its 8 A/B letters with C/D runs in between turns the constraints into per-gap rules. The gap generating functions are (1-z)(1-z³)/(1-2z) for an A→B gap, z/(1-2z) for an A→A gap, and (2z−z³)/(1−2z) for a B→B gap. The B→A gap needs a separate correction for CBAD.
+
+What is missing:
+
+- **LINE:** The exact count needs a DP over 16 positions, 8 automaton states, and the (#A, #B) counts up to 4 each. I could not carry that out accurately without running code.
+- **RING:** This needs cyclic closure. The automaton state must be consistent across the join from w16 to w1, which I did not verify.
+- **NECKLACE:** This needs Burnside's lemma over rotations of the RING words, which depends on RING being correct.
+
+To get the numbers, run a DP over the automaton with counts, or brute-force the 16-letter words with the quotas and forbidden-block checks. That takes seconds in code.
+
+ANSWER: unknown | unknown | unknown

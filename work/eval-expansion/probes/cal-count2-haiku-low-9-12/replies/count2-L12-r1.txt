@@ -1,0 +1,11 @@
+I could not compute these three counts exactly. I have no code execution here, and an exact count over 20-letter words with these forbidden blocks and quotas needs a transfer-matrix or automaton computation that I can't carry out reliably by hand.
+
+What I can establish:
+
+- **Unconstrained upper bound (any word meeting the quotas):** C(20,4) · C(16,2) · 3¹⁴ = 4845 · 120 · 4782969 = **2,780,818,176,600**. The true LINE count is at most this, and the forbidden blocks cut it down substantially.
+- **RING** is also at most this number, since the circular constraints only remove words.
+- **NECKLACE** is roughly RING / 20, but an exact value needs Burnside's lemma over the valid words, which I haven't done.
+
+The line below is not a computed result, so please don't rely on it. To get the real values, run a DP over (last 4 letters, count of A, count of B) for LINE, handle the wrap-around by fixing the first few letters for RING, and apply Burnside for NECKLACE.
+
+ANSWER: 2780818176600 | 2780818176600 | 139040908830

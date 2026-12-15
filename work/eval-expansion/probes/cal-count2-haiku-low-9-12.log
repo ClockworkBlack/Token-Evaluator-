@@ -1,0 +1,5 @@
+  count2-L12 rep 1  FAIL      8s  $0.0011  out 1458  0 of 3 numbers right
+  count2-L9  rep 2  FAIL     64s  $0.0071  out 13346  the answer must be three whole numbers separated by |
+  count2-L10 rep 2  FAIL     32s  $0.0038  out 6779  no ANSWER line
+  count2-L11 rep 2  FAIL     11s  $0.0014  out 1976  0 of 3 numbers right
+  count2-L12 rep 2  FAIL     10s  $0.0013  out 1694  the answer must be three whole numbers separated by |
