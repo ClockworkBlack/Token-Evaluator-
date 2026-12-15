@@ -15,3 +15,11 @@ segment count2 (count2 L1-L12): haiku-low, haiku-max, sonnet-medium, sonnet-max,
   sonnet-max    count2    done: horizon L3
   opus-max      count2    done: horizon L4
   fable-high    count2    done: horizon L7
+  opus-high     count2    done: horizon L6
+segment logic2 deferred for all settings: budget: spent $140.32 (ESTIMATED charges included) + ESTIMATED reserve $0.00 + this segment's ESTIMATED $69.96 > $200.00
+segment unlock-x deferred for all settings: a segment of higher priority (logic2) is deferred
+segment spec2 deferred for all settings: a segment of higher priority (logic2) is deferred
+segment unlock-base deferred for all settings: a segment of higher priority (logic2) is deferred
+segment game-base deferred for all settings: a segment of higher priority (logic2) is deferred
+fair chain: 142 calls (0 reused), MEASURED $78.22, ESTIMATED +$62.10 for calls without a cost
+== chain exit 0

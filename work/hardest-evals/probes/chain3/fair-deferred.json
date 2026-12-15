@@ -1,0 +1,22 @@
+{
+ "game-base": {
+  "estimate_usd": 69.96,
+  "why": "a segment of higher priority (logic2) is deferred"
+ },
+ "logic2": {
+  "estimate_usd": 69.96,
+  "why": "budget: spent $140.32 (ESTIMATED charges included) + ESTIMATED reserve $0.00 + this segment's ESTIMATED $69.96 > $200.00"
+ },
+ "spec2": {
+  "estimate_usd": 69.96,
+  "why": "a segment of higher priority (logic2) is deferred"
+ },
+ "unlock-base": {
+  "estimate_usd": 69.96,
+  "why": "a segment of higher priority (logic2) is deferred"
+ },
+ "unlock-x": {
+  "estimate_usd": 69.96,
+  "why": "a segment of higher priority (logic2) is deferred"
+ }
+}

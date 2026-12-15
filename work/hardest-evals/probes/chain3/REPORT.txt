@@ -1,0 +1,283 @@
+tier4 FAIR chain: /home/user/Token-Evaluator-/work/hardest-evals/probes/chain3
+(every setting starts each segment at its first level on the same instances; tries 1 and 2, try 3 only on a split; a level passes with 2 passed tries; time limit 1200 s per call. Score = right / Q per try, never used for a horizon; seconds and tokens are shown apart and never mixed into a score. Blank = not run.)
+
+game-x: game L9-L12 (X1-X4)  [started]
+  haiku-low     horizon X4      10 call(s), MEASURED $0.06
+      X1   2/3  score 0.667  spread 1.000  agree 0.000  correct 2, wrong 1 (legal-losing 1)  | wall 38 s / thinking 11.0k (correct), 38 s / 11.3k (not)
+      X2   2/2  score 1.000  spread 0.000  agree 1.000  correct 2  | wall 38 s / thinking 11.4k (correct), - s / - (not)
+      X3   2/2  score 1.000  spread 0.000  agree 1.000  correct 2  | wall 35 s / thinking 10.7k (correct), - s / - (not)
+      X4   2/3  score 0.667  spread 1.000  agree 0.000  correct 2, wrong 1 (decoy-m3 1)  | wall 37 s / thinking 10.9k (correct), 38 s / 11.0k (not)
+  haiku-max     horizon X4      8 call(s), MEASURED $0.21
+      X1   2/2  score 1.000  spread 0.000  agree 1.000  correct 2  | wall 175 s / thinking 55.0k (correct), - s / - (not)
+      X2   2/2  score 1.000  spread 0.000  agree 1.000  correct 2  | wall 142 s / thinking 46.2k (correct), - s / - (not)
+      X3   2/2  score 1.000  spread 0.000  agree 1.000  correct 2  | wall 168 s / thinking 53.6k (correct), - s / - (not)
+      X4   2/2  score 1.000  spread 0.000  agree 1.000  correct 2  | wall 157 s / thinking 50.9k (correct), - s / - (not)
+  sonnet-medium horizon X4      10 call(s), MEASURED $0.92
+      X1   2/3  score 0.667  spread 1.000  agree 0.000  correct 2, wrong 1 (legal-losing 1)  | wall 47 s / thinking 8312 (correct), 16 s / 1799 (not)
+      X2   2/3  score 0.667  spread 1.000  agree 0.000  correct 2, wrong 1 (decoy-m2 1)  | wall 56 s / thinking 9308 (correct), 48 s / 8176 (not)
+      X3   2/2  score 1.000  spread 0.000  agree 1.000  correct 2  | wall 46 s / thinking 8166 (correct), - s / - (not)
+      X4   2/2  score 1.000  spread 0.000  agree 1.000  correct 2  | wall 50 s / thinking 8658 (correct), - s / - (not)
+  opus-high     horizon X4      9 call(s), MEASURED $1.92
+      X1   2/3  score 0.667  spread 1.000  agree 0.000  correct 2, wrong 1 (legal-losing 1)  | wall 76 s / thinking 9628 (correct), 65 s / 8808 (not)
+      X2   2/2  score 1.000  spread 0.000  agree 1.000  correct 2  | wall 69 s / thinking 9115 (correct), - s / - (not)
+      X3   2/2  score 1.000  spread 0.000  agree 1.000  correct 2  | wall 64 s / thinking 8510 (correct), - s / - (not)
+      X4   2/2  score 1.000  spread 0.000  agree 1.000  correct 2  | wall 66 s / thinking 8518 (correct), - s / - (not)
+  sonnet-max    horizon X4      8 call(s), MEASURED $2.41
+      X1   2/2  score 1.000  spread 0.000  agree 1.000  correct 2  | wall 135 s / thinking 28.0k (correct), - s / - (not)
+      X2   2/2  score 1.000  spread 0.000  agree 1.000  correct 2  | wall 140 s / thinking 28.9k (correct), - s / - (not)
+      X3   2/2  score 1.000  spread 0.000  agree 1.000  correct 2  | wall 118 s / thinking 24.2k (correct), - s / - (not)
+      X4   2/2  score 1.000  spread 0.000  agree 1.000  correct 2  | wall 172 s / thinking 35.1k (correct), - s / - (not)
+  fable-high    horizon X4      8 call(s), MEASURED $4.57
+      X1   2/2  score 1.000  spread 0.000  agree 1.000  correct 2  | wall 111 s / thinking 13.5k (correct), - s / - (not)
+      X2   2/2  score 1.000  spread 0.000  agree 1.000  correct 2  | wall 101 s / thinking 12.0k (correct), - s / - (not)
+      X3   2/2  score 1.000  spread 0.000  agree 1.000  correct 2  | wall 97 s / thinking 11.5k (correct), - s / - (not)
+      X4   2/2  score 1.000  spread 0.000  agree 1.000  correct 2  | wall 98 s / thinking 12.2k (correct), - s / - (not)
+  opus-max      horizon X4      8 call(s), MEASURED $5.23
+      X1   2/2  score 1.000  spread 0.000  agree 1.000  correct 2  | wall 225 s / thinking 32.7k (correct), - s / - (not)
+      X2   2/2  score 1.000  spread 0.000  agree 1.000  correct 2  | wall 218 s / thinking 31.7k (correct), - s / - (not)
+      X3   2/2  score 1.000  spread 0.000  agree 1.000  correct 2  | wall 190 s / thinking 28.0k (correct), - s / - (not)
+      X4   2/2  score 1.000  spread 0.000  agree 1.000  correct 2  | wall 219 s / thinking 32.2k (correct), - s / - (not)
+  fable-max     horizon X4      8 call(s), MEASURED $9.31
+      X1   2/2  score 1.000  spread 0.000  agree 1.000  correct 2  | wall 179 s / thinking 23.5k (correct), - s / - (not)
+      X2   2/2  score 1.000  spread 0.000  agree 1.000  correct 2  | wall 225 s / thinking 29.8k (correct), - s / - (not)
+      X3   2/2  score 1.000  spread 0.000  agree 1.000  correct 2  | wall 194 s / thinking 26.0k (correct), - s / - (not)
+      X4   2/2  score 1.000  spread 0.000  agree 1.000  correct 2  | wall 232 s / thinking 30.9k (correct), - s / - (not)
+
+count2: count2 L1-L12  [started]
+  haiku-low     horizon L2      7 call(s), MEASURED $0.19
+      L1   2/3  score 0.667  spread 1.000  agree 0.000  correct 2, wrong 1 (number 1)  tolerance misses 3 (close 0)  | wall 282 s / thinking 71.0k (correct), 344 s / 89.9k (not)
+      L2   2/2  score 1.000  spread 0.000  agree 1.000  correct 2  | wall 75 s / thinking 16.6k (correct), - s / - (not)
+      L3   0/2  score 0.000  spread 0.000  agree 1.000  wrong 2 (number 2)  tolerance misses 6 (close 0)  | wall - s / thinking - (correct), 188 s / 49.9k (not)
+      L4   skipped: stop
+      L5   skipped: stop
+      L6   skipped: stop
+      L7   skipped: stop
+      L8   skipped: stop
+      L9   skipped: stop
+      L10  skipped: stop
+      L11  skipped: stop
+      L12  skipped: stop
+  haiku-max     horizon L0      2 call(s), MEASURED $0.00  ESTIMATED +$0.36 (calls without a cost)
+      L1   0/2  score 0.000  spread 0.000  agree 1.000  timeout 2  | wall - s / thinking - (correct), 1200 s / 0 (not)
+      L2   skipped: stop
+      L3   skipped: stop
+      L4   skipped: stop
+      L5   skipped: stop
+      L6   skipped: stop
+      L7   skipped: stop
+      L8   skipped: stop
+      L9   skipped: stop
+      L10  skipped: stop
+      L11  skipped: stop
+      L12  skipped: stop
+  sonnet-medium horizon L0      2 call(s), MEASURED $0.24
+      L1   0/2  score 0.500  spread 0.333  agree 0.667  partial 2 (number 2)  tolerance misses 3 (close 0)  | wall - s / thinking - (correct), 79 s / 10.7k (not)
+      L2   skipped: stop
+      L3   skipped: stop
+      L4   skipped: stop
+      L5   skipped: stop
+      L6   skipped: stop
+      L7   skipped: stop
+      L8   skipped: stop
+      L9   skipped: stop
+      L10  skipped: stop
+      L11  skipped: stop
+      L12  skipped: stop
+  opus-high     horizon L6      17 call(s), MEASURED $10.26  ESTIMATED +$10.80 (calls without a cost)
+      L1   2/2  score 1.000  spread 0.000  agree 1.000  correct 2  | wall 113 s / thinking 12.3k (correct), - s / - (not)
+      L2   2/2  score 1.000  spread 0.000  agree 1.000  correct 2  | wall 59 s / thinking 5880 (correct), - s / - (not)
+      L3   2/2  score 1.000  spread 0.000  agree 1.000  correct 2  | wall 174 s / thinking 20.3k (correct), - s / - (not)
+      L4   2/3  score 0.667  spread 1.000  agree 0.000  correct 2, timeout 1  | wall 264 s / thinking 31.4k (correct), 1200 s / 0 (not)
+      L5   2/3  score 0.667  spread 1.000  agree 0.000  correct 2, timeout 1  | wall 393 s / thinking 45.1k (correct), 1200 s / 0 (not)
+      L6   2/2  score 1.000  spread 0.000  agree 1.000  correct 2  | wall 392 s / thinking 48.1k (correct), - s / - (not)
+      L7   1/3  score 0.556  spread 0.333  agree 0.667  correct 1, partial 1, timeout 1 (number 1)  tolerance misses 1 (close 1)  | wall 345 s / thinking 42.7k (correct), 1085 s / 59.5k (not)
+      L8   skipped: stop
+      L9   skipped: stop
+      L10  skipped: stop
+      L11  skipped: stop
+      L12  skipped: stop
+  sonnet-max    horizon L3      9 call(s), MEASURED $3.76  ESTIMATED +$7.74 (calls without a cost)
+      L1   2/2  score 1.000  spread 0.000  agree 1.000  correct 2  | wall 417 s / thinking 69.4k (correct), - s / - (not)
+      L2   2/2  score 1.000  spread 0.000  agree 1.000  correct 2  | wall 238 s / thinking 37.8k (correct), - s / - (not)
+      L3   2/3  score 0.667  spread 1.000  agree 0.000  correct 2, timeout 1  | wall 470 s / thinking 76.1k (correct), 1200 s / 0 (not)
+      L4   0/2  score 0.000  spread 0.000  agree 1.000  timeout 2  | wall - s / thinking - (correct), 1200 s / 0 (not)
+      L5   skipped: stop
+      L6   skipped: stop
+      L7   skipped: stop
+      L8   skipped: stop
+      L9   skipped: stop
+      L10  skipped: stop
+      L11  skipped: stop
+      L12  skipped: stop
+  fable-high    horizon L7      17 call(s), MEASURED $20.16  ESTIMATED +$19.44 (calls without a cost)
+      L1   2/2  score 1.000  spread 0.000  agree 1.000  correct 2  | wall 109 s / thinking 11.2k (correct), - s / - (not)
+      L2   2/2  score 1.000  spread 0.000  agree 1.000  correct 2  | wall 54 s / thinking 4980 (correct), - s / - (not)
+      L3   2/2  score 1.000  spread 0.000  agree 1.000  correct 2  | wall 232 s / thinking 25.5k (correct), - s / - (not)
+      L4   2/2  score 1.000  spread 0.000  agree 1.000  correct 2  | wall 477 s / thinking 53.2k (correct), - s / - (not)
+      L5   2/3  score 0.667  spread 1.000  agree 0.000  correct 2, timeout 1  | wall 446 s / thinking 48.8k (correct), 1200 s / 0 (not)
+      L6   2/2  score 1.000  spread 0.000  agree 1.000  correct 2  | wall 284 s / thinking 30.2k (correct), - s / - (not)
+      L7   2/2  score 1.000  spread 0.000  agree 1.000  correct 2  | wall 565 s / thinking 65.6k (correct), - s / - (not)
+      L8   0/2  score 0.000  spread 0.000  agree 1.000  timeout 2  | wall - s / thinking - (correct), 1200 s / 0 (not)
+      L9   skipped: stop
+      L10  skipped: stop
+      L11  skipped: stop
+      L12  skipped: stop
+  opus-max      horizon L4      11 call(s), MEASURED $8.54  ESTIMATED +$10.80 (calls without a cost)
+      L1   2/2  score 1.000  spread 0.000  agree 1.000  correct 2  | wall 300 s / thinking 37.3k (correct), - s / - (not)
+      L2   2/2  score 1.000  spread 0.000  agree 1.000  correct 2  | wall 175 s / thinking 21.2k (correct), - s / - (not)
+      L3   2/2  score 1.000  spread 0.000  agree 1.000  correct 2  | wall 558 s / thinking 72.4k (correct), - s / - (not)
+      L4   2/3  score 0.667  spread 1.000  agree 0.000  correct 2, timeout 1  | wall 616 s / thinking 76.3k (correct), 1200 s / 0 (not)
+      L5   0/2  score 0.000  spread 0.000  agree 1.000  timeout 2  | wall - s / thinking - (correct), 1200 s / 0 (not)
+      L6   skipped: stop
+      L7   skipped: stop
+      L8   skipped: stop
+      L9   skipped: stop
+      L10  skipped: stop
+      L11  skipped: stop
+      L12  skipped: stop
+  fable-max     horizon L3      8 call(s), MEASURED $10.46  ESTIMATED +$12.96 (calls without a cost)
+      L1   2/2  score 1.000  spread 0.000  agree 1.000  correct 2  | wall 366 s / thinking 41.7k (correct), - s / - (not)
+      L2   2/2  score 1.000  spread 0.000  agree 1.000  correct 2  | wall 166 s / thinking 18.2k (correct), - s / - (not)
+      L3   2/2  score 1.000  spread 0.000  agree 1.000  correct 2  | wall 559 s / thinking 66.9k (correct), - s / - (not)
+      L4   0/2  score 0.000  spread 0.000  agree 1.000  timeout 2  | wall - s / thinking - (correct), 1200 s / 0 (not)
+      L5   skipped: stop
+      L6   skipped: stop
+      L7   skipped: stop
+      L8   skipped: stop
+      L9   skipped: stop
+      L10  skipped: stop
+      L11  skipped: stop
+      L12  skipped: stop
+
+logic2: logic2 L1-L12  [deferred: budget: spent $140.32 (ESTIMATED charges included) + ESTIMATED reserve $0.00 + this segment's ESTIMATED $69.96 > $200.00]
+  haiku-low     not run
+  haiku-max     not run
+  sonnet-medium not run
+  opus-high     not run
+  sonnet-max    not run
+  fable-high    not run
+  opus-max      not run
+  fable-max     not run
+
+unlock-x: unlock L9-L12 (X1-X4)  [deferred: a segment of higher priority (logic2) is deferred]
+  haiku-low     not run
+  haiku-max     not run
+  sonnet-medium not run
+  opus-high     not run
+  sonnet-max    not run
+  fable-high    not run
+  opus-max      not run
+  fable-max     not run
+
+spec2: spec2 L1-L8  [deferred: a segment of higher priority (logic2) is deferred]
+  haiku-low     not run
+  haiku-max     not run
+  sonnet-medium not run
+  opus-high     not run
+  sonnet-max    not run
+  fable-high    not run
+  opus-max      not run
+  fable-max     not run
+
+unlock-base: unlock L1-L8  [deferred: a segment of higher priority (logic2) is deferred]
+  haiku-low     not run
+  haiku-max     not run
+  sonnet-medium not run
+  opus-high     not run
+  sonnet-max    not run
+  fable-high    not run
+  opus-max      not run
+  fable-max     not run
+
+game-base: game L1-L8  [deferred: a segment of higher priority (logic2) is deferred]
+  haiku-low     not run
+  haiku-max     not run
+  sonnet-medium not run
+  opus-high     not run
+  sonnet-max    not run
+  fable-high    not run
+  opus-max      not run
+  fable-max     not run
+
+Horizon by segment and setting (>= : rests on a level still incomplete; blank: not run):
+               haiku-low     haiku-max     sonnet-medium opus-high     sonnet-max    fable-high    opus-max      fable-max    
+  game-x       X4            X4            X4            X4            X4            X4            X4            X4           
+  count2       L2            L0            L0            L6            L3            L7            L4            L3           
+  logic2                                                                                                                      
+  unlock-x                                                                                                                    
+  spec2                                                                                                                       
+  unlock-base                                                                                                                 
+  game-base                                                                                                                   
+
+Accuracy (mean score 0-1, n tries):
+  game-x
+    common levels (L9, L10, L11, L12; the levels all settings ran, tries 1-2: confined to the weakest setting's range): haiku-low 0.750  haiku-max 1.000  sonnet-medium 0.750  opus-high 0.875  sonnet-max 1.000  fable-high 1.000  opus-max 1.000  fable-max 1.000
+    all tries (NOT comparable across settings: depends on the horizon): haiku-low 0.800 (n 10)  haiku-max 1.000 (n 8)  sonnet-medium 0.800 (n 10)  opus-high 0.889 (n 9)  sonnet-max 1.000 (n 8)  fable-high 1.000 (n 8)  opus-max 1.000 (n 8)  fable-max 1.000 (n 8)
+    answered only (correct, partial, wrong; conditional on finishing in time): haiku-low 0.800 (n 10)  haiku-max 1.000 (n 8)  sonnet-medium 0.800 (n 10)  opus-high 0.889 (n 9)  sonnet-max 1.000 (n 8)  fable-high 1.000 (n 8)  opus-max 1.000 (n 8)  fable-max 1.000 (n 8)
+    pairwise, haiku-low     (its mean on the levels both ran, tries 1-2): vs haiku-max 0.750 (4 lv)  vs sonnet-medium 0.750 (4 lv)  vs opus-high 0.750 (4 lv)  vs sonnet-max 0.750 (4 lv)  vs fable-high 0.750 (4 lv)  vs opus-max 0.750 (4 lv)  vs fable-max 0.750 (4 lv)
+    pairwise, haiku-max     (its mean on the levels both ran, tries 1-2): vs haiku-low 1.000 (4 lv)  vs sonnet-medium 1.000 (4 lv)  vs opus-high 1.000 (4 lv)  vs sonnet-max 1.000 (4 lv)  vs fable-high 1.000 (4 lv)  vs opus-max 1.000 (4 lv)  vs fable-max 1.000 (4 lv)
+    pairwise, sonnet-medium (its mean on the levels both ran, tries 1-2): vs haiku-low 0.750 (4 lv)  vs haiku-max 0.750 (4 lv)  vs opus-high 0.750 (4 lv)  vs sonnet-max 0.750 (4 lv)  vs fable-high 0.750 (4 lv)  vs opus-max 0.750 (4 lv)  vs fable-max 0.750 (4 lv)
+    pairwise, opus-high     (its mean on the levels both ran, tries 1-2): vs haiku-low 0.875 (4 lv)  vs haiku-max 0.875 (4 lv)  vs sonnet-medium 0.875 (4 lv)  vs sonnet-max 0.875 (4 lv)  vs fable-high 0.875 (4 lv)  vs opus-max 0.875 (4 lv)  vs fable-max 0.875 (4 lv)
+    pairwise, sonnet-max    (its mean on the levels both ran, tries 1-2): vs haiku-low 1.000 (4 lv)  vs haiku-max 1.000 (4 lv)  vs sonnet-medium 1.000 (4 lv)  vs opus-high 1.000 (4 lv)  vs fable-high 1.000 (4 lv)  vs opus-max 1.000 (4 lv)  vs fable-max 1.000 (4 lv)
+    pairwise, fable-high    (its mean on the levels both ran, tries 1-2): vs haiku-low 1.000 (4 lv)  vs haiku-max 1.000 (4 lv)  vs sonnet-medium 1.000 (4 lv)  vs opus-high 1.000 (4 lv)  vs sonnet-max 1.000 (4 lv)  vs opus-max 1.000 (4 lv)  vs fable-max 1.000 (4 lv)
+    pairwise, opus-max      (its mean on the levels both ran, tries 1-2): vs haiku-low 1.000 (4 lv)  vs haiku-max 1.000 (4 lv)  vs sonnet-medium 1.000 (4 lv)  vs opus-high 1.000 (4 lv)  vs sonnet-max 1.000 (4 lv)  vs fable-high 1.000 (4 lv)  vs fable-max 1.000 (4 lv)
+    pairwise, fable-max     (its mean on the levels both ran, tries 1-2): vs haiku-low 1.000 (4 lv)  vs haiku-max 1.000 (4 lv)  vs sonnet-medium 1.000 (4 lv)  vs opus-high 1.000 (4 lv)  vs sonnet-max 1.000 (4 lv)  vs fable-high 1.000 (4 lv)  vs opus-max 1.000 (4 lv)
+  count2
+    common levels (L1; the levels all settings ran, tries 1-2: confined to the weakest setting's range): haiku-low 0.500  haiku-max 0.000  sonnet-medium 0.500  opus-high 1.000  sonnet-max 1.000  fable-high 1.000  opus-max 1.000  fable-max 1.000
+    all tries (NOT comparable across settings: depends on the horizon): haiku-low 0.571 (n 7)  haiku-max 0.000 (n 2)  sonnet-medium 0.500 (n 2)  opus-high 0.804 (n 17)  sonnet-max 0.667 (n 9)  fable-high 0.824 (n 17)  opus-max 0.727 (n 11)  fable-max 0.750 (n 8)
+    answered only (correct, partial, wrong; conditional on finishing in time): haiku-low 0.571 (n 7)  haiku-max - (n 0)  sonnet-medium 0.500 (n 2)  opus-high 0.976 (n 14)  sonnet-max 1.000 (n 6)  fable-high 1.000 (n 14)  opus-max 1.000 (n 8)  fable-max 1.000 (n 6)
+    pairwise, haiku-low     (its mean on the levels both ran, tries 1-2): vs haiku-max 0.500 (1 lv)  vs sonnet-medium 0.500 (1 lv)  vs opus-high 0.500 (3 lv)  vs sonnet-max 0.500 (3 lv)  vs fable-high 0.500 (3 lv)  vs opus-max 0.500 (3 lv)  vs fable-max 0.500 (3 lv)
+    pairwise, haiku-max     (its mean on the levels both ran, tries 1-2): vs haiku-low 0.000 (1 lv)  vs sonnet-medium 0.000 (1 lv)  vs opus-high 0.000 (1 lv)  vs sonnet-max 0.000 (1 lv)  vs fable-high 0.000 (1 lv)  vs opus-max 0.000 (1 lv)  vs fable-max 0.000 (1 lv)
+    pairwise, sonnet-medium (its mean on the levels both ran, tries 1-2): vs haiku-low 0.500 (1 lv)  vs haiku-max 0.500 (1 lv)  vs opus-high 0.500 (1 lv)  vs sonnet-max 0.500 (1 lv)  vs fable-high 0.500 (1 lv)  vs opus-max 0.500 (1 lv)  vs fable-max 0.500 (1 lv)
+    pairwise, opus-high     (its mean on the levels both ran, tries 1-2): vs haiku-low 1.000 (3 lv)  vs haiku-max 1.000 (1 lv)  vs sonnet-medium 1.000 (1 lv)  vs sonnet-max 0.875 (4 lv)  vs fable-high 0.833 (7 lv)  vs opus-max 0.800 (5 lv)  vs fable-max 0.875 (4 lv)
+    pairwise, sonnet-max    (its mean on the levels both ran, tries 1-2): vs haiku-low 0.833 (3 lv)  vs haiku-max 1.000 (1 lv)  vs sonnet-medium 1.000 (1 lv)  vs opus-high 0.625 (4 lv)  vs fable-high 0.625 (4 lv)  vs opus-max 0.625 (4 lv)  vs fable-max 0.625 (4 lv)
+    pairwise, fable-high    (its mean on the levels both ran, tries 1-2): vs haiku-low 1.000 (3 lv)  vs haiku-max 1.000 (1 lv)  vs sonnet-medium 1.000 (1 lv)  vs opus-high 0.929 (7 lv)  vs sonnet-max 1.000 (4 lv)  vs opus-max 0.900 (5 lv)  vs fable-max 1.000 (4 lv)
+    pairwise, opus-max      (its mean on the levels both ran, tries 1-2): vs haiku-low 1.000 (3 lv)  vs haiku-max 1.000 (1 lv)  vs sonnet-medium 1.000 (1 lv)  vs opus-high 0.700 (5 lv)  vs sonnet-max 0.875 (4 lv)  vs fable-high 0.700 (5 lv)  vs fable-max 0.875 (4 lv)
+    pairwise, fable-max     (its mean on the levels both ran, tries 1-2): vs haiku-low 1.000 (3 lv)  vs haiku-max 1.000 (1 lv)  vs sonnet-medium 1.000 (1 lv)  vs opus-high 0.750 (4 lv)  vs sonnet-max 0.750 (4 lv)  vs fable-high 0.750 (4 lv)  vs opus-max 0.750 (4 lv)
+
+Precision (tries 1-2; agreement = share of sub-answers with the same right/wrong verdict) and outcome kinds:
+  game-x       haiku-low     spread mean 0.500, spread 0 on 0.500 of 4 level(s); agreement 0.500; tolerance misses 0 (close 0) | correct 8, wrong 2
+  game-x       haiku-max     spread mean 0.000, spread 0 on 1.000 of 4 level(s); agreement 1.000; tolerance misses 0 (close 0) | correct 8
+  game-x       sonnet-medium spread mean 0.500, spread 0 on 0.500 of 4 level(s); agreement 0.500; tolerance misses 0 (close 0) | correct 8, wrong 2
+  game-x       opus-high     spread mean 0.250, spread 0 on 0.750 of 4 level(s); agreement 0.750; tolerance misses 0 (close 0) | correct 8, wrong 1
+  game-x       sonnet-max    spread mean 0.000, spread 0 on 1.000 of 4 level(s); agreement 1.000; tolerance misses 0 (close 0) | correct 8
+  game-x       fable-high    spread mean 0.000, spread 0 on 1.000 of 4 level(s); agreement 1.000; tolerance misses 0 (close 0) | correct 8
+  game-x       opus-max      spread mean 0.000, spread 0 on 1.000 of 4 level(s); agreement 1.000; tolerance misses 0 (close 0) | correct 8
+  game-x       fable-max     spread mean 0.000, spread 0 on 1.000 of 4 level(s); agreement 1.000; tolerance misses 0 (close 0) | correct 8
+  count2       haiku-low     spread mean 0.333, spread 0 on 0.667 of 3 level(s); agreement 0.667; tolerance misses 9 (close 0) | correct 4, wrong 3
+  count2       haiku-max     spread mean 0.000, spread 0 on 1.000 of 1 level(s); agreement 1.000; tolerance misses 0 (close 0) | timeout 2
+  count2       sonnet-medium spread mean 0.333, spread 0 on 0.000 of 1 level(s); agreement 0.667; tolerance misses 3 (close 0) | partial 2
+  count2       opus-high     spread mean 0.333, spread 0 on 0.571 of 7 level(s); agreement 0.667; tolerance misses 1 (close 1) | correct 13, partial 1, timeout 3
+  count2       sonnet-max    spread mean 0.250, spread 0 on 0.750 of 4 level(s); agreement 0.750; tolerance misses 0 (close 0) | correct 6, timeout 3
+  count2       fable-high    spread mean 0.125, spread 0 on 0.875 of 8 level(s); agreement 0.875; tolerance misses 0 (close 0) | correct 14, timeout 3
+  count2       opus-max      spread mean 0.200, spread 0 on 0.800 of 5 level(s); agreement 0.800; tolerance misses 0 (close 0) | correct 8, timeout 3
+  count2       fable-max     spread mean 0.000, spread 0 on 1.000 of 4 level(s); agreement 1.000; tolerance misses 0 (close 0) | correct 6, timeout 2
+
+Speed and cost (beside the score, never mixed): median wall s and thinking tokens, correct / not; output tokens and usd per correct try:
+  game-x       haiku-low     wall 38 / 38 s  thinking 10.9k / 11.1k  per correct: 14.1k tokens, $0.008
+  game-x       haiku-max     wall 153 / - s  thinking 49.0k / -  per correct: 51.9k tokens, $0.026
+  game-x       sonnet-medium wall 47 / 32 s  thinking 8304 / 4988  per correct: 10.3k tokens, $0.114
+  game-x       opus-high     wall 67 / 65 s  thinking 8661 / 8808  per correct: 11.0k tokens, $0.239
+  game-x       sonnet-max    wall 140 / - s  thinking 28.9k / -  per correct: 29.5k tokens, $0.301
+  game-x       fable-high    wall 97 / - s  thinking 11.7k / -  per correct: 13.2k tokens, $0.571
+  game-x       opus-max      wall 212 / - s  thinking 31.3k / -  per correct: 32.1k tokens, $0.654
+  game-x       fable-max     wall 221 / - s  thinking 29.4k / -  per correct: 28.4k tokens, $1.163
+  count2       haiku-low     wall 167 / 280 s  thinking 39.9k / 76.1k  per correct: 92.3k tokens, $0.047
+  count2       haiku-max     wall - / 1200 s  thinking - / 0  per correct: - tokens, $-
+  count2       sonnet-medium wall - / 79 s  thinking - / 10.7k  per correct: - tokens, $-
+  count2       opus-high     wall 257 / 1200 s  thinking 30.0k / 0  per correct: 38.6k tokens, $0.789
+  count2       sonnet-max    wall 417 / 1200 s  thinking 69.4k / 0  per correct: 61.9k tokens, $0.626
+  count2       fable-high    wall 339 / 1200 s  thinking 36.2k / 0  per correct: 35.2k tokens, $1.440
+  count2       opus-max      wall 366 / 1200 s  thinking 46.2k / 0  per correct: 52.9k tokens, $1.068
+  count2       fable-max     wall 291 / 1200 s  thinking 33.6k / 0  per correct: 43.1k tokens, $1.743
+
+Spend by setting (list price; reused calls were paid by an earlier chain and are not counted):
+  haiku-low       17 calls  MEASURED $0.25
+  haiku-max       10 calls  MEASURED $0.21  ESTIMATED +$0.36 (calls without a cost)
+  sonnet-medium   12 calls  MEASURED $1.16
+  opus-high       26 calls  MEASURED $12.18  ESTIMATED +$10.80 (calls without a cost)
+  sonnet-max      17 calls  MEASURED $6.16  ESTIMATED +$7.74 (calls without a cost)
+  fable-high      25 calls  MEASURED $24.73  ESTIMATED +$19.44 (calls without a cost)
+  opus-max        19 calls  MEASURED $13.77  ESTIMATED +$10.80 (calls without a cost)
+  fable-max       16 calls  MEASURED $19.76  ESTIMATED +$12.96 (calls without a cost)
+  total          142 calls  MEASURED $78.22  ESTIMATED +$62.10 (calls without a cost)

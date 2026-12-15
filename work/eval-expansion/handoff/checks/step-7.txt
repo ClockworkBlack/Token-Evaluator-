@@ -1,0 +1,6 @@
+$ bash -c grep -q '== chain exit 0' /home/user/Token-Evaluator-/work/hardest-evals/probes/chain3/run.log && python3 /home/user/Token-Evaluator-/tests/tier4-ladder/chain4.py report --protocol fair --out /home/user/Token-Evaluator-/work/hardest-evals/probes/chain3 | python3 -c "import sys; t=sys.stdin.read(); import re; rows=[l for l in t.splitlines() if re.match(r'^  (game-x|count2) ', l)]; ok=len(rows)==2 and all(len(r.split())==9 for r in rows); sys.exit(0 if ok else 1)"
+[exit 1] 2026-12-15T08:40:57+00:00
+
+$ bash -c grep -q '== chain exit 0' /home/user/Token-Evaluator-/work/hardest-evals/probes/chain3/run.log && test $(grep -c -E '^  (game-x|count2) +([XL][0-9]+ +){7}[XL][0-9]+ *$' /home/user/Token-Evaluator-/work/hardest-evals/probes/chain3/REPORT.txt) -eq 2
+[exit 0] 2026-12-15T08:41:03+00:00
+

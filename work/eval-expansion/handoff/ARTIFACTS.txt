@@ -11,3 +11,5 @@ checks/step3-final-tests.log
 /home/user/Token-Evaluator-/tests/tier4-ladder/fam_spec2.py
 probes/CALIBRATION.md
 /home/user/Token-Evaluator-/calibration/v3-cal-2/VERDICT.md
+/home/user/Token-Evaluator-/work/hardest-evals/probes/chain3/REPORT.txt
+/home/user/Token-Evaluator-/work/hardest-evals/probes/chain3/run.log

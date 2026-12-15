@@ -10,3 +10,4 @@
 {"est_expected_tokens": null, "est_expected_weighted": null, "est_high": 8.0, "est_uncorrected_tokens": null, "est_uncorrected_weighted": null, "event": "gate", "spent_given": 72.0, "step": "6", "ts": "2026-12-14T23:55:35+00:00", "turns": null, "unit": "usd"}
 {"event": "log", "requests": 164, "session": "36bb7d32-8f66-5ca8-b9fd-bdbbd2374311", "spent_tokens": 24749571, "spent_usd": 8.4738, "spent_weighted": 2118459, "status": "done", "step": "6", "ts": "2026-12-15T06:46:02+00:00"}
 {"est_expected_tokens": null, "est_expected_weighted": null, "est_high": 230.0, "est_uncorrected_tokens": null, "est_uncorrected_weighted": null, "event": "gate", "spent_given": 76.0, "step": "7", "ts": "2026-12-15T06:46:25+00:00", "turns": null, "unit": "usd"}
+{"event": "log", "requests": 259, "session": "36bb7d32-8f66-5ca8-b9fd-bdbbd2374311", "spent_tokens": 42190450, "spent_usd": 12.7074, "spent_weighted": 3176844, "status": "done", "step": "7", "ts": "2026-12-15T08:40:57+00:00"}
