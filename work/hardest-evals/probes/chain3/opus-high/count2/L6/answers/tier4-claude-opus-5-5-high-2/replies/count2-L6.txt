@@ -1,0 +1,34 @@
+**LINE = 70072815771, RING = 67648259943, NECKLACE = 3758244264.** These were worked out by hand with generating functions; the low-order terms were checked against direct counts, and the full totals were not independently recomputed.
+
+**Approach.** Every forbidden block contains an A or a B. So any word over just C, D, E is allowed. I wrote each word as gaps of C/D/E letters around the four special letters (two A's, two B's). The six blocks then become conditions on the gap next to a special:
+
+- **ADC:** the gap after an A must not start with DC.
+- **DCCB:** the gap before a B must not end with DCC.
+- **EAAC:** if the two A's are adjacent, the gap before them must not end in E while the gap after starts with C.
+- **AEBD:** a gap of exactly "E" from an A to a B must not be followed by a gap starting with D.
+- **EBDE:** a gap ending in E before a B must not be followed by a gap starting with DE.
+- **BECBE:** a gap of exactly "EC" between the two B's must not be followed by a gap starting with E.
+
+For each of the six orders of A, A, B, B, I built a generating function in x (x counts gap letters). Each one reduces to a polynomial times F^k, where F = 1/(1−3x). Cases where a gap meets two conditions at once were handled by inclusion–exclusion.
+
+**Checks.**
+- The polynomial coefficients for 2 and 3 gap letters matched hand counts for every order.
+- The longest intermediate polynomial was derived a second way by inclusion–exclusion, and both results agreed.
+- The (RING + fixed words) sum divided evenly by 18, which is a weak consistency check.
+
+**LINE.** Summing the six orders gives a numerator M times F^5:
+M = 6 − 21x² + 12x³ − 9x⁴ + 8x⁵ + 35x⁶ − 41x⁷ + 27x⁸ − 51x⁹ + 45x¹⁰ − 9x¹¹.
+The count is the coefficient of x¹⁴, that is Σ M_j · C(18−j, 4) · 3^(14−j) = **70,072,815,771**.
+
+**RING.**
+- I first counted ring words whose first letter is A or B. The cyclic arrangement AABB covers four of the six orders, and ABAB covers the other two.
+- This gives a numerator 6 − 24x² + 24x³ − 8x⁴ − 52x⁵ + 154x⁶ − 124x⁷ + 20x⁸ − 92x⁹ + 124x¹⁰ − 12x¹¹ times F^4. Its x¹⁴ coefficient is 15,032,946,654.
+- Every ring word has exactly 4 special letters and 18 rotations, so 4·RING = 18 × 15,032,946,654.
+- That gives RING = **67,648,259,943**.
+
+**NECKLACE.** I used Burnside's lemma (averaging, over all rotations, the number of words each rotation leaves unchanged).
+- The A and B quotas allow only two rotations to fix any word: the identity, and the rotation by 9, which fixes words of the form uu.
+- For the rotation by 9, u must be a valid ring word of length 9 with one A and one B. There are 9 × 15201 = 136,809 such words.
+- NECKLACE = (67,648,259,943 + 136,809) / 18 = **3,758,244,264**.
+
+ANSWER: 70072815771 | 67648259943 | 3758244264

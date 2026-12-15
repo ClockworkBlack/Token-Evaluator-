@@ -1,0 +1,21 @@
+**LINE = 57233969075, RING = 51073243722, NECKLACE = 2837402613.** I computed these by hand, with no code run; most intermediate values were checked a second way (noted below).
+
+**Approach.** Treat the 3 A's and 3 B's as separators. They split the word into runs of letters from {C, D, E}, with a total run length of 12. The blocks act on these runs as follows:
+- CDC and DE can only occur inside a run.
+- DDDB forbids a run that ends in DDD and is followed by B.
+- BDDB forbids the run "DD" between two B's.
+- BBACD forbids B, B, A with empty runs between them, followed by a run that starts with CD.
+- EBBBA forbids B, B, B, A with empty runs between them, preceded by a run that ends in E.
+
+**Run generating functions.** Runs avoiding CDC and DE have generating function A(x) = (1+x²)/(1−3x+2x²−2x³+x⁴). Its coefficients are 1, 3, 8, 20, 49, 120, … The other run types follow from it:
+- A run followed by B: G = (1−x³)A.
+- A run between two B's: H = G − x².
+- A run ending in E: x(1−x)A.
+- A run starting with CD: x² + x³(1−x)A.
+
+**Counting.** I summed over the 20 orders of the 3 A's and 3 B's, grouped by how many BB adjacencies they have. I subtracted the BBACD and EBBBA violations by inclusion–exclusion. Powers of A up to A⁷ were expanded to x¹², and each was checked against a second factorisation.
+- **LINE:** base 57375528668, minus 107950785 (BBACD), minus 35054346 (EBBBA), plus 1445538 (both) = **57233969075**.
+- **RING:** let W be the number of valid circular words that start with an A or B. Then RING = 3W. W is 17072642004 − 36405678 − 12349656 + 527904 = 17024414574, so RING = **51073243722**.
+- **NECKLACE:** with exactly 3 A's, a word can only be fixed by a rotation if it has period 18 or period 6. There are 1656 valid period-6 words. By Burnside's lemma, (51073243722 + 2·1656)/18 = **2837402613**. This division comes out exact, which is a useful consistency check.
+
+ANSWER: 57233969075 | 51073243722 | 2837402613

@@ -1,0 +1,4 @@
+tier4-claude-opus-5-5-max-2 0/1  count2-L5 FAIL
+TASKS {"count2-L5": 0.0}
+SCORE 0/1
+count2-L5: no ANSWER line
