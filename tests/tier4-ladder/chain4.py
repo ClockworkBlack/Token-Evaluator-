@@ -684,7 +684,7 @@ FAIR_SEGMENTS = [
     {"name": "count2", "family": "count2", "lo": 1, "hi": 12},
     {"name": "logic2", "family": "logic2", "lo": 1, "hi": 12},
     {"name": "unlock-x", "family": "unlock", "lo": 9, "hi": 12},
-    {"name": "spec2", "family": "spec2", "lo": 1, "hi": 12},
+    {"name": "spec2", "family": "spec2", "lo": 1, "hi": 8},   # ladder.MANIFEST_TOP (size cap)
     {"name": "unlock-base", "family": "unlock", "lo": 1, "hi": 8},
     {"name": "game-base", "family": "game", "lo": 1, "hi": 8},
 ]

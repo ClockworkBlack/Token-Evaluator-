@@ -12,3 +12,9 @@
   logic2-L7  rep 1  PASS    434s  $0.0573  out 113157  
   logic2-L6  rep 2  PASS    162s  $0.0217  out 41971  
   logic2-L8  rep 1  FAIL    881s  $0.1116  out 220092  no ANSWER line
+  logic2-L7  rep 2  FAIL   1200s  $0.0000  out None  timeout
+  logic2-L8  rep 2  FAIL   1200s  $0.0000  out None  timeout
+
+claude-haiku-5-5 low: passes per level (reps 1-2)
+  logic2  L1 2/2 L2 2/2 L3 2/2 L4 2/2 L5 2/2 L6 2/2 L7 1/2 L8 0/2   horizon L7
+calls 16, errors 2, list price $0.330 (MEASURED), records in /home/user/Token-Evaluator-/work/eval-expansion/probes/cal-logic2-haiku-low

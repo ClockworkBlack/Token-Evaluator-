@@ -19,3 +19,6 @@ Make It Go, 2026-12-14. Planning session (depth 0, fable/high, context 77% of a 
 
 --- 2026-12-14T23:55:05+00:00 ---
 2026-12-14 23:56 UTC, resume 2. Resume 3 opened (session_01SzSEKumVuj3uqdbmWKPiHq, opus/high, depth 3): get_session shows SESSION_STATUS_RUNNING, connected, parent = resume 2. handover.py verify-open printed RETRY ONCE on that record (the installed plugin copy still misreads the ccr shape); not retried, since a second create_session would make a duplicate. Recorded OPEN by hand. The resume prompt was written by hand to drop the `tbr.py setup --apply` line that handover.py adds (refused by the classifier). Resume 2 stops work here.
+
+--- 2026-12-15T00:25:31+00:00 ---
+2026-12-15, resume 3, step 6. Offsets from Haiku 5.5 low only (EXPANSION-SPEC 9, MEASURED, work/eval-expansion/probes/CALIBRATION.md): COUNT2 h=8 -> OFFSET 5; LOGIC2 h=7 -> 4; SPEC2 h=15 -> 12 after extension past L12. SPEC2 ladder L9-L12 (family 21-24, ESTIMATED 250k-610k characters) left out for every setting as a size cap: MANIFEST_TOP spec2 = 8, chain4 spec2 segment L1-L8. UNLOCK X (Haiku X horizon X2) and GAME X (X1) not topped: no -xb rebuild. v3-cal-2: bugfix-library-v4 and csv-merge-notools-v4 separate; definition-audit-v4 does not and is recorded, not re-made a third time (budget). Step 7 output folder: work/hardest-evals/probes/chain3.

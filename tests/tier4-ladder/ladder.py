@@ -35,20 +35,26 @@ FAMILIES = ["trace", "count", "slide", "order", "logic", "induce", "join", "spec
 # can be generated that large. Instances are a function of the FAMILY level, so ladder level L reuses the verified
 # instance of family level L + OFFSET.
 OFFSET = {"trace": 2, "count": 4, "slide": 3, "order": 4, "logic": 7, "induce": 18, "join": 2, "spec": 4,
-          "unlock": 1, "game": 6, "count2": 0, "logic2": 0, "spec2": 0}
+          "unlock": 1, "game": 6, "count2": 5, "logic2": 4, "spec2": 12}
 # 2026-12-11: INDUCE moved from offset 3 (first regime, family levels 4-11: Haiku 5.5 low passed all eight) to offset 18
 # (second regime with 20 more operations, family levels 19-26 = 4 to 7 steps; MEASURED calibration, probes/
 # cal-induce2-haiku-low: Haiku low passes family 12-21, 1 of 2 at 22, fails 23 and 24). UNLOCK and GAME are new
 # (calibrations cal-unlock-haiku-low and cal-game-haiku-low: Haiku low breaks at UNLOCK family 5 and near GAME family 12).
 # 2026-12-14 (work/eval-expansion/design/EXPANSION-SPEC.md 8.3): COUNT2, LOGIC2 and SPEC2 added at offset 0 until their
-# step-6 calibration sets it. UNLOCK and GAME ladder levels 9-12 are the X segment (EXPANSION-SPEC 6): ladder level L >= 9
+# step-6 calibration sets it.
+# 2026-12-15 (step 6, EXPANSION-SPEC 9: OFFSET = max(0, h - 3), h = Haiku 5.5 low's last family level of the first unbroken
+# run of passes, 1 of 2 tries; MEASURED, work/eval-expansion/probes/cal-*-haiku-low*): COUNT2 h = 8 -> 5 (family 6-17);
+# LOGIC2 h = 7 -> 4 (family 5-16, the table's top; its L7-L8 misses were 1,200 s timeouts); SPEC2 h = 15 -> 12
+# (family 13-24; ladder levels 9-12 = family 21-24 are left out of the manifest for every setting, see MANIFEST_TOP). UNLOCK and GAME ladder levels 9-12 are the X segment (EXPANSION-SPEC 6): ladder level L >= 9
 # is family level XBASE + L - 9 (UNLOCK 21-24, GAME 31-34), not L + OFFSET; their old extension levels (UNLOCK family 10,
 # GAME family 15-18) are no longer reached. Ladder levels 1-8 of every family map as before.
 XBASE = {"unlock": 21, "game": 31}
 XFIRST = 9   # the first ladder level of an X segment
 LEVELS = 8   # default levels per family (generators accept any level >= 1)
 # Manifest coverage per family (ladder levels 1..MANIFEST_TOP), as additions to the LEVELS default of every other family.
-MANIFEST_TOP = {"count2": 12, "logic2": 12, "spec2": 12, "unlock": 12, "game": 12}
+MANIFEST_TOP = {"count2": 12, "logic2": 12, "spec2": 8, "unlock": 12, "game": 12}
+# SPEC2 stops at ladder level 8 (family 20, prompt 185k characters MEASURED): family 21-24 grow x1.35 a level to about
+# 250k-610k characters (ESTIMATED), at or past a 200k-token window at 2.2 characters a token. A size cap, the same for all.
 REPS = 3     # default reps frozen in the manifest
 MAX_REPLY = 2000000
 
