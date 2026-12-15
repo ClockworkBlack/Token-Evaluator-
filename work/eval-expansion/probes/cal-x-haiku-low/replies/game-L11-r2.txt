@@ -1,0 +1,5 @@
+I took 6 stones from H2 (41 → 35). I worked out the Grundy values by hand for heaps up to 50, with no code run, so an arithmetic slip is possible.
+
+The Grundy values for the current heaps are G(47)=6, G(41)=1, G(27)=6, G(36)=0, G(38)=1, G(50)=9. Their XOR is 9, so the position is a first-player win. Removing 6 from H2 changes its value from 1 to G(35)=8, which makes the total XOR 6⊕8⊕6⊕0⊕1⊕9 = 0. That leaves the opponent in a zero position.
+
+ANSWER: H2 -> 35

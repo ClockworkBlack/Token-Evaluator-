@@ -1,0 +1,16 @@
+The arrangement is unique and satisfies all 44 clues. I checked each clue against the final grid.
+
+| House | sport | pet | food | vehicle | colour | job | instrument |
+|---|---|---|---|---|---|---|---|
+| 1 | cycling | snake | pasta | moped | grey | pilot | guitar |
+| 2 | judo | hamster | salad | tractor | yellow | nurse | harp |
+| 3 | archery | fish | waffle | truck | pink | plumber | banjo |
+| 4 | tennis | horse | rice | sled | brown | baker | cello |
+| 5 | fencing | lizard | pie | canoe | teal | farmer | violin |
+| 6 | skiing | cat | bread | kayak | orange | judge | trumpet |
+| 7 | golf | rabbit | taco | scooter | black | potter | drum |
+| 8 | polo | turtle | noodles | tram | blue | sailor | organ |
+
+Working: skiing's house S must satisfy potter = S+1 and waffle at least 4 from potter, which with violin = 8 − waffle leaves only S ∈ {4, 5, 6}. I eliminated S = 4 and the remaining S = 5 and S = 6 branches by case analysis, and S = 6 with the lizard at house 5 gave the consistent grid above.
+
+ANSWER: [["cycling", "snake", "pasta", "moped", "grey", "pilot", "guitar"], ["judo", "hamster", "salad", "tractor", "yellow", "nurse", "harp"], ["archery", "fish", "waffle", "truck", "pink", "plumber", "banjo"], ["tennis", "horse", "rice", "sled", "brown", "baker", "cello"], ["fencing", "lizard", "pie", "canoe", "teal", "farmer", "violin"], ["skiing", "cat", "bread", "kayak", "orange", "judge", "trumpet"], ["golf", "rabbit", "taco", "scooter", "black", "potter", "drum"], ["polo", "turtle", "noodles", "tram", "blue", "sailor", "organ"]]

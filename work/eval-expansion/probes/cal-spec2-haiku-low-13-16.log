@@ -1,0 +1,12 @@
+  spec2-L13  rep 1  FAIL     87s  $0.0165  out 27676  190 of 300 hidden tests give a wrong result (first: test 5)
+  spec2-L14  rep 1  FAIL     88s  $0.0166  out 26617  371 of 374 hidden tests give a wrong result (first: test 1)
+  spec2-L16  rep 1  FAIL    160s  $0.0304  out 50406  53 of 682 hidden tests give a wrong result (first: test 16)
+  spec2-L15  rep 1  FAIL    177s  $0.0314  out 54799  34 of 505 hidden tests give a wrong result (first: test 2)
+  spec2-L13  rep 2  PASS     96s  $0.0175  out 29670  
+  spec2-L14  rep 2  PASS    122s  $0.0220  out 37500  
+  spec2-L15  rep 2  PASS    126s  $0.0237  out 39288  
+  spec2-L16  rep 2  FAIL    192s  $0.0356  out 61129  555 of 682 hidden tests give a wrong result (first: test 2)
+
+claude-haiku-5-5 low: passes per level (reps 1-2)
+  spec2   L13 1/2 L14 1/2 L15 1/2 L16 0/2   horizon L0
+calls 8, errors 0, list price $0.194 (MEASURED), records in /home/user/Token-Evaluator-/work/eval-expansion/probes/cal-spec2-haiku-low-13-16

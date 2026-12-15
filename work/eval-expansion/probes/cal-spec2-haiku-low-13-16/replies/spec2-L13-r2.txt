@@ -1,0 +1,710 @@
+```python
+import re
+
+
+def _dig(q):
+    return str(abs(q) % 10)
+
+
+def _lpad(s, z, n):
+    if len(s) >= n:
+        return s
+    return z * (n - len(s)) + s
+
+
+def _clamp(v, a, b):
+    if v < a:
+        return a
+    if v > b:
+        return b
+    return v
+
+
+def _each(tags, cond, act):
+    out = []
+    for t in tags:
+        if cond(t):
+            out.extend(act(t))
+        else:
+            out.append(t)
+    return out
+
+
+def _keep_once_each(tags, cond):
+    out = []
+    for t in tags:
+        if cond(t):
+            if t not in out:
+                out.append(t)
+        else:
+            out.append(t)
+    return out
+
+
+def transform(rec):
+    class St:
+        pass
+
+    st = St()
+    st.qty = rec["qty"]
+    st.price = rec["price"]
+    st.score = rec["score"]
+    st.name = rec["name"]
+    st.code = rec["code"]
+    st.tags = list(rec["tags"])
+    st.vip = rec["vip"]
+    st.region = rec["region"]
+    st.cnt = 0
+
+    oq = rec["qty"]
+    op = rec["price"]
+    osc = rec["score"]
+    otags = list(rec["tags"])
+    ovip = rec["vip"]
+    oreg = rec["region"]
+
+    def add_tag(x):
+        if x not in st.tags:
+            st.tags.append(x)
+
+    def swap_qp():
+        st.qty, st.price = st.price, st.qty
+
+    def swap_ps():
+        st.price, st.score = st.score, st.price
+
+    def swap_qs():
+        st.qty, st.score = st.score, st.qty
+
+    def swap_nc():
+        st.name, st.code = st.code, st.name
+
+    # Rule 1-5
+    if len(st.code) <= 4:
+        st.cnt += 1
+    if st.cnt >= 1:
+        st.qty -= 9
+    if st.vip:
+        st.cnt += 1
+    if st.cnt >= 1:
+        st.score -= 12
+    st.tags = list(dict.fromkeys(st.tags))
+
+    # Rule 6
+    st.tags = _each(st.tags, lambda t: t in ["blue"], lambda t: [t + "z"])
+    # Rule 7
+    if st.code.startswith("4"):
+        st.qty *= 2
+    # Rule 8
+    st.tags = [t for t in st.tags if t != "red"]
+    # Rule 9
+    if st.cnt >= 2:
+        st.price -= 21
+    # Rule 10
+    if (oq % 2 == 1) or ("bulk" in st.tags) or (len(st.name) < 9):
+        swap_ps()
+    # Rule 11
+    st.qty += 20
+    # Rule 12
+    if not (len(st.code) > 2):
+        add_tag("bulk")
+    # Rule 13
+    if "green" not in st.tags:
+        st.code = st.name[:2] + _dig(st.qty)
+    # Rule 14
+    if st.price <= -46:
+        st.tags = st.tags[::-1]
+
+    # Rules 15-20 group
+    if st.price % 5 == 0:
+        st.name = st.name[::-1]
+    elif not st.vip:
+        st.code = "a" + st.code
+    elif len(st.tags) > 3:
+        st.region = "south"
+    elif st.region == "central":
+        st.tags = [t for t in st.tags if t != "bulk"]
+    elif "i" in st.name:
+        st.code = _lpad(st.code, "x", 7)
+    elif "old" in st.tags:
+        st.code = re.sub(" {2,}", " ", st.code)
+
+    # Rule 21
+    if not st.vip:
+        st.tags = st.tags[:2]
+    # Rule 22
+    st.tags = _each(st.tags, lambda t: t in ["bulk", "green", "new"], lambda t: ["green"])
+    # Rule 23
+    if st.qty == 26:
+        st.price = _clamp(st.price, -24, 36)
+
+    # Rules 24-29 group
+    if st.qty >= 55:
+        st.price += 20
+    elif len(st.code) <= 3:
+        st.name = st.name.lower()
+    elif st.qty >= 32:
+        st.qty *= 3
+    elif "a" in st.code:
+        st.score += 10
+    elif len(st.name) > 13:
+        st.name = st.name.upper()
+    elif "green" not in st.tags:
+        st.qty -= 22
+
+    # Rule 30-34
+    st.score += 13
+    if st.vip:
+        st.name = st.name[::-1]
+    st.score += st.qty
+    if st.region in ["south", "central"]:
+        st.region = "south"
+    if st.region == "west":
+        st.qty += 9
+
+    # Repeat 35-43, at most 6 rounds, while qty < 67
+    def _round_35_43():
+        if not st.vip:
+            st.vip = True
+        # Group 36-41
+        if st.price == 730 or st.region in ["north", "central"]:
+            st.qty -= 19
+        elif st.region in ["north", "east", "west"]:
+            st.qty += len(st.tags)
+        elif st.qty <= 44:
+            st.code = "xa9" + st.code
+        elif len(st.name) > 8:
+            st.code += "Q0c"
+        elif st.qty % 2 == 0:
+            st.price -= 4
+        else:
+            st.code = "yx" + st.code
+        st.qty += 6
+        if len(st.name) <= 8:
+            st.qty += st.price
+
+    k = 0
+    while k < 6 and st.qty < 67:
+        _round_35_43()
+        k += 1
+
+    # Rules 44-47
+    if len(st.code) >= 15:
+        st.cnt += 3
+    if st.cnt >= 3:
+        st.price += 3
+    if st.price % 2 == 1:
+        st.region = "central"
+    st.tags = [t for t in st.tags if t != "sale"]
+
+    # Rules 48-52
+    if "c" in st.code:
+        st.price = st.qty * 4 + st.qty // 2 - 15
+    if st.cnt >= 2 and len(st.tags) >= 3:
+        st.code = _lpad(st.code, "0", 4)
+    if st.qty % 2 == 1:
+        st.price = _clamp(st.price, -44, -16)
+    st.tags = st.tags[::-1]
+    st.code = st.code.upper()
+
+    # Rules 53-61
+    if st.score % 5 == 0:
+        st.name = st.name.replace("L", "9Q")
+    add_tag("promo")
+    if st.cnt >= 2:
+        st.price *= 2
+    if "HD" not in st.code:
+        st.name += "Rx"
+    if ("uRx" in st.name) or st.qty >= 141:
+        st.qty = st.qty % 6
+    if not (st.price % 2 == 1):
+        st.price -= 1
+    if st.code.startswith("PE"):
+        st.qty = _clamp(st.qty, 3, 67)
+    if len(st.code) >= 7:
+        st.qty -= 14
+    if st.code.startswith("X"):
+        st.qty = st.price * 4 + st.qty // 5 - 3
+
+    # Rules 62-68
+    if len(st.tags) <= 4:
+        st.code = _lpad(st.code, "-", 8)
+    if st.score >= 860:
+        st.code = "KcR" + st.code
+    if (st.qty <= 68) or (oq >= 48):
+        swap_qp()
+    if len(st.tags) == 1:
+        st.code = st.code.replace("R", "")
+    if st.price % 2 == 1:
+        st.score = st.score * 4 + st.score // 5 - 1
+    if len(st.name) != 20:
+        st.qty += len(st.tags)
+    st.code += "yQ"
+
+    # Rules 69-79
+    if "old" in st.tags:
+        st.cnt += 1
+    if st.cnt >= 2:
+        st.qty += 8
+    if st.qty > 118:
+        st.qty = st.price * 2 + st.qty // 2 - 3
+    st.tags = [t for t in st.tags if t not in ("gift", "old")]
+    st.tags = _each(st.tags, lambda t: t.startswith("pr"), lambda t: ["zz"])
+    if "green" in st.tags:
+        st.score += len(st.tags)
+    if "green" in st.tags and "zz" in st.tags:
+        st.cnt += 3
+    if st.cnt >= 2:
+        st.code += "KyK"
+    if not (st.score > 202):
+        st.cnt += 2
+    if st.cnt >= 5:
+        st.name += "Q"
+    st.tags = _each(st.tags, lambda t: t in ["bluez", "green"], lambda t: [t.upper()])
+
+    # Repeat 80-82, at most 5 rounds, while price < -18
+    def _round_80_82():
+        st.qty -= 7
+        st.tags = _each(st.tags, lambda t: t in ["BLUEZ", "GREEN", "zz"], lambda t: [t.upper()])
+        st.price += 35
+
+    k = 0
+    while k < 5 and st.price < -18:
+        _round_80_82()
+        k += 1
+
+    # Rules 83-86
+    if not (-9 <= st.price <= 56):
+        st.qty = st.score * 2 + st.qty // 5 - 14
+    if st.code.startswith("YXX"):
+        st.score = st.qty * 3 + st.qty // 5 - 18
+    if "IRI" in st.name:
+        st.code = st.code.lower()
+    if st.qty % 6 == 0:
+        st.price = st.price % 11
+
+    # Rules 87-99
+    if (st.region in ["south", "west"]) and (osc % 2 == 0) and st.cnt >= 1:
+        add_tag("new")
+    if "new" in st.tags:
+        st.cnt += 3
+    if st.cnt >= 7:
+        st.vip = not st.vip
+    if st.qty >= 79:
+        st.code += "baa"
+    if st.region in ["north", "east"]:
+        st.score = st.score // 3
+    if st.cnt >= 7 and len(st.tags) >= 2:
+        st.code = st.name[:3] + _dig(st.qty)
+    if st.qty == -21:
+        st.qty -= 23
+    if st.score <= 123:
+        swap_nc()
+    if len(st.name) >= 7:
+        st.qty -= 8
+    st.tags = _each(st.tags, lambda t: len(t) <= 4, lambda t: [t + "-K"])
+    if len(st.tags) < 3:
+        st.score *= 3
+    st.price = st.price % 7
+    if len(st.tags) == 1 and osc > -27:
+        st.vip = False
+
+    # Rules 100-112
+    if st.price > 0 and len(st.tags) == 2:
+        st.code = st.code.upper()
+    st.tags = _each(st.tags, lambda t: t == "GREEN", lambda t: [t + "Kx"])
+    if len(st.name) > 19:
+        st.score += 1
+    if st.region == "north":
+        st.name = st.name.replace(" ", "")
+    st.price += 1
+    if not (st.score < 0):
+        st.price *= 2
+    if st.name.startswith("e"):
+        st.score *= 2
+    st.tags = _each(st.tags, lambda t: t.endswith("-K"), lambda t: [t + "y"])
+    if len(st.name) < 19:
+        st.score *= 3
+    st.tags = _each(st.tags, lambda t: t.startswith("BL"), lambda t: [t + "z"])
+    if oq % 2 == 1:
+        swap_nc()
+    if len(st.tags) <= 2:
+        st.name = st.name.strip(" ")
+    st.score *= 3
+
+    # Rules 113-118 group
+    if len(st.tags) <= 2:
+        st.name += "cK"
+    elif st.vip:
+        st.code = st.code[:10]
+    elif st.qty % 2 == 1:
+        st.tags = list(dict.fromkeys(st.tags))
+    elif st.region in ["north", "west", "central"]:
+        st.score = _clamp(st.score, 10620, 51651)
+    elif len(st.tags) >= 4:
+        st.code = st.code.replace("o", "a0")
+    elif st.qty % 2 == 0:
+        st.score += st.price
+
+    # Rules 119-129
+    if len(st.tags) > 4:
+        st.price = st.score * 4 + st.qty // 4 - 5
+    if not (len(st.tags) == 2):
+        st.price += 10
+    if ("B" in st.name) or (oq < 39):
+        swap_qs()
+    if st.price % 3 == 0:
+        st.code = st.code[:1]
+    if len(st.tags) >= 3:
+        st.score -= 10
+    if len(st.code) > 8:
+        st.price += len(st.tags)
+    st.tags = _each(st.tags, lambda t: t in ["BLUEZz", "GREENKx", "zz-Ky"], lambda t: [t + "Ka"])
+    if "NER" in st.name:
+        st.code = st.name[:3] + _dig(st.qty)
+    if not st.vip:
+        st.score -= 5
+    st.tags = _each(st.tags, lambda t: t in ["BLUEZzKa", "GREENKxKa"], lambda t: [t + "yR-"])
+    st.tags = _each(st.tags, lambda t: t.startswith("z"), lambda t: ["sale"])
+
+    # Repeat 130-138, at most 6 rounds, while score > -36
+    def _round_130_138():
+        if len(st.code) >= 13:
+            st.name = "0-Q" + st.name
+        if not st.vip:
+            st.code += "by"
+        # Group 132-137
+        if op % 2 == 1:
+            st.name = st.name.lower()
+        elif st.region in ["south", "east"] or st.price == 15:
+            st.code = st.code.upper()
+        elif len(st.code) <= 7:
+            st.name = "y" + st.name
+        elif not (st.price <= 16):
+            st.name = st.name.upper()
+        elif len(st.name) <= 15:
+            st.name += "RQ0"
+        elif not st.vip:
+            st.price *= 2
+        st.score -= 1773
+
+    k = 0
+    while k < 6 and st.score > -36:
+        _round_130_138()
+        k += 1
+
+    # Rules 139-143
+    if st.cnt >= 5:
+        st.qty -= 18
+    if st.score >= -1561:
+        st.qty = st.qty // 5
+    if -1237 <= st.score <= -460:
+        st.code = st.name[:3] + _dig(st.qty)
+    st.name += "y"
+    if len(st.tags) <= 1:
+        st.score -= 9
+
+    # Repeat 144-152, at most 6 rounds, while not counter >= 8
+    def _round_144_152():
+        st.cnt += 1
+        # Group 145-150
+        if st.price < 17:
+            st.price += 8
+        elif len(st.tags) < 2:
+            st.code = "x" + st.code
+        elif st.price <= 22:
+            st.qty += 18
+        elif st.qty % 2 == 1:
+            swap_qp()
+        elif "ZZ-Ky" in st.tags:
+            st.name += "0"
+        elif st.qty % 6 == 0:
+            add_tag("gift")
+        if len(st.tags) >= 2:
+            st.price += len(st.name)
+        if st.price == 20:
+            st.score += len(st.tags)
+
+    k = 0
+    while k < 6 and not (st.cnt >= 8):
+        _round_144_152()
+        k += 1
+
+    # Rules 153-154
+    if st.cnt >= 8:
+        st.price -= 4
+    st.tags = _each(st.tags, lambda t: "R" in t, lambda t: [t.upper()])
+
+    # Repeat 155-163, at most 4 rounds, while score < -40
+    def _round_155_163():
+        if st.price % 2 == 0:
+            st.price += 22
+        # Group 156-161
+        if "GREENKXKAYR-" in st.tags:
+            st.name = "c" + st.name
+        elif st.score % 2 == 1:
+            st.name = st.name.lower()
+        elif st.qty % 2 == 0 and st.price % 3 == 0:
+            st.qty -= 13
+        elif ("-" in st.code) or ("0-" in st.name):
+            add_tag("green")
+        elif st.region in ["north", "east", "west"]:
+            st.qty -= 20
+        elif st.qty % 2 == 0:
+            st.qty += len(st.tags)
+        st.tags = _each(st.tags, lambda t: len(t) <= 4, lambda t: ["old"])
+        st.score += 417
+
+    k = 0
+    while k < 4 and st.score < -40:
+        _round_155_163()
+        k += 1
+
+    # Rules 164-175
+    if (osc > -33) or ("BB" in st.code):
+        st.cnt += 2
+    if st.cnt >= 9:
+        st.code = "z" + st.code
+    if not (st.score >= -29):
+        st.cnt += 1
+    if st.cnt >= 11:
+        st.code += "9xc"
+    if oq > 27:
+        st.tags = st.tags[::-1]
+    if ("y" in st.code) and ("-" in st.name):
+        st.price -= 6
+    st.tags = _each(st.tags, lambda t: t.endswith("n"), lambda t: ["zz"])
+    st.tags = [t for t in st.tags if t not in ("new-Ky", "sale")]
+    st.qty = st.qty // 3
+    if st.price < 42:
+        st.score = -2
+    st.tags = _each(st.tags, lambda t: t in ["BLUEZZKAYR-", "old"], lambda t: [t + "xKc"])
+    if st.vip:
+        st.code = "-K" + st.code
+
+    # Rules 176-181 group
+    if st.price % 2 == 1:
+        st.code = st.code.strip(" ")
+    elif len(st.code) > 9:
+        st.price += 14
+    elif "ZZ-Ky" in st.tags:
+        st.vip = not st.vip
+    elif st.region in ["north", "east"]:
+        st.price += len(st.tags)
+    elif st.score % 2 == 1:
+        st.name = st.name.strip(" ")
+    elif len(st.name) > 18:
+        st.region = "central"
+
+    # Rules 182-199
+    if st.cnt >= 11 and st.region in ["south", "east"]:
+        st.score = st.cnt
+    if st.region in ["north", "south", "east"] and st.score % 2 == 0:
+        st.name = "z" + st.name
+    if st.cnt >= 11:
+        st.qty = st.cnt
+    if st.cnt >= 10 and st.price % 5 == 0:
+        st.price = st.cnt
+    if st.score >= 360:
+        st.name = st.name[::-1]
+    if "BLUEZZKAYR-xKc" in st.tags:
+        st.code = st.code.replace(" ", "")
+    if st.cnt >= 11:
+        st.price = st.cnt
+    if st.qty % 2 == 0 and oreg in ["north", "south"]:
+        st.score = st.qty * 4 + st.score // 3 - 14
+    if 12 <= st.score <= 339:
+        st.qty += 12
+    if st.price >= 102:
+        st.price = st.price * 2 + st.score // 3 - 14
+    if st.price < 48:
+        st.cnt += 1
+    if st.cnt >= 11:
+        st.code = "yQ9" + st.code
+    if not (st.qty >= 26):
+        st.name = _lpad(st.name, "x", 12)
+    if len(st.code) <= 14:
+        st.price *= 3
+    st.price = st.price * 4 + st.score // 4 - 14
+    st.tags = _each(st.tags, lambda t: t in ["BLUEZZKAYR-xKc", "zz"], lambda t: [t + "ca"])
+    if st.score <= 282:
+        add_tag("flash")
+    if st.price % 2 == 1:
+        st.vip = False
+    st.name = _lpad(st.name, "0", 41)
+
+    # Rules 200-216
+    if st.price < 121:
+        st.cnt += 2
+    if st.cnt >= 13:
+        st.vip = not st.vip
+    if len(st.code) >= 11:
+        st.score -= 1
+    st.tags = _each(st.tags, lambda t: t == "zzca", lambda t: [t.upper()])
+    st.tags = _each(st.tags, lambda t: len(t) >= 5, lambda t: [t + "R"])
+    st.tags = _each(st.tags, lambda t: t.startswith("ZZ"), lambda t: ["gift"])
+    if (st.region in ["north", "east", "west"]) or (st.region in ["south", "west"]):
+        st.price += len(st.tags)
+    if st.price % 3 == 0:
+        st.tags = sorted(st.tags)
+    if st.code.startswith("y"):
+        st.price *= 3
+    if len(st.tags) == 3 and st.qty <= 14:
+        st.price -= 10
+    if not st.vip:
+        st.score += 9
+    if "flashR" in st.tags:
+        st.vip = not st.vip
+    if st.qty % 2 == 0:
+        st.qty = st.score * 3 + st.score // 5 - 10
+    st.name += "cc"
+    if not st.vip:
+        st.name = st.name.replace(" ", "")
+    st.tags = _each(
+        st.tags,
+        lambda t: t in ["BLUEZZKAYR-xKccaR", "GREENKXKAYR-R", "oldxKcR"],
+        lambda t: [t.upper()],
+    )
+
+    # Rules 217-235
+    st.score += len(st.tags)
+    if st.cnt >= 10:
+        add_tag("gift")
+    if st.score > 0:
+        st.price -= 20
+    if (oq % 2 == 1) or st.vip:
+        add_tag("red")
+    if len(st.tags) == 6:
+        st.code = st.name[:2] + _dig(st.qty)
+    if st.score < 158:
+        st.qty += len(st.code)
+    if op % 2 == 0:
+        st.name += "Q"
+    if st.region in ["north", "central"]:
+        st.code = st.code.replace("-", "b")
+    if st.cnt >= 13 and st.score % 2 == 1:
+        st.qty = _clamp(st.qty, 85, 1710)
+    if not st.code.startswith("0"):
+        st.qty = st.qty // 4
+    st.name = st.name.replace("00", "R")
+    if st.qty < 7:
+        swap_qp()
+    if st.score % 2 == 1 or st.region in ["south", "east", "central"]:
+        st.price = st.price // 4
+    if "sale" in otags:
+        st.code = st.code.replace("Q", "R0")
+    st.region = "east"
+    st.tags = _keep_once_each(st.tags, lambda t: t in ["OLDXKCR", "gift", "red"])
+    st.tags = st.tags[::-1]
+    st.code = "Ky" + st.code
+    if 98 <= st.price <= 113:
+        st.tags = [t for t in st.tags if t != "gift"]
+
+    # Rules 236-241 group
+    if st.price % 5 == 0:
+        st.score = _clamp(st.score, 264, 386)
+    elif len(st.code) >= 12:
+        st.qty = st.qty // 2
+    elif st.code.startswith("K") and len(st.code) >= 8:
+        st.code = st.code[:8]
+    elif len(st.name) >= 38:
+        st.qty *= 2
+    elif st.score % 5 == 0:
+        swap_ps()
+    elif not (len(st.code) >= 6):
+        st.region = "south"
+
+    # Rules 242-247
+    st.vip = True
+    if osc % 2 == 1:
+        st.code = _lpad(st.code, "-", 11)
+    if st.qty > 67:
+        add_tag("blue")
+    if st.price % 4 == 0:
+        swap_nc()
+    if st.qty % 2 == 0:
+        st.name = _lpad(st.name, "-", 31)
+    if st.cnt >= 11:
+        st.score = st.cnt
+
+    # Repeat 248-256, at most 5 rounds, while not counter >= 14
+    def _round_248_256():
+        if st.code.startswith("RR"):
+            st.price -= 12
+        st.cnt += 1
+        # Group 250-255
+        if len(st.tags) >= 6:
+            st.qty *= 2
+        elif len(st.tags) >= 5:
+            st.price -= 4
+        elif st.price < 107:
+            add_tag("old")
+        elif ("c" in st.name) and (osc % 2 == 1):
+            st.price += len(st.name)
+        elif "RR" in st.code:
+            st.name += "1"
+        elif st.qty % 2 == 0:
+            st.qty += st.price
+        if len(st.tags) == 3:
+            add_tag("new")
+
+    k = 0
+    while k < 5 and not (st.cnt >= 14):
+        _round_248_256()
+        k += 1
+
+    # Rules 257-258
+    if st.cnt >= 13:
+        st.code += "ba"
+    st.tags = _each(st.tags, lambda t: "f" in t, lambda t: [t.upper()])
+
+    # Rules 259-264 group
+    if st.score >= 361:
+        st.code = "zb" + st.code
+    elif len(st.tags) > 4 and len(st.code) > 17:
+        st.score = st.score // 3
+    elif st.price > 228:
+        st.score = -19
+    elif st.price % 2 == 1:
+        st.code += "b1"
+    elif st.score == 13:
+        st.score += len(st.tags)
+    elif "x" in st.name:
+        st.code = _lpad(st.code, "-", 14)
+
+    # Rules 265-277
+    if 10 <= st.qty <= 120:
+        st.vip = not st.vip
+    if st.cnt >= 13 and 23 <= st.price <= 81:
+        st.qty = st.cnt
+    if "RRR" in st.name:
+        st.vip = not st.vip
+    st.tags = _each(st.tags, lambda t: t.startswith("b"), lambda t: [t + "bz"])
+    st.tags = st.tags[::-1]
+    if len(st.code) == 34:
+        st.vip = not st.vip
+    if st.qty % 6 == 0:
+        st.name = _lpad(st.name, "x", 33)
+    if st.region in ["north", "east", "west"]:
+        st.score += 5
+    if st.cnt >= 13:
+        st.name += "1"
+    st.tags = _each(st.tags, lambda t: t in ["GREENKXKAYR-R", "new"], lambda t: [t + "Kx"])
+    if st.cnt >= 13:
+        st.code = "z" + st.code
+    if st.vip or (not ovip):
+        st.qty += len(st.code)
+    if st.cnt >= 13:
+        st.code = "yR" + st.code
+
+    return {
+        "qty": int(st.qty),
+        "price": int(st.price),
+        "score": int(st.score),
+        "name": st.name,
+        "code": st.code,
+        "tags": list(st.tags),
+        "vip": bool(st.vip),
+        "region": st.region,
+    }
+```

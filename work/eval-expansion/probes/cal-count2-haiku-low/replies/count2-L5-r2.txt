@@ -1,0 +1,7 @@
+I counted by hand, with no code run. The three counts come from a segment decomposition: the three A's split the word into B/C runs whose lengths sum to 9.
+
+- **LINE = 69297.** Runs between A's are BCCB-free, and a forbidden CAC+{C,B} can only occur when a run ending in C is followed by an A and then a run starting with CC or CB. A transfer-matrix sum over the four runs gives 69297. A second, independently organised sum gave the same total.
+- **RING = 57972.** Each cyclic word with a marked A gives a cyclic sequence of three runs, so the count is 4M, where M = 14493 is the number of valid cyclic run-triples. M is the x⁹ coefficient of tr(T³), with T the same run-transfer matrix. The formula reproduces hand checks at total run lengths 0, 1, 2 and 3.
+- **NECKLACE = 4835.** By Burnside over the 12 rotations, only the identity and rotations by 4 and 8 fix any words (the A-count forces period 4). Valid period-4 words number 24, so (57972 + 2·24)/12 = 4835.
+
+ANSWER: 69297 | 57972 | 4835

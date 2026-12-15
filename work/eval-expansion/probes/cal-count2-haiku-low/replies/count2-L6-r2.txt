@@ -1,0 +1,13 @@
+The three counts are LINE = 56696, RING = 38185, NECKLACE = 2739. I worked these out by hand with no code, so treat them as unverified by execution.
+
+**Structure.** Since BC is forbidden, every maximal run of non-A letters is C^p B^q with q ≤ 3. So a word is A-runs separated by non-empty "gaps" of type X = C^p (p≥1), Y = B^q (q=1..3), or Z = C^p B^q (p,q≥1). The constraints are local to each A-run:
+- an A-run after an X gap must have length 1 (CAA);
+- an A-run before a Y gap must have length ≤ 2 (AAAB).
+
+**LINE.** Summing over the number of A-runs m (4 A's in total) with generating functions in the non-A letters gives 85 + 2574 + 19622 + 34415 = 56696, where the terms are m = 1, 2, 3, 4. I cross-checked m=2 and m=3 by two different groupings.
+
+**RING.** Counting labeled cyclic words through a transfer matrix over gap types, with the rotation-averaging identity RING = 14·Σₘ Nₘ/m, gives N₁ = 3, N₂ = 219, N₃ = 2721, N₄ = 6832. So RING = 42 + 1533 + 12698 + 23912 = 38185. I checked the length-7, two-A version of this method by direct enumeration (161 both ways).
+
+**NECKLACE.** By Burnside over the rotation group of Z₁₄, only the identity and the shift by 7 fix any 4-A word. The shift-by-7 fixed words are the length-7 cyclic words with 2 A's, which number 161. So NECKLACE = (38185 + 161)/14 = 2739.
+
+ANSWER: 56696 | 38185 | 2739

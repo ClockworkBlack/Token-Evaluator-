@@ -1,0 +1,5 @@
+Splitting H5 (27 stones) into 10 + 17 wins. I worked out Grundy values by hand for heap sizes up to 50 and checked the result, but the table is long and there is no code check, so treat it as high-confidence rather than verified.
+
+The Grundy values for the relevant heaps are g(50)=5, g(26)=6, g(25)=7, g(30)=4, g(27)=8 and g(44)=2. Their XOR is 10, which is nonzero, so the position is a win for the player to move. Splitting 27 into 10 and 17 replaces g(27)=8 with g(10)⊕g(17)=3⊕1=2. The new XOR is 10⊕8⊕2=0, so the opponent is left in a losing position.
+
+ANSWER: H5 -> 10 + 17

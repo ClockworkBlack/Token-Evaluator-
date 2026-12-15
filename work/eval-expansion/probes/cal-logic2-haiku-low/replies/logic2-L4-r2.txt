@@ -1,0 +1,11 @@
+The arrangement is fully determined. Working through the clues by hand, the case with kefir in house 4 and Dmitri in house 2 is the only one that survives every clue.
+
+Final arrangement (fruit, flower, sport, colour, drink, name):
+- House 1: plum, daisy, rowing, grey, cider, Kira
+- House 2: mango, rose, cricket, yellow, milk, Dmitri
+- House 3: apple, iris, rugby, teal, lemonade, Ines
+- House 4: fig, lily, archery, blue, kefir, Boris
+- House 5: banana, tulip, golf, brown, tea, Clara
+- House 6: peach, orchid, fencing, purple, cocoa, Lars
+
+ANSWER: [["plum", "daisy", "rowing", "grey", "cider", "Kira"], ["mango", "rose", "cricket", "yellow", "milk", "Dmitri"], ["apple", "iris", "rugby", "teal", "lemonade", "Ines"], ["fig", "lily", "archery", "blue", "kefir", "Boris"], ["banana", "tulip", "golf", "brown", "tea", "Clara"], ["peach", "orchid", "fencing", "purple", "cocoa", "Lars"]]

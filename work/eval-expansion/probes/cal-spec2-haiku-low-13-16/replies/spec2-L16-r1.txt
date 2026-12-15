@@ -1,0 +1,1929 @@
+The function below is a direct translation of rules 1 to 682. It applies each rule in order, runs the repeat blocks as while loops with the round limits, and uses if/elif chains for the groups so that only the first true rule in a group fires. Original values are kept in separate variables for the "original F" conditions. I could not execute it, so it is unverified beyond careful reading.
+
+```python
+import re
+
+
+def transform(rec):
+    def dig(x):
+        return str(abs(x) % 10)
+
+    def lp(s, ch, n):
+        if len(s) >= n:
+            return s
+        return ch * (n - len(s)) + s
+
+    def clamp(x, a, b):
+        if x < a:
+            return a
+        if x > b:
+            return b
+        return x
+
+    def dedup(lst):
+        out = []
+        for t in lst:
+            if t not in out:
+                out.append(t)
+        return out
+
+    def add_tag(lst, x):
+        return lst if x in lst else lst + [x]
+
+    def tagloop(lst, cond, act):
+        new = []
+        for t in lst:
+            if cond(t):
+                new.extend(act(t, new))
+            else:
+                new.append(t)
+        return new
+
+    def collapse(s):
+        return re.sub(r" {2,}", " ", s)
+
+    # Original values (before any rule)
+    oq = rec["qty"]
+    op = rec["price"]
+    osc = rec["score"]
+    onm = rec["name"]
+    ocd = rec["code"]
+    otg = list(rec["tags"])
+    ov = rec["vip"]
+    org = rec["region"]
+
+    # Current values
+    q = rec["qty"]
+    p = rec["price"]
+    sc = rec["score"]
+    nm = rec["name"]
+    cd = rec["code"]
+    tg = list(rec["tags"])
+    v = rec["vip"]
+    rg = rec["region"]
+    c = 0
+
+    # Rule 1
+    if "green" in tg:
+        c += 1
+    # Rule 2
+    if c >= 1:
+        nm = nm + "b0Q"
+    # Rule 3
+    if "bulk" in tg:
+        cd = nm[:3] + dig(q)
+
+    # Repeat 4-12, while sc < 23, at most 6 rounds
+    rounds = 0
+    while rounds < 6 and sc < 23:
+        # Group 4-9
+        if rg in ("east", "central"):
+            sc = sc * 2
+        elif len(tg) >= 3:
+            p, sc = sc, p
+        elif p > 509:
+            p = p + sc
+        elif sc < 7:
+            q = q + len(tg)
+        elif len(tg) <= 1:
+            q = q + 7
+        else:
+            q = q - 12
+        # Rule 10
+        if "old" in tg or not v:
+            p = p - 5
+        # Rule 11
+        if len(tg) <= 4:
+            q = q + len(tg)
+        # Rule 12
+        sc = sc + 11
+        rounds += 1
+
+    # Rule 13
+    if c >= 1:
+        p = p - 6
+    # Rule 14
+    if oq > 44:
+        sc = p * 2 + q // 2 - 19
+    # Rule 15
+    if not (len(cd) >= 7):
+        tg = tg[::-1]
+    # Rule 16
+    tg = tagloop(tg, lambda t: t.startswith("bl"), lambda t, new: [t + "x0"])
+    # Rule 17
+    if 17 <= q <= 30:
+        nm = nm.replace(" ", "")
+    # Rule 18
+    if len(cd) <= 2:
+        p = p // 3
+    # Group 19-24
+    if sc % 4 == 0:
+        p = p + 7
+    elif q < 21:
+        nm, cd = cd, nm
+    elif not v and q <= 31:
+        cd = "z0Q" + cd
+    elif v and len(tg) < 5:
+        cd = cd.lower()
+    elif oq % 2 == 1:
+        cd = cd.lower()
+    elif len(tg) <= 2:
+        nm = "cK" + nm
+    # Rule 25
+    if sc >= 23:
+        sc = sc * 2
+    # Rule 26
+    if "old" in tg:
+        tg = add_tag(tg, "red")
+    # Rule 27
+    if not v:
+        p = c
+    # Rule 28
+    tg = tagloop(tg, lambda t: len(t) >= 4, lambda t, new: [] if t in new else [t])
+    # Rule 29
+    if p > 0:
+        q = q * 3
+
+    # Repeat 30-38, while q > 56, at most 4 rounds
+    rounds = 0
+    while rounds < 4 and q > 56:
+        # Group 30-35
+        if q <= 63:
+            cd = "x-" + cd
+        elif "b" not in nm:
+            p = p + len(tg)
+        elif len(tg) > 4:
+            q = q + len(tg)
+        elif len(nm) >= 14:
+            cd = cd.upper()
+        elif "5" in cd:
+            q = q + 12
+        elif v:
+            cd = cd.upper()
+        # Rule 36
+        q = q - 23
+        # Rule 37
+        if q < 54:
+            nm = nm.upper()
+        # Rule 38
+        if p <= 0:
+            q = q + len(cd)
+        rounds += 1
+
+    # Rule 39
+    if c >= 1:
+        q = q - 22
+    # Rule 40
+    if len(cd) == 3 or p < 3:
+        cd = cd[::-1]
+    # Rule 41
+    if q % 5 == 0:
+        cd = nm[:3] + dig(q)
+    # Rule 42
+    if q % 2 == 0:
+        q = p * 2 + sc // 4 - 11
+    # Rule 43
+    nm, cd = cd, nm
+    # Rule 44
+    if 13 <= q <= 17:
+        q = p * 2 + p // 3 - 14
+    # Rule 45
+    if len(nm) == 6:
+        v = True
+    # Rule 46
+    if p % 2 == 0:
+        c += 1
+    # Rule 47
+    if c >= 1:
+        cd = "Rxa" + cd
+
+    # Group 48-53
+    if len(ocd) == 8:
+        cd = cd.upper()
+    elif "green" in tg and not v:
+        cd = collapse(cd)
+    elif p <= 0:
+        sc = sc + q
+    elif "B" in cd:
+        nm = nm.upper()
+    elif len(tg) >= 5:
+        nm, cd = cd, nm
+    elif cd.startswith("Rx"):
+        tg = dedup(tg)
+
+    # Rule 54
+    if len(nm) >= 11 or p < 1:
+        cd = nm[:3] + dig(q)
+    # Rule 55
+    if v:
+        p = q * 2 + sc // 4 - 17
+    # Rule 56
+    if cd.startswith("Rx"):
+        c += 2
+    # Rule 57
+    if c >= 1:
+        nm = nm + "0"
+    # Rule 58
+    if q > 53:
+        q = p * 4 + sc // 5 - 7
+    # Rule 59
+    tg = add_tag(tg, "gift")
+    # Rule 60
+    rg = "north"
+    # Rule 61
+    tg = tg[:2]
+    # Rule 62
+    if "K" in ocd and c >= 1:
+        q = c
+    # Rule 63
+    if p <= 560:
+        nm, cd = cd, nm
+    # Rule 64
+    if cd.startswith("ej"):
+        nm = "KK" + nm
+    # Rule 65
+    if len(cd) < 8:
+        tg = [t for t in tg if t != "old"]
+    # Rule 66
+    if len(tg) <= 1:
+        p = p * 3
+    # Rule 67
+    if c >= 2 and sc % 2 == 0:
+        sc = c
+    # Rule 68
+    if "0" in cd:
+        v = not v
+    # Rule 69
+    if sc % 6 == 0:
+        q = q * 4 + p // 5 - 12
+    # Rule 70
+    if len(tg) <= 1:
+        nm = lp(nm, "-", 6)
+    # Rule 71
+    if len(nm) < 9:
+        q = sc * 3 + q // 2 - 10
+    # Rule 72
+    tg = tagloop(tg, lambda t: t.endswith("ed"), lambda t, new: [])
+    # Rule 73
+    if "0" in cd:
+        tg = dedup(tg)
+    # Rule 74
+    tg = tagloop(tg, lambda t: "b" in t, lambda t, new: [t.upper()])
+    # Rule 75
+    if 18 <= oq <= 24:
+        c += 2
+    # Rule 76
+    if c >= 2:
+        p = p - 24
+    # Rule 77
+    tg = tagloop(tg, lambda t: t in ["BLUEX0", "gift", "old"], lambda t, new: ["promo"])
+    # Rule 78
+    if len(tg) > 1:
+        p = p + sc
+    # Rule 79
+    if len(tg) <= 1:
+        nm = nm.replace("d", "b")
+    # Rule 80
+    if org in ("north", "central"):
+        p = p - 6
+    # Rule 81
+    if 4 <= sc <= 69 or len(nm) == 9:
+        c += 1
+    # Rule 82
+    if c >= 4:
+        sc = sc - 10
+    # Rule 83
+    tg = dedup(tg)
+    # Rule 84
+    cd = cd.replace("0", "9")
+    # Rule 85
+    if c >= 3 and p <= -21:
+        q = q + len(cd)
+
+    # Group 86-91
+    if -20 <= p <= 14:
+        q = q + len(tg)
+    elif len(nm) < 8:
+        p = p * 3
+    elif len(nm) >= 19:
+        tg = add_tag(tg, "green")
+    elif org == "east":
+        tg = add_tag(tg, "green")
+    elif len(tg) == 1:
+        q = 8956
+    elif org in ("north", "west"):
+        cd = cd.replace(" ", "")
+
+    # Rule 92
+    if len(tg) <= 1:
+        q = q - 4
+    # Rule 93
+    if c >= 2 and q % 6 == 0:
+        sc = c
+    # Rule 94
+    if v:
+        tg = add_tag(tg, "new")
+
+    # Group 95-100
+    if q < -4:
+        tg = sorted(tg)
+    elif q % 6 == 0 and len(tg) >= 2:
+        tg = tg[:1]
+    elif q < 260:
+        q = q + 18
+    elif p % 2 == 1:
+        nm = nm.replace("AR", "-Q")
+    elif len(cd) >= 8:
+        cd = collapse(cd)
+    elif len(tg) > 2:
+        tg = [t for t in tg if t != "new"]
+
+    # Rule 101
+    if -23 <= p <= -6:
+        tg = add_tag(tg, "sale")
+    # Rule 102
+    if p <= -24:
+        p = p * 4 + q // 5 - 3
+    # Rule 103
+    p = p + len(nm)
+    # Rule 104
+    if not (len(tg) > 2):
+        nm = "a0" + nm
+    # Rule 105
+    if len(nm) <= 8:
+        c += 3
+    # Rule 106
+    if c >= 4:
+        nm = "K" + nm
+    # Rule 107
+    if q < 15:
+        cd = nm[:2] + dig(q)
+    # Rule 108
+    if len(cd) < 4:
+        cd = nm[:4] + dig(q)
+    # Rule 109
+    if sc > 1:
+        p = p + 2
+    # Rule 110
+    if len(tg) == 3:
+        rg = "west"
+    # Rule 111
+    if cd.startswith("Rxa"):
+        cd = lp(cd, "x", 7)
+    # Rule 112
+    if len(cd) <= 5:
+        q = clamp(q, -8011, 797)
+    # Rule 113
+    if len(tg) >= 3 and len(cd) <= 13:
+        sc = sc + 12
+    # Rule 114
+    if c >= 4:
+        q = q * 2
+    # Rule 115
+    if p % 5 == 0:
+        sc = clamp(sc, 2, 54)
+    # Rule 116
+    if sc > 83:
+        p, sc = sc, p
+    # Rule 117
+    if p > 5:
+        p = p + len(cd)
+    # Rule 118
+    if "K" in nm:
+        q = q + len(cd)
+    # Rule 119
+    if c >= 2 or cd.startswith("cbc"):
+        q = q + len(nm)
+    # Rule 120
+    if sc % 2 == 1 and 69 <= q <= 93:
+        q = q + 15
+    # Rule 121
+    if v:
+        cd = cd[::-1]
+
+    # Group 122-127
+    if c >= 4:
+        nm = nm.strip(" ")
+    elif v:
+        sc = sc + q
+    elif q % 2 == 0:
+        v = False
+    elif len(cd) < 6:
+        tg = dedup(tg)
+    elif p % 5 == 0:
+        sc = sc + 2
+
+    # Rule 128
+    if p >= 282:
+        c += 1
+    # Rule 129
+    if c >= 5:
+        p = p - 15
+    # Rule 130
+    if "ADA" in cd or "1E" in nm:
+        rg = "central"
+    # Rule 131
+    if rg in ("west", "central"):
+        sc = sc + q
+    # Rule 132
+    tg = tagloop(tg, lambda t: len(t) <= 3, lambda t, new: [t.upper()])
+    # Rule 133
+    if c >= 6 and "promo" in tg:
+        q = c
+    # Rule 134
+    nm = nm.replace(" ", "")
+    # Rule 135
+    cd = cd + "a0y"
+    # Rule 136
+    tg = tagloop(tg, lambda t: t in ["promo", "sale"], lambda t, new: [t.upper()])
+    # Rule 137
+    if p > 4:
+        c += 1
+    # Rule 138
+    if c >= 4:
+        v = not v
+    # Rule 139
+    if not (len(nm) > 10):
+        p = p - 25
+    # Rule 140
+    if onm.startswith("D") or "green" in tg:
+        p = p % 12
+    # Rule 141
+    if c >= 5 and rg == "west":
+        sc = c
+    # Rule 142
+    p = p // 3
+    # Rule 143
+    if "BULK" in tg:
+        p = q * 2 + q // 5 - 8
+    # Rule 144
+    if len(tg) >= 3:
+        c += 3
+    # Rule 145
+    if c >= 6:
+        sc = sc - 17
+    # Rule 146
+    if oq > 40:
+        tg = tg[::-1]
+    # Rule 147
+    nm = nm[::-1]
+    # Rule 148
+    if len(nm) < 8:
+        tg = add_tag(tg, "red")
+    # Rule 149
+    if len(tg) <= 3:
+        q = q + 4
+    # Rule 150
+    if op % 2 == 0 or cd.startswith("Ka0"):
+        sc = sc + len(tg)
+    # Rule 151
+    if "ima" in cd:
+        cd = nm[:3] + dig(q)
+    # Rule 152
+    if q < 11:
+        cd = cd + "-0"
+    # Rule 153
+    if q < 182:
+        c += 3
+    # Rule 154
+    if c >= 5:
+        p = p + 24
+    # Rule 155
+    if len(tg) > 1:
+        sc = sc + len(tg)
+    # Rule 156
+    if q % 2 == 1:
+        c += 3
+    # Rule 157
+    if c >= 11:
+        p = p + 6
+    # Rule 158
+    if len(tg) > 2:
+        c += 1
+    # Rule 159
+    if c >= 7:
+        sc = sc - 25
+    # Rule 160
+    if 3 <= p <= 16:
+        q = q + 23
+    # Rule 161
+    tg = tagloop(tg, lambda t: t.endswith("n"), lambda t, new: ["flash"])
+    # Rule 162
+    if "S" in nm:
+        p = p * 3
+    # Rule 163
+    if q > 53:
+        q = q + len(tg)
+    # Rule 164
+    q = q // 2
+    # Rule 165
+    tg = tagloop(tg, lambda t: t in ["NEW", "SALE", "red"], lambda t, new: [t + "z-"])
+    # Rule 166
+    tg = tagloop(tg, lambda t: t.startswith("P"), lambda t, new: ["gift"])
+    # Rule 167
+    tg = tagloop(tg, lambda t: t in ["BULK", "gift", "redz-"], lambda t, new: ["zz"])
+    # Rule 168
+    if -21 <= sc <= 80:
+        sc = q * 2 + sc // 5 - 14
+    # Rule 169
+    tg = tagloop(tg, lambda t: t in ["NEWz-"], lambda t, new: ["gift"])
+
+    # Group 170-175
+    if org in ("south", "west", "central") and sc % 2 == 1:
+        sc = sc // 4
+    elif q > 805:
+        p = p + 18
+    elif len(nm) == 10:
+        p = p * 3
+    elif v:
+        v = not v
+    elif q > 804:
+        tg = sorted(tg)
+    elif q % 2 == 1:
+        sc = sc + len(nm)
+
+    # Rule 176
+    if len(cd) <= 9:
+        nm = nm.replace("a", "yz")
+    # Rule 177
+    if len(otg) <= 1 and "zz" in tg:
+        cd = cd.lower()
+    # Rule 178
+    if "ra0" in cd:
+        q = sc * 3 + p // 3 - 11
+    # Rule 179
+    if len(nm) > 14:
+        cd = "xa" + cd
+    # Rule 180
+    if not (q % 2 == 1):
+        q = q + len(tg)
+    # Rule 181
+    if p % 2 == 1:
+        sc = sc - 8
+    # Rule 182
+    if cd.startswith("ob") or p > 15:
+        sc = sc + 4
+    # Rule 183
+    if op > 595 and 2 <= p <= 78:
+        sc = sc // 3
+    # Rule 184
+    if len(cd) <= 16:
+        nm = nm + "1aK"
+    # Rule 185
+    if len(tg) <= 2:
+        sc = sc + len(tg)
+    # Rule 186
+    cd = "-0z" + cd
+    # Rule 187
+    if len(tg) == 3:
+        nm = lp(nm, "-", 12)
+    # Rule 188
+    if v:
+        tg = add_tag(tg, "bulk")
+    # Rule 189
+    sc = sc + 23
+    # Rule 190
+    tg = tagloop(tg, lambda t: "z" in t, lambda t, new: [t.upper()])
+    # Rule 191
+    if c >= 14 and v:
+        q = c
+    # Rule 192
+    if q > 25:
+        tg = tg[::-1]
+    # Rule 193
+    sc = sc + 20
+    # Rule 194
+    if len(tg) >= 4:
+        cd = cd[:12]
+    # Rule 195
+    if sc % 5 == 0 or p == 1426:
+        cd = cd.replace(" ", "")
+    # Rule 196
+    if q == 406:
+        cd = nm[:3] + dig(q)
+    # Rule 197
+    tg = tagloop(tg, lambda t: "g" in t, lambda t, new: ["old"])
+    # Rule 198
+    tg = tagloop(tg, lambda t: t in ["SALEZ-", "bulk", "old"], lambda t, new: [t.upper()])
+    # Rule 199
+    if p == 45:
+        nm, cd = cd, nm
+    # Rule 200
+    if p <= 24 or sc == 212:
+        tg = tg[:1]
+    # Rule 201
+    tg = tagloop(tg, lambda t: t.startswith("B"), lambda t, new: [t + "0zb"])
+
+    # Repeat 202-210, while q < 218, at most 6 rounds
+    rounds = 0
+    while rounds < 6 and q < 218:
+        # Rule 202
+        if sc % 2 == 1 or c >= 6:
+            p = p - 10
+        # Rule 203
+        if p % 2 == 0:
+            q = q + 25
+        # Group 204-209
+        if v or sc <= 5:
+            p = p * 3
+        elif "j" in nm or p >= 64:
+            q = q + len(tg)
+        elif len(tg) >= 3:
+            q = q - 7
+        elif nm.startswith("Q") or c >= 8:
+            sc = sc + 10
+        elif sc % 4 == 0:
+            p = p - 1
+        elif sc % 2 == 0 and p % 2 == 1:
+            sc = sc * 3
+        # Rule 210
+        q = q + 35
+        rounds += 1
+
+    # Rule 211
+    if len(cd) < 11:
+        v = False
+    # Rule 212
+    q = q + p
+    # Rule 213
+    if "3" in ocd and (sc % 2 == 0 and not v):
+        tg = dedup(tg)
+    # Rule 214
+    if len(cd) < 18 and cd.startswith("-0"):
+        nm = "9Q0" + nm
+    # Rule 215
+    if rg in ("north", "east"):
+        q = q - 2
+    # Rule 216
+    if 31 <= sc <= 45:
+        cd = cd + "0-"
+    # Rule 217
+    if rg == "north":
+        nm = lp(nm, "0", 13)
+    # Rule 218
+    if nm.startswith("9"):
+        sc = sc * 4 + sc // 3 - 15
+    # Rule 219
+    tg = tagloop(tg, lambda t: t.startswith("fl"), lambda t, new: [t.upper()])
+
+    # Group 220-225
+    if osc > 32:
+        nm = lp(nm, "0", 16)
+    elif v:
+        tg = [t for t in tg if t != "blue"]
+    elif sc > 145:
+        p = p // 5
+    elif "ZZ" not in tg:
+        p = p % 9
+    elif p % 2 == 0:
+        sc = sc + q
+    elif len(tg) >= 4:
+        q = q + 14
+
+    # Rule 226
+    if c >= 12 and len(tg) < 2:
+        p = c
+    # Rule 227
+    tg = tagloop(tg, lambda t: t in ["BULK0zb", "FLASH"], lambda t, new: [t + "xzQ"])
+    # Rule 228
+    if v:
+        c += 3
+    # Rule 229
+    if c >= 7:
+        p = p + 6
+    # Rule 230
+    if len(nm) < 20:
+        cd = cd.replace("-", "")
+    # Rule 231
+    q = q + 4
+    # Rule 232
+    if op % 2 == 0 and len(nm) <= 25 and q % 2 == 0:
+        q = q + len(tg)
+    # Rule 233
+    if sc <= 440 or len(nm) == 24:
+        nm = "01" + nm
+    # Rule 234
+    if q <= 259:
+        nm = nm.replace("1", "")
+
+    # Group 235-240
+    if sc % 2 == 1:
+        q = q + sc
+    elif len(cd) < 11:
+        p = 0
+    elif len(tg) == 1:
+        cd = lp(cd, "x", 13)
+    elif c >= 10:
+        p = p * 3
+    elif p <= 44:
+        sc = sc + 5
+    elif nm.startswith("0") and q % 2 == 1:
+        cd = lp(cd, "0", 13)
+
+    # Rule 241
+    if sc % 2 == 1:
+        cd = "Q-" + cd
+    # Rule 242
+    if not (p < 44):
+        sc = sc + 20
+    # Rule 243
+    if sc % 2 == 1:
+        nm = nm + "z0"
+    # Rule 244
+    if p > 12:
+        cd, nm = nm, cd
+    # Rule 245
+    tg = tagloop(tg, lambda t: len(t) >= 5, lambda t, new: [t + "c"])
+    # Rule 246
+    if p % 2 == 0:
+        nm = nm + "y-"
+    # Rule 247
+    if len(tg) >= 3:
+        cd = cd.replace("E", "Q1")
+    # Rule 248
+    if sc < 578:
+        c += 3
+    # Rule 249
+    if c >= 8:
+        nm = nm + "1z"
+    # Rule 250
+    if sc >= 52:
+        q = q - 11
+    # Rule 251
+    if "SALEZ-c" in tg:
+        cd = "-Q" + cd
+    # Rule 252
+    if "z" in nm:
+        q = q + len(nm)
+    # Rule 253
+    if len(tg) >= 3:
+        q = q * 3
+    # Rule 254
+    q = q + len(tg)
+    # Rule 255
+    sc = q * 3 + sc // 2 - 11
+    # Rule 256
+    tg = tagloop(tg, lambda t: "Z" in t, lambda t, new: [t.upper()])
+
+    # Repeat 257-259, while sc > 3634, at most 6 rounds
+    rounds = 0
+    while rounds < 6 and sc > 3634:
+        sc = sc - 12925
+        if len(tg) <= 3:
+            tg = add_tag(tg, "sale")
+        tg = tagloop(tg, lambda t: t.startswith("OL"), lambda t, new: [t + "0"])
+        rounds += 1
+
+    # Rule 260
+    if len(tg) == 3:
+        sc = clamp(sc, -149, 365345)
+    # Rule 261
+    if p >= 0 and "ZZ" in tg:
+        nm = nm.replace("0a", "Rx")
+    # Rule 262
+    if q % 2 == 0:
+        q = q * 3 + q // 4 - 14
+    # Rule 263
+    if not v:
+        tg = tg[::-1]
+    # Rule 264
+    if q > 740:
+        p = p + 14
+    # Rule 265
+    if op == 952 or len(tg) >= 4:
+        sc = sc + 10
+    # Rule 266
+    cd = "z" + cd
+    # Rule 267
+    if "OLD" in tg:
+        tg = sorted(tg)
+    # Rule 268
+    nm = "90" + nm
+    # Rule 269
+    if len(tg) < 3:
+        cd = cd[::-1]
+    # Rule 270
+    if not v:
+        cd = cd.replace("-u", "z9")
+    # Rule 271
+    if c >= 11 or ("aK" in nm or nm.startswith("90Q")):
+        cd, nm = nm, cd
+    # Rule 272
+    if not (len(tg) >= 4):
+        c += 3
+    # Rule 273
+    if c >= 8:
+        p = p - 12
+
+    # Group 274-279
+    if "ZZ" not in tg:
+        q = 4490
+    elif len(cd) < 18:
+        sc = sc * 3
+    elif sc % 2 == 0:
+        cd = cd.replace(" ", "")
+    elif p < 14:
+        v = not v
+    elif len(tg) < 3:
+        tg = tg[:3]
+    elif len(tg) <= 3:
+        tg = sorted(tg)
+
+    # Rule 280
+    tg = tagloop(tg, lambda t: t in ["FLASHxzQc"], lambda t, new: [t.upper()])
+    # Rule 281
+    if rg in ("south", "east", "central"):
+        sc = sc // 5
+    # Rule 282
+    if len(onm) > 11:
+        c += 1
+    # Rule 283
+    if c >= 17:
+        v = not v
+    # Rule 284
+    if sc % 6 == 0:
+        nm = "bbb" + nm
+    # Rule 285
+    tg = tagloop(tg, lambda t: t in ["BULK0zbxzQc", "OLD0", "OLD000"], lambda t, new: ["gift"])
+    # Rule 286
+    tg = tagloop(tg, lambda t: t in ["FLASHXZQC", "OLD0000"], lambda t, new: [t + "R0"])
+    # Rule 287
+    if sc % 2 == 1:
+        nm = nm.replace("z", "-K")
+    # Rule 288
+    if not v:
+        p = p + 3
+    # Rule 289
+    if len(tg) == 4:
+        v = not v
+    # Rule 290
+    if c >= 12 or len(nm) >= 17:
+        p = p * 2
+    # Rule 291
+    if q % 2 == 0:
+        c += 1
+    # Rule 292
+    if c >= 18:
+        sc = sc + 5
+    # Rule 293
+    if c >= 19 and nm.startswith("y0a"):
+        sc = c
+    # Rule 294
+    if not (len(nm) > 18):
+        sc = sc * 2 + q // 4 - 16
+    # Rule 295
+    if "f" in ocd and org in ("north", "south", "west"):
+        tg = add_tag(tg, "green")
+    # Rule 296
+    if p > 5:
+        p = p + 4
+    # Rule 297
+    if "1" in cd:
+        p = p * 3
+    # Rule 298
+    if sc % 2 == 0:
+        q = q + 11
+    # Rule 299
+    if rg in ("north", "south", "east"):
+        v = not v
+    # Rule 300
+    if q % 6 == 0:
+        nm = nm.replace("0-", "")
+    # Rule 301
+    if p % 5 != 0:
+        p = p + len(nm)
+    # Rule 302
+    if oq == 12 or nm.startswith("K"):
+        q = q * 3
+    # Rule 303
+    tg = tagloop(tg, lambda t: "s" in t, lambda t, new: ["gift"])
+    # Rule 304
+    if p % 2 == 0:
+        sc = clamp(sc, -14877, 3058)
+    # Rule 305
+    if p >= 60:
+        rg = "central"
+    # Rule 306
+    if q % 6 == 0:
+        tg = add_tag(tg, "new")
+    # Rule 307
+    q = q + len(tg)
+    # Rule 308
+    if c >= 17 and not v:
+        p = p + 15
+    # Rule 309
+    if "OLD00" in tg:
+        cd = "c9K" + cd
+
+    # Repeat 310-318, while not (c >= 22), at most 6 rounds
+    rounds = 0
+    while rounds < 6 and not (c >= 22):
+        # Rule 310
+        if "9K" in cd:
+            nm, cd = cd, nm
+        # Group 311-316
+        if q % 3 == 0:
+            sc = sc * 2
+        elif len(cd) < 22:
+            tg = add_tag(tg, "bulk")
+        elif sc % 2 == 1:
+            q = q - 20
+        elif rg in ("north", "west"):
+            q = q + 18
+        elif q % 2 == 1:
+            cd = "aK" + cd
+        elif p % 2 == 0 and q % 2 == 0:
+            sc = sc + 10
+        # Rule 317
+        sc = sc + len(tg)
+        # Rule 318
+        c += 1
+        rounds += 1
+
+    # Rule 319
+    if c >= 15:
+        p = p + 7
+    # Rule 320
+    if cd.startswith("aK"):
+        q = 20291
+    # Rule 321
+    if p % 2 == 0:
+        q = q + 16
+    # Rule 322
+    if len(tg) > 5:
+        sc = sc + 13
+
+    # Repeat 323-331, while q > 4492, at most 6 rounds
+    rounds = 0
+    while rounds < 6 and q > 4492:
+        # Rule 323
+        nm, cd = cd, nm
+        # Rule 324
+        if q % 2 == 0:
+            cd = cd + "c9"
+        # Group 325-330
+        if not v:
+            v = True
+        elif q < 4503:
+            cd = cd.upper()
+        elif len(tg) < 3:
+            v = not v
+        elif len(nm) > 22:
+            cd = cd + "y"
+        elif len(tg) > 4 and "bulk" in tg:
+            p = p + len(cd)
+        elif len(tg) < 4:
+            cd = "Q" + cd
+        # Rule 331
+        q = q - 16655
+        rounds += 1
+
+    # Rule 332
+    if q <= -12153:
+        p = p + len(cd)
+    # Rule 333
+    q = q + sc
+    # Rule 334
+    if "0a" in cd or 23 <= p <= 32:
+        cd = "Q" + cd
+    # Rule 335
+    tg = add_tag(tg, "old")
+    # Rule 336
+    cd = collapse(cd)
+    # Rule 337
+    if rg == "west":
+        tg = add_tag(tg, "red")
+
+    # Group 338-343
+    if sc % 4 == 0:
+        cd = cd + "c"
+    elif len(cd) >= 20:
+        nm = nm.replace(" ", "")
+    elif c >= 20 or nm.startswith("0"):
+        nm = nm[::-1]
+    elif q % 2 == 1:
+        tg = add_tag(tg, "blue")
+    elif "9Q0" in cd:
+        cd = lp(cd, "x", 21)
+    elif v:
+        nm = nm + "-"
+
+    # Rule 344
+    if sc % 6 != 0:
+        p = p + 25
+    # Rule 345
+    if not v:
+        p = p // 4
+    # Rule 346
+    if cd.startswith("9"):
+        sc = sc + 24
+
+    # Group 347-352
+    if sc % 5 == 0:
+        sc = 3079
+    elif len(tg) == 6:
+        nm = lp(nm, "0", 45)
+    elif len(tg) <= 3:
+        tg = add_tag(tg, "bulk")
+    elif q % 4 == 0 and len(cd) > 16:
+        cd = collapse(cd)
+    elif len(tg) < 5:
+        rg = "south"
+    elif "bulk" in tg:
+        p = p + 15
+
+    # Rule 353
+    if rg in ("south", "east") or len(cd) > 17:
+        tg = [t for t in tg if t != "green"]
+    # Rule 354
+    tg = tagloop(tg, lambda t: t.startswith("bu"), lambda t, new: [t.upper()])
+    # Rule 355
+    q = q - 22
+    # Rule 356
+    if q % 6 == 0:
+        cd, nm = nm, cd
+    # Rule 357
+    if "BULK" in tg:
+        p = p - 20
+    # Rule 358
+    tg = tagloop(tg, lambda t: t.startswith("OL"), lambda t, new: [t + "a"])
+    # Rule 359
+    tg = tagloop(tg, lambda t: len(t) <= 4, lambda t, new: [t + "QQ"])
+    # Rule 360
+    if rg in ("north", "west", "central") and p % 3 == 0:
+        c += 1
+    # Rule 361
+    if c >= 16:
+        v = not v
+    # Rule 362
+    if not v:
+        cd = cd + "bRz"
+    # Rule 363
+    if q % 2 == 1 and len(tg) <= 4:
+        cd = cd[:22]
+    # Rule 364
+    if 19 <= p <= 60:
+        p = p // 5
+    # Rule 365
+    tg = tg[::-1]
+    # Rule 366
+    p = p + len(tg)
+    # Rule 367
+    if nm.startswith("9"):
+        p = p * 2
+    # Rule 368
+    tg = tagloop(tg, lambda t: t in ["OLD000000a", "newQQ", "oldQQ"], lambda t, new: ["zz"])
+    # Rule 369
+    if sc % 4 == 0 and osc % 2 == 1:
+        sc = c
+    # Rule 370
+    tg = tagloop(tg, lambda t: t in ["OLDaQQ", "blueQQ", "giftQQ"], lambda t, new: [t + "90R"])
+    # Rule 371
+    if 10 <= p <= 11:
+        sc = sc - 6
+    # Rule 372
+    if 8 <= p <= 16 and "BULKQQ" in tg:
+        sc = sc * 3
+    # Rule 373
+    if len(tg) == 6:
+        p = p + 5
+    # Rule 374
+    if cd.startswith("9"):
+        sc = sc - 1
+
+    # Group 375-380
+    if len(nm) < 22:
+        p = p - 4
+    elif nm.startswith("9") or oq % 2 == 0:
+        q = -963929
+    elif len(nm) < 27:
+        p = p - 17
+    elif cd.startswith("90Q"):
+        q = q + p
+    elif q % 2 == 1:
+        cd = cd[:47]
+    else:
+        nm = collapse(nm)
+
+    # Rule 381
+    if "p" in onm:
+        nm, cd = cd, nm
+    # Rule 382
+    if len(cd) >= 18:
+        p = p // 4
+    # Rule 383
+    if "aK" in nm:
+        p = p - 9
+    # Rule 384
+    if not (sc >= 14):
+        sc = sc - 16
+    # Rule 385
+    if nm.startswith("90Q"):
+        cd = nm[:4] + dig(q)
+    # Rule 386
+    if len(tg) <= 6:
+        p = p // 2
+    # Rule 387
+    if nm.startswith("00"):
+        cd = nm[:2] + dig(q)
+    # Rule 388
+    if len(cd) == 13:
+        cd = nm[:2] + dig(q)
+    # Rule 389
+    if len(onm) == 5:
+        sc = sc // 5
+    # Rule 390
+    cd = cd[::-1]
+    # Rule 391
+    if p <= -3:
+        tg = tg[:3]
+    # Rule 392
+    if "sale" in otg:
+        sc = sc - 15
+    # Rule 393
+    if v:
+        nm = nm.replace("--", "")
+    # Rule 394
+    tg = tagloop(tg, lambda t: t in ["redQQ"], lambda t, new: [t.upper()])
+    # Rule 395
+    if p % 2 == 1:
+        c += 1
+    # Rule 396
+    if c >= 17:
+        p = p - 8
+    # Rule 397
+    if c >= 23:
+        sc = c
+
+    # Group 398-403
+    if p <= -8:
+        v = False
+    elif v:
+        tg = tg[:3]
+    elif c >= 23:
+        nm = nm.replace("Kc", "")
+    elif "FLASHXZQCR0" in tg:
+        q = q + len(nm)
+    elif len(cd) <= 18:
+        q = q + len(tg)
+    elif len(cd) == 45:
+        q = q * 2
+
+    # Rule 404
+    v = False
+    # Rule 405
+    cd = "c0" + cd
+    # Rule 406
+    if not (q >= -963924):
+        sc = sc + 9
+    # Rule 407
+    if "SALEZ-C" in tg:
+        cd = cd.replace("--", "")
+    # Rule 408
+    if p <= 0:
+        q, p = p, q
+    # Rule 409
+    sc = sc * 2
+    # Rule 410
+    if len(nm) <= 20 and c >= 17:
+        c += 2
+    # Rule 411
+    if c >= 23:
+        cd = "yRx" + cd
+    # Rule 412
+    tg = tagloop(tg, lambda t: t in ["OLD00000a", "OLD0000R0a", "OLDaQQ90R"], lambda t, new: [t + "xRR"])
+    # Rule 413
+    tg = tagloop(tg, lambda t: t.startswith("F"), lambda t, new: ["bulk"])
+    # Rule 414
+    cd = cd + "-c"
+    # Rule 415
+    if -10 <= q <= -9:
+        q = p * 4 + q // 5 - 16
+    # Rule 416
+    if p > 1:
+        p = p + 16
+    # Rule 417
+    if "c02" in cd:
+        tg = sorted(tg)
+    # Rule 418
+    if p % 2 == 0:
+        c += 2
+    # Rule 419
+    if c >= 18:
+        cd = cd + "cRa"
+    # Rule 420
+    if len(cd) < 19 or sc == 46:
+        cd, nm = nm, cd
+    # Rule 421
+    if c >= 26 and len(tg) > 4:
+        q = c
+    # Rule 422
+    if ("0y" in cd and len(tg) < 3) and oq % 3 == 0:
+        q = q // 4
+    # Rule 423
+    if "giftQQ90R" in tg and cd.startswith("9"):
+        p = p + len(tg)
+    # Rule 424
+    if "0" in nm:
+        nm = nm[:20]
+    # Rule 425
+    if p % 2 == 1:
+        cd = collapse(cd)
+    # Rule 426
+    tg = tagloop(tg, lambda t: t.endswith("RR"), lambda t, new: [t.upper()])
+    # Rule 427
+    if len(nm) == 20:
+        tg = dedup(tg)
+    # Rule 428
+    if cd.startswith("yR"):
+        c += 2
+    # Rule 429
+    if c >= 24:
+        nm = nm + "xb"
+    # Rule 430
+    if len(cd) > 24 and len(tg) >= 4:
+        c += 1
+    # Rule 431
+    if c >= 18:
+        nm = "-" + nm
+
+    # Group 432-437
+    if p % 2 == 0:
+        p = p + len(nm)
+    elif "aK" in cd:
+        sc = sc + 11
+    elif q % 2 == 0:
+        nm = nm + "cx"
+    elif c >= 23:
+        p = p * 3
+    elif len(tg) >= 4 or q % 5 == 0:
+        q = q - 22
+    elif len(cd) <= 23:
+        nm = nm[::-1]
+
+    # Rule 438
+    tg = tagloop(tg, lambda t: t in ["blueQQ90R", "green"], lambda t, new: ["bulk"])
+    # Rule 439
+    if sc % 4 == 0:
+        cd = cd + "-y"
+    # Rule 440
+    if p == 1067:
+        p = p % 3
+    # Rule 441
+    if q <= -7:
+        sc = sc * 3
+    # Rule 442
+    if sc == 18474 and len(nm) >= 18:
+        nm = "z" + nm
+
+    # Group 443-448
+    if v or q < -11:
+        nm = nm[::-1]
+    elif q < -6:
+        sc = sc + len(tg)
+    elif len(tg) == 5 and "giftQQ90R" in tg:
+        tg = tg[::-1]
+    elif org == "central":
+        q = q % 14
+    elif q <= -3 or len(cd) <= 22:
+        p = p + len(tg)
+    elif len(tg) > 3:
+        p = clamp(p, 568, 98495)
+
+    # Rule 449
+    if not (len(nm) == 12):
+        sc = sc // 3
+    # Rule 450
+    nm = lp(nm, "x", 14)
+    # Rule 451
+    tg = tagloop(tg, lambda t: t in ["BULKQQ", "REDQQ"], lambda t, new: [t + "Q"])
+    # Rule 452
+    if len(nm) < 16:
+        p = p % 12
+    # Rule 453
+    if nm.startswith("xxx"):
+        cd = cd.replace("a-", "9-")
+    # Rule 454
+    tg = tagloop(tg, lambda t: t.startswith("b"), lambda t, new: ["red"])
+    # Rule 455
+    tg = tagloop(tg, lambda t: t.startswith("zz"), lambda t, new: [t + "K0"])
+    # Rule 456
+    if "BULKQQQ" in tg:
+        p = p + len(tg)
+    # Rule 457
+    if "x" in nm:
+        sc = sc + 12
+    # Rule 458
+    if oq > 46:
+        cd = "Q-" + cd
+    # Rule 459
+    cd = lp(cd, "x", 40)
+
+    # Repeat 460-468, while q > -19, at most 4 rounds
+    rounds = 0
+    while rounds < 4 and q > -19:
+        # Rule 460
+        if len(otg) == 5:
+            cd = cd + "0"
+        # Group 461-466
+        if len(tg) != 3:
+            cd = "y" + cd
+        elif "red" in tg:
+            v = not v
+        elif len(nm) < 22 and "xxx" in cd:
+            p = p + q
+        elif p % 4 == 0:
+            p = p * 2
+        elif "giftQQ90R" in tg:
+            p = p + sc
+        else:
+            tg = add_tag(tg, "sale")
+        # Rule 467
+        q = q - 4212
+        # Rule 468
+        if "Q" in nm:
+            q = q + len(cd)
+        rounds += 1
+
+    # Rule 469
+    if cd.startswith("x"):
+        q = q + 2
+    # Rule 470
+    if len(cd) >= 42:
+        c += 1
+    # Rule 471
+    if c >= 22:
+        sc = sc - 11
+    # Rule 472
+    if p % 2 == 1:
+        v = False
+    # Rule 473
+    tg = tagloop(tg, lambda t: len(t) <= 4, lambda t, new: [t + "9"])
+    # Rule 474
+    tg = tagloop(tg, lambda t: t.endswith("R"), lambda t, new: [t + "Qzb"])
+    # Rule 475
+    if q > -963924:
+        cd = cd + "1a"
+    # Rule 476
+    if p % 2 == 0:
+        nm = nm + "9"
+    # Rule 477
+    if sc < 48:
+        sc = sc * 2
+    # Rule 478
+    if not v:
+        p = p * 3
+    # Rule 479
+    v = False
+    # Rule 480
+    if v or c >= 21:
+        p = p + 12
+    # Rule 481
+    tg = tagloop(tg, lambda t: t in ["OLD00000AXRRQzb", "REDQQQ", "SALEZ-C"], lambda t, new: ["promo"])
+    # Rule 482
+    tg = tagloop(tg, lambda t: t in ["BULKQQQ"], lambda t, new: [t + "1"])
+    # Rule 483
+    if (58 <= sc <= 65) or ocd.startswith("67G"):
+        nm = nm[::-1]
+    # Rule 484
+    p = p * 3
+    # Rule 485
+    p = p % 10
+    # Rule 486
+    tg = tagloop(tg, lambda t: t.startswith("zz"), lambda t, new: [t.upper()])
+
+    # Group 487-492
+    if "K" not in cd:
+        nm = "R" + nm
+    elif sc % 2 == 1:
+        cd = lp(cd, "x", 45)
+    elif nm.startswith("-90") or q >= -4176:
+        cd = cd.replace("-", "")
+    elif nm.startswith("b"):
+        nm = nm + "yK"
+    elif sc % 6 != 0:
+        tg = [t for t in tg if t != "red"]
+    elif ((q % 2 == 1 or sc % 2 == 1) and c >= 21) and len(otg) >= 3:
+        tg = add_tag(tg, "flash")
+
+    # Rule 493
+    p = p + len(nm)
+    # Rule 494
+    if rg == "north":
+        q = q // 5
+    # Rule 495
+    if len(tg) == 4:
+        q = p * 2 + p // 2 - 2
+    # Rule 496
+    tg = tagloop(tg, lambda t: "o" in t, lambda t, new: ["gift"])
+    # Rule 497
+    if sc % 2 == 1 or len(otg) > 2:
+        cd = cd + "ac"
+    # Rule 498
+    if rg not in ("north", "east", "west"):
+        sc = sc + p
+    # Rule 499
+    if "BULKQQQ1" in tg:
+        sc = sc + 18
+    # Rule 500
+    if sc % 2 == 0:
+        tg = add_tag(tg, "bulk")
+    # Rule 501
+    if q <= -4177:
+        sc = sc + len(nm)
+    # Rule 502
+    tg = tagloop(tg, lambda t: t in ["BULKQQQ1", "ZZQQ9"], lambda t, new: [t + "z"])
+    # Rule 503
+    if "6" in nm:
+        tg = add_tag(tg, "promo")
+    # Rule 504
+    cd = "yy" + cd
+    # Rule 505
+    if sc % 2 == 1:
+        p = p + len(nm)
+    # Rule 506
+    if p >= 30:
+        cd = cd + "9xx"
+    # Rule 507
+    if sc <= 91:
+        q = q // 5
+    # Rule 508
+    if q >= 14:
+        v = not v
+    # Rule 509
+    if q % 2 == 1 or 26 <= p <= 33:
+        q = q * 2
+    # Rule 510
+    if op >= 1102:
+        p = p + 12
+    # Rule 511
+    tg = tagloop(tg, lambda t: t.startswith("bu"), lambda t, new: ["gift"])
+    # Rule 512
+    if sc > 92:
+        tg = tg[::-1]
+    # Rule 513
+    sc = sc * 3 + p // 2 - 6
+    # Rule 514
+    tg = tagloop(tg, lambda t: t.endswith("mo"), lambda t, new: [t.upper()])
+    # Rule 515
+    if p < 41:
+        p = p + 10
+    # Rule 516
+    p = p + 23
+    # Rule 517
+    if len(tg) == 7:
+        v = not v
+    # Rule 518
+    if len(tg) > 6:
+        q = q * 4 + q // 2 - 14
+    # Rule 519
+    if len(tg) == 5:
+        rg = "east"
+    # Rule 520
+    tg = tagloop(tg, lambda t: t in ["OLDAQQ90RXRRQzb", "gift", "red9"], lambda t, new: [t + "Rb9"])
+    # Rule 521
+    cd = cd.replace("9-", "")
+    # Rule 522
+    if nm.startswith("b"):
+        v = not v
+    # Rule 523
+    tg = tagloop(tg, lambda t: t in ["BULKQQQ1z"], lambda t, new: [t.upper()])
+    # Rule 524
+    sc = sc + 13
+    # Rule 525
+    if c >= 27:
+        sc = c
+    # Rule 526
+    if "giftQQ90RQzb" in tg:
+        cd = cd + "Q"
+    # Rule 527
+    if len(tg) > 4:
+        p = p + len(tg)
+    # Rule 528
+    if sc > 27:
+        cd = cd.lower()
+    # Rule 529
+    if (len(nm) >= 17 and "ZZQQ9z" in tg) and oq <= 27:
+        p = q * 3 + q // 5 - 16
+    # Rule 530
+    if nm.startswith("Rx"):
+        q = q * 2
+    # Rule 531
+    if rg == "south":
+        cd = nm[:2] + dig(q)
+    # Rule 532
+    if "BULKQQQ1Z" in tg or len(tg) < 3:
+        p = p * 2
+    # Rule 533
+    if len(tg) >= 4:
+        v = not v
+    # Rule 534
+    if p % 2 == 0 and len(cd) > 44:
+        sc = sc // 4
+    # Rule 535
+    if rg in ("north", "south"):
+        p = p * 3 + p // 2 - 5
+    # Rule 536
+    sc = sc * 2 + q // 3 - 19
+    # Rule 537
+    if "90" in nm:
+        sc = q * 3 + q // 4 - 20
+    # Rule 538
+    if nm.startswith("R"):
+        nm = nm + "c9"
+    # Rule 539
+    if len(tg) >= 7 and p % 5 == 0:
+        sc = sc - 8
+    # Rule 540
+    tg = tagloop(tg, lambda t: "f" in t, lambda t, new: [])
+    # Rule 541
+    if "red" in otg or q % 2 == 0:
+        p = p // 5
+    # Rule 542
+    if not (len(tg) < 3):
+        p = p + 1
+    # Rule 543
+    if "x" in cd:
+        nm = nm.replace("D", "")
+    # Rule 544
+    tg = tagloop(tg, lambda t: t.endswith("9z"), lambda t, new: [t + "QQ"])
+    # Rule 545
+    if "c0" in cd:
+        sc = sc + 6
+    # Rule 546
+    if (rg in ("south", "east", "central") and p % 2 == 0) and "blue" in otg:
+        tg = add_tag(tg, "red")
+
+    # Group 547-552
+    if len(tg) > 3:
+        q = q + 14
+    elif len(nm) <= 20:
+        sc, q = q, sc
+    elif len(tg) <= 2:
+        q = q - 12
+    elif rg in ("north", "south", "east"):
+        p = p - 5
+    elif p <= 13:
+        cd = lp(cd, "x", 52)
+    elif rg in ("north", "west", "central") and "y" in nm:
+        q = q // 2
+
+    # Rule 553
+    tg = tagloop(tg, lambda t: "d" in t, lambda t, new: [t.upper()])
+    # Rule 554
+    rg = "south"
+    # Rule 555
+    if len(nm) >= 22:
+        q = q // 3
+    # Rule 556
+    if "--" in nm:
+        q = clamp(q, -1395, 13473)
+    # Rule 557
+    if c >= 29 and cd.startswith("y"):
+        q = c
+    # Rule 558
+    if len(tg) == 4:
+        q = p * 3 + sc // 2 - 17
+    # Rule 559
+    p = p + 13
+    # Rule 560
+    if sc > -11:
+        c += 3
+    # Rule 561
+    if c >= 26:
+        v = not v
+    # Rule 562
+    if v:
+        q = q // 4
+
+    # Group 563-568
+    if q > 4:
+        cd = cd + "ac"
+    elif p % 2 == 0:
+        q = q - 24
+    elif c >= 20 and ("RED9RB9" in tg or len(tg) == 4):
+        tg = [t for t in tg if t != "red"]
+    elif len(nm) > 20:
+        q = q + len(tg)
+    elif not v:
+        nm = nm.replace("0x", "ac")
+    elif len(cd) > 47:
+        cd = cd[:42]
+
+    # Rule 569
+    if len(nm) >= 23 and cd.startswith("y"):
+        nm = nm.lower()
+    # Rule 570
+    if c >= 25 or q % 5 == 0:
+        sc = sc + len(cd)
+    # Rule 571
+    if nm.startswith("Rx"):
+        cd = cd + "z"
+    # Rule 572
+    nm, cd = cd, nm
+    # Rule 573
+    p, sc = sc, p
+    # Rule 574
+    if len(nm) < 53:
+        tg = add_tag(tg, "blue")
+    # Rule 575
+    if not (p <= 62):
+        sc = sc + len(tg)
+    # Rule 576
+    if c >= 26:
+        q = c
+    # Rule 577
+    nm = lp(nm, "x", 44)
+    # Rule 578
+    if len(cd) == 26:
+        cd = cd[:17]
+    # Rule 579
+    tg = tagloop(tg, lambda t: t.endswith("e9"), lambda t, new: ["gift"])
+    # Rule 580
+    tg = tagloop(tg, lambda t: t in ["OLD00a", "OLDAQQ90RXRRQzbRb9"], lambda t, new: ["red"])
+    # Rule 581
+    if "ZZQQ9zQQ" in tg:
+        p = p - 4
+    # Rule 582
+    if op % 3 == 0:
+        q = sc * 2 + q // 5 - 7
+    # Rule 583
+    tg = tagloop(tg, lambda t: t.startswith("R"), lambda t, new: [] if t in new else [t])
+    # Rule 584
+    p = p + 11
+    # Rule 585
+    if not (p % 6 == 0):
+        p = p // 3
+    # Rule 586
+    if not v:
+        sc = sc + 11
+    # Rule 587
+    if sc % 5 == 0:
+        cd = cd.replace("0c", "xc")
+    # Rule 588
+    if q % 2 == 0:
+        q = q + len(tg)
+    # Rule 589
+    if len(tg) < 5:
+        cd = cd + "-"
+    # Rule 590
+    sc = sc - 18
+
+    # Repeat 591-599, while sc < 65, at most 6 rounds
+    rounds = 0
+    while rounds < 6 and sc < 65:
+        # Rule 591
+        sc = sc + 9
+        # Group 592-597
+        if 29 <= q <= 33:
+            v = not v
+        elif sc >= 35:
+            nm = "Q0c" + nm
+        elif q % 5 == 0:
+            cd = "xx" + cd
+        elif q <= 27:
+            sc = sc * 2
+        elif sc % 2 == 0:
+            cd = cd.upper()
+        elif len(cd) < 25 and len(tg) == 3:
+            tg = add_tag(tg, "green")
+        # Rule 598
+        if v:
+            q, p = p, q
+        # Rule 599
+        if sc % 2 == 0:
+            sc, p = p, sc
+        rounds += 1
+
+    # Rule 600
+    if len(tg) > 5:
+        nm = nm[:53]
+    # Rule 601
+    if sc >= 73:
+        tg = [t for t in tg if t != "blue"]
+    # Rule 602
+    if len(nm) == 60:
+        v = not v
+    # Rule 603
+    if len(tg) <= 3 or c >= 24:
+        v = not v
+    # Rule 604
+    tg = tagloop(tg, lambda t: "u" in t, lambda t, new: [t.upper()])
+    # Rule 605
+    if nm.startswith("Q0c"):
+        c += 2
+    # Rule 606
+    if c >= 17:
+        v = not v
+    # Rule 607
+    if v:
+        tg = add_tag(tg, "green")
+    # Rule 608
+    p = p + len(tg)
+    # Rule 609
+    tg = tagloop(tg, lambda t: t.endswith("d"), lambda t, new: [t.upper()])
+    # Rule 610
+    p = p + len(tg)
+    # Rule 611
+    if q < 35:
+        q = p * 3 + q // 2 - 4
+    # Rule 612
+    if v:
+        nm = nm + "bKx"
+    # Rule 613
+    tg = add_tag(tg, "new")
+    # Rule 614
+    p = p + 10
+    # Rule 615
+    tg = tagloop(tg, lambda t: t.startswith("ZZ"), lambda t, new: [t + "1a"])
+    # Rule 616
+    if sc % 6 != 0:
+        nm, cd = cd, nm
+
+    # Repeat 617-625, while not (c >= 27), at most 4 rounds
+    rounds = 0
+    while rounds < 4 and not (c >= 27):
+        # Group 617-622
+        if q % 4 == 0:
+            cd = cd + "b99"
+        elif sc <= 64:
+            q = q - 18
+        elif len(tg) < 5:
+            cd = cd.lower()
+        elif len(tg) > 5:
+            q = q * 2
+        elif not (len(nm) >= 25):
+            p = p + 15
+        elif sc % 2 == 1:
+            tg = add_tag(tg, "sale")
+        # Rule 623
+        if len(tg) == 5:
+            sc = sc + 14
+        # Rule 624
+        c += 1
+        # Rule 625
+        if p % 3 == 0:
+            sc = sc - 18
+        rounds += 1
+
+    # Rule 626
+    if c >= 19:
+        nm = nm + "KQ"
+    # Rule 627
+    cd = collapse(cd)
+    # Rule 628
+    if q == 94:
+        q = 63
+    # Rule 629
+    if len(tg) > 5:
+        sc = sc - 8
+    # Rule 630
+    nm = collapse(nm)
+    # Rule 631
+    if "BULKQQQ1Z" in tg and rg == "south":
+        c += 1
+    # Rule 632
+    if c >= 23:
+        v = not v
+    # Rule 633
+    sc = sc * 2
+    # Rule 634
+    if q >= 64:
+        p = sc * 3 + q // 5 - 3
+    # Rule 635
+    if q > 49 or sc % 2 == 1:
+        nm = nm + "KQ"
+    # Rule 636
+    if len(nm) < 25:
+        c += 2
+    # Rule 637
+    if c >= 30:
+        cd = cd + "xQ"
+    # Rule 638
+    if not (len(cd) > 58):
+        cd = cd + "ycK"
+    # Rule 639
+    if "b" in cd:
+        sc = sc - 25
+    # Rule 640
+    if sc % 3 == 0:
+        sc = sc + 16
+    # Rule 641
+    q, sc = sc, q
+    # Rule 642
+    if len(tg) < 6:
+        cd = cd.replace("0z", "")
+    # Rule 643
+    nm = nm + "a"
+    # Rule 644
+    sc = sc // 3
+    # Rule 645
+    if len(cd) == 34:
+        v = True
+    # Rule 646
+    q = q // 2
+    # Rule 647
+    if cd.startswith("Q0"):
+        q = q + len(tg)
+    # Rule 648
+    p = p * 2
+    # Rule 649
+    tg = tagloop(tg, lambda t: t.endswith("en"), lambda t, new: [t + "RQb"])
+    # Rule 650
+    if len(tg) > 4:
+        cd = cd[::-1]
+    # Rule 651
+    tg = tagloop(tg, lambda t: t in ["new"], lambda t, new: ["red"])
+    # Rule 652
+    if sc >= 19:
+        q = q + 21
+    # Rule 653
+    if (q == 71 or "kak" in cd) and c >= 30:
+        cd = nm[:3] + dig(q)
+    # Rule 654
+    tg = tagloop(tg, lambda t: t.startswith("Z"), lambda t, new: [t.upper()])
+    # Rule 655
+    tg = tagloop(tg, lambda t: t.startswith("gi"), lambda t, new: [t.upper()])
+    # Rule 656
+    if 45 <= q <= 65:
+        nm = nm[:27]
+    # Rule 657
+    if "RED9RB9" in tg:
+        p = -2151711
+    # Rule 658
+    tg = tagloop(tg, lambda t: t.endswith("O"), lambda t, new: [t + "Rc-"])
+    # Rule 659
+    p = p + len(nm)
+    # Rule 660
+    if len(tg) < 4 and "ZZK091A" in tg:
+        nm, cd = cd, nm
+    # Rule 661
+    if q >= 96 or osc > 36:
+        c += 1
+    # Rule 662
+    if c >= 26:
+        cd = cd + "Q"
+    # Rule 663
+    q = q - 12
+    # Rule 664
+    if sc < 23:
+        nm = nm + "aK"
+    # Rule 665
+    if oq == 34:
+        cd = nm[:4] + dig(q)
+    # Rule 666
+    if q > 77:
+        tg = tg[::-1]
+    # Rule 667
+    sc = sc + len(tg)
+    # Rule 668
+    tg = tagloop(tg, lambda t: t in ["RED9RB9"], lambda t, new: [t + "1Q"])
+    # Rule 669
+    if q <= 68 and len(tg) <= 6:
+        cd = cd + "z1"
+    # Rule 670
+    if c >= 32 and rg in ("south", "east"):
+        sc = c
+    # Rule 671
+    if not (sc <= 22):
+        sc = p * 2 + sc // 3 - 13
+    # Rule 672
+    tg = tagloop(tg, lambda t: t in ["PROMORc-", "RED9RB91Q", "ZZQQ9ZQQ1A"], lambda t, new: [t.upper()])
+    # Rule 673
+    tg = tagloop(tg, lambda t: t in ["GIFT", "sale"], lambda t, new: [t + "yRz"])
+    # Rule 674
+    if c >= 28:
+        sc = sc - 13
+
+    # Group 675-680
+    if sc % 2 == 0 and op % 2 == 0:
+        cd = collapse(cd)
+    elif p % 6 == 0:
+        v = not v
+    elif not (len(nm) <= 27):
+        q = q + len(nm)
+    elif p < -2151693:
+        p = p * 2
+    elif len(tg) != 5:
+        tg = [t for t in tg if t != "bulk"]
+    elif c >= 29:
+        tg = [t for t in tg if t != "red"]
+
+    # Rule 681
+    if c >= 24:
+        p = p - 18
+    # Rule 682
+    if c >= 30:
+        v = not v
+
+    return {
+        "qty": q,
+        "price": p,
+        "score": sc,
+        "name": nm,
+        "code": cd,
+        "tags": tg,
+        "vip": v,
+        "region": rg,
+    }
+```

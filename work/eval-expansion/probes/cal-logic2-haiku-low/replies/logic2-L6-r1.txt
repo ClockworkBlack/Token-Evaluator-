@@ -1,0 +1,5 @@
+I solved this by hand and checked all 37 clues against the final arrangement.
+
+House 1 is aster/oboe/mango/lizard/red/Jonas/gardening, and so on through house 7. Each inner list is in the order flower, instrument, fruit, pet, colour, name, hobby.
+
+ANSWER: [["aster", "oboe", "mango", "lizard", "red", "Jonas", "gardening"], ["crocus", "organ", "melon", "turtle", "black", "Ada", "quilting"], ["lotus", "harp", "cherry", "goat", "green", "Lars", "juggling"], ["rose", "guitar", "fig", "cat", "white", "Ines", "karaoke"], ["iris", "piano", "kiwi", "fish", "orange", "Clara", "knitting"], ["poppy", "cello", "apple", "hamster", "purple", "Elena", "origami"], ["tulip", "drum", "pear", "snake", "yellow", "Kira", "sketching"]]

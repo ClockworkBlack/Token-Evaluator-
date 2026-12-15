@@ -1,0 +1,3 @@
+I solved this by hand, with no tool checks.
+
+ANSWER: [["golf", "horse", "kayak", "origami", "salad", "Jonas"], ["cricket", "hamster", "tractor", "karaoke", "cake", "Clara"], ["fencing", "snake", "canoe", "poetry", "noodles", "Felix"], ["skiing", "fish", "glider", "birding", "curry", "Boris"], ["judo", "cat", "tram", "quilting", "soup", "Lars"], ["rowing", "rabbit", "scooter", "sudoku", "taco", "Ada"], ["tennis", "turtle", "moped", "sketching", "waffle", "Ines"]]

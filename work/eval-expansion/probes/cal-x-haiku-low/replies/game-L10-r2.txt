@@ -1,0 +1,7 @@
+The winning move is to split H2 (50 stones) into 14 + 36.
+
+I computed Grundy values for heaps up to 50 by hand, with no code run. Under that computation, H1 = 33 has value 2, H2 = 50 has value 4, H3 = 46 has value 8, H4 = 30 has value 3, H5 = 40 has value 3, and H6 = 48 has value 0. Their XOR is 14, so the position is a first-player win. Splitting H2 into 14 + 36 changes its value from 4 to 2 ^ 8 = 10, which makes the total XOR 0. Heaps 14 (value 2) and 36 (value 8) are different sizes, so the split is legal.
+
+Since the values were worked out by hand, an arithmetic slip is possible.
+
+ANSWER: H2 -> 14 + 36

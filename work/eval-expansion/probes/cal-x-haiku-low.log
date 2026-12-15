@@ -10,3 +10,6 @@
   unlock-L9  rep 2  PASS    121s  $0.0170  out 33132  
   unlock-L12 rep 2  FAIL     67s  $0.0085  out 16128  the function returns False for this input
   game-L9    rep 2  FAIL     37s  $0.0060  out 11141  a legal move, but it loses: the opponent can force a win after it
+  game-L10   rep 2  FAIL     39s  $0.0060  out 11177  a legal move, but it loses: the opponent can force a win after it
+  game-L11   rep 2  FAIL     44s  $0.0072  out 13527  a legal move, but it loses: the opponent can force a win after it
+  game-L12   rep 2  PASS     41s  $0.0067  out 12579  

@@ -1,0 +1,10 @@
+I couldn't finish this puzzle by hand, so I don't have a verified arrangement to give you. Guessing one would almost certainly be wrong, so I haven't included an `ANSWER:` line.
+
+**What I've ruled out:**
+- Sketching and lotus share a house H, with cider in H+1 (clues 29, 31). Clue 32 requires cider strictly between poppy and archery, so H+1 ≤ 7 and H ≤ 6.
+- **Sketching and grey together (clue 30's second part):** H = 2, 3 and 4 all lead to contradictions.
+- **Tram directly left of cricket (clue 30's first part):** H = 2 and H = 3 both lead to contradictions. Those were the only sub-cases I had fully checked.
+
+**What's still open:** the tram-left-of-cricket case with H = 4, 5 or 6. I ran out of room before working through those.
+
+Continuing from H = 4 would be the next step if you want me to pick this back up.

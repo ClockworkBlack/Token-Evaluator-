@@ -1,0 +1,8 @@
+The arrangement is unique, and I checked all 32 clues against it.
+
+- **Clues 23, 26, 30** force tailor in house 5 and curry in house 4.
+- **Clues 9, 8, 20** force snake in house 1, cricket in house 6, and green in house 7, which then fails on the farmer and golf clue.
+- That leaves snake in house 7, cricket in house 2, and green in house 1.
+- Later clues then fix each remaining house, and the final check passes for every clue.
+
+ANSWER: [["cake", "green", "nurse", "daisy", "fencing", "lizard", "tuba"], ["soup", "teal", "baker", "iris", "cricket", "fish", "organ"], ["pie", "blue", "pilot", "peony", "archery", "ferret", "trumpet"], ["curry", "orange", "plumber", "orchid", "skiing", "turtle", "piano"], ["waffle", "black", "tailor", "crocus", "cycling", "goat", "drum"], ["cheese", "pink", "farmer", "aster", "golf", "parrot", "oboe"], ["salad", "yellow", "chemist", "rose", "polo", "snake", "guitar"]]

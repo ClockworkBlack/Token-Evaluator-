@@ -1,0 +1,622 @@
+```python
+import re
+
+def transform(rec):
+    def lpad(x, ch, n):
+        return x if len(x) >= n else ch * (n - len(x)) + x
+
+    def collapse(x):
+        return re.sub(r" {2,}", " ", x)
+
+    def dig(x):
+        return str(abs(x) % 10)
+
+    def dedup(l):
+        out = []
+        for x in l:
+            if x not in out:
+                out.append(x)
+        return out
+
+    def addtag(l, x):
+        if x not in l:
+            l.append(x)
+
+    def tagloop(l, cond, act):
+        new = []
+        for t in l:
+            if cond(t):
+                new.extend(act(t, new))
+            else:
+                new.append(t)
+        return new
+
+    def ap(s):
+        return lambda t, new: [t + s]
+
+    def rep(w):
+        return lambda t, new: [w]
+
+    def up(t, new):
+        return [t.upper()]
+
+    def rm(t, new):
+        return []
+
+    def keep(t, new):
+        return [] if t in new else [t]
+
+    def clamp(x, a, b):
+        if x < a:
+            return a
+        if x > b:
+            return b
+        return x
+
+    q = rec["qty"]
+    p = rec["price"]
+    sc = rec["score"]
+    nm = rec["name"]
+    cd = rec["code"]
+    tg = list(rec["tags"])
+    v = rec["vip"]
+    rg = rec["region"]
+
+    oq, op, osc, onm, ocd, ov = rec["qty"], rec["price"], rec["score"], rec["name"], rec["code"], rec["vip"]
+    cn = 0
+
+    # Rules 1-23
+    if p <= 955: cn += 1
+    if cn >= 1: nm = nm + "b"
+    if sc < -20: nm = "ccy" + nm
+    if rg == "west": cd = cd.replace(" ", "")
+    if len(cd) == 4: sc -= 6
+    if rg in ("north", "south", "central"): nm = nm.lower()
+    if p > 253: p += 9
+    if q < 12: cn += 1
+    if cn >= 2: nm = "1zK" + nm
+    if len(onm) == 11: p = q * 4 + sc // 2 - 12
+    if sc > 7: nm = lpad(nm, "0", 16)
+    if sc <= -17: p *= 2
+    if p % 2 == 1: cd = collapse(cd)
+
+    # Group 14-19
+    if rg in ("west", "central"):
+        p += 23
+    elif q > 48:
+        sc *= 3
+    elif "c" in nm:
+        cd = cd.replace(" ", "")
+    elif 9 <= osc <= 34:
+        nm = collapse(nm)
+    elif sc >= 0:
+        q += 13
+    elif p == 687 or len(nm) < 9:
+        cd = cd.lower()
+
+    tg = sorted(tg)
+    cd = cd + "y"
+    if not v: cd = cd.strip()
+    if oq >= 4: nm = nm[:12]
+
+    # Repeat 24-32
+    r = 0
+    while r < 5 and sc > -40:
+        r += 1
+        if len(tg) < 2 or nm.startswith("0"):
+            p += len(nm)
+        # Group 25-30
+        if 7 <= q <= 52:
+            nm = nm.lower()
+        elif rg in ("north", "south"):
+            q += 3
+        elif "red" in tg:
+            p += 15
+        elif len(cd) > 6:
+            p += 4
+        elif q % 2 == 1:
+            p += 22
+        else:
+            addtag(tg, "new")
+        if "bulk" in tg:
+            p += q
+        sc -= 18
+
+    if cn >= 1: cd = "9yc" + cd
+    if rg in ("north", "west"): cd = nm[:3] + dig(q)
+    if cn >= 1 or nm.startswith("m") or len(cd) > 10: rg = "east"
+    if q >= 12: q, p = p, q
+    if sc % 5 == 0: tg = dedup(tg)
+    tg = tagloop(tg, lambda t: t.startswith("re"), ap("a91"))
+    tg = tagloop(tg, lambda t: t in ("reda91", "sale"), ap("R"))
+    addtag(tg, "old")
+    if len(tg) == 4: nm = nm.upper()
+    p += len(tg)
+    if p == 62: cd = "z1b" + cd
+    if cd.startswith("9"): p += 6
+    v = False
+    if not (40 <= p <= 61): addtag(tg, "red")
+    if (not (len(tg) <= 2)) and cn >= 2: cd = cd.replace("k", "")
+    if len(cd) <= 11: sc = sc // 4
+    if p < 48: sc = sc // 3
+    if ("e" in onm) and q % 6 == 0: q *= 2
+
+    # Repeat 51-59
+    r = 0
+    while r < 4 and q < 1139:
+        r += 1
+        q += 282
+        # Group 52-57
+        if len(tg) >= 5 and ov:
+            sc += len(tg)
+        elif sc % 2 == 0:
+            sc *= 2
+        elif 28 <= p <= 43:
+            nm = nm.upper()
+        elif 18 <= p <= 50:
+            nm = "1cR" + nm
+        elif osc >= 29:
+            sc *= 3
+        elif (not v) and len(tg) >= 4:
+            nm = "QK" + nm
+        cd = "Qz" + cd
+        if len(tg) > 5 and oq <= 9:
+            sc, q = q, sc
+
+    if "ZKC" in nm: q = p * 2 + q // 4 - 4
+    if rg in ("west", "central"): sc = sc // 2
+    tg = tagloop(tg, lambda t: "e" in t, ap("b"))
+    if sc % 2 == 1 and len(onm) > 12: cd = "-Q" + cd
+    if (not v) and p % 6 == 0: cn += 1
+    if cn >= 1: q -= 16
+    tg = tagloop(tg, lambda t: "b" in t, ap("9"))
+    if len(tg) >= 4: nm = "c" + nm
+    if rg == "north": addtag(tg, "sale")
+    cd, nm = nm, cd
+    if cn >= 2 or len(tg) != 2: p += len(cd)
+    tg = tagloop(tg, lambda t: t in ("bulk9", "greenb9", "newb9"), keep)
+    if sc < -18: nm = "9K" + nm
+    p, sc = sc, p
+    if cn >= 2 and p < -13: q = cn
+
+    # Group 75-80
+    if q < 1181 and p <= -4:
+        tg = sorted(tg)
+    elif len(nm) > 8 or len(cd) == 17:
+        cd = cd[:10]
+    elif nm.startswith("-"):
+        cd = "RQ" + cd
+    elif len(tg) < 3:
+        tg = dedup(tg)
+    elif len(tg) == 5 or "y" in nm:
+        p, sc = sc, p
+    elif sc % 3 == 0:
+        p = p % 11
+
+    if "newb9" in tg: addtag(tg, "blue")
+    if len(cd) <= 9: q -= 13
+    if rg in ("east", "west", "central"): tg = [t for t in tg if t != "old"]
+    sc += 15
+    tg = tagloop(tg, lambda t: t in ("blueb9",), keep)
+    if not (q > 1117): sc = sc * 2 + p // 5 - 14
+    if -18 <= osc <= 8: p = p * 4 + q // 3 - 8
+    cd = cd + "a0b"
+    if rg == "east" and "redb9" in tg: p *= 3
+    if sc % 4 == 0: rg = "central"
+    if rg in ("north", "east"): p += len(nm)
+    if "r" in cd: addtag(tg, "red")
+    if cn >= 2: cn += 1
+    if cn >= 1: nm = nm + "bxb"
+    if sc % 2 == 0 or len(tg) > 6: cn += 1
+    if cn >= 4: nm = "0" + nm
+    if not (q <= 1120): cd = nm[:3] + dig(q)
+    q = q // 3
+    q *= 2
+    tg = tagloop(tg, lambda t: len(t) <= 4, rep("zz"))
+
+    # Repeat 101-109
+    r = 0
+    while r < 5 and sc > 54:
+        r += 1
+        if "D" in cd: addtag(tg, "gift")
+        # Group 102-107
+        if p % 6 == 0:
+            q -= 20
+        elif len(tg) < 4:
+            sc -= 9
+        elif rg in ("north", "central"):
+            addtag(tg, "sale")
+        elif "newb9" in tg or nm.startswith("BBD"):
+            sc *= 3
+        elif cd.startswith("Q") or "QzQ" in nm:
+            p -= 8
+        elif p >= -4:
+            p += 19
+        sc -= 16
+        tg = tagloop(tg, lambda t: t in ("greenb9", "saleRb9", "zz"), up)
+
+    nm = nm + "1zK"
+    if "SALERB9" in tg: p -= 8
+    if len(tg) < 2 and q % 2 == 0: p -= 2
+
+    # Repeat 113-121
+    r = 0
+    while r < 5 and p < 68:
+        r += 1
+        q, sc = sc, q
+        p += 22
+        # Group 115-120
+        if len(ocd) == 4 or not (len(tg) >= 4):
+            sc, q = q, sc
+        elif p >= 73:
+            p += len(tg)
+        elif rg not in ("south", "east"):
+            p, q = q, p
+        elif not (len(tg) < 6):
+            q += 12
+        elif len(tg) < 5 and q % 2 == 0:
+            cd = cd + "b"
+        elif len(tg) == 5:
+            sc -= 8
+        if len(tg) >= 5: nm = "z" + nm
+        cd, nm = nm, cd
+        if len(nm) == 6: cd = nm[:4] + dig(q)
+        if len(cd) <= 19: cn += 1
+        if cn >= 2: cd = cd + "z"
+        if len(tg) < 5: q += 10
+        if p > 79 or v: cd = lpad(cd, "x", 25)
+        if nm.startswith("00"): p -= 19
+        if sc > 52: nm, cd = cd, nm
+        rg = "south"
+        nm = nm.replace(" ", "")
+        if cn >= 2: sc = cn
+        if "redb9" in tg: nm = nm + "Q-"
+        if q % 2 == 1: addtag(tg, "bulk")
+        if q < 57 or "ZK" in cd: q += 21
+        if len(tg) < 2: sc = 7
+        if nm.startswith("x") and not v: cd = cd.replace("c", "-")
+        if q < 71: q -= 8
+        if len(nm) > 17: v = not v
+        tg = tagloop(tg, lambda t: t.startswith("re"), rep("old"))
+        if p < 88 or sc < 4: nm = nm[:25]
+        tg = tagloop(tg, lambda t: "u" in t, ap("QK"))
+        if p < 79: sc, p = p, sc
+        if len(tg) == 1: nm = lpad(nm, "-", 8)
+        if sc <= 2 or "ycB" in nm: cd = cd[:24]
+        if len(tg) > 3: p = p % 15
+        if osc <= 40 and sc < 72: sc *= 3
+        if not v: tg = tg[::-1]
+        sc += len(cd)
+        sc = sc * 2 + q // 4 - 13
+        if q < 24 or sc % 4 == 0: cd, nm = nm, cd
+        cd = cd.replace("a", "")
+        tg = tagloop(tg, lambda t: t.startswith("sa"), ap("y"))
+        if "bulk9QK" in tg: nm = nm.upper()
+        q = p * 2 + p // 2 - 10
+        cd, nm = nm, cd
+        if sc % 2 == 1: cd = cd[::-1]
+        if cn >= 3 and sc <= 365: q = cn
+
+    # Repeat 159-161
+    r = 0
+    while r < 5 and p < 82:
+        r += 1
+        p += 16
+        if not nm.startswith("c"): q += sc
+        sc += 24
+
+    if v: cd = lpad(cd, "-", 11)
+    sc += 12
+    tg = tagloop(tg, lambda t: len(t) >= 3, ap("y"))
+    if len(tg) >= 5: q += 14
+    p += len(cd)
+    if len(nm) <= 12: cd = cd[::-1]
+    if "0" in nm: q += 8
+    if q >= 2172: p += len(tg)
+    tg = tagloop(tg, lambda t: len(t) >= 5, up)
+    tg = tagloop(tg, lambda t: t in ("SALERB9Y", "ZZ", "zz"), keep)
+    p += 14
+    if nm.startswith("9y") and len(tg) <= 2: p += 20
+    q += len(tg)
+
+    # Repeat 175-183
+    r = 0
+    while r < 6 and p < 133:
+        r += 1
+        tg = tagloop(tg, lambda t: len(t) <= 3, up)
+        p += 4
+        # Group 177-182
+        if q % 5 == 0:
+            sc += 2
+        elif "xx" in nm:
+            sc += 17
+        elif sc % 5 == 0:
+            p += 21
+        elif cn >= 2 and (p % 2 == 0 or q < 2079):
+            p *= 2
+        elif len(tg) >= 5:
+            sc, p = p, sc
+        elif sc % 2 == 0:
+            cd = cd.lower()
+
+    if "oldy" in tg: nm, cd = cd, nm
+    if cn >= 4: cd = "R" + cd
+    if len(nm) > 21: nm = "1" + nm
+    if p <= 133: tg = dedup(tg)
+    if sc % 3 == 0: sc = sc // 2
+    if sc < 272: cn += 1
+    if cn >= 3: nm = nm + "y-K"
+
+    # Repeat 190-198
+    r = 0
+    while r < 6 and sc < 280:
+        r += 1
+        sc += 38
+        tg = tagloop(tg, lambda t: t.startswith("SA"), rep("new"))
+        if nm.startswith("1z"): sc -= 2
+        # Group 193-198
+        if cn >= 4:
+            sc += len(nm)
+        elif len(cd) >= 13:
+            p *= 3
+        elif sc % 2 == 0:
+            p -= 22
+        elif p == 150 or len(tg) < 2:
+            cd = cd + "K"
+        elif q % 3 == 0 or len(tg) < 3:
+            addtag(tg, "red")
+        elif q % 2 == 1:
+            sc += p
+
+    if cn >= 3: q -= 6
+    if sc < 406: cn += 2
+    if cn >= 3: nm = nm + "y"
+    if len(tg) <= 4: q = q * 3 + sc // 3 - 13
+    nm, cd = cd, nm
+    if q >= 124: v = False
+    if len(nm) == 10: cd = "x" + cd
+    tg = tagloop(tg, lambda t: t.endswith("KY"), rep("flash"))
+    tg = tagloop(tg, lambda t: t.startswith("f"), up)
+    if q % 6 == 0: cn += 1
+    if cn >= 6: v = not v
+    if q <= 123 and "ZZ" in tg: sc += 11
+    if cn >= 7 and sc > 309: q = cn
+    if q % 2 == 0: cn += 1
+    if cn >= 4: nm = "bRa" + nm
+    if osc % 2 == 0: cd = cd + "b19"
+    if cn >= 4 and 293 <= sc <= 307: p = cn
+    if sc >= 322: addtag(tg, "green")
+    if cn >= 5 and "red" in tg: q = cn
+    if len(tg) <= 6: cd = cd.replace("-K", "-9")
+    if not v: p += len(tg)
+
+    # Group 220-225
+    if q > 709:
+        sc = sc // 2
+    elif q <= 5:
+        q += 19
+    elif q % 5 == 0:
+        nm = nm.replace(" ", "")
+    elif (not v) and "x" in nm:
+        sc -= 16
+    elif sc <= 304:
+        sc = sc // 5
+    elif len(nm) < 8:
+        p *= 2
+
+    tg = tagloop(tg, lambda t: t == "GREENB9Y", ap("ab"))
+    if nm.startswith("bR") and "0Q" in cd: cd = nm[:4] + dig(q)
+    if sc < 143: addtag(tg, "flash")
+    if cn >= 6 and len(cd) <= 28: p = cn
+    if osc >= 41: tg = sorted(tg)
+    if "x" in cd: q = p * 4 + q // 5 - 20
+    p += len(tg)
+    if len(nm) > 26: p = clamp(p, 11, 151)
+
+    # Group 234-239
+    if sc % 5 == 0:
+        tg = sorted(tg)
+    elif v:
+        sc -= 3
+    elif "z" in cd:
+        cd = cd.replace("Q", "")
+    elif 12 <= p <= 151:
+        nm = nm.strip()
+    elif sc % 4 == 0:
+        addtag(tg, "sale")
+    elif len(cd) <= 6:
+        tg = tg[::-1]
+
+    tg = tagloop(tg, lambda t: t.startswith("S"), keep)
+    cd = cd.strip()
+    if q < 889: q *= 2
+    tg = tagloop(tg, lambda t: len(t) <= 3, keep)
+    if q >= 2874 or len(tg) == 3: v = not v
+    if not (len(cd) >= 12): cd = nm[:3] + dig(q)
+    sc = sc // 5
+    if nm.startswith("8Q"): cd = nm[:2] + dig(q)
+    if sc <= 28 or len(cd) <= 18: sc = sc // 2
+    if not v: nm = nm.replace("-Q", "")
+    tg = tagloop(tg, lambda t: t in ("SALERB9Y", "SALEYY", "green"), ap("c09"))
+    if len(tg) < 4: q += 15
+    if len(nm) != 22: nm = nm + "9z"
+    if q >= 1441: cd = "K-z" + cd
+    if p == 139: q = clamp(q, 1373, 2835)
+
+    # Group 255-260
+    if cn >= 7:
+        sc, q = q, sc
+    elif p >= 143:
+        cd = cd.lower()
+    elif v:
+        sc = 66
+    elif sc % 2 == 0 or "zQ" in nm:
+        cd, nm = nm, cd
+    elif len(cd) > 29:
+        p *= 2
+    elif not ov:
+        sc, p = p, sc
+
+    if v: sc = sc // 3
+    if len(tg) > 5: tg = tg[::-1]
+    if sc < 30: addtag(tg, "red")
+    if p % 3 == 0: cn += 2
+    if cn >= 7: v = not v
+    cd = "Qx" + cd
+    if "oldy" not in tg: tg = tg[::-1]
+    if sc % 6 == 0: sc = sc // 4
+    if sc > 4: cd = cd + "K"
+    tg = tagloop(tg, lambda t: t.endswith("Z"), rep("green"))
+    p -= 14
+
+    # Group 272-277
+    if sc <= 14:
+        sc += 8
+    elif len(nm) >= 10:
+        p -= 24
+    elif (q % 2 == 1 and rg in ("south", "west", "central")) or onm.startswith("BO"):
+        cd = cd.upper()
+    elif len(cd) == 33:
+        addtag(tg, "red")
+    elif len(cd) > 31 or rg in ("north", "west", "central"):
+        nm = nm.lower()
+    elif v:
+        v = False
+
+    if "-z" in cd or q % 2 == 1: addtag(tg, "green")
+    tg = tagloop(tg, lambda t: t == "new", rep("green"))
+    p *= 3
+    v = not v
+    if sc >= 32: q += len(tg)
+    if p == -12: cd = cd.upper()
+    if q <= 37: p += q
+    if oq == 39: nm = nm.replace("bR", "zK")
+    if len(tg) <= 3: q = q // 4
+    if "xb" in cd: addtag(tg, "promo")
+    if osc % 2 == 0: p = p % 7
+    if sc % 2 == 1: tg = dedup(tg)
+    if sc % 2 == 0: nm = nm.replace("z", "ca")
+    if "0" in nm: sc *= 2
+    tg = tagloop(tg, lambda t: t.startswith("r"), up)
+
+    # Group 293-298
+    if p <= 0:
+        nm = nm[:34]
+    elif cn >= 5:
+        nm = lpad(nm, "0", 10)
+    elif v:
+        v = False
+    elif sc <= 21:
+        nm = nm.replace("z", "K")
+    elif "0" in nm:
+        addtag(tg, "bulk")
+    elif cn >= 3 or len(tg) < 5:
+        nm = "--" + nm
+
+    if q >= 1447: p -= 22
+    if (45 <= sc <= 51) or len(tg) == 4: q = q * 2 + q // 3 - 15
+    if ov: cn += 3
+    if cn >= 8: nm = nm + "19"
+    if len(tg) > 4: cn += 1
+    if cn >= 4: cd = "R9x" + cd
+    if len(tg) < 4 and not v: q = clamp(q, -1086427, 6179)
+    if len(nm) == 28: cd = nm[:2] + dig(q)
+    if p >= -17: cd = cd.replace(" ", "")
+    tg = tg[::-1]
+    if len(tg) > 6: q = sc * 3 + q // 5 - 11
+    if not (q <= 3): nm = nm + "xby"
+
+    # Group 311-316
+    if op % 2 == 0:
+        cd = cd.strip()
+    elif len(tg) >= 6:
+        p += 17
+    elif len(tg) >= 5:
+        nm = "Qc" + nm
+    elif not (sc <= 21):
+        nm = lpad(nm, "0", 19)
+    elif p > -18 and "RED" in tg:
+        tg = sorted(tg)
+    else:
+        q -= 12
+
+    tg = tagloop(tg, lambda t: "o" in t, keep)
+    cd = lpad(cd, "-", 36)
+    if oq <= 33 and len(tg) > 4: q = q * 2 + sc // 5 - 6
+    if q > 66: p = p // 2
+    tg = tagloop(tg, lambda t: t in ("NEWB9Y", "greenc09", "promo"), rm)
+    tg = tagloop(tg, lambda t: t.startswith("bu"), up)
+    sc *= 2
+    if len(cd) >= 37: nm = collapse(nm)
+    nm = lpad(nm, "x", 29)
+    if (osc % 4 == 0 and cn >= 5) or len(cd) >= 39: sc = cn
+    if sc == 10: q = sc * 4 + sc // 3 - 10
+    if len(cd) >= 39: nm = nm + "aRQ"
+    rg = "east"
+    tg = tagloop(tg, lambda t: t.startswith("RE"), ap("Q1c"))
+    q -= 11
+    q *= 2
+    if "green" in tg: q = q // 4
+    tg = tagloop(tg, lambda t: len(t) <= 3, up)
+    if q % 3 == 0: tg = tg[::-1]
+    tg = tagloop(tg, lambda t: "e" in t, up)
+    if sc % 2 == 0: nm = nm.replace("xx", "-Q")
+    if len(tg) == 5: q -= 22
+    if len(tg) <= 4: cd = cd + "zx"
+    if sc % 2 == 1: q = q * 2 + sc // 5 - 12
+    if p % 2 == 0: addtag(tg, "old")
+    sc *= 2
+    if p % 2 == 0: sc += 21
+    if v: cn += 3
+    if cn >= 8: cd = cd + "aa"
+    if cd.startswith("R"): tg = dedup(tg)
+    if (("GREENB9Yab" in tg) or len(tg) == 4) and cn >= 9: nm = nm + "xb"
+    tg = tagloop(tg, lambda t: t in ("GREEN", "SALE", "SALERB9YY"), rep("flash"))
+
+    # Group 349-354
+    if q < 1043:
+        q, sc = sc, q
+    elif "BULK" in tg:
+        sc += 17
+    elif p % 4 == 0:
+        nm = nm[:31]
+    elif osc <= 20 and (p % 2 == 0 or "---" in cd):
+        cd = cd.replace("k", "x9")
+    elif nm.startswith("-Q") and "REDQ1c" in tg:
+        sc += 20
+    elif "z" in cd and sc % 6 == 0:
+        addtag(tg, "gift")
+
+    cd = lpad(cd, "0", 43)
+    p += len(cd)
+    p += 12
+    if p % 5 == 0 and len(tg) <= 2: p = p // 5
+    if 44 <= p <= 55: p = q * 3 + q // 4 - 11
+    if 109 <= sc <= 155: q += 22
+    cd = cd[::-1]
+    if p <= 72: p += 8
+    tg = tagloop(tg, lambda t: False, keep)
+    tg = [t for t in tg if t not in ("GIFTY", "SALEYYc09")]
+    if sc < -4: cn += 1
+    if cn >= 11: sc -= 4
+    if not cd.startswith("aaK"): q += 1
+    tg = tagloop(tg, lambda t: t in ("FLASH", "GREENB9Yab", "oldy"), up)
+    if cn >= 14: v = not v
+    if cn >= 10: q -= 20
+    if len(tg) <= 2: p = sc * 3 + p // 2 - 9
+    tg = tagloop(tg, lambda t: t == "flash", ap("-a"))
+    tg = tagloop(tg, lambda t: t == "GREENB9YAB", ap("Q"))
+    if cn >= 13 and cd.startswith("aa"): q = cn
+    if cn >= 12: cd = "-QQ" + cd
+
+    return {
+        "qty": int(q),
+        "price": int(p),
+        "score": int(sc),
+        "name": nm,
+        "code": cd,
+        "tags": list(tg),
+        "vip": bool(v),
+        "region": rg,
+    }
+```

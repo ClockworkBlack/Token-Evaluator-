@@ -6,3 +6,9 @@
   logic2-L1  rep 2  PASS     16s  $0.0024  out 3815  
   logic2-L2  rep 2  PASS     38s  $0.0053  out 9483  
   logic2-L3  rep 2  PASS     56s  $0.0078  out 14336  
+  logic2-L4  rep 2  PASS     96s  $0.0126  out 23882  
+  logic2-L5  rep 2  PASS    158s  $0.0208  out 40326  
+  logic2-L6  rep 1  PASS    433s  $0.0574  out 113417  
+  logic2-L7  rep 1  PASS    434s  $0.0573  out 113157  
+  logic2-L6  rep 2  PASS    162s  $0.0217  out 41971  
+  logic2-L8  rep 1  FAIL    881s  $0.1116  out 220092  no ANSWER line

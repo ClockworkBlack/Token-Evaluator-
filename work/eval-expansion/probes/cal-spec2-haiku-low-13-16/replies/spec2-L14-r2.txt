@@ -1,0 +1,833 @@
+```python
+import re
+from types import SimpleNamespace
+
+
+def _dig(q):
+    return str(abs(q) % 10)
+
+
+def _clamp(v, a, b):
+    if v < a:
+        return a
+    if v > b:
+        return b
+    return v
+
+
+def _addtag(s, x):
+    if x not in s.tags:
+        s.tags.append(x)
+
+
+def _rmtag(s, x):
+    s.tags = [t for t in s.tags if t != x]
+
+
+def _tagloop(tags, cond, ta):
+    new = []
+    for t in tags:
+        if cond(t):
+            new.extend(ta(t, new))
+        else:
+            new.append(t)
+    return new
+
+
+def _dedup(tags):
+    out = []
+    for t in tags:
+        if t not in out:
+            out.append(t)
+    return out
+
+
+def _lpad(x, z, n):
+    while len(x) < n:
+        x = z + x
+    return x
+
+
+def _collapse(x):
+    return re.sub(" {2,}", " ", x)
+
+
+def _r4_12(s, o):
+    # group 4-9
+    if s.price % 5 == 0:
+        s.score += len(s.tags)
+    elif len(s.tags) == 2:
+        s.qty += 8
+    elif not s.vip:
+        s.qty -= 18
+    elif "e" in s.code:
+        s.name, s.code = s.code, s.name
+    elif "old" in s.tags or s.qty < 19:
+        s.score -= 19
+    elif (s.score % 6 == 0 or s.qty == 19) or s.counter >= 1:
+        s.qty *= 2
+    s.score -= 8
+    if s.qty % 6 == 0:
+        s.price -= 18
+    if s.qty >= 31:
+        _addtag(s, "bulk")
+
+
+def _r49_51(s):
+    if s.qty <= 53:
+        s.price += len(s.tags)
+    s.score += 540
+    if s.qty > 47:
+        _addtag(s, "promo")
+
+
+def _r83_91(s, o):
+    if s.score % 4 == 0:
+        s.name += "9-a"
+    _addtag(s, "new")
+    # group 85-90
+    if s.vip:
+        s.qty *= 2
+    elif o.score < -1:
+        s.score += len(s.name)
+    elif s.counter >= 4:
+        s.vip = not s.vip
+    elif len(s.name) >= 10:
+        s.price += 24
+    elif s.region == "south":
+        s.name = "1az" + s.name
+    elif s.score % 2 == 0:
+        s.name = s.name.lower()
+    s.price -= 167
+
+
+def _r109_117(s, o):
+    # group 109-114
+    if len(s.tags) <= 5:
+        s.price += len(s.tags)
+    elif len(s.tags) >= 7:
+        s.qty, s.price = s.price, s.qty
+    elif len(s.code) <= 7:
+        s.score += len(s.tags)
+    elif "green-" in s.tags:
+        s.qty += len(s.tags)
+    elif s.region in ("north", "west"):
+        s.price += 25
+    elif s.qty % 2 == 1:
+        s.name, s.code = s.code, s.name
+    s.score -= 148
+    if s.qty % 3 == 0:
+        s.name += "a-"
+    if s.score % 5 == 0:
+        s.price += len(s.name)
+
+
+def _r214_222(s, o):
+    if s.qty % 4 == 0:
+        s.name = "Qz1" + s.name
+    # group 215-220
+    if not len(s.name) >= 10:
+        s.code = "9Kz" + s.code
+    elif len(s.code) >= 18:
+        s.price, s.score = s.score, s.price
+    elif s.qty == 147:
+        s.score *= 3
+    elif s.score % 4 == 0:
+        s.price -= 1
+    elif s.price % 2 == 0:
+        s.score += len(s.code)
+    else:
+        s.score += 20
+    if s.name.startswith("xa"):
+        s.name, s.code = s.code, s.name
+    s.score += 1
+
+
+def _r223_231(s, o):
+    # group 223-228
+    if s.code.startswith("xa"):
+        s.qty -= 24
+    elif s.score % 2 == 1 or s.price <= -5:
+        s.qty += len(s.tags)
+    elif len(s.tags) >= 7:
+        _addtag(s, "green")
+    elif len(s.tags) == 3:
+        s.name += "K01"
+    elif len(s.tags) == 5:
+        s.qty, s.score = s.score, s.qty
+    else:
+        s.score -= 15
+    s.name += "R"
+    s.score += 7
+    if len(s.name) >= 14:
+        _addtag(s, "sale")
+
+
+def _r303_311(s, o):
+    if len(s.tags) < 6:
+        s.code += "cR1"
+    # group 304-309
+    if len(s.code) <= 19:
+        s.price += 25
+    elif s.price % 2 == 0:
+        s.price, s.qty = s.qty, s.price
+    elif len(o.tags) == 3:
+        s.price *= 3
+    elif len(s.name) <= 10:
+        s.score += len(s.tags)
+    elif s.region in ("west", "central"):
+        s.code += "-Q"
+    elif s.counter >= 16:
+        s.code += "ybQ"
+    s.score -= 27968
+    if s.region in ("north", "west", "central"):
+        s.qty -= 10
+
+
+def transform(rec):
+    s = SimpleNamespace(
+        qty=rec["qty"], price=rec["price"], score=rec["score"],
+        name=rec["name"], code=rec["code"], tags=list(rec["tags"]),
+        vip=rec["vip"], region=rec["region"], counter=0)
+    o = SimpleNamespace(
+        qty=rec["qty"], price=rec["price"], score=rec["score"],
+        name=rec["name"], code=rec["code"], tags=list(rec["tags"]),
+        vip=rec["vip"], region=rec["region"])
+
+    # Rules 1-3
+    if len(s.tags) > 4:
+        s.counter += 1
+    if s.counter >= 1:
+        s.score += 6
+    if s.qty < 34 or not s.vip:
+        s.score += 1
+
+    # Repeat 4-12
+    rounds = 0
+    while rounds < 6 and s.score > 1:
+        rounds += 1
+        _r4_12(s, o)
+
+    # Group 13-18
+    if "green" in s.tags:
+        s.code = s.code.replace("a", "xb")
+    elif "old" in s.tags:
+        s.qty *= 3
+    elif len(s.tags) >= 1:
+        s.score //= 5
+    elif len(s.code) > 5:
+        s.vip = False
+    elif s.price % 4 == 0:
+        _rmtag(s, "red")
+    elif len(s.code) == 5:
+        s.code = s.code[:4]
+
+    # Rules 19-42
+    s.tags = _dedup(s.tags)
+    if 468 <= s.price <= 1048:
+        s.counter += 3
+    if s.counter >= 1:
+        s.qty -= 14
+    s.price *= 3
+    s.tags = _tagloop(s.tags, lambda t: t in ("gift", "new"), lambda t, new: ["green"])
+    s.price += len(s.name)
+    s.tags = _tagloop(s.tags, lambda t: t in ("old",), lambda t, new: [t + "yca"])
+    s.tags = _tagloop(s.tags, lambda t: t.endswith("ed"), lambda t, new: [t.upper()])
+    if "bulk" in s.tags:
+        s.code += "-1c"
+    s.qty += len(s.tags)
+    s.name = s.name.lower()
+    s.score //= 4
+    if s.qty % 6 == 0:
+        s.vip = True
+    s.name, s.code = s.code, s.name
+    if -6 <= s.score <= -3:
+        s.name = s.name.lower()
+    if len(s.tags) > 3:
+        s.score *= 2
+    if not s.vip:
+        s.counter += 1
+    if s.counter >= 4:
+        s.name = "a1Q" + s.name
+    if s.qty <= 30:
+        s.name += "ca"
+    _addtag(s, "old")
+    if s.counter >= 2 and s.qty >= 19:
+        s.code = s.name[:2] + _dig(s.qty)
+    if len(s.name) <= 5:
+        s.tags = sorted(s.tags)
+    if len(s.code) >= 7 or len(s.tags) > 3:
+        s.price, s.score = s.score, s.price
+    s.score -= 1
+
+    # Group 43-48
+    if s.qty % 2 == 0:
+        _addtag(s, "bulk")
+    elif s.region in ("east", "west"):
+        s.code = s.code[::-1]
+    elif len(s.code) >= 14:
+        s.vip = True
+    elif len(s.tags) == 2:
+        s.name = s.name.replace("6c", "0y")
+    elif not o.vip:
+        s.vip = not s.vip
+    elif s.name.startswith("a1Q"):
+        _rmtag(s, "old")
+
+    # Repeat 49-51
+    rounds = 0
+    while rounds < 6 and s.score < 3239:
+        rounds += 1
+        _r49_51(s)
+
+    # Rules 52-82
+    if 3238 <= s.score <= 3500:
+        s.score += len(s.tags)
+    if len(o.tags) <= 3 or s.qty == 32:
+        s.name = s.name.lower()
+    if s.region == "south":
+        s.name = s.name[:15]
+    if s.price < -5:
+        s.code = s.name[:3] + _dig(s.qty)
+    if s.score <= 3239:
+        s.code = s.code[::-1]
+    if s.score >= 3243:
+        s.vip = not s.vip
+    if s.price >= 1:
+        s.price += s.score
+    s.price, s.score = s.score, s.price
+    if s.score == 0:
+        s.vip = not s.vip
+    if s.region == "west" or o.vip:
+        s.name = s.name.strip(" ")
+    if s.qty >= 59:
+        s.price += len(s.code)
+    if not s.qty > 30:
+        s.score //= 3
+    if s.name.startswith("a1"):
+        s.counter += 2
+    if s.counter >= 1:
+        s.qty += 3
+    if "old" in s.tags:
+        s.score += 10
+    s.tags = _tagloop(s.tags, lambda t: "r" in t, lambda t, new: [t + "-"])
+    if len(o.tags) == 1 or s.qty <= 13:
+        s.code = "Rc" + s.code
+    _addtag(s, "flash")
+    if o.score < 21:
+        s.qty -= 15
+    if s.counter >= 2 and (s.qty == 30 or s.score <= 8):
+        s.name, s.code = s.code, s.name
+    if s.qty >= 4:
+        s.code = "-" + s.code
+    if not len(s.name) < 7:
+        s.counter += 1
+    if s.counter >= 2:
+        s.price += 21
+    s.tags = _tagloop(s.tags, lambda t: t in ("old", "oldyca", "promo-"), lambda t, new: ["flash"])
+    s.tags = s.tags[::-1]
+    if o.price >= 882:
+        s.code = s.code.upper()
+    s.code = "-" + s.code
+    if s.score % 2 == 0:
+        s.score -= 12
+    s.tags = _tagloop(s.tags, lambda t: t in ("blue", "flash"), lambda t, new: [t.upper()])
+    if s.counter >= 1 and s.region == "east":
+        s.code = s.name[:2] + _dig(s.qty)
+    if s.counter >= 7 and "BLUE" in s.tags:
+        s.price = s.counter
+
+    # Repeat 83-91
+    rounds = 0
+    while rounds < 4 and s.price > 3261:
+        rounds += 1
+        _r83_91(s, o)
+
+    # Rules 92-108
+    if s.counter >= 7:
+        s.vip = not s.vip
+    if s.counter >= 4:
+        s.qty = s.counter
+    if s.qty >= 49:
+        s.qty += len(s.code)
+    if s.score % 2 == 1:
+        s.price = s.qty * 2 + s.price // 4 - 9
+    # Group 96-101
+    if s.price % 2 == 1:
+        _addtag(s, "promo")
+    elif s.qty <= 5:
+        s.qty, s.price = s.price, s.qty
+    elif s.qty % 6 == 0:
+        s.name = s.name.replace(" ", "")
+    elif len(s.name) <= 8:
+        _addtag(s, "bulk")
+    elif s.counter >= 3:
+        s.code = _collapse(s.code)
+    elif s.qty % 2 == 1:
+        s.price += 5
+    if len(s.tags) == 8 and s.qty < 7:
+        s.region = "west"
+    if s.qty > 33:
+        s.price = s.price * 2 + s.price // 5 - 17
+    if s.qty >= 41:
+        s.code += "b"
+    if s.code.startswith("c"):
+        s.qty = _clamp(s.qty, -16, 7)
+    s.score, s.qty = s.qty, s.score
+    s.name = s.name.replace(" ", "")
+    if s.price % 3 == 0:
+        s.score += 22
+
+    # Repeat 109-117
+    rounds = 0
+    while rounds < 5 and s.score > 26:
+        rounds += 1
+        _r109_117(s, o)
+
+    # Rules 118-122
+    if s.counter >= 7:
+        s.code = "b0Q" + s.code
+    s.tags = _tagloop(s.tags, lambda t: "F" in t, lambda t, new: ["sale"])
+    if s.qty <= 19:
+        s.score += 13
+    s.qty, s.price = s.price, s.qty
+    s.tags = _tagloop(s.tags, lambda t: len(t) >= 5, lambda t, new: [t + "yxb"])
+
+    # Group 123-128
+    if len(s.tags) <= 4:
+        s.score = 18
+    elif len(s.tags) >= 7:
+        s.name = s.name.replace(" ", "")
+    elif s.qty % 2 == 1:
+        s.score = s.score % 10
+    elif s.price % 4 == 0:
+        s.price += 9
+    elif not s.score > -36:
+        s.code = s.code.replace(" ", "")
+    elif s.score % 3 == 0:
+        s.score *= 2
+
+    # Rules 129-167
+    if len(s.tags) < 4:
+        s.name = s.name.replace("b-", "R")
+    s.tags = _tagloop(s.tags, lambda t: "b" in t, lambda t, new: [t.upper()])
+    s.tags = _tagloop(s.tags, lambda t: t.endswith("XB"), lambda t, new: ["old"])
+    s.qty = s.score * 4 + s.qty // 2 - 3
+    if len(s.tags) >= 8:
+        _addtag(s, "green")
+    if s.region == "south":
+        s.qty -= 15
+    if len(s.tags) > 9:
+        s.code = s.code.replace("b", "")
+    s.qty, s.price = s.price, s.qty
+    s.score = 7
+    if s.vip:
+        s.name = s.name[::-1]
+    if len(s.tags) < 10:
+        s.code = s.code.strip(" ")
+    s.score += 4
+    s.price //= 4
+    _addtag(s, "old")
+    if len(s.tags) < 7:
+        s.counter += 1
+    if s.counter >= 2:
+        s.price += 2
+    if len(s.name) >= 9:
+        s.qty = s.price * 3 + s.score // 5 - 17
+    if s.region == "central":
+        s.qty = s.score * 4 + s.price // 2 - 8
+    if s.counter >= 7 and s.qty % 2 == 0:
+        s.qty = s.counter
+    s.tags = _tagloop(s.tags, lambda t: t.endswith("ew"), lambda t, new: [t + "z9b"])
+    if "BULK" in s.tags:
+        s.price += 2
+    if s.name.startswith("a") and s.price % 5 == 0:
+        s.code = s.code.lower()
+    if s.region == "south":
+        s.code = _collapse(s.code)
+    if s.region in ("north", "west", "central"):
+        s.price = s.qty * 3 + s.price // 3 - 4
+    if s.qty < 40 and s.score % 2 == 1:
+        s.counter += 2
+    if s.counter >= 2:
+        s.name += "b"
+    if s.code.startswith("--3"):
+        s.code = s.name[:2] + _dig(s.qty)
+    if s.counter >= 7 and len(s.code) >= 11:
+        s.score = s.counter
+    if "--" not in s.code:
+        s.score = s.qty * 4 + s.qty // 4 - 11
+    s.tags = _tagloop(s.tags, lambda t: t == "green", lambda t, new: [t.upper()])
+    s.tags = _tagloop(s.tags, lambda t: t.startswith("B"), lambda t, new: ["bulk"])
+    s.qty *= 2
+    if s.counter >= 8:
+        s.qty = s.counter
+    s.tags = _tagloop(s.tags, lambda t: t.endswith("k"),
+                      lambda t, new: [] if t in new else [t])
+    if o.name.startswith("bop"):
+        s.score = s.price * 4 + s.price // 4 - 5
+    if s.vip:
+        s.price *= 3
+    if s.price >= 157 or len(o.code) == 6:
+        s.name, s.code = s.code, s.name
+    if s.score % 2 == 1:
+        s.qty += 22
+    s.code = s.code.replace("-", "")
+
+    # Group 168-173
+    if len(o.code) == 5 or s.qty < 32:
+        s.code = s.code[:11]
+    elif "4" in s.code or s.counter >= 6:
+        s.name += "Qz"
+    elif s.region in ("north", "east", "west"):
+        s.qty = _clamp(s.qty, 218, 980)
+    elif "-Rc" in s.name:
+        s.name += "R"
+    elif "5" in s.code and "old" in s.tags:
+        s.tags = s.tags[:1]
+    elif len(s.code) >= 11:
+        s.code = s.code.upper()
+
+    # Rules 174-213
+    if not s.vip:
+        s.counter += 2
+    if s.counter >= 1:
+        s.name += "-"
+    s.tags = _tagloop(s.tags, lambda t: t == "newz9b", lambda t, new: ["promo"])
+    if len(o.tags) == 1 or len(s.tags) <= 5:
+        s.qty = s.qty * 2 + s.qty // 4 - 6
+    if len(s.name) >= 6:
+        s.name, s.code = s.code, s.name
+    if s.counter >= 4:
+        s.counter += 2
+    if s.counter >= 7:
+        s.name += "9"
+    if s.qty <= 31:
+        s.code = s.name[:3] + _dig(s.qty)
+    if s.qty % 4 == 0:
+        s.counter += 3
+    if s.counter >= 5:
+        s.price -= 6
+    if s.qty == 484 or s.price > 10142:
+        s.score = s.qty * 4 + s.price // 3 - 11
+    s.qty = s.score * 3 + s.qty // 4 - 16
+    s.score //= 4
+    if len(s.name) == 4:
+        s.code = s.name[:3] + _dig(s.qty)
+    if s.score > 5:
+        s.name, s.code = s.code, s.name
+    if len(s.name) < 10:
+        s.qty += len(s.tags)
+
+    # Group 190-195
+    if len(s.tags) <= 4:
+        s.code = s.code.lower()
+    elif s.region in ("north", "south", "central") or s.code.startswith("f2"):
+        s.price += 13
+    elif s.vip:
+        s.region = "east"
+    elif len(s.tags) > 8:
+        s.name = "-x" + s.name
+    elif s.score % 2 == 1:
+        s.code = s.code[::-1]
+    else:
+        s.name += "c91"
+
+    # Rules 196-213
+    s.tags = _tagloop(s.tags, lambda t: t in ("GREEN", "bulk"), lambda t, new: ["zz"])
+    s.tags = _tagloop(s.tags, lambda t: t.startswith("z"), lambda t, new: [])
+    s.tags = _tagloop(s.tags, lambda t: t.startswith("s"), lambda t, new: [t + "zK"])
+    s.tags = _tagloop(s.tags, lambda t: t in ("RED",), lambda t, new: ["promo"])
+    if s.region not in ("south", "east", "central"):
+        s.counter += 3
+    if s.counter >= 2:
+        s.vip = not s.vip
+    if s.score > 4 or len(o.tags) > 4:
+        s.qty += s.price
+    s.score //= 2
+    if s.region in ("south", "central"):
+        s.name = s.name.replace(" ", "")
+    if s.price % 2 == 1:
+        s.counter += 3
+    if s.counter >= 12:
+        s.price -= 10
+    s.qty += len(s.code)
+    s.name = "xa" + s.name
+    if 112 <= s.price <= 1217:
+        s.vip = not s.vip
+    if s.price > 99:
+        s.name = s.name.replace("c", "R-")
+    if 9 <= s.price <= 44:
+        s.price -= 25
+    s.qty -= 23
+    if s.qty >= 21:
+        s.qty = _clamp(s.qty, 147, 34104)
+
+    # Repeat 214-222
+    rounds = 0
+    while rounds < 6 and s.score < 2:
+        rounds += 1
+        _r214_222(s, o)
+
+    # Repeat 223-231
+    rounds = 0
+    while rounds < 6 and s.score < 44:
+        rounds += 1
+        _r223_231(s, o)
+
+    # Rules 232-262
+    if s.counter >= 14:
+        s.vip = not s.vip
+    if s.score <= 48 and o.price > 1031:
+        s.qty -= 20
+    if s.score % 2 == 1 and s.name.startswith("--R"):
+        s.qty, s.score = s.score, s.qty
+    if s.region == "south":
+        s.counter += 1
+    if s.counter >= 5:
+        s.vip = not s.vip
+    if s.region in ("north", "south", "central"):
+        _addtag(s, "promo")
+    s.tags = _tagloop(s.tags, lambda t: t == "sale", lambda t, new: [t.upper()])
+    s.tags = _tagloop(s.tags, lambda t: t in ("green", "promo"), lambda t, new: ["flash"])
+    if s.price >= 405:
+        s.qty += len(s.tags)
+    if s.qty < 17 or s.qty % 5 == 0:
+        s.qty *= 3
+    if s.counter >= 13 and s.qty > 34111:
+        s.price = s.counter
+    if 172 <= s.qty <= 359:
+        s.code = "1-" + s.code
+    s.code += "R"
+    if len(s.name) == 12:
+        s.price = 1220
+    if s.counter >= 9 and s.price < 1:
+        s.score = s.counter
+    if len(s.name) == 15:
+        s.qty += 12
+    if s.region in ("east", "west", "central"):
+        s.score -= 3
+    if s.name.startswith("xa-"):
+        s.qty -= 3
+    s.tags = _tagloop(s.tags, lambda t: t.startswith("f"),
+                      lambda t, new: [] if t in new else [t])
+    if len(o.name) == 17:
+        s.vip = False
+    if not s.qty <= 30:
+        s.score = s.price * 4 + s.score // 4 - 10
+    if len(s.code) >= 9:
+        s.qty = s.qty * 4 + s.score // 3 - 14
+    if s.counter >= 17:
+        s.price = s.counter
+    if s.price % 2 == 1 and s.score <= 10:
+        s.score += 16
+    if s.price % 2 == 1:
+        s.price = s.qty * 4 + s.qty // 5 - 12
+    # Group 257-262
+    if s.region == "north":
+        s.name = _lpad(s.name, "0", 20)
+    elif s.region == "south" or s.name.startswith("xa-"):
+        s.price += len(s.name)
+    elif s.region in ("east", "west"):
+        s.name = _collapse(s.name)
+    elif s.name.startswith("xa"):
+        s.code += "xy"
+    elif len(s.tags) > 5:
+        s.name += "KK"
+    elif len(o.tags) <= 1:
+        s.code = "-" + s.code
+
+    # Rules 263-302
+    s.tags = _tagloop(s.tags, lambda t: len(t) <= 3, lambda t, new: [t.upper()])
+    s.name = "0" + s.name
+    s.name = s.name.replace("c", "1")
+    if s.qty > 35:
+        s.price += 19
+    s.price += s.qty
+    s.name, s.code = s.code, s.name
+    if "1d" in s.code:
+        s.code = s.code.upper()
+    if s.vip:
+        s.qty += s.price
+    _addtag(s, "new")
+    s.code = _lpad(s.code, "0", 19)
+    if o.region in ("south", "west", "central") or "salezK" not in s.tags:
+        s.code = s.code.replace(" ", "")
+    if len(s.tags) >= 7:
+        s.price += 22
+    if "KAR" not in s.name:
+        s.qty -= 14
+    if s.region == "west":
+        s.name += "Ky9"
+    s.qty += len(s.tags)
+    s.qty = _clamp(s.qty, 754, 16725)
+    if s.score <= 43 or s.qty == 1438:
+        s.tags = sorted(s.tags)
+    s.tags = _tagloop(s.tags, lambda t: "l" in t, lambda t, new: [t.upper()])
+    s.tags = _tagloop(s.tags, lambda t: t in ("SALE", "new"), lambda t, new: ["sale"])
+    if s.counter >= 6:
+        _addtag(s, "bulk")
+    if s.qty % 5 == 0:
+        s.score = s.score * 2 + s.price // 3 - 15
+    if len(s.tags) == 7:
+        _addtag(s, "new")
+    if s.score % 2 == 0:
+        s.price += s.score
+    if s.counter >= 6 and (not s.vip or "sale" in s.tags):
+        s.score += len(s.code)
+    s.tags = _tagloop(s.tags, lambda t: t in ("OLD", "new", "sale"), lambda t, new: [t.upper()])
+    if "K" in o.name:
+        s.score //= 5
+    if s.score % 2 == 1:
+        s.price -= 16
+    s.qty += 17
+    if s.price % 5 == 0:
+        s.code = "-" + s.code
+    if o.price % 2 == 0 or 33 <= s.score <= 63:
+        s.price += 2
+    if s.counter >= 14 and s.region in ("north", "east"):
+        s.score += 22
+    if s.score >= 3632:
+        s.code = "Qy" + s.code
+    if s.region in ("north", "south", "east"):
+        s.name = s.name.replace("9", "z0")
+    if "AbR" in s.name:
+        s.name = "aQ" + s.name
+    s.tags = s.tags[::-1]
+    s.tags = _tagloop(s.tags, lambda t: t.endswith("ZK"), lambda t, new: ["flash"])
+    if s.region in ("north", "south", "west"):
+        s.qty //= 3
+    if 66 <= s.score <= 169:
+        s.price = 22386
+    s.tags = _tagloop(s.tags, lambda t: t.startswith("N"), lambda t, new: ["new"])
+    s.tags = _tagloop(s.tags, lambda t: t == "bulk", lambda t, new: [t.upper()])
+
+    # Repeat 303-311
+    rounds = 0
+    while rounds < 6 and s.score > 67:
+        rounds += 1
+        _r303_311(s, o)
+
+    # Rules 312-374
+    if s.score % 4 == 0:
+        s.qty *= 3
+    if "zB" in s.code:
+        s.price -= 21
+    # Group 314-319
+    if s.score <= -27558:
+        s.price = s.price % 15
+    elif s.price % 2 == 1:
+        s.region = "south"
+    elif s.region == "north":
+        s.tags = s.tags[:1]
+    elif len(s.code) > 20:
+        s.tags = s.tags[:3]
+    elif s.price % 4 == 0:
+        s.name = _lpad(s.name, "x", 17)
+    elif not s.vip:
+        s.score -= 14
+    if len(s.name) > 23 or len(s.name) == 14:
+        s.code += "00"
+    if s.price % 2 == 0:
+        s.counter += 3
+    if s.counter >= 3:
+        s.price -= 14
+    if len(s.tags) > 5:
+        s.name = "cz" + s.name
+    if len(s.name) <= 8:
+        s.price += 19
+    s.qty *= 2
+    s.tags = _tagloop(s.tags, lambda t: t.endswith("K"), lambda t, new: [t + "0"])
+    if 28 <= s.score <= 62:
+        s.qty //= 5
+    s.tags = _tagloop(s.tags, lambda t: t.startswith("F"), lambda t, new: [t + "z"])
+    s.code += "aK"
+    if not s.vip:
+        s.name = s.name[:12]
+    if len(s.name) <= 13:
+        s.name = s.name.replace("cz", "b")
+    if s.score % 6 == 0:
+        s.code += "9K"
+    s.code = _collapse(s.code)
+    if len(s.code) == 28:
+        s.region = "west"
+    s.score *= 3
+    if len(s.tags) > 8:
+        s.price -= 14
+    s.tags = s.tags[::-1]
+    if s.score % 2 == 1:
+        s.qty = s.qty % 12
+    s.qty += len(s.tags)
+    s.name += "0"
+    s.tags = _tagloop(s.tags, lambda t: t.endswith("Hz"), lambda t, new: ["sale"])
+    if len(s.code) <= 22:
+        s.qty, s.score = s.score, s.qty
+    s.tags = _tagloop(s.tags, lambda t: t in ("BULK0", "SALE"), lambda t, new: ["gift"])
+    if s.counter >= 19 and len(s.tags) < 9:
+        s.qty = s.counter
+    if "c" in o.code and s.qty < 19:
+        s.score += 22
+    if len(s.code) > 25:
+        s.price -= 22
+    if s.score >= 39:
+        s.counter += 1
+    if s.counter >= 8:
+        s.name += "Ry"
+    s.code = s.code[:37]
+    if s.score <= 17 and o.qty % 2 == 1:
+        s.code = s.name[:4] + _dig(s.qty)
+    _addtag(s, "flash")
+    if s.score % 5 == 0:
+        s.price = s.price % 15
+    if s.qty % 4 == 0:
+        s.score //= 4
+    if s.qty >= 12:
+        s.name = s.name.replace("z", "")
+    if s.price >= 12 or len(s.code) == 21:
+        s.price *= 2
+    s.tags = _tagloop(s.tags, lambda t: t.startswith("n"), lambda t, new: ["gift"])
+    s.qty = _clamp(s.qty, -83631, 21015)
+    if s.qty % 2 == 0:
+        s.code = "xx" + s.code
+    if s.region == "south":
+        s.qty += s.price
+    s.qty += 11
+    s.score, s.price = s.price, s.score
+    if "00" in s.code and o.score > 41:
+        s.score += s.qty
+    if len(s.tags) <= 9:
+        s.code += "9R"
+    if s.counter >= 13:
+        s.name = "-Q9" + s.name
+    s.tags = _tagloop(s.tags, lambda t: len(t) <= 4, lambda t, new: [t.upper()])
+    if s.counter >= 14:
+        s.score -= 10
+    s.tags = _tagloop(s.tags, lambda t: "I" in t,
+                      lambda t, new: [] if t in new else [t])
+    # Group 368-373
+    if s.price % 3 != 0:
+        s.name = _collapse(s.name)
+    elif s.score % 2 == 1:
+        s.name += "1"
+    elif s.qty % 5 == 0:
+        s.code = _collapse(s.code)
+    elif s.price % 2 == 1:
+        s.code = s.code.strip(" ")
+    elif s.counter >= 13 and s.price % 2 == 0:
+        s.region = "north"
+    elif s.score % 4 != 0:
+        s.price = s.price % 11
+    if s.counter >= 12:
+        s.qty -= 25
+
+    return {
+        "qty": int(s.qty),
+        "price": int(s.price),
+        "score": int(s.score),
+        "name": s.name,
+        "code": s.code,
+        "tags": list(s.tags),
+        "vip": bool(s.vip),
+        "region": s.region,
+    }
+```
