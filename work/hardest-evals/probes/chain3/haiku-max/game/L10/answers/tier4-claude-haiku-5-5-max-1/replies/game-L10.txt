@@ -1,0 +1,16 @@
+The position is a sum of independent heaps, so I used Sprague-Grundy values. For a heap of size n, G(n) is the mex of the values of its options: G(n-3), G(n-7) and G(n-8) for the takes, and G(a) XOR G(b) for each split a + b = n with a ≠ b. I computed these by hand for n up to 50 and checked them in a second pass.
+
+The relevant values are G(26) = 1, G(46) = 0, G(50) = 0, G(43) = 8, G(40) = 7 and G(35) = 1. Their XOR is 1 ⊕ 0 ⊕ 0 ⊕ 8 ⊕ 7 ⊕ 1 = 15, which is nonzero, so the player to move wins.
+
+A winning move must change one heap so that its value becomes (its current value) ⊕ 15:
+
+- **26** needs 14. Its options have values {0, 2, 3, 4, 5, 6}. No.
+- **46** needs 15. Its options have values {1, 2, 3, 6, 7, 8, 9}. No.
+- **50** needs 15. Its options have values {1, 2, 3, 4, 6, 7, 8, 9}. No.
+- **43** needs 8 ⊕ 15 = 7. Taking 3 leaves 40, which has value 7. Yes.
+- **40** needs 8. Its options have values {0, …, 7}. No.
+- **35** needs 14. Its options have values {0, 2, 3, 4, 5, 6}. No.
+
+So the winning move is to take 3 stones from H4, leaving 40. The new XOR is 1 ⊕ 0 ⊕ 0 ⊕ 7 ⊕ 7 ⊕ 1 = 0, so the opponent is in a losing position.
+
+ANSWER: H4 -> 40

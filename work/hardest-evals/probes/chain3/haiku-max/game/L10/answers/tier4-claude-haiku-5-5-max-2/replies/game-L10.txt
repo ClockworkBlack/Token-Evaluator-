@@ -1,0 +1,13 @@
+**Move: take 2 from H6 (48 → 46).**
+
+I worked out Sprague–Grundy values for heap sizes 0 to 50 by hand, using the mex of the take results and the XOR of the split results, and checked them in a second pass. The relevant values are:
+
+- g(33) = 2, g(50) = 2, g(46) = 0, g(30) = 3, g(40) = 3, g(48) = 8
+
+The current XOR is 2 ⊕ 2 ⊕ 0 ⊕ 3 ⊕ 3 ⊕ 8 = 8, which is nonzero, so a winning move exists.
+
+After H6 becomes 46, the heaps are 33, 50, 46, 30, 40, 46. The two 46-heaps cancel, and 2 ⊕ 2 ⊕ 3 ⊕ 3 = 0, so the position is a loss for the player to move. Whatever the opponent does, I can restore XOR 0 on each turn.
+
+This is the only winning move. Reaching XOR 0 requires H6 to go to Grundy value 0, and the only such option from 48 is taking 2. Every other heap would need to reach a value of 10, 10, 8, 11 or 11, and none of their options does.
+
+ANSWER: H6 -> 46
