@@ -578,7 +578,7 @@ The staged chains start each setting where a weaker one broke, so no ladder task
 | INDUCE L4 | 6.3k | 68.3k | 13.4k | 28.0k | 6.2k | 10.1k | not run |
 | UNLOCK L3 | 3.6k | 105.6k | 182.6k | 19.0k | 43.0k | 80.7k | 25.9k |
 
-Over the five tasks all six runnable settings passed (ORDER, JOIN, SPEC, INDUCE, UNLOCK), the totals are: Haiku low 73,537 tokens (262 s, $0.04), Haiku max 479,425 (1,630 s, $0.25), Sonnet medium 219,748 (1,308 s, $2.32), Sonnet max 198,199 (1,039 s, $2.07), Opus high 72,587 (528 s, $1.69), Opus max 197,629 (1,331 s, $4.00). Settings that passed needed 3.5 to 51 times the output tokens of the cheapest setting on the same task. Max effort fixed one miss each for Sonnet (TRACE) and Opus (COUNT), and ran out of the 20 minutes on 3 tasks (Haiku) and 1 task (Sonnet). One run per cell: a gap of a few tokens or seconds is not a finding. To finish the Fable cells after the reset: `shared4.py run --out work/hardest-evals/probes/shared --budget-usd 100` (it makes only the 17 missing calls), then `shared4.py collect`.
+Over the five tasks all six runnable settings passed (ORDER, JOIN, SPEC, INDUCE, UNLOCK), the totals are: Haiku low 73,537 tokens (262 s, $0.04), Haiku max 479,425 (1,630 s, $0.25), Sonnet medium 219,748 (1,308 s, $2.32), Sonnet max 198,199 (1,039 s, $2.07), Opus high 72,587 (528 s, $1.69), Opus max 197,629 (1,331 s, $4.00). Settings that passed needed 3.5 to 51 times the output tokens of the cheapest setting on the same task. Max effort fixed one miss each for Sonnet (TRACE) and Opus (COUNT), and ran out of the 20 minutes on 3 tasks (Haiku) and 1 task (Sonnet). One run per cell: a gap of a few tokens or seconds is not a finding. To finish the Fable cells after the reset: `shared4.py run --out work/hardest-evals/probes/shared --budget-usd 100` (it makes only the 17 missing calls), then `shared4.py collect`. **Done 15 Dec (step 8 of the eval expansion): the 17 Fable calls ran, MEASURED $26.82; all 72 cells are in section 17.**
 
 ### Cost of the task (list price)
 
@@ -629,10 +629,123 @@ Ten tasks x 4 models (Haiku 5.5, Sonnet 5.5, Opus 5.5, Fable 5.2) x 5 efforts x 
 - **Separation is weak at the top of the ladder:** L1 to L6 are passed by almost every setting, and the failures that remain are mostly timeouts. Suite v3 (EVALUATOR.md) adds harder L4 and L5 tasks graded in parts and no-tools versions of L4 to L6; their levels are ESTIMATED until the v3 calibration probe has run.
 - **Plan:** the weekly reading went from 8% to 80% over the run; a separate window, `seven_day_overage_included`, reached 101% (`rejected`) at the end, which is the Fable-only limit described in `updates in repo/`.
 
+## 17. Eval expansion: fair separation of every setting (third chain, 14-15 Dec 2026)
+
+Request: give COUNT, LOGIC and SPEC the INDUCE treatment, keep UNLOCK and GAME and make them harder, re-probe suite v3, and get fair, comparable separations of every model and effort that measure accuracy and precision apart from speed. Task folder: `work/eval-expansion/` (plan, ledger, decisions). Design: `work/eval-expansion/design/EXPANSION-SPEC.md`. Analysis: `work/eval-expansion/analysis/ANALYSIS.md` and `analysis.json`, made by `work/eval-expansion/tools/analyse9.py` from the records on disk. Chain report: `work/hardest-evals/probes/chain3/REPORT.txt`. Every figure is list-price dollars on one account and is labelled MEASURED or ESTIMATED.
+
+### What was built and how it was calibrated
+
+- Three new families with new kinds of operation, not just bigger sizes: COUNT2 counts strings in a line, around a ring, and up to rotation, with letter quotas (three whole-number answers). LOGIC2 is a grid puzzle with non-binary clues and forced search. SPEC2 asks for code from rules with groups, repeats, a counter and tag loops. UNLOCK and GAME each get an X segment (ladder L9 to L12) that is harder but not longer. Each family has an independent solver written from the prompt text only, and `check4.py` reported 0 failed before any live run.
+- Fair protocol (EXPANSION-SPEC 7): every setting starts every segment at its first level on the same instances. Tries 1 and 2 run at each level, and try 3 runs only when they split. A level passes with 2 passed tries. Each call has 1,200 s and the same per-call spending limit. The horizon is the last level of an unbroken run of passes. A setting stops after its first failed level, and nothing is "assumed".
+- Scores (EXPANSION-SPEC 8): each try gets a score from 0 to 1, the share of sub-answers right. Each try also gets one outcome kind (correct, partial, wrong, timeout, output-limit, refused). Precision is measured two ways: the spread of scores between tries 1 and 2, and how often their sub-answers agree. Tolerance misses are counted, and among them the "close" ones (an arithmetic slip). Seconds and thinking tokens sit beside the score and are never mixed into it.
+- Offsets, from Haiku 5.5 low only (step 6, MEASURED, `work/eval-expansion/probes/CALIBRATION.md`): COUNT2 +5, LOGIC2 +4, SPEC2 +12. SPEC2 is capped at ladder L8 for every setting, because family levels 21 and up would be about 250k to 610k characters (ESTIMATED). Calibrations cost $1.36 MEASURED.
+- Suite v3 probe (steps 5 and 6): v3-cal-1 found 2 of 5 tasks separate Haiku low from Sonnet medium. The re-made v4 tasks were probed as v3-cal-2: bugfix-library-v4 and csv-merge-notools-v4 separate, but definition-audit-v4 does not (3 of 3 passed for both; `calibration/v3-cal-2/VERDICT.md`). It is left out of the separation tables, and not re-made a third time.
+
+### What ran
+
+Budget rule (decision of 14 Dec, plan 7a): with a $200 cap, two segments ran on all eight settings, GAME X and then COUNT2: 142 calls, MEASURED $78.22. A timed-out call reports no cost, so the 1,200 s timeouts add up to $62.10 ESTIMATED, charged at the per-call ceiling. LOGIC2, UNLOCK X, SPEC2, UNLOCK base and GAME base did not run (below).
+
+| Segment | Haiku low | Haiku max | Sonnet medium | Opus high | Sonnet max | Fable high | Opus max | Fable max | Distinct horizons |
+|---|---|---|---|---|---|---|---|---|---|
+| GAME X (X1-X4) | X4 | X4 | X4 | X4 | X4 | X4 | X4 | X4 | 1 |
+| COUNT2 (L1-L12) | L2 | L0 | L0 | L6 | L3 | L7 | L4 | L3 | 6 |
+
+(MEASURED; difficulty target: at least 3 distinct horizons among the eight.)
+
+### Finding 1: GAME X does not separate; it needs a resize (proposal, not run)
+
+All eight settings passed X4, the top, so there is one distinct horizon. The target is missed, and EXPANSION-SPEC 9's case "topped" applies (MEASURED). Settings differ only in how consistent their tries are. Haiku low and Sonnet medium each gave 2 wrong answers in 10 tries (answered-only accuracy 0.80, agreement between tries 0.50). Opus high gave 1 wrong answer in 9 (0.89). Every max setting and Fable high scored 1.00 with spread 0. A wrong try was a legal but losing move, or a decoy. None of the 28 pairs differs significantly by pass rate (stats.py, all p > 0.05).
+
+The spec's rule is to resize under a new version name, `game-xb`: extend by the formula with 4 more levels, and keep the old records. Then repeat the step 6 calibration and the step 7 run for it alone. This is a proposal: it has not been built or run, and it needs a budget (about $70 to $98 ESTIMATED for one segment on eight settings, below).
+
+The calibration and the chain disagree on the same instances (same epoch, levels and reps; MEASURED). In calibration, Haiku low passed X1 1 of 2, X2 0 of 2, X3 1 of 2 and X4 2 of 2. In the chain it passed X1 2 of 3, X2 2 of 2, X3 2 of 2 and X4 2 of 3. Its X results are not monotone in the level, and a level it failed twice passed twice a day later. Two tries a level are too few to place a level for the weakest setting. That is one more reason to rebuild GAME X larger, not to read X1 to X4 as ordered by difficulty.
+
+### Finding 2: COUNT2 separates, but above L3 mostly by the time limit
+
+COUNT2 meets the target with six distinct horizons (MEASURED). How the settings failed:
+
+- **Wrong answers:** Haiku low broke at L3 with 2 wrong answers. Sonnet medium broke at L1 with 2 partial answers, real wrong counts: 3 tolerance misses, none of them close.
+- **Time limit:** 11 of the 16 failed tries at the eight break levels are 1,200 s timeouts. That is more than half, so EXPANSION-SPEC 9's case "time wall" applies (MEASURED counts). Every break above L3 is mostly or wholly timeouts: Sonnet max at L4 (2 of 2), Opus max at L5 (2 of 2), Fable max at L4 (2 of 2), Fable high at L8 (2 of 2), and Opus high at L7 (1 timeout, 1 partial with a close miss, 1 correct).
+
+So the stop rule puts every max setting **below** its own lower effort, except Sonnet: Opus max L4 against Opus high L6, Fable max L3 against Fable high L7, Haiku max L0 against Haiku low L2. Max effort thinks longer per level, so it runs into the 1,200 s wall sooner. Read COUNT2's horizon as "how far a setting gets in 20 minutes a call", not as how well it counts.
+
+**Accuracy, reported apart from the horizon.** These figures are answered-only accuracy: the mean score over tries that answered in time, with n beside each. They are conditional on finishing in time.
+
+| | Haiku low | Haiku max | Sonnet medium | Opus high | Sonnet max | Fable high | Opus max | Fable max |
+|---|---|---|---|---|---|---|---|---|
+| Answered-only accuracy (n) | 0.57 (7) | - (0) | 0.50 (2) | 0.98 (14) | 1.00 (6) | 1.00 (14) | 1.00 (8) | 1.00 (6) |
+| Tolerance misses (close) | 9 (0) | 0 | 3 (0) | 1 (1) | 0 | 0 | 0 | 0 |
+| Agreement between tries 1 and 2 | 0.67 | 1.00 | 0.67 | 0.67 | 0.75 | 0.88 | 0.80 | 1.00 |
+| Median wall s, correct tries | 167 | - | - | 257 | 417 | 339 | 366 | 291 |
+| Output tokens per passed try | 92k | - | - | 39k | 62k | 35k | 53k | 43k |
+| USD per passed try, MEASURED (with timeouts at the ESTIMATED ceiling) | 0.047 | - | - | 0.79 (1.62) | 0.63 (1.92) | 1.44 (2.83) | 1.07 (2.42) | 1.74 (3.90) |
+
+When the Opus, Fable and Sonnet max settings answered in time, they were right in 47 of 48 tries: the one miss was Opus high's close slip at L7. Haiku low and Sonnet medium give wrong numbers that are not close. On the levels both ran, none of the 15 testable pairs differs significantly by pass rate. Every p is 0.19 or more (stats.py), at n = 6 to 17 tries a side.
+
+**Noise at the low levels (MEASURED).** Ladder L1 is family level 6. Haiku low passed it 2 of 2 in calibration but 2 of 3 in the chain, with one wrong answer. Haiku max timed out twice at L1, a level Haiku low passes in about 5 minutes. Sonnet medium got real wrong answers at L1, a level Haiku low passes. With 2 or 3 tries a level, a horizon of L0 to L2 can move by a level or two between runs.
+
+**Protocol change (proposal, not implemented).** Keep the fair horizon as it is, and add a second, time-normalised result beside it:
+
+- (a) Re-try only the break levels lost to timeouts, at a 2,400 s limit. That is 12 calls, up to $91.68 (ESTIMATED: the ceiling at 1,200 s doubled; a pass would continue the climb and cost more). It tells a timeout apart from an inability.
+- (b) Report a "time-normalised horizon": the climb with timeouts recorded as "no answer" rather than a failure, with seconds per level shown beside it. A higher horizon there means more patience bought more correct answers.
+- (c) Or scale the limit with the level's measured work, which COUNT2 prints for every instance.
+
+Any of these needs the user's yes and a budget line.
+
+### Finding 3: an open problem in SPEC2 before it can run
+
+At family levels 17 to 20 (ladder L5 to L8), SPEC2's hidden tests are capped at the 800-record pool. The spec asks for max(300, K) tests, and K is 921, 1,243, 1,678 and 2,265 rules at those levels (MEASURED, step 6 fix `3e0aff2`). So there are fewer tests than rules. The coverage checks still pass (check4 C5, family levels 5 to 8 re-run clean), so every group, repeat, loop and threshold still changes some test. But the spec's test count is not met, and a reply could pass while breaking a rule that only a test beyond the pool would catch.
+
+There are two ways to settle it before SPEC2 runs, and neither has been done:
+
+- Raise the pool. That changes the instances, so it needs a new version name, `spec2b`, and a new step 6 calibration.
+- Record the cap as an amendment: tests = min(pool, max(300, K)), with coverage asserted. Then ask a reviewer whether coverage alone is enough.
+
+### Finding 4: deferred segments and their cost (ESTIMATED; waiting for the user's budget)
+
+The plan 7a cap deferred LOGIC2, UNLOCK X, SPEC2, UNLOCK base and GAME base for all eight settings. They have no fair horizons yet; UNLOCK and GAME base keep the staged chain 2 horizons of section 15.
+
+- EXPANSION-SPEC 12 put them at about $98 each, about $492 for the five (the 7a rule, upper side).
+- chain4 re-made the estimate from GAME X's and COUNT2's MEASURED costs: $69.96 per segment, $349.80 for the five. LOGIC2 alone is about $70.
+- The budget answer is pending: the user's go-ahead covered step 7 itself, not the extra amount.
+- LOGIC2 is likely to hit the same time wall. In calibration, Haiku low's only misses at family levels 7 and 8 were 1,200 s timeouts, and the stronger settings start 4 levels higher.
+- SPEC2 should not run until Finding 3 is settled.
+
+### The nine shared hard tasks, now with Fable 5.2 (step 8)
+
+The 17 Fable 5.2 calls that the Fable limit refused on 11 Dec ran once the limit was clear, at MEASURED $26.82. That completes the 72 cells of section 15's shared-task run. The whole shared run is MEASURED $41.67, plus ESTIMATED $3.12 for 4 timed-out calls.
+
+| | Haiku low | Haiku max | Sonnet medium | Opus high | Sonnet max | Fable high | Opus max | Fable max |
+|---|---|---|---|---|---|---|---|---|
+| Passed (of 9) | 9 | 6 | 8 | 8 | 8 | 9 | 9 | 9 |
+| Failed | - | 3 timeouts | 1 wrong (TRACE) | 1 wrong (COUNT) | 1 timeout (LOGIC) | - | - | - |
+| USD per task passed | 0.023 | 0.062 | 0.49 | 0.47 | 0.76 | 1.44 | 0.90 | 1.66 |
+| Output tokens per task passed | 44k | 119k | 47k | 22k | 75k | 34k | 44k | 41k |
+| Median s, passed tasks | 86 | 356 | 160 | 89 | 258 | 145 | 254 | 275 |
+
+All eight settings passed 5 of the 9 tasks (ORDER, JOIN, SPEC, INDUCE, UNLOCK). Haiku low's 9 of 9 is by selection: the tasks were chosen from ones it passed on rep 1. Both Fable settings passed all nine, and so did Opus max. Fable high used fewer output tokens per task passed than any setting except Opus high, at the highest price per token. One call per cell: a difference of one task is not a finding.
+
+### What it cost (whole task)
+
+| Step | MEASURED | ESTIMATED |
+|---|---|---|
+| 1 merge, 5 v3 probe, 6 calibrations | $7.97 | |
+| 2 spec and review, 3 build (subagents) | | about $51 to $66 |
+| 7 third chain, 142 calls | $78.22 | $62.10 (timeouts at the ceiling) |
+| 8 Fable shared calls, 17 | $26.82 | |
+| Total | $113.01 | about $113 to $128 |
+
+About $226 to $241 of the $418.94 budget, before the orchestrating sessions' own requests. Other sessions on the account also move plan readings. The weekly plan reading was 1% at the start and 4% at 03:40 UTC on 15 Dec (MEASURED).
+
+### Routing consequence
+
+Unchanged. GAME X separates nothing. COUNT2 orders the settings, but no pair is significant, and above L3 the order is set by the time limit. The new figures are recorded as findings in `defaults/routing.json`; the tier table stays as it is (stats.py: no significant difference, n under 5 a level a side).
+
 ## What is still untested
 
 - A real plan-limit error in the middle of a step, and a 5-hour window.
 - The dollar value of one percent on any other account or plan, and a per-model calibration that would show how the plan weighs each model (section 8).
+- Five segments of the third chain (LOGIC2, UNLOCK X, SPEC2, UNLOCK base, GAME base) on the fair protocol: deferred by the budget, about $350 to $492 ESTIMATED (section 17).
 - Steps of dozens of requests, tasks of hours, and context sizes near the model's limit.
 - Long design work and person-judged writing. Fable 5.2 is now measured on calls of up to 20 minutes and on tool runs of up to 39 minutes (section 15), but not on long design work.
 - Free accounts (corrected 2026-12-11, Update 1b items 1-2: Pro, Max and Ultra were all measured on the owner's account on 7-8 Dec, see updates in repo/Update 1/calibration-by-plan.md; the account first labelled Ultra was account A). Originally: only one account (labelled Ultra) was available when this was written; a Pro account was measured on 7 Dec 2026 (see docs/plans.md: the 5-hour window bound there), and Free is still unmeasured. `evaluator.py calibrate` and `bench` produce the same figures on any account in about 1 to 2 points of its usage.

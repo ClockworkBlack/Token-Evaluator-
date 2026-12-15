@@ -1,162 +1,162 @@
 {
  "rows": [
   {
-   "setting": "haiku-low",
+   "setting": "H low",
    "outcome": "correct",
    "tries": 4
   },
   {
-   "setting": "haiku-low",
+   "setting": "H low",
    "outcome": "partial",
    "tries": 0
   },
   {
-   "setting": "haiku-low",
+   "setting": "H low",
    "outcome": "wrong",
    "tries": 3
   },
   {
-   "setting": "haiku-low",
+   "setting": "H low",
    "outcome": "timeout",
    "tries": 0
   },
   {
-   "setting": "haiku-max",
+   "setting": "H max",
    "outcome": "correct",
    "tries": 0
   },
   {
-   "setting": "haiku-max",
+   "setting": "H max",
    "outcome": "partial",
    "tries": 0
   },
   {
-   "setting": "haiku-max",
+   "setting": "H max",
    "outcome": "wrong",
    "tries": 0
   },
   {
-   "setting": "haiku-max",
+   "setting": "H max",
    "outcome": "timeout",
    "tries": 2
   },
   {
-   "setting": "sonnet-medium",
+   "setting": "S med",
    "outcome": "correct",
    "tries": 0
   },
   {
-   "setting": "sonnet-medium",
+   "setting": "S med",
    "outcome": "partial",
    "tries": 2
   },
   {
-   "setting": "sonnet-medium",
+   "setting": "S med",
    "outcome": "wrong",
    "tries": 0
   },
   {
-   "setting": "sonnet-medium",
+   "setting": "S med",
    "outcome": "timeout",
    "tries": 0
   },
   {
-   "setting": "opus-high",
+   "setting": "O high",
    "outcome": "correct",
    "tries": 13
   },
   {
-   "setting": "opus-high",
+   "setting": "O high",
    "outcome": "partial",
    "tries": 1
   },
   {
-   "setting": "opus-high",
+   "setting": "O high",
    "outcome": "wrong",
    "tries": 0
   },
   {
-   "setting": "opus-high",
+   "setting": "O high",
    "outcome": "timeout",
    "tries": 3
   },
   {
-   "setting": "sonnet-max",
+   "setting": "S max",
    "outcome": "correct",
    "tries": 6
   },
   {
-   "setting": "sonnet-max",
+   "setting": "S max",
    "outcome": "partial",
    "tries": 0
   },
   {
-   "setting": "sonnet-max",
+   "setting": "S max",
    "outcome": "wrong",
    "tries": 0
   },
   {
-   "setting": "sonnet-max",
+   "setting": "S max",
    "outcome": "timeout",
    "tries": 3
   },
   {
-   "setting": "fable-high",
+   "setting": "F high",
    "outcome": "correct",
    "tries": 14
   },
   {
-   "setting": "fable-high",
+   "setting": "F high",
    "outcome": "partial",
    "tries": 0
   },
   {
-   "setting": "fable-high",
+   "setting": "F high",
    "outcome": "wrong",
    "tries": 0
   },
   {
-   "setting": "fable-high",
+   "setting": "F high",
    "outcome": "timeout",
    "tries": 3
   },
   {
-   "setting": "opus-max",
+   "setting": "O max",
    "outcome": "correct",
    "tries": 8
   },
   {
-   "setting": "opus-max",
+   "setting": "O max",
    "outcome": "partial",
    "tries": 0
   },
   {
-   "setting": "opus-max",
+   "setting": "O max",
    "outcome": "wrong",
    "tries": 0
   },
   {
-   "setting": "opus-max",
+   "setting": "O max",
    "outcome": "timeout",
    "tries": 3
   },
   {
-   "setting": "fable-max",
+   "setting": "F max",
    "outcome": "correct",
    "tries": 6
   },
   {
-   "setting": "fable-max",
+   "setting": "F max",
    "outcome": "partial",
    "tries": 0
   },
   {
-   "setting": "fable-max",
+   "setting": "F max",
    "outcome": "wrong",
    "tries": 0
   },
   {
-   "setting": "fable-max",
+   "setting": "F max",
    "outcome": "timeout",
    "tries": 2
   }

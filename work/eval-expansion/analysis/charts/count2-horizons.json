@@ -1,82 +1,82 @@
 {
  "rows": [
   {
-   "setting": "haiku-low",
+   "setting": "H low",
    "measure": "fair horizon (2 of 3 at every level)",
    "level": 2
   },
   {
-   "setting": "haiku-low",
+   "setting": "H low",
    "measure": "highest level with a correct try",
    "level": 2
   },
   {
-   "setting": "haiku-max",
+   "setting": "H max",
    "measure": "fair horizon (2 of 3 at every level)",
    "level": 0
   },
   {
-   "setting": "haiku-max",
+   "setting": "H max",
    "measure": "highest level with a correct try",
    "level": 0
   },
   {
-   "setting": "sonnet-medium",
+   "setting": "S med",
    "measure": "fair horizon (2 of 3 at every level)",
    "level": 0
   },
   {
-   "setting": "sonnet-medium",
+   "setting": "S med",
    "measure": "highest level with a correct try",
    "level": 0
   },
   {
-   "setting": "opus-high",
+   "setting": "O high",
    "measure": "fair horizon (2 of 3 at every level)",
    "level": 6
   },
   {
-   "setting": "opus-high",
+   "setting": "O high",
    "measure": "highest level with a correct try",
    "level": 7
   },
   {
-   "setting": "sonnet-max",
+   "setting": "S max",
    "measure": "fair horizon (2 of 3 at every level)",
    "level": 3
   },
   {
-   "setting": "sonnet-max",
+   "setting": "S max",
    "measure": "highest level with a correct try",
    "level": 3
   },
   {
-   "setting": "fable-high",
+   "setting": "F high",
    "measure": "fair horizon (2 of 3 at every level)",
    "level": 7
   },
   {
-   "setting": "fable-high",
+   "setting": "F high",
    "measure": "highest level with a correct try",
    "level": 7
   },
   {
-   "setting": "opus-max",
+   "setting": "O max",
    "measure": "fair horizon (2 of 3 at every level)",
    "level": 4
   },
   {
-   "setting": "opus-max",
+   "setting": "O max",
    "measure": "highest level with a correct try",
    "level": 4
   },
   {
-   "setting": "fable-max",
+   "setting": "F max",
    "measure": "fair horizon (2 of 3 at every level)",
    "level": 3
   },
   {
-   "setting": "fable-max",
+   "setting": "F max",
    "measure": "highest level with a correct try",
    "level": 3
   }

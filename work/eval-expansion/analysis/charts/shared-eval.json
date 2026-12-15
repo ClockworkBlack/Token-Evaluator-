@@ -58,5 +58,6 @@
    "n": 9
   }
  ],
- "title": "Nine hard shared tasks: passes and cost per task passed (MEASURED)"
+ "title": "Nine hard shared tasks: passes and cost per task passed (MEASURED)",
+ "takeaway": "The tasks were picked from ones the cheapest setting passed, so its 100% is by selection; max effort on the smallest model lost 3 of 9 to the 1,200 s limit."
 }

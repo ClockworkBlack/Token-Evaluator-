@@ -312,6 +312,12 @@ def md(an):
     return "\n".join(L) + "\n"
 
 
+def short(setting):
+    """A short axis label: first letter of the model and the first three of the effort."""
+    m, e = setting.split("-", 1)
+    return f"{m[:1].upper()} {e if len(e) <= 4 else e[:3]}"
+
+
 def charts(an):
     os.makedirs(os.path.join(OUT, "charts"), exist_ok=True)
     ch = os.path.join(SCRIPTS, "charts.py")
@@ -322,8 +328,8 @@ def charts(an):
     for s in ORDER:
         r = c2["settings"][s]
         hc = int(r["highest_correct"][1:]) if r["highest_correct"] else 0
-        rows.append({"setting": s, "measure": "fair horizon (2 of 3 at every level)", "level": r["horizon"]})
-        rows.append({"setting": s, "measure": "highest level with a correct try", "level": hc})
+        rows.append({"setting": short(s), "measure": "fair horizon (2 of 3 at every level)", "level": r["horizon"]})
+        rows.append({"setting": short(s), "measure": "highest level with a correct try", "level": hc})
     data = {"rows": rows}
     spec = {"name": "count2-horizons", "kind": "grouped_bar", "title": "COUNT2: fair horizon and highest correct level (MEASURED)",
             "unit": "ladder level", "rows": "rows", "x": "setting", "y": "level", "series": "measure",
@@ -334,7 +340,7 @@ def charts(an):
     for s in ORDER:
         oc = c2["settings"][s]["outcomes"]
         for k in ("correct", "partial", "wrong", "timeout"):
-            rows.append({"setting": s, "outcome": k, "tries": oc.get(k, 0)})
+            rows.append({"setting": short(s), "outcome": k, "tries": oc.get(k, 0)})
     spec = {"name": "count2-outcomes", "kind": "stacked_bar", "title": "COUNT2: outcome of every try (MEASURED)",
             "unit": "tries", "rows": "rows", "x": "setting", "y": "tries", "series": "outcome",
             "takeaway": "Wrong answers come from the weaker settings; the stronger settings fail by timing out."}
@@ -346,7 +352,9 @@ def charts(an):
         cells.append({"model": m, "effort": e, "pass_rate": r["passed"] / r["tasks"],
                       "cost": r["usd_per_task_passed"], "n": r["tasks"]})
     data = {"unit": "usd per task passed (list price)", "cells": cells,
-            "title": "Nine hard shared tasks: passes and cost per task passed (MEASURED)"}
+            "title": "Nine hard shared tasks: passes and cost per task passed (MEASURED)",
+            "takeaway": "The tasks were picked from ones the cheapest setting passed, so its 100% is by selection; "
+                        "max effort on the smallest model lost 3 of 9 to the 1,200 s limit."}
     p = os.path.join(OUT, "charts", "shared-eval.json")
     json.dump(data, open(p, "w"), indent=1)
     out = os.path.join(OUT, "charts", "shared-eval.html")
