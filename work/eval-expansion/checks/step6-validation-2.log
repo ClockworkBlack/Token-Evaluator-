@@ -1,1 +1,11 @@
 == manifest --write
+wrote 360 items for trace, count, slide, order, logic, induce, join, spec, unlock, game, count2, logic2, spec2
+== xcheck spec2 family 19-20 seeds 1-3
+L19 s1 right 800/800 OK 1.0s
+L19 s2 right 800/800 OK 1.0s
+L19 s3 right 800/800 OK 1.0s
+L20 s1 right 800/800 OK 1.5s
+L20 s2 right 800/800 OK 1.4s
+L20 s3 right 800/800 OK 1.4s
+mismatches 0
+== check4
