@@ -1,0 +1,164 @@
+{
+ "rows": [
+  {
+   "setting": "haiku-low",
+   "outcome": "correct",
+   "tries": 4
+  },
+  {
+   "setting": "haiku-low",
+   "outcome": "partial",
+   "tries": 0
+  },
+  {
+   "setting": "haiku-low",
+   "outcome": "wrong",
+   "tries": 3
+  },
+  {
+   "setting": "haiku-low",
+   "outcome": "timeout",
+   "tries": 0
+  },
+  {
+   "setting": "haiku-max",
+   "outcome": "correct",
+   "tries": 0
+  },
+  {
+   "setting": "haiku-max",
+   "outcome": "partial",
+   "tries": 0
+  },
+  {
+   "setting": "haiku-max",
+   "outcome": "wrong",
+   "tries": 0
+  },
+  {
+   "setting": "haiku-max",
+   "outcome": "timeout",
+   "tries": 2
+  },
+  {
+   "setting": "sonnet-medium",
+   "outcome": "correct",
+   "tries": 0
+  },
+  {
+   "setting": "sonnet-medium",
+   "outcome": "partial",
+   "tries": 2
+  },
+  {
+   "setting": "sonnet-medium",
+   "outcome": "wrong",
+   "tries": 0
+  },
+  {
+   "setting": "sonnet-medium",
+   "outcome": "timeout",
+   "tries": 0
+  },
+  {
+   "setting": "opus-high",
+   "outcome": "correct",
+   "tries": 13
+  },
+  {
+   "setting": "opus-high",
+   "outcome": "partial",
+   "tries": 1
+  },
+  {
+   "setting": "opus-high",
+   "outcome": "wrong",
+   "tries": 0
+  },
+  {
+   "setting": "opus-high",
+   "outcome": "timeout",
+   "tries": 3
+  },
+  {
+   "setting": "sonnet-max",
+   "outcome": "correct",
+   "tries": 6
+  },
+  {
+   "setting": "sonnet-max",
+   "outcome": "partial",
+   "tries": 0
+  },
+  {
+   "setting": "sonnet-max",
+   "outcome": "wrong",
+   "tries": 0
+  },
+  {
+   "setting": "sonnet-max",
+   "outcome": "timeout",
+   "tries": 3
+  },
+  {
+   "setting": "fable-high",
+   "outcome": "correct",
+   "tries": 14
+  },
+  {
+   "setting": "fable-high",
+   "outcome": "partial",
+   "tries": 0
+  },
+  {
+   "setting": "fable-high",
+   "outcome": "wrong",
+   "tries": 0
+  },
+  {
+   "setting": "fable-high",
+   "outcome": "timeout",
+   "tries": 3
+  },
+  {
+   "setting": "opus-max",
+   "outcome": "correct",
+   "tries": 8
+  },
+  {
+   "setting": "opus-max",
+   "outcome": "partial",
+   "tries": 0
+  },
+  {
+   "setting": "opus-max",
+   "outcome": "wrong",
+   "tries": 0
+  },
+  {
+   "setting": "opus-max",
+   "outcome": "timeout",
+   "tries": 3
+  },
+  {
+   "setting": "fable-max",
+   "outcome": "correct",
+   "tries": 6
+  },
+  {
+   "setting": "fable-max",
+   "outcome": "partial",
+   "tries": 0
+  },
+  {
+   "setting": "fable-max",
+   "outcome": "wrong",
+   "tries": 0
+  },
+  {
+   "setting": "fable-max",
+   "outcome": "timeout",
+   "tries": 2
+  }
+ ]
+}

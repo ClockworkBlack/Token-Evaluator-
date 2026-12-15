@@ -1,0 +1,11 @@
+{
+ "name": "count2-outcomes",
+ "kind": "stacked_bar",
+ "title": "COUNT2: outcome of every try (MEASURED)",
+ "unit": "tries",
+ "rows": "rows",
+ "x": "setting",
+ "y": "tries",
+ "series": "outcome",
+ "takeaway": "Wrong answers come from the weaker settings; the stronger settings fail by timing out."
+}

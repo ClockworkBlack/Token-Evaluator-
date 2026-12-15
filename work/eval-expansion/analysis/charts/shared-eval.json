@@ -1,0 +1,62 @@
+{
+ "unit": "usd per task passed (list price)",
+ "cells": [
+  {
+   "model": "haiku",
+   "effort": "low",
+   "pass_rate": 1.0,
+   "cost": 0.023,
+   "n": 9
+  },
+  {
+   "model": "haiku",
+   "effort": "max",
+   "pass_rate": 0.6666666666666666,
+   "cost": 0.062,
+   "n": 9
+  },
+  {
+   "model": "sonnet",
+   "effort": "medium",
+   "pass_rate": 0.8888888888888888,
+   "cost": 0.487,
+   "n": 9
+  },
+  {
+   "model": "opus",
+   "effort": "high",
+   "pass_rate": 0.8888888888888888,
+   "cost": 0.473,
+   "n": 9
+  },
+  {
+   "model": "sonnet",
+   "effort": "max",
+   "pass_rate": 0.8888888888888888,
+   "cost": 0.761,
+   "n": 9
+  },
+  {
+   "model": "fable",
+   "effort": "high",
+   "pass_rate": 1.0,
+   "cost": 1.438,
+   "n": 9
+  },
+  {
+   "model": "opus",
+   "effort": "max",
+   "pass_rate": 1.0,
+   "cost": 0.897,
+   "n": 9
+  },
+  {
+   "model": "fable",
+   "effort": "max",
+   "pass_rate": 1.0,
+   "cost": 1.661,
+   "n": 9
+  }
+ ],
+ "title": "Nine hard shared tasks: passes and cost per task passed (MEASURED)"
+}

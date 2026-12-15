@@ -1,0 +1,11 @@
+{
+ "name": "count2-horizons",
+ "kind": "grouped_bar",
+ "title": "COUNT2: fair horizon and highest correct level (MEASURED)",
+ "unit": "ladder level",
+ "rows": "rows",
+ "x": "setting",
+ "y": "level",
+ "series": "measure",
+ "takeaway": "Six distinct horizons; above L3 most breaks are 1,200 s timeouts, so max effort sits below high."
+}

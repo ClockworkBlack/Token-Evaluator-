@@ -1,0 +1,84 @@
+{
+ "rows": [
+  {
+   "setting": "haiku-low",
+   "measure": "fair horizon (2 of 3 at every level)",
+   "level": 2
+  },
+  {
+   "setting": "haiku-low",
+   "measure": "highest level with a correct try",
+   "level": 2
+  },
+  {
+   "setting": "haiku-max",
+   "measure": "fair horizon (2 of 3 at every level)",
+   "level": 0
+  },
+  {
+   "setting": "haiku-max",
+   "measure": "highest level with a correct try",
+   "level": 0
+  },
+  {
+   "setting": "sonnet-medium",
+   "measure": "fair horizon (2 of 3 at every level)",
+   "level": 0
+  },
+  {
+   "setting": "sonnet-medium",
+   "measure": "highest level with a correct try",
+   "level": 0
+  },
+  {
+   "setting": "opus-high",
+   "measure": "fair horizon (2 of 3 at every level)",
+   "level": 6
+  },
+  {
+   "setting": "opus-high",
+   "measure": "highest level with a correct try",
+   "level": 7
+  },
+  {
+   "setting": "sonnet-max",
+   "measure": "fair horizon (2 of 3 at every level)",
+   "level": 3
+  },
+  {
+   "setting": "sonnet-max",
+   "measure": "highest level with a correct try",
+   "level": 3
+  },
+  {
+   "setting": "fable-high",
+   "measure": "fair horizon (2 of 3 at every level)",
+   "level": 7
+  },
+  {
+   "setting": "fable-high",
+   "measure": "highest level with a correct try",
+   "level": 7
+  },
+  {
+   "setting": "opus-max",
+   "measure": "fair horizon (2 of 3 at every level)",
+   "level": 4
+  },
+  {
+   "setting": "opus-max",
+   "measure": "highest level with a correct try",
+   "level": 4
+  },
+  {
+   "setting": "fable-max",
+   "measure": "fair horizon (2 of 3 at every level)",
+   "level": 3
+  },
+  {
+   "setting": "fable-max",
+   "measure": "highest level with a correct try",
+   "level": 3
+  }
+ ]
+}
