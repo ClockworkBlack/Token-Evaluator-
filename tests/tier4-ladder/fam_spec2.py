@@ -103,7 +103,7 @@ def knobs(level):
             row = (_x135(row[0]), _x135(row[1]), _x135(row[2]), _x135(row[3]), 6, row[5] + 1, 6, row[7] + 1,
                    _x135(row[8]), _x135(row[9]))
     k, nt, no, ng, gs, nr, rmax, gin, nc, nx = row
-    tests = 300 if level <= 12 else max(300, k)
+    tests = 300 if level <= 12 else min(min(800, 400 + 4 * k), max(300, k))   # never more than the pool (800 from family 17)
     return {"rules": k, "tagloops": nt, "originals": no, "groups": ng, "gsize": gs, "repeats": nr, "rmax": rmax,
             "groups_in_repeats": gin, "counter_rules": nc, "expr_rules": nx, "tests": tests,
             "compound": level >= 3, "pool": min(800, 400 + 4 * k)}

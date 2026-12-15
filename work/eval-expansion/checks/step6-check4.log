@@ -32,3 +32,22 @@ C9 ok    chain4 selftest: 100 passed, 0 failed  20 s
       r2: (1639, 12, 739) (1758, 8, 739) (1764, 12, 735) (1764, 13, 735)
       r3: (1764, 8, 738) (1764, 12, 736) (1764, 13, 735) (1764, 12, 732)
 C10 ok    24 X instances  2 s
+C8 ok    0 s
+C12 ok    1719 replies, grade-one --json run twice  820 s
+C11 ok    3579 answers graded  681 s
+C5 FAIL  12 problem(s)  312 instances solved independently  5232 s
+    selfcheck spec2: spec2 L17 s1: 800 hidden tests (want 921)
+    selfcheck spec2: spec2 L17 s2: 800 hidden tests (want 921)
+    selfcheck spec2: spec2 L17 s3: 800 hidden tests (want 921)
+    selfcheck spec2: spec2 L18 s1: 800 hidden tests (want 1243)
+    selfcheck spec2: spec2 L18 s2: 800 hidden tests (want 1243)
+    selfcheck spec2: spec2 L18 s3: 800 hidden tests (want 1243)
+    selfcheck spec2: spec2 L19 s1: 800 hidden tests (want 1678)
+    selfcheck spec2: spec2 L19 s2: 800 hidden tests (want 1678)
+    selfcheck spec2: spec2 L19 s3: 800 hidden tests (want 1678)
+    selfcheck spec2: spec2 L20 s1: 800 hidden tests (want 2265)
+    selfcheck spec2: spec2 L20 s2: 800 hidden tests (want 2265)
+    selfcheck spec2: spec2 L20 s3: 800 hidden tests (want 2265)
+check4: wall 5232 s
+check4: 2 failed
+== check4 exit 1

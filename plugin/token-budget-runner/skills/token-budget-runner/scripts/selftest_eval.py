@@ -943,17 +943,17 @@ if os.path.exists(L4) and os.path.exists(os.path.join(ev.ROOT, "tests", "tier4-l
     check("8.3 ids: digit suffixes accepted, bad ids refused", LD.parse_id("count2-L3") == ("count2", 3)
           and LD.parse_id("spec2-L12") == ("spec2", 12) and LD.parse_id("trace-L1") == ("trace", 1)
           and all(_raises(LD.parse_id, x) for x in ("Count2-L3", "2count-L1", "count2-L", "nosuch-L1", "count2-3", "")))
-    check("8.3 FAMILIES gains count2, logic2, spec2 at the end; OFFSET 0 for them; old offsets unchanged",
+    check("8.3 FAMILIES gains count2, logic2, spec2 at the end; OFFSET 5, 4, 12 for them (step-6 Haiku-low calibration); old offsets unchanged",
           LD.FAMILIES[:10] == ["trace", "count", "slide", "order", "logic", "induce", "join", "spec", "unlock", "game"]
-          and LD.FAMILIES[10:] == ["count2", "logic2", "spec2"] and all(LD.OFFSET[f] == 0 for f in ("count2", "logic2", "spec2"))
+          and LD.FAMILIES[10:] == ["count2", "logic2", "spec2"] and [LD.OFFSET[f] for f in ("count2", "logic2", "spec2")] == [5, 4, 12]
           and [LD.OFFSET[f] for f in LD.FAMILIES[:10]] == [2, 4, 3, 4, 7, 18, 2, 4, 1, 6])
     check("8.3 XBASE: UNLOCK and GAME ladder L9-L12 are family 21-24 and 31-34; L1-L8 as before",
           [LD.fam_level("unlock", L) for L in (1, 8, 9, 10, 12)] == [2, 9, 21, 22, 24]
           and [LD.fam_level("game", L) for L in (1, 8, 9, 12)] == [7, 14, 31, 34]
-          and LD.fam_level("trace", 9) == 11 and LD.fam_level("count2", 12) == 12
+          and LD.fam_level("trace", 9) == 11 and LD.fam_level("count2", 12) == 17
           and [LD.segment("unlock", 8), LD.segment("unlock", 9), LD.segment("game", 12), LD.segment("count2", 12)] == ["base", "x", "x", "base"])
-    check("8.3 MANIFEST_TOP: 12 for the new families and UNLOCK/GAME, 8 for the rest",
-          [LD.manifest_top(f) for f in LD.FAMILIES] == [8] * 8 + [12] * 5)
+    check("8.3 MANIFEST_TOP: 12 for COUNT2, LOGIC2 and UNLOCK/GAME, 8 for SPEC2 (size cap) and the rest",
+          [LD.manifest_top(f) for f in LD.FAMILIES] == [8] * 8 + [12] * 4 + [8])
     _t3 = json.loads(_ladder_cli("tasks", "--rep", "1", "--families", "trace", "--levels", "3"))
     check("8.3 tasks carry fam_level, segment and epoch", len(_t3) == 1 and _t3[0]["fam_level"] == 5
           and _t3[0]["segment"] == "base" and _t3[0]["epoch"] == LD.rng.EPOCH and _t3[0]["id"] == "trace-L3")
