@@ -66,7 +66,7 @@ ANSWER_KIND = "code"
 
 NUMS = S.NUMS
 _TRIES_UNIT = 80      # redraws per unit
-_ATTEMPTS = 8         # sub-seeds r.child("try", i)
+_ATTEMPTS = 24        # sub-seeds r.child("try", i); 24 since step 6: family 19 seed 2 builds at try 10, 20 seed 3 at try 9 (earlier tries unchanged)
 _WIT = 3              # witnesses per claim
 _WIT_MIN = 1         # a new claim needs at least this many
 _BIG = 10 ** 15
