@@ -1,0 +1,15 @@
+Computing Grundy values for single heaps, g(0)=0, g(1)=1 and g(2)=0. From n=2 onward they repeat with period 5 by n mod 5 (0→3, 1→4, 2→0, 3→2, 4→1). I checked this pattern directly up to n=16 and assumed it continues up to 50.
+
+The heaps then have these values:
+- H1 = 30 → 3
+- H2 = 41 → 4
+- H3 = 50 → 3
+- H4 = 31 → 4
+- H5 = 39 → 1
+- H6 = 46 → 4
+
+Their XOR is 5, which is nonzero, so the position is winning for me. I need a move that makes the total XOR 0.
+
+H2 has Grundy value 4, so I need to turn it into something worth 4 XOR 5 = 1. Splitting 41 into 2 + 39 gives g(2) XOR g(39) = 0 XOR 1 = 1. The two parts are different sizes, so the split is legal. The total XOR then becomes 0.
+
+ANSWER: H2 -> 2 + 39

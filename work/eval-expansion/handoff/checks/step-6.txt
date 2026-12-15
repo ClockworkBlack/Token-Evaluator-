@@ -1,0 +1,10 @@
+$ bash -c for L in 5 6 7 8; do grep -q '"problems": \[\]' work/eval-expansion/checks/step6-c5-spec2-L$L.log || exit 1; done; grep -q 'mismatches 0' work/eval-expansion/checks/step6-validation-2.log && grep -q 'C0 ok' work/eval-expansion/checks/step6-check4.log && grep -q 'selftest: 100 passed, 0 failed' work/eval-expansion/checks/step6-selftest.log && grep -q 'verified' work/hardest-evals/probes/chain3/verified.json
+grep: work/eval-expansion/checks/step6-c5-spec2-L5.log: No such file or directory
+[exit 1] 2026-12-15T06:46:02+00:00
+
+$ bash -c for L in 5 6 7 8; do grep -q '"problems": \[\]' /home/user/Token-Evaluator-/work/eval-expansion/checks/step6-c5-spec2-L$L.log || exit 1; done; grep -q 'mismatches 0' /home/user/Token-Evaluator-/work/eval-expansion/checks/step6-validation-2.log && grep -q 'C0 ok' /home/user/Token-Evaluator-/work/eval-expansion/checks/step6-check4.log && grep -q 'selftest: 100 passed, 0 failed' /home/user/Token-Evaluator-/work/eval-expansion/checks/step6-selftest.log && grep -q 'verified' /home/user/Token-Evaluator-/work/hardest-evals/probes/chain3/verified.json
+[exit 1] 2026-12-15T06:46:10+00:00
+
+$ bash -c for L in 5 6 7 8; do grep -q '"problems": \[\]' /home/user/Token-Evaluator-/work/eval-expansion/checks/step6-c5-spec2-L$L.log || exit 1; done; grep -q 'mismatches 0' /home/user/Token-Evaluator-/work/eval-expansion/checks/step6-validation-2.log && grep -q 'C0 ok' /home/user/Token-Evaluator-/work/eval-expansion/checks/step6-check4.log && grep -q 'selftest: 100 passed, 0 failed' /home/user/Token-Evaluator-/work/eval-expansion/checks/step6-selftest.log && python3 -c "import json,sys; v=json.load(open('/home/user/Token-Evaluator-/work/hardest-evals/probes/chain3/verified.json'))['items']; sys.exit(0 if len(v)==48 and all(x.get('ok') is True for x in v.values()) else 1)"
+[exit 0] 2026-12-15T06:46:19+00:00
+

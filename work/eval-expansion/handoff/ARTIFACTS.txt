@@ -6,3 +6,8 @@ design/EXPANSION-REVIEW.md
 /home/user/Token-Evaluator-/tests/tier4-ladder/manifest.json
 checks/README.md
 checks/step3-final-tests.log
+/home/user/Token-Evaluator-/tests/tier4-ladder/ladder.py
+/home/user/Token-Evaluator-/tests/tier4-ladder/chain4.py
+/home/user/Token-Evaluator-/tests/tier4-ladder/fam_spec2.py
+probes/CALIBRATION.md
+/home/user/Token-Evaluator-/calibration/v3-cal-2/VERDICT.md
