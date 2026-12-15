@@ -1,0 +1,31 @@
+**Winning move: split H6 (40) into 8 + 32.** This leaves a position with Grundy XOR 0, from which you can always answer the opponent and win.
+
+**Method.** The heaps are independent, so the position is a sum of games. Each heap gets a Grundy value g(n): the smallest non-negative integer not among the values of the positions it can move to. A take leads to g(n−3), g(n−4) or g(n−6). A split into a + b leads to g(a) XOR g(b). The position is lost for the player to move exactly when the XOR of all heap values is 0.
+
+**Grundy values** (heaps of 0, 1 and 2 have no moves, so g = 0):
+
+| n | 0–9 | 10–19 | 20–29 | 30–39 | 40–49 | 50 |
+|---|---|---|---|---|---|---|
+| g | 0 0 0 1 2 3 4 5 1 0 | 3 2 5 4 0 1 2 3 4 5 | 6 0 3 1 2 4 7 5 6 0 | 3 1 5 4 7 2 0 3 6 5 | 8 0 1 2 7 4 6 1 3 0 | 2 |
+
+**Current position:**
+- g(50) = 2
+- g(48) = 3
+- g(38) = 6
+- g(26) = 7
+- g(45) = 4
+- g(40) = 8
+
+XOR = 2 ⊕ 3 ⊕ 6 ⊕ 7 ⊕ 4 ⊕ 8 = 12. This is not 0, so the player to move (you) can win.
+
+**Finding the move.** The XOR of 12 includes the 8-bit, and only H6 (g = 8) has that bit. So H6 must be moved to a position of value 8 ⊕ 12 = 4.
+
+From 40 the options are:
+- Takes: 37 → 3, 36 → 0, 34 → 7.
+- Splits: 1+39 → 5, 2+38 → 6, 3+37 → 2, 4+36 → 2, 5+35 → 1, 6+34 → 3, 7+33 → 1, **8+32 → 1⊕5 = 4**, 9+31 → 1, 10+30 → 0, 11+29 → 2, 12+28 → 3, 13+27 → 1, 14+26 → 7, 15+25 → 5, 16+24 → 0, 17+23 → 2, 18+22 → 7, 19+21 → 5.
+
+Only 8 + 32 reaches value 4.
+
+**Check.** After the split the values are 2, 3, 6, 7, 4, 1, 5, and their XOR is 0. No other heap works: the values needed there (14, 15, 10, 11, 8) are not reachable from H1 to H5.
+
+ANSWER: H6 -> 8 + 32
