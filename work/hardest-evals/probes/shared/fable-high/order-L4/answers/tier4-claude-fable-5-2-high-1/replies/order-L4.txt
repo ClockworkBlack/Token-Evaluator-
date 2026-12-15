@@ -1,0 +1,17 @@
+The statements contain one long loop, and S160 is the only link in it that no other statement path can replace.
+
+**The loop.** Following the statements in order gives a chain that returns to its start:
+
+Kiger → Volul → Futes → Napel → Gabes → Nogux → Kidax → Geril → Gumol → Sedok → Taser → Sunen → Sotim → Femik → Vesux → Sozuk → Fozon → Vagen → Zalas → Nutin → Luson → Tetum → Redon → Nefur → Kirun → Mefum → Tokan → Gusix → Tudil → Tolu → Larik → Nugix → Gopax → Korak → Meken → Luvax → Ditum → Leves → Bana → Gese → Dabu → Ratin → Ravem → Levim → Kedux → Begax → Toge → Tusir → Fogur → Kukil → Gukas → Kiger
+
+**Why S160 (Ravem before Levim) is the one.** Every other link in the loop has a detour, so removing it would leave a loop intact. For example:
+
+- Gukas → Kiger is bypassed by Gukas → Volul (S75).
+- Mefum → Tokan is bypassed by Mefum → Zabal → Gusix (S89, S107).
+- Dabu → Ratin → Ravem is bypassed by Luvax → Lizix → Sofam → Dinas → Ravem (S71, S77, S176, S11).
+- Levim → Kedux → Begax is bypassed by Levim → Madil → Nonin → Begax (S111, S130, S56).
+- Toge → Tusir → Fogur → Kukil is bypassed by Toge → Digon → Kevus → Kukil (S30, S134, S202).
+
+S160 has no such detour. Tracing backwards from Toge, everyone who must finish before Toge is one of: Lukuk, Zozel, Begax, Sebox, Makim, Guvan, Nonin, Pefux, Kedux, Madil, Tekox, Pisim, Volus, Fikas, Sutux, Dizum, Tadax, Levim. The only statement placing anyone outside that group ahead of someone in it is S160. So every loop must pass through S160, and removing it leaves the rest consistent.
+
+ANSWER: S160

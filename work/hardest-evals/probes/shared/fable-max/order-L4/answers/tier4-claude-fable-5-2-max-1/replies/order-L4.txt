@@ -1,0 +1,18 @@
+**Approach.** Treat each statement "A finished before B" as an arrow A → B. The statements are contradictory exactly when the arrows contain a cycle, so the statement to remove must lie on every cycle.
+
+**A cycle exists.** Following the statements gives this loop:
+
+Tokan → Gusix → Tudil → Tolu → Larik → Nugix → Gopax → Luvax → Ditum → Leves → Bana → Gese → Dabu → Ratin → Ravem → Levim → Kedux → Begax → Makim → Lukuk → Toge → Tusir → Fogur → Kukil → Gukas → Kiger → Nogux → Kidax → Gumol → Sedok → Sotim → Vesux → Sozuk → Fozon → Vagen → Zalas → Nutin → Luson → Nefur → Mefum → Tokan
+
+**Which link has no detour.** Every link on this loop except one can be bypassed by another route (for example Tokan → Tudil directly via S248, Begax → Toge directly via S123, Luvax → Lizix → Sofam → Dinas → Ravem). The exception is Ravem → Levim (S160):
+
+- Ravem's other arrows go to Fopor, Musus and Momem, which lead only into the group Gagul, Sigim, Zosur, Vusem, Rakes, Bimon, Gozar, Fazor, Nifu, Tegem, Botuk, Tefol, Kudik, Vagek, Barak — a dead end that never returns to the loop.
+- Levim's only other predecessors are Fikas and Sutux, which come only from Tadax and Dizum, and Tadax has no predecessors.
+
+**Check that removing S160 works.** With S160 removed, this finishing order satisfies all 259 remaining statements (I checked each one against it):
+
+Tadax, Dizum, Fikas, Sutux, Levim, Kedux, Volus, Pisim, Tekox, Madil, Nonin, Pefux, Begax, Sebox, Makim, Guvan, Lukuk, Zozel, Toge, Digon, Tusir, Kevus, Fogur, Forar, Kukil, Gukas, Povak, Kiger, Volul, Futes, Desak, Napel, Gabes, Nogux, Razel, Kidax, Geril, Gumol, Munal, Sedok, Taser, Tusux, Gezar, Sunen, Sotim, Femik, Muluk, Vesux, Ramul, Sozuk, Fozon, Vavok, Vagen, Kazur, Zalas, Fesas, Kutel, Nutin, Luson, Kemex, Sivos, Tetum, Redon, Zeso, Nefur, Kirun, Mokuk, Kabam, Mefum, Tokan, Zabal, Vunik, Gusix, Tudil, Tolu, Larik, Nugix, Kisek, Gopax, Kezuk, Dobex, Fafek, Korak, Meken, Mezek, Luvax, Ditum, Leves, Bana, Gese, Lizix, Rukes, Sofam, Dinas, Ledam, Dabu, Ratin, Solal, Ravem, Musus, Momem, Fopor, Gagul, Gepul, Sigim, Zosur, Vusem, Rakes, Bimon, Gozar, Fazor, Nifu, Tegem, Botuk, Tefol, Kudik, Vagek, Barak, Folox, Fakin
+
+So the statement to remove is S160 (Ravem finished before Levim).
+
+ANSWER: S160

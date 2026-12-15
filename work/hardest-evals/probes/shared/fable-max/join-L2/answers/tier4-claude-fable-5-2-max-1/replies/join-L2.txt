@@ -1,0 +1,34 @@
+Four SKUs are strictly below their reorder level at the cutoff: K-213, K-320, K-377 and K-785. I worked this out by hand: each timestamp converted to UTC, events at or after 2026-11-12T14:15:00 UTC dropped, VOIDs applied only when the VOID itself falls before the cutoff, then events replayed per SKU and warehouse in UTC order.
+
+**VOIDs**
+- In effect (before the cutoff): E0917, E0912, E0952, E0972, E0969, E0973, E1071 and E1091 are cancelled.
+- Not in effect: E1161 (00:25 UTC on 11-13) and E1163 fall after the cutoff, so E1129 still counts.
+
+**Totals at the cutoff**
+
+| SKU | Total on hand | Reorder level | Below? |
+|---|---|---|---|
+| K-168 | 404 | 402 | no |
+| K-213 | 196 | 198 | **yes** |
+| K-320 | 214 | 217 | **yes** |
+| K-323 | 197 | 194 | no |
+| K-367 | 262 | 223 | no |
+| K-377 | 280 | 284 | **yes** |
+| K-380 | 238 | 197 | no |
+| K-517 | 235 | 218 | no |
+| K-603 | 237 | 156 | no |
+| K-626 | 256 | 255 | no |
+| K-785 | 301 | 306 | **yes** |
+| K-866 | 411 | 302 | no |
+| K-954 | 264 | 261 | no |
+| K-981 | 239 | 238 | no |
+| K-982 | 191 | 175 | no |
+| K-996 | 83 | 82 | no |
+
+**The four below-level SKUs**
+- **K-213:** WEST 83, NORTH 60, VALLEY 53. The VALLEY count of 92 (04:40 UTC on 11-11) comes after both VALLEY receipts of 50 and 10, then 39 moves to WEST.
+- **K-320:** receipts of 243 less shipments of 29; the RIVER receipt of 18 (E0973) is voided.
+- **K-377:** NORTH 24, WEST 78, RIVER 65, VALLEY 113. WEST is counted at 113 after the receipt of 23, then E1129 ships 35.
+- **K-785:** NORTH 68, WEST 101, RIVER 32, VALLEY 100. RIVER is set to 32 by the 4-case count at 05:35 UTC on 11-12.
+
+ANSWER: K-213, K-320, K-377, K-785

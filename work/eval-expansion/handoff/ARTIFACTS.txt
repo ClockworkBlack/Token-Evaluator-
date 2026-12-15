@@ -13,3 +13,5 @@ probes/CALIBRATION.md
 /home/user/Token-Evaluator-/calibration/v3-cal-2/VERDICT.md
 /home/user/Token-Evaluator-/work/hardest-evals/probes/chain3/REPORT.txt
 /home/user/Token-Evaluator-/work/hardest-evals/probes/chain3/run.log
+/home/user/Token-Evaluator-/work/hardest-evals/probes/shared/tokens.csv
+/home/user/Token-Evaluator-/work/hardest-evals/probes/shared/run-step8.log

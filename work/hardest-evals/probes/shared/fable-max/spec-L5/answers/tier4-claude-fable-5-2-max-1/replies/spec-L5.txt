@@ -1,0 +1,450 @@
+`transform` below applies the 205 rules in order as straight-line code; it has not been run, since there are no tools in this session, and was checked by hand against the rule list instead.
+
+- **Skips:** a `skip` counter is set by a skip rule and decremented by each following rule instead of applying it.
+- **Stop:** a stop sets the counter higher than the number of remaining rules, so nothing later runs and the record is returned as it stood.
+
+```python
+def transform(rec):
+    qty = rec['qty']
+    price = rec['price']
+    score = rec['score']
+    name = rec['name']
+    code = rec['code']
+    tags = list(rec['tags'])
+    vip = rec['vip']
+    region = rec['region']
+
+    def collapse(s):
+        while '  ' in s:
+            s = s.replace('  ', ' ')
+        return s
+
+    def lpad(s, z, n):
+        while len(s) < n:
+            s = z + s
+        return s
+
+    def clamp(v, a, b):
+        if v < a:
+            return a
+        if v > b:
+            return b
+        return v
+
+    STOP = 1000000
+    skip = 0
+
+    if skip: skip -= 1  # 1
+    elif "ra" in name: price += score
+    if skip: skip -= 1  # 2
+    elif len(name) <= 17: name = name.strip(' ')
+    if skip: skip -= 1  # 3
+    elif code.startswith("C8A") or price >= 147: skip = STOP
+    if skip: skip -= 1  # 4
+    elif vip or "fK" in code: code = collapse(code)
+    if skip: skip -= 1  # 5
+    elif price == 40: code = "00c" + code
+    if skip: skip -= 1  # 6
+    elif len(code) >= 7: score += 25
+    if skip: skip -= 1  # 7
+    elif "K" in code: skip = 1
+    if skip: skip -= 1  # 8
+    elif vip or "bulk" in tags: qty -= 24
+    if skip: skip -= 1  # 9
+    elif score >= -25: qty, price = price, qty
+    if skip: skip -= 1  # 10
+    else: name = name.strip(' ')
+    if skip: skip -= 1  # 11
+    elif len(tags) == 2: region = "west"
+    if skip: skip -= 1  # 12
+    elif qty < 34: price *= 2
+    if skip: skip -= 1  # 13
+    elif "t" in name: score -= 8
+    if skip: skip -= 1  # 14
+    elif "bo" in name: price += 25
+    if skip: skip -= 1  # 15
+    elif qty % 3 == 0: score, qty = qty, score
+    if skip: skip -= 1  # 16
+    else: score -= 20
+    if skip: skip -= 1  # 17
+    else: score += 6
+    if skip: skip -= 1  # 18
+    else: score += len(code)
+    if skip: skip -= 1  # 19
+    else: vip = False
+    if skip: skip -= 1  # 20
+    elif len(tags) > 1: qty %= 15
+    if skip: skip -= 1  # 21
+    else: code = "aKR" + code
+    if skip: skip -= 1  # 22
+    elif len(code) < 7: qty = 11
+    if skip: skip -= 1  # 23
+    elif score % 4 == 0: qty -= 10
+    if skip: skip -= 1  # 24
+    elif len(tags) >= 1: qty //= 2
+    if skip: skip -= 1  # 25
+    else: tags = tags[::-1]
+    if skip: skip -= 1  # 26
+    else: name = name + "yxy"
+    if skip: skip -= 1  # 27
+    elif qty <= 25: qty %= 4
+    if skip: skip -= 1  # 28
+    elif len(tags) > 0: qty %= 13
+    if skip: skip -= 1  # 29
+    elif qty % 6 == 0 or price % 2 == 1: price -= 3
+    if skip: skip -= 1  # 30
+    elif len(code) == 10: price += 10
+    if skip: skip -= 1  # 31
+    elif score % 6 == 0 and "old" not in tags: tags.append("old")
+    if skip: skip -= 1  # 32
+    else: name = name.replace("L", "a9")
+    if skip: skip -= 1  # 33
+    else: score += qty
+    if skip: skip -= 1  # 34
+    else: name = name.lower()
+    if skip: skip -= 1  # 35
+    elif "new" in tags: name = name[::-1]
+    if skip: skip -= 1  # 36
+    else: vip = not vip
+    if skip: skip -= 1  # 37
+    else: code = "acx" + code
+    if skip: skip -= 1  # 38
+    elif len(tags) <= 4: score += 16
+    if skip: skip -= 1  # 39
+    else: code = "c" + code
+    if skip: skip -= 1  # 40
+    else: code = code + "KK"
+    if skip: skip -= 1  # 41
+    else: score -= 17
+    if skip: skip -= 1  # 42
+    elif "gift" in tags: code = code[:12]
+    if skip: skip -= 1  # 43
+    elif price % 6 == 0: score += 16
+    if skip: skip -= 1  # 44
+    else: qty, price = price, qty
+    if skip: skip -= 1  # 45
+    elif qty % 3 == 0 or region in ("north", "west", "central"): code = code[::-1]
+    if skip: skip -= 1  # 46
+    elif price % 6 == 0: skip = STOP
+    if skip: skip -= 1  # 47
+    elif score > 17: code = code[:8]
+    if skip: skip -= 1  # 48
+    elif len(name) == 17: code = code.upper()
+    if skip: skip -= 1  # 49
+    elif score % 2 != 0: score += len(tags)
+    if skip: skip -= 1  # 50
+    else: tags = [t for t in tags if t != "sale"]
+    if skip: skip -= 1  # 51
+    else: price -= 12
+    if skip: skip -= 1  # 52
+    elif region in ("north", "west") or qty % 2 == 1: name = name.replace("y", "zx")
+    if skip: skip -= 1  # 53
+    elif score % 2 == 1: name = name.upper()
+    if skip: skip -= 1  # 54
+    else: name = name.replace("x", "z")
+    if skip: skip -= 1  # 55
+    else: tags = sorted(tags)
+    if skip: skip -= 1  # 56
+    else: region = "north"
+    if skip: skip -= 1  # 57
+    else: score = clamp(score, -59, -47)
+    if skip: skip -= 1  # 58
+    elif len(name) < 17: skip = 2
+    if skip: skip -= 1  # 59
+    else: score -= 11
+    if skip: skip -= 1  # 60
+    else: code = lpad(code, "0", 13)
+    if skip: skip -= 1  # 61
+    elif price % 4 == 0: qty //= 2
+    if skip: skip -= 1  # 62
+    else: vip = not vip
+    if skip: skip -= 1  # 63
+    elif price <= -9: name = lpad(name, "x", 17)
+    if skip: skip -= 1  # 64
+    else: qty //= 2
+    if skip: skip -= 1  # 65
+    else: score *= 2
+    if skip: skip -= 1  # 66
+    elif price % 2 == 0 or region in ("south", "east", "west"): name = name.lower()
+    if skip: skip -= 1  # 67
+    elif "zx" in name or name.startswith("VZX"): score //= 5
+    if skip: skip -= 1  # 68
+    elif len(tags) > 4: score += price
+    if skip: skip -= 1  # 69
+    elif score % 2 == 0: score //= 2
+    if skip: skip -= 1  # 70
+    else: score //= 4
+    if skip: skip -= 1  # 71
+    elif name.startswith("z"): tags = [t for t in tags if t != "blue"]
+    if skip: skip -= 1  # 72
+    elif len(tags) == 0: name = name + "-"
+    if skip: skip -= 1  # 73
+    elif len(tags) == 1: score = clamp(score, -30, -27)
+    if skip: skip -= 1  # 74
+    elif len(tags) <= 1: name = name.upper()
+    if skip: skip -= 1  # 75
+    else: code = code[::-1]
+    if skip: skip -= 1  # 76
+    elif score % 2 == 0: skip = STOP
+    if skip: skip -= 1  # 77
+    elif qty % 3 == 0: score += qty
+    if skip: skip -= 1  # 78
+    else: score *= 3
+    if skip: skip -= 1  # 79
+    elif name.startswith("X"): name = name.replace("O", "y")
+    if skip: skip -= 1  # 80
+    elif len(tags) >= 3: code = code.replace("R", "Q0")
+    if skip: skip -= 1  # 81
+    elif "blue" in tags: name, code = code, name
+    if skip: skip -= 1  # 82
+    else: score += len(name)
+    if skip: skip -= 1  # 83
+    else: price //= 3
+    if skip: skip -= 1  # 84
+    else: tags = tags[::-1]
+    if skip: skip -= 1  # 85
+    elif code.startswith("c"): price -= 4
+    if skip: skip -= 1  # 86
+    elif score >= -8: code = "yK-" + code
+    if skip: skip -= 1  # 87
+    elif len(tags) > 1: skip = STOP
+    if skip: skip -= 1  # 88
+    else: price *= 3
+    if skip: skip -= 1  # 89
+    else: name = collapse(name)
+    if skip: skip -= 1  # 90
+    elif len(tags) <= 0: skip = 3
+    if skip: skip -= 1  # 91
+    else: name = name.replace("K", "y")
+    if skip: skip -= 1  # 92
+    else: qty += 14
+    if skip: skip -= 1  # 93
+    elif "green" in tags and "bulk" not in tags: tags.append("bulk")
+    if skip: skip -= 1  # 94
+    else: qty //= 3
+    if skip: skip -= 1  # 95
+    else: qty += price
+    if skip: skip -= 1  # 96
+    elif qty % 6 == 0: qty -= 16
+    if skip: skip -= 1  # 97
+    else: qty, score = score, qty
+    if skip: skip -= 1  # 98
+    else: price, score = score, price
+    if skip: skip -= 1  # 99
+    elif score % 2 == 1 and "red" not in tags: tags.append("red")
+    if skip: skip -= 1  # 100
+    elif price % 2 == 0: region = "east"
+    if skip: skip -= 1  # 101
+    elif score % 5 == 0: skip = 1
+    if skip: skip -= 1  # 102
+    else: qty += 5
+    if skip: skip -= 1  # 103
+    elif score == -21: score += len(tags)
+    if skip: skip -= 1  # 104
+    else: tags = [t for t in tags if t != "new"]
+    if skip: skip -= 1  # 105
+    else: qty += 15
+    if skip: skip -= 1  # 106
+    else: price += 2
+    if skip: skip -= 1  # 107
+    elif qty % 2 == 0 and len(tags) <= 1: score, price = price, score
+    if skip: skip -= 1  # 108
+    elif "old" not in tags: score -= 5
+    if skip: skip -= 1  # 109
+    elif price % 2 == 1: score += len(tags)
+    if skip: skip -= 1  # 110
+    elif score % 3 == 0: qty += 8
+    if skip: skip -= 1  # 111
+    else: qty, price = price, qty
+    if skip: skip -= 1  # 112
+    else: tags = tags[::-1]
+    if skip: skip -= 1  # 113
+    elif price % 4 == 0: skip = 3
+    if skip: skip -= 1  # 114
+    elif score == -5: code = code[::-1]
+    if skip: skip -= 1  # 115
+    elif score % 5 == 0 and "gift" not in tags: tags.append("gift")
+    if skip: skip -= 1  # 116
+    else: name = name + "KK"
+    if skip: skip -= 1  # 117
+    else: qty -= 13
+    if skip: skip -= 1  # 118
+    else: score *= 2
+    if skip: skip -= 1  # 119
+    elif qty % 2 == 1: code = collapse(code)
+    if skip: skip -= 1  # 120
+    elif len(tags) == 1: name = name.replace("X", "bR")
+    if skip: skip -= 1  # 121
+    else: score += len(name)
+    if skip: skip -= 1  # 122
+    elif score % 2 == 1: score += qty
+    if skip: skip -= 1  # 123
+    elif "gift" in tags: name = "R9" + name
+    if skip: skip -= 1  # 124
+    elif qty % 2 == 0: score -= 16
+    if skip: skip -= 1  # 125
+    elif len(tags) <= 1: tags = [t for t in tags if t != "old"]
+    if skip: skip -= 1  # 126
+    else: qty = -21
+    if skip: skip -= 1  # 127
+    elif score % 2 != 1: region = "west"
+    if skip: skip -= 1  # 128
+    else: score *= 3
+    if skip: skip -= 1  # 129
+    else: price += len(tags)
+    if skip: skip -= 1  # 130
+    else: price %= 11
+    if skip: skip -= 1  # 131
+    elif score % 2 == 0 and "blue" not in tags: tags.append("blue")
+    if skip: skip -= 1  # 132
+    elif "0" in code or score % 2 == 0: qty -= 21
+    if skip: skip -= 1  # 133
+    elif price % 5 == 0: price *= 2
+    if skip: skip -= 1  # 134
+    elif "red" in tags: price += 16
+    if skip: skip -= 1  # 135
+    else: tags = tags[::-1]
+    if skip: skip -= 1  # 136
+    else: name = name[:4]
+    if skip: skip -= 1  # 137
+    else: code = code + "1"
+    if skip: skip -= 1  # 138
+    elif len(tags) == 1: name = "bQ" + name
+    if skip: skip -= 1  # 139
+    else: price += 12
+    if skip: skip -= 1  # 140
+    elif score % 6 == 0: tags = tags[::-1]
+    if skip: skip -= 1  # 141
+    elif region in ("north", "south", "central"): code = code + "9yK"
+    if skip: skip -= 1  # 142
+    else: tags = tags[:1]
+    if skip: skip -= 1  # 143
+    else: name = "-9" + name
+    if skip: skip -= 1  # 144
+    elif price <= 36 and "blue" not in tags: tags.append("blue")
+    if skip: skip -= 1  # 145
+    else: price += 7
+    if skip: skip -= 1  # 146
+    else: name = lpad(name, "x", 9)
+    if skip: skip -= 1  # 147
+    elif score % 6 == 0: qty += 23
+    if skip: skip -= 1  # 148
+    elif price % 2 == 1 and "red" in tags: skip = 2
+    if skip: skip -= 1  # 149
+    else: price += len(name)
+    if skip: skip -= 1  # 150
+    else: code = code + "R"
+    if skip: skip -= 1  # 151
+    else: name = name[:7]
+    if skip: skip -= 1  # 152
+    else: qty, score = score, qty
+    if skip: skip -= 1  # 153
+    else: code = code + "byx"
+    if skip: skip -= 1  # 154
+    elif score % 2 == 1: code = code + "0x"
+    if skip: skip -= 1  # 155
+    elif "red" not in tags: code = code + "Kcb"
+    if skip: skip -= 1  # 156
+    else: price -= 1
+    if skip: skip -= 1  # 157
+    elif len(tags) <= 1: region = "north"
+    if skip: skip -= 1  # 158
+    else: code = code.replace("cK", "")
+    if skip: skip -= 1  # 159
+    else: code = code.replace("1", "az")
+    if skip: skip -= 1  # 160
+    elif price >= 35 and "old" not in tags: tags.append("old")
+    if skip: skip -= 1  # 161
+    else: code, name = name, code
+    if skip: skip -= 1  # 162
+    else: code = code + "zy"
+    if skip: skip -= 1  # 163
+    elif price % 3 != 0: name = name.upper()
+    if skip: skip -= 1  # 164
+    else: score = 15
+    if skip: skip -= 1  # 165
+    else: name = lpad(name, "x", 21)
+    if skip: skip -= 1  # 166
+    else: qty += score
+    if skip: skip -= 1  # 167
+    elif score % 5 == 0 and price % 6 == 0: score, qty = qty, score
+    if skip: skip -= 1  # 168
+    elif region in ("north", "west"): code = code.upper()
+    if skip: skip -= 1  # 169
+    else: name = name + "9c"
+    if skip: skip -= 1  # 170
+    else: code = code + "R9"
+    if skip: skip -= 1  # 171
+    else: score += 12
+    if skip: skip -= 1  # 172
+    elif "old" in tags: name = name[::-1]
+    if skip: skip -= 1  # 173
+    elif price < 29: price -= 3
+    if skip: skip -= 1  # 174
+    elif price % 2 == 1: skip = 3
+    if skip: skip -= 1  # 175
+    else: code, name = name, code
+    if skip: skip -= 1  # 176
+    elif price % 4 == 0: score += len(tags)
+    if skip: skip -= 1  # 177
+    else: qty = 17
+    if skip: skip -= 1  # 178
+    else: qty -= 12
+    if skip: skip -= 1  # 179
+    elif region in ("south", "east"): qty += len(tags)
+    if skip: skip -= 1  # 180
+    else: name = name[::-1]
+    if skip: skip -= 1  # 181
+    elif score < 29: name = "9" + name
+    if skip: skip -= 1  # 182
+    else: name = lpad(name, "-", 28)
+    if skip: skip -= 1  # 183
+    else: score, price = price, score
+    if skip: skip -= 1  # 184
+    else: tags = [t for t in tags if t != "old"]
+    if skip: skip -= 1  # 185
+    elif score % 6 == 0: tags = [t for t in tags if t != "red"]
+    if skip: skip -= 1  # 186
+    else: name = name + "RKz"
+    if skip: skip -= 1  # 187
+    else: code = code.replace("x", "zb")
+    if skip: skip -= 1  # 188
+    elif price > 28: qty += len(tags)
+    if skip: skip -= 1  # 189
+    else: qty += 18
+    if skip: skip -= 1  # 190
+    else: name = name.lower()
+    if skip: skip -= 1  # 191
+    else: name = "z" + name
+    if skip: skip -= 1  # 192
+    elif score % 2 == 0: price = clamp(price, 27, 717)
+    if skip: skip -= 1  # 193
+    elif len(tags) < 1: skip = 3
+    if skip: skip -= 1  # 194
+    elif qty % 5 == 0: tags = sorted(tags)
+    if skip: skip -= 1  # 195
+    elif "c" not in name: skip = STOP
+    if skip: skip -= 1  # 196
+    else: qty *= 3
+    if skip: skip -= 1  # 197
+    else: score = clamp(score, 3, 15)
+    if skip: skip -= 1  # 198
+    elif len(tags) < 1: name = name + "Rx"
+    if skip: skip -= 1  # 199
+    else: score += 10
+    if skip: skip -= 1  # 200
+    else: score //= 4
+    if skip: skip -= 1  # 201
+    else: score += len(code)
+    if skip: skip -= 1  # 202
+    else: qty, score = score, qty
+    if skip: skip -= 1  # 203
+    else: qty += len(name)
+    if skip: skip -= 1  # 204
+    elif len(tags) < 2: score -= 15
+    if skip: skip -= 1  # 205
+    elif "C" not in code: name = name + "Q"
+
+    return {'qty': qty, 'price': price, 'score': score, 'name': name,
+            'code': code, 'tags': tags, 'vip': vip, 'region': region}
+```

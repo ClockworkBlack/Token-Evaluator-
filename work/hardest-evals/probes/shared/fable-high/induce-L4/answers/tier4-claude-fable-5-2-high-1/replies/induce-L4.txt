@@ -1,0 +1,26 @@
+The hidden rule is PAIRS → SUBFIRST → FOLD → NEGALT → INC; it reproduces all six examples.
+
+**How I found it:** outputs are one shorter than inputs (PAIRS). Odd-length outputs are palindromes, and even-length outputs have mirror elements summing to 2, which is FOLD, then NEGALT, then INC. Undoing INC and NEGALT left each example equal to FOLD(PAIRS(input)) plus a constant, and that constant was always −2·(x1 + x2), which is SUBFIRST applied between PAIRS and FOLD.
+
+**Check on example 3:** [-3, -9, 4, -1, 6, 8]
+- PAIRS: [-12, -5, 3, 5, 14]
+- SUBFIRST: [0, 7, 15, 17, 26]
+- FOLD: [26, 24, 30, 24, 26]
+- NEGALT: [26, -24, 30, -24, 26]
+- INC: [27, -23, 31, -23, 27] ✓
+
+**Test A:** [-4, 6, 5, -4, 4, -5]
+- PAIRS: [2, 11, 1, 0, -1]
+- SUBFIRST: [0, 9, -1, -2, -3]
+- FOLD: [-3, 7, -2, 7, -3]
+- NEGALT: [-3, -7, -2, -7, -3]
+- INC: [-2, -6, -1, -6, -2]
+
+**Test B:** [-1, -6, 11, -7, 2, -9, 11, 8]
+- PAIRS: [-7, 5, 4, -5, -7, 2, 19]
+- SUBFIRST: [0, 12, 11, 2, 0, 9, 26]
+- FOLD: [26, 21, 11, 4, 11, 21, 26]
+- NEGALT: [26, -21, 11, -4, 11, -21, 26]
+- INC: [27, -20, 12, -3, 12, -20, 27]
+
+ANSWER: [[-2, -6, -1, -6, -2], [27, -20, 12, -3, 12, -20, 27]]

@@ -1,1 +1,27 @@
 17 calls to make, budget $100.00, parallel 6
+done fable-high order-L4
+done fable-high join-L2
+done fable-high trace-L6
+done fable-high spec-L5
+done fable-high induce-L4
+done fable-high count-L3
+done fable-max slide-L4
+done fable-max order-L4
+done fable-max count-L3
+done fable-max logic-L6
+done fable-max trace-L6
+done fable-max induce-L4
+done fable-max join-L2
+done fable-high slide-L4
+done fable-high logic-L6
+done fable-max unlock-L3
+done fable-max spec-L5
+shared run: MEASURED $41.67, 4 call(s) without a cost
+still missing: 0
+== run exit 0
+wrote /home/user/Token-Evaluator-/work/hardest-evals/probes/shared/tokens.csv: 72 rows; passed by all 8 settings: 5 of 9 tasks ['induce-L4', 'join-L2', 'order-L4', 'spec-L5', 'unlock-L3']
+  not passed by all: count-L3: failed or missing on ['haiku-max', 'opus-high']
+  not passed by all: logic-L6: failed or missing on ['haiku-max', 'sonnet-max']
+  not passed by all: slide-L4: failed or missing on ['haiku-max']
+  not passed by all: trace-L6: failed or missing on ['sonnet-medium']
+== collect exit 0

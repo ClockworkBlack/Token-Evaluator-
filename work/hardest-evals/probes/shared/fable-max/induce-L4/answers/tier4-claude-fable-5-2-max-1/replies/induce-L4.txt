@@ -1,0 +1,19 @@
+The hidden rule is PAIRS → SUBFIRST → FOLD → NEGALT → INC; it reproduces all six examples exactly.
+
+**How I found it:** the odd-length outputs are palindromes, and in the even-length outputs each mirror pair sums to 2. That pattern is what FOLD followed by NEGALT and then INC produces. Undoing INC and NEGALT on example 5 leaves [-14, 3, 3, -14], which is FOLD(PAIRS(input)) = [-6, 11, 11, -6] minus 8, and a SUBFIRST between PAIRS and FOLD supplies exactly that shift.
+
+**Test A:** [-4, 6, 5, -4, 4, -5]
+- PAIRS: [2, 11, 1, 0, -1]
+- SUBFIRST: [0, 9, -1, -2, -3]
+- FOLD: [-3, 7, -2, 7, -3]
+- NEGALT: [-3, -7, -2, -7, -3]
+- INC: [-2, -6, -1, -6, -2]
+
+**Test B:** [-1, -6, 11, -7, 2, -9, 11, 8]
+- PAIRS: [-7, 5, 4, -5, -7, 2, 19]
+- SUBFIRST: [0, 12, 11, 2, 0, 9, 26]
+- FOLD: [26, 21, 11, 4, 11, 21, 26]
+- NEGALT: [26, -21, 11, -4, 11, -21, 26]
+- INC: [27, -20, 12, -3, 12, -20, 27]
+
+ANSWER: [[-2, -6, -1, -6, -2], [27, -20, 12, -3, 12, -20, 27]]

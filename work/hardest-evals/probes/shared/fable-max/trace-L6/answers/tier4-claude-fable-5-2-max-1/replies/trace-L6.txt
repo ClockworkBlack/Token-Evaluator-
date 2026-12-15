@@ -1,0 +1,11 @@
+Tracing the loop by hand (`w` never changes, so the first branch fires exactly when `y % 5 == 2`), the final state after all 340 values is:
+
+- `x = 652` (set at `i = 337`: 315 + 337)
+- `y = 218` (set at `i = 339`: 82 + 63 + 73)
+- `z = 649` (from the swap at `i = 336`)
+- `w = 63`
+- `m = [369, 96, 635, 457, 949]`, whose sum is 2506, so `sum(m) % 1000 = 506`
+
+The program prints `652 218 649 63 506`.
+
+ANSWER: 652 218 649 63 506

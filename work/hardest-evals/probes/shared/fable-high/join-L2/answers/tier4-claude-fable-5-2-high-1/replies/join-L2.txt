@@ -1,0 +1,33 @@
+Four SKUs are below their reorder level at the cutoff: K-213, K-320, K-377 and K-785.
+
+**What counts.** Every line up to and including E1130 falls before 14:15 UTC on 12 Nov; every line from E1132 onward is at or after it and is ignored. The VOIDs in effect cancel E0917, E0912, E0952, E0972, E0969, E0973, E1071 and E1091. The VOIDs E1161 and E1163 come after the cutoff, so E1129 still counts.
+
+**Totals at the cutoff (all warehouses):**
+
+| SKU | Total | Reorder | Below? |
+|---|---|---|---|
+| K-168 | 404 | 402 | no |
+| K-213 | 196 | 198 | **yes** |
+| K-320 | 214 | 217 | **yes** |
+| K-323 | 197 | 194 | no |
+| K-367 | 262 | 223 | no |
+| K-377 | 280 | 284 | **yes** |
+| K-380 | 238 | 197 | no |
+| K-517 | 235 | 218 | no |
+| K-603 | 237 | 156 | no |
+| K-626 | 256 | 255 | no |
+| K-785 | 301 | 306 | **yes** |
+| K-866 | 411 | 302 | no |
+| K-954 | 264 | 261 | no |
+| K-981 | 239 | 238 | no |
+| K-982 | 191 | 175 | no |
+| K-996 | 83 | 82 | no |
+
+**The four below-level SKUs, by warehouse:**
+
+- **K-213:** VALLEY 53 (count of 92 at 04:40 UTC on 11 Nov, after E1028's receipt, then 39 moved out), WEST 83, NORTH 60.
+- **K-320:** VALLEY 88, NORTH 54, RIVER 72 (E0973 voided).
+- **K-377:** WEST 78 (count of 113 at 05:51 UTC on 12 Nov, after E1105's receipt, then E1129 ships 35), NORTH 24, RIVER 65, VALLEY 113.
+- **K-785:** WEST 101, NORTH 68, RIVER 32 (count of 4 cases), VALLEY 100.
+
+ANSWER: K-213, K-320, K-377, K-785

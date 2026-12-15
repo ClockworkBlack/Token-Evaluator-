@@ -1,0 +1,19 @@
+**Solution (22 moves):** `LLUURDLDRRULLDRULURRDD`
+
+I found it by treating the eight outer cells as a ring and passing tiles through the centre three times (1 out and 3 in, then 3 out and 8 in, then 8 out and 5 in), then checked it move by move:
+
+| Moves | Board after (rows separated by `/`) |
+|---|---|
+| start | `3 4 2 / 8 1 6 / 5 7 _` |
+| 1–5: L L U U R | `4 _ 2 / 3 1 6 / 8 5 7` |
+| 6–7: D L | `4 1 2 / _ 3 6 / 8 5 7` |
+| 8–11: D R R U | `4 1 2 / 8 3 _ / 5 7 6` |
+| 12–13: L L | `4 1 2 / _ 8 3 / 5 7 6` |
+| 14–15: D R | `4 1 2 / 5 8 3 / 7 _ 6` |
+| 16–17: U L | `4 1 2 / _ 5 3 / 7 8 6` |
+| 18–20: U R R | `1 2 _ / 4 5 3 / 7 8 6` |
+| 21–22: D D | `1 2 3 / 4 5 6 / 7 8 _` |
+
+The final board is the goal, the sequence has exactly 22 letters, and no move takes the empty cell off the board.
+
+ANSWER: LLUURDLDRRULLDRULURRDD

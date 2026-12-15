@@ -1,0 +1,5 @@
+Traced by hand through all 340 iterations (`w` stays 63 throughout).
+
+Final state: `x = 652`, `y = 218`, `z = 649`, `w = 63`, and `m = [369, 96, 635, 457, 949]`, whose sum is 2506, so `sum(m) % 1000 = 506`.
+
+ANSWER: 652 218 649 63 506

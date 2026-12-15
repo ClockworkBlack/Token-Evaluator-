@@ -1,0 +1,30 @@
+**Method.** Let T(n) be the number of strings of length n with no forbidden block, and A(n), B(n), C(n), D(n) the numbers of those ending in each letter. A new forbidden block can only appear as a suffix when appending a letter, which gives:
+
+- A(n) = T(n−1), since no block ends in A
+- B(n) = T(n−1) − B(n−1), excluding BB
+- C(n) = T(n−1) − T(n−4) − B(n−3), excluding a previous ending of AAA or BCA
+- D(n) = T(n−1) − B(n−1) − C(n−3), excluding a previous ending of B or CAA
+
+with T(0) = 1 and all terms zero for non-positive index otherwise. Iterating to n = 30 gives T(30) = 22781062837063385. I cross-checked every T(n) from n = 8 to 30 against the equivalent single recurrence T(n) = 3T(n−1) + 2T(n−2) − 3T(n−4) − 2T(n−5) + 2T(n−7) + T(n−8).
+
+**Strings with equal first and last letter.** Prepending a letter can only create a block as a prefix, so with a fixed last letter L (L(n) = number of block-free strings of length n ending in L):
+
+- first letter D: L(n−1)
+- first letter C: L(n−1) − L(n−4), excluding a continuation starting AAD
+- first letter A: L(n−1) − L(n−4) + L(n−7), excluding a continuation starting AAC
+- first letter B: L(n) − 3L(n−1) + 2L(n−4) − L(n−7), the remainder
+
+For n = 30 this gives:
+
+| First = last | Formula | Count |
+|---|---|---|
+| A | T(28) − T(25) + T(22) | 1827130713616683 |
+| B | B(30) − 3B(29) + 2B(26) − B(23) | 780206367876150 |
+| C | C(29) − C(26) | 1749763215842363 |
+| D | D(29) | 1411459470864499 |
+
+These sum to 5768559768199695. I checked these formulas against a direct 10-state automaton count for lengths up to 8 or 9, and by hand enumeration for lengths 2 to 4.
+
+**Result.** 22781062837063385 − 5768559768199695 = 17012503068863690
+
+ANSWER: 17012503068863690

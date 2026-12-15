@@ -1,0 +1,778 @@
+```python
+import re
+
+STOP = 'stop'
+
+
+def _collapse(s):
+    return re.sub(' {2,}', ' ', s)
+
+
+def _lpad(s, z, n):
+    while len(s) < n:
+        s = z + s
+    return s
+
+
+def _addtag(d, x):
+    if x not in d['tags']:
+        d['tags'].append(x)
+
+
+def _rmtag(d, x):
+    d['tags'] = [t for t in d['tags'] if t != x]
+
+
+def _swap(d, a, b):
+    d[a], d[b] = d[b], d[a]
+
+
+def _clamp(v, a, b):
+    if v < a:
+        return a
+    if v > b:
+        return b
+    return v
+
+
+def r1(d):
+    if "ra" in d['name']:
+        d['price'] += d['score']
+
+def r2(d):
+    if len(d['name']) <= 17:
+        d['name'] = d['name'].strip(' ')
+
+def r3(d):
+    if d['code'].startswith("C8A") or d['price'] >= 147:
+        return STOP
+
+def r4(d):
+    if d['vip'] or "fK" in d['code']:
+        d['code'] = _collapse(d['code'])
+
+def r5(d):
+    if d['price'] == 40:
+        d['code'] = "00c" + d['code']
+
+def r6(d):
+    if len(d['code']) >= 7:
+        d['score'] += 25
+
+def r7(d):
+    if "K" in d['code']:
+        return 1
+
+def r8(d):
+    if d['vip'] or "bulk" in d['tags']:
+        d['qty'] -= 24
+
+def r9(d):
+    if d['score'] >= -25:
+        _swap(d, 'qty', 'price')
+
+def r10(d):
+    d['name'] = d['name'].strip(' ')
+
+def r11(d):
+    if len(d['tags']) == 2:
+        d['region'] = "west"
+
+def r12(d):
+    if d['qty'] < 34:
+        d['price'] *= 2
+
+def r13(d):
+    if "t" in d['name']:
+        d['score'] -= 8
+
+def r14(d):
+    if "bo" in d['name']:
+        d['price'] += 25
+
+def r15(d):
+    if d['qty'] % 3 == 0:
+        _swap(d, 'score', 'qty')
+
+def r16(d):
+    d['score'] -= 20
+
+def r17(d):
+    d['score'] += 6
+
+def r18(d):
+    d['score'] += len(d['code'])
+
+def r19(d):
+    d['vip'] = False
+
+def r20(d):
+    if len(d['tags']) > 1:
+        d['qty'] %= 15
+
+def r21(d):
+    d['code'] = "aKR" + d['code']
+
+def r22(d):
+    if len(d['code']) < 7:
+        d['qty'] = 11
+
+def r23(d):
+    if d['score'] % 4 == 0:
+        d['qty'] -= 10
+
+def r24(d):
+    if len(d['tags']) >= 1:
+        d['qty'] //= 2
+
+def r25(d):
+    d['tags'] = d['tags'][::-1]
+
+def r26(d):
+    d['name'] += "yxy"
+
+def r27(d):
+    if d['qty'] <= 25:
+        d['qty'] %= 4
+
+def r28(d):
+    if len(d['tags']) > 0:
+        d['qty'] %= 13
+
+def r29(d):
+    if d['qty'] % 6 == 0 or d['price'] % 2 == 1:
+        d['price'] -= 3
+
+def r30(d):
+    if len(d['code']) == 10:
+        d['price'] += 10
+
+def r31(d):
+    if d['score'] % 6 == 0:
+        _addtag(d, "old")
+
+def r32(d):
+    d['name'] = d['name'].replace("L", "a9")
+
+def r33(d):
+    d['score'] += d['qty']
+
+def r34(d):
+    d['name'] = d['name'].lower()
+
+def r35(d):
+    if "new" in d['tags']:
+        d['name'] = d['name'][::-1]
+
+def r36(d):
+    d['vip'] = not d['vip']
+
+def r37(d):
+    d['code'] = "acx" + d['code']
+
+def r38(d):
+    if len(d['tags']) <= 4:
+        d['score'] += 16
+
+def r39(d):
+    d['code'] = "c" + d['code']
+
+def r40(d):
+    d['code'] += "KK"
+
+def r41(d):
+    d['score'] -= 17
+
+def r42(d):
+    if "gift" in d['tags']:
+        d['code'] = d['code'][:12]
+
+def r43(d):
+    if d['price'] % 6 == 0:
+        d['score'] += 16
+
+def r44(d):
+    _swap(d, 'qty', 'price')
+
+def r45(d):
+    if d['qty'] % 3 == 0 or d['region'] in ("north", "west", "central"):
+        d['code'] = d['code'][::-1]
+
+def r46(d):
+    if d['price'] % 6 == 0:
+        return STOP
+
+def r47(d):
+    if d['score'] > 17:
+        d['code'] = d['code'][:8]
+
+def r48(d):
+    if len(d['name']) == 17:
+        d['code'] = d['code'].upper()
+
+def r49(d):
+    if not (d['score'] % 2 == 0):
+        d['score'] += len(d['tags'])
+
+def r50(d):
+    _rmtag(d, "sale")
+
+def r51(d):
+    d['price'] -= 12
+
+def r52(d):
+    if d['region'] in ("north", "west") or d['qty'] % 2 == 1:
+        d['name'] = d['name'].replace("y", "zx")
+
+def r53(d):
+    if d['score'] % 2 == 1:
+        d['name'] = d['name'].upper()
+
+def r54(d):
+    d['name'] = d['name'].replace("x", "z")
+
+def r55(d):
+    d['tags'] = sorted(d['tags'])
+
+def r56(d):
+    d['region'] = "north"
+
+def r57(d):
+    d['score'] = _clamp(d['score'], -59, -47)
+
+def r58(d):
+    if len(d['name']) < 17:
+        return 2
+
+def r59(d):
+    d['score'] -= 11
+
+def r60(d):
+    d['code'] = _lpad(d['code'], "0", 13)
+
+def r61(d):
+    if d['price'] % 4 == 0:
+        d['qty'] //= 2
+
+def r62(d):
+    d['vip'] = not d['vip']
+
+def r63(d):
+    if d['price'] <= -9:
+        d['name'] = _lpad(d['name'], "x", 17)
+
+def r64(d):
+    d['qty'] //= 2
+
+def r65(d):
+    d['score'] *= 2
+
+def r66(d):
+    if d['price'] % 2 == 0 or d['region'] in ("south", "east", "west"):
+        d['name'] = d['name'].lower()
+
+def r67(d):
+    if "zx" in d['name'] or d['name'].startswith("VZX"):
+        d['score'] //= 5
+
+def r68(d):
+    if len(d['tags']) > 4:
+        d['score'] += d['price']
+
+def r69(d):
+    if d['score'] % 2 == 0:
+        d['score'] //= 2
+
+def r70(d):
+    d['score'] //= 4
+
+def r71(d):
+    if d['name'].startswith("z"):
+        _rmtag(d, "blue")
+
+def r72(d):
+    if len(d['tags']) == 0:
+        d['name'] += "-"
+
+def r73(d):
+    if len(d['tags']) == 1:
+        d['score'] = _clamp(d['score'], -30, -27)
+
+def r74(d):
+    if len(d['tags']) <= 1:
+        d['name'] = d['name'].upper()
+
+def r75(d):
+    d['code'] = d['code'][::-1]
+
+def r76(d):
+    if d['score'] % 2 == 0:
+        return STOP
+
+def r77(d):
+    if d['qty'] % 3 == 0:
+        d['score'] += d['qty']
+
+def r78(d):
+    d['score'] *= 3
+
+def r79(d):
+    if d['name'].startswith("X"):
+        d['name'] = d['name'].replace("O", "y")
+
+def r80(d):
+    if len(d['tags']) >= 3:
+        d['code'] = d['code'].replace("R", "Q0")
+
+def r81(d):
+    if "blue" in d['tags']:
+        _swap(d, 'name', 'code')
+
+def r82(d):
+    d['score'] += len(d['name'])
+
+def r83(d):
+    d['price'] //= 3
+
+def r84(d):
+    d['tags'] = d['tags'][::-1]
+
+def r85(d):
+    if d['code'].startswith("c"):
+        d['price'] -= 4
+
+def r86(d):
+    if d['score'] >= -8:
+        d['code'] = "yK-" + d['code']
+
+def r87(d):
+    if len(d['tags']) > 1:
+        return STOP
+
+def r88(d):
+    d['price'] *= 3
+
+def r89(d):
+    d['name'] = _collapse(d['name'])
+
+def r90(d):
+    if len(d['tags']) <= 0:
+        return 3
+
+def r91(d):
+    d['name'] = d['name'].replace("K", "y")
+
+def r92(d):
+    d['qty'] += 14
+
+def r93(d):
+    if "green" in d['tags']:
+        _addtag(d, "bulk")
+
+def r94(d):
+    d['qty'] //= 3
+
+def r95(d):
+    d['qty'] += d['price']
+
+def r96(d):
+    if d['qty'] % 6 == 0:
+        d['qty'] -= 16
+
+def r97(d):
+    _swap(d, 'qty', 'score')
+
+def r98(d):
+    _swap(d, 'price', 'score')
+
+def r99(d):
+    if d['score'] % 2 == 1:
+        _addtag(d, "red")
+
+def r100(d):
+    if d['price'] % 2 == 0:
+        d['region'] = "east"
+
+def r101(d):
+    if d['score'] % 5 == 0:
+        return 1
+
+def r102(d):
+    d['qty'] += 5
+
+def r103(d):
+    if d['score'] == -21:
+        d['score'] += len(d['tags'])
+
+def r104(d):
+    _rmtag(d, "new")
+
+def r105(d):
+    d['qty'] += 15
+
+def r106(d):
+    d['price'] += 2
+
+def r107(d):
+    if d['qty'] % 2 == 0 and len(d['tags']) <= 1:
+        _swap(d, 'score', 'price')
+
+def r108(d):
+    if not ("old" in d['tags']):
+        d['score'] -= 5
+
+def r109(d):
+    if d['price'] % 2 == 1:
+        d['score'] += len(d['tags'])
+
+def r110(d):
+    if d['score'] % 3 == 0:
+        d['qty'] += 8
+
+def r111(d):
+    _swap(d, 'qty', 'price')
+
+def r112(d):
+    d['tags'] = d['tags'][::-1]
+
+def r113(d):
+    if d['price'] % 4 == 0:
+        return 3
+
+def r114(d):
+    if d['score'] == -5:
+        d['code'] = d['code'][::-1]
+
+def r115(d):
+    if d['score'] % 5 == 0:
+        _addtag(d, "gift")
+
+def r116(d):
+    d['name'] += "KK"
+
+def r117(d):
+    d['qty'] -= 13
+
+def r118(d):
+    d['score'] *= 2
+
+def r119(d):
+    if d['qty'] % 2 == 1:
+        d['code'] = _collapse(d['code'])
+
+def r120(d):
+    if len(d['tags']) == 1:
+        d['name'] = d['name'].replace("X", "bR")
+
+def r121(d):
+    d['score'] += len(d['name'])
+
+def r122(d):
+    if d['score'] % 2 == 1:
+        d['score'] += d['qty']
+
+def r123(d):
+    if "gift" in d['tags']:
+        d['name'] = "R9" + d['name']
+
+def r124(d):
+    if d['qty'] % 2 == 0:
+        d['score'] -= 16
+
+def r125(d):
+    if len(d['tags']) <= 1:
+        _rmtag(d, "old")
+
+def r126(d):
+    d['qty'] = -21
+
+def r127(d):
+    if not (d['score'] % 2 == 1):
+        d['region'] = "west"
+
+def r128(d):
+    d['score'] *= 3
+
+def r129(d):
+    d['price'] += len(d['tags'])
+
+def r130(d):
+    d['price'] %= 11
+
+def r131(d):
+    if d['score'] % 2 == 0:
+        _addtag(d, "blue")
+
+def r132(d):
+    if "0" in d['code'] or d['score'] % 2 == 0:
+        d['qty'] -= 21
+
+def r133(d):
+    if d['price'] % 5 == 0:
+        d['price'] *= 2
+
+def r134(d):
+    if "red" in d['tags']:
+        d['price'] += 16
+
+def r135(d):
+    d['tags'] = d['tags'][::-1]
+
+def r136(d):
+    d['name'] = d['name'][:4]
+
+def r137(d):
+    d['code'] += "1"
+
+def r138(d):
+    if len(d['tags']) == 1:
+        d['name'] = "bQ" + d['name']
+
+def r139(d):
+    d['price'] += 12
+
+def r140(d):
+    if d['score'] % 6 == 0:
+        d['tags'] = d['tags'][::-1]
+
+def r141(d):
+    if d['region'] in ("north", "south", "central"):
+        d['code'] += "9yK"
+
+def r142(d):
+    d['tags'] = d['tags'][:1]
+
+def r143(d):
+    d['name'] = "-9" + d['name']
+
+def r144(d):
+    if d['price'] <= 36:
+        _addtag(d, "blue")
+
+def r145(d):
+    d['price'] += 7
+
+def r146(d):
+    d['name'] = _lpad(d['name'], "x", 9)
+
+def r147(d):
+    if d['score'] % 6 == 0:
+        d['qty'] += 23
+
+def r148(d):
+    if d['price'] % 2 == 1 and "red" in d['tags']:
+        return 2
+
+def r149(d):
+    d['price'] += len(d['name'])
+
+def r150(d):
+    d['code'] += "R"
+
+def r151(d):
+    d['name'] = d['name'][:7]
+
+def r152(d):
+    _swap(d, 'qty', 'score')
+
+def r153(d):
+    d['code'] += "byx"
+
+def r154(d):
+    if d['score'] % 2 == 1:
+        d['code'] += "0x"
+
+def r155(d):
+    if not ("red" in d['tags']):
+        d['code'] += "Kcb"
+
+def r156(d):
+    d['price'] -= 1
+
+def r157(d):
+    if len(d['tags']) <= 1:
+        d['region'] = "north"
+
+def r158(d):
+    d['code'] = d['code'].replace("cK", "")
+
+def r159(d):
+    d['code'] = d['code'].replace("1", "az")
+
+def r160(d):
+    if d['price'] >= 35:
+        _addtag(d, "old")
+
+def r161(d):
+    _swap(d, 'code', 'name')
+
+def r162(d):
+    d['code'] += "zy"
+
+def r163(d):
+    if not (d['price'] % 3 == 0):
+        d['name'] = d['name'].upper()
+
+def r164(d):
+    d['score'] = 15
+
+def r165(d):
+    d['name'] = _lpad(d['name'], "x", 21)
+
+def r166(d):
+    d['qty'] += d['score']
+
+def r167(d):
+    if d['score'] % 5 == 0 and d['price'] % 6 == 0:
+        _swap(d, 'score', 'qty')
+
+def r168(d):
+    if d['region'] in ("north", "west"):
+        d['code'] = d['code'].upper()
+
+def r169(d):
+    d['name'] += "9c"
+
+def r170(d):
+    d['code'] += "R9"
+
+def r171(d):
+    d['score'] += 12
+
+def r172(d):
+    if "old" in d['tags']:
+        d['name'] = d['name'][::-1]
+
+def r173(d):
+    if d['price'] < 29:
+        d['price'] -= 3
+
+def r174(d):
+    if d['price'] % 2 == 1:
+        return 3
+
+def r175(d):
+    _swap(d, 'code', 'name')
+
+def r176(d):
+    if d['price'] % 4 == 0:
+        d['score'] += len(d['tags'])
+
+def r177(d):
+    d['qty'] = 17
+
+def r178(d):
+    d['qty'] -= 12
+
+def r179(d):
+    if d['region'] in ("south", "east"):
+        d['qty'] += len(d['tags'])
+
+def r180(d):
+    d['name'] = d['name'][::-1]
+
+def r181(d):
+    if d['score'] < 29:
+        d['name'] = "9" + d['name']
+
+def r182(d):
+    d['name'] = _lpad(d['name'], "-", 28)
+
+def r183(d):
+    _swap(d, 'score', 'price')
+
+def r184(d):
+    _rmtag(d, "old")
+
+def r185(d):
+    if d['score'] % 6 == 0:
+        _rmtag(d, "red")
+
+def r186(d):
+    d['name'] += "RKz"
+
+def r187(d):
+    d['code'] = d['code'].replace("x", "zb")
+
+def r188(d):
+    if d['price'] > 28:
+        d['qty'] += len(d['tags'])
+
+def r189(d):
+    d['qty'] += 18
+
+def r190(d):
+    d['name'] = d['name'].lower()
+
+def r191(d):
+    d['name'] = "z" + d['name']
+
+def r192(d):
+    if d['score'] % 2 == 0:
+        d['price'] = _clamp(d['price'], 27, 717)
+
+def r193(d):
+    if len(d['tags']) < 1:
+        return 3
+
+def r194(d):
+    if d['qty'] % 5 == 0:
+        d['tags'] = sorted(d['tags'])
+
+def r195(d):
+    if not ("c" in d['name']):
+        return STOP
+
+def r196(d):
+    d['qty'] *= 3
+
+def r197(d):
+    d['score'] = _clamp(d['score'], 3, 15)
+
+def r198(d):
+    if len(d['tags']) < 1:
+        d['name'] += "Rx"
+
+def r199(d):
+    d['score'] += 10
+
+def r200(d):
+    d['score'] //= 4
+
+def r201(d):
+    d['score'] += len(d['code'])
+
+def r202(d):
+    _swap(d, 'qty', 'score')
+
+def r203(d):
+    d['qty'] += len(d['name'])
+
+def r204(d):
+    if len(d['tags']) < 2:
+        d['score'] -= 15
+
+def r205(d):
+    if not ("C" in d['code']):
+        d['name'] += "Q"
+
+
+_RULES = [globals()['r%d' % _i] for _i in range(1, 206)]
+
+
+def transform(rec):
+    d = dict(rec)
+    d['tags'] = list(d['tags'])
+    d['vip'] = bool(d['vip'])
+    i = 0
+    n = len(_RULES)
+    while i < n:
+        res = _RULES[i](d)
+        if res is None:
+            i += 1
+        elif res == STOP:
+            break
+        else:
+            i += 1 + res
+    return d
+```
