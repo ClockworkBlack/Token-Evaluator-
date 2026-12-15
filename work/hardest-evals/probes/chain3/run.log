@@ -6,3 +6,5 @@ segment game-x (game L9-L12): haiku-low, haiku-max, sonnet-medium, sonnet-max, o
   sonnet-max    game-x    done: horizon X4
   haiku-max     game-x    done: horizon X4
   fable-max     game-x    done: horizon X4
+  opus-max      game-x    done: horizon X4
+segment count2 (count2 L1-L12): haiku-low, haiku-max, sonnet-medium, sonnet-max, opus-high, opus-max, fable-max, fable-high

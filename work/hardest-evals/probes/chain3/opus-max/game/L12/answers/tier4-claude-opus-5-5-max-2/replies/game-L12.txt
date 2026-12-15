@@ -1,0 +1,23 @@
+**Winning move: split H5 (27 stones) into heaps of 10 and 17.**
+
+This is an impartial game, so each heap has a Grundy value g(n). The position is a loss for the player to move exactly when the XOR of all heap values is 0.
+
+**Grundy values.** A heap of n can go to n−5, n−6 or n−7, or split into a + b with a ≠ b, which has value g(a) XOR g(b). g(n) is the smallest non-negative value not reachable in one move. Heaps of 0, 1 and 2 have no moves, so their value is 0.
+
+| n | 0–12 | | n | 13–25 | | n | 26–38 | | n | 39–50 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| | 0 0 0 1 0 2 1 3 2 4 3 5 0 | | | 6 1 0 6 1 2 4 3 0 7 | | | 6 8 2 5 4 2 5 3 0 7 1 0 7 | | | 1 4 2 5 3 2 8 3 0 7 1 5 |
+
+Values for the heaps in play: g(50)=5, g(26)=6, g(25)=7, g(30)=4, g(27)=8, g(44)=2.
+
+**Current position.** 5 ⊕ 6 ⊕ 7 ⊕ 4 ⊕ 8 ⊕ 2 = 10. This is not 0, so the player to move can win.
+
+**Finding the move.** We need a heap whose value g satisfies g ⊕ 10 < g. Only H5 qualifies, since 8 ⊕ 10 = 2. So H5 (27) must move to a position of value 2. The options from 27 are:
+- Takes: 22→4, 21→5, 20→3.
+- Splits: 1+26→6, 2+25→7, 3+24→1, 4+23→3, 5+22→6, 6+21→4, 7+20→0, 8+19→6, 9+18→6, **10+17→3⊕1=2**, 11+16→3, 12+15→0, 13+14→7.
+
+Only the split 10 + 17 reaches value 2.
+
+**Check.** After the split the heaps are 50, 26, 25, 30, 10, 17, 44, with values 5, 6, 7, 4, 3, 1, 2. Their XOR is 5⊕6⊕7⊕4⊕3⊕1⊕2 = 0, a lost position for the opponent.
+
+ANSWER: H5 -> 10 + 17
