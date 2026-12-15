@@ -1,0 +1,7 @@
+$ python3 skill/token-budget-runner/scripts/selftest.py | tail -1 | grep -q ' 0 failed' && grep -q '^## 17. Eval expansion' RESULTS.md && git fetch -q origin claude/eager-brahmagupta-eafxl0 && git diff --quiet HEAD FETCH_HEAD
+python3: can't open file '/home/user/Token-Evaluator-/work/eval-expansion/skill/token-budget-runner/scripts/selftest.py': [Errno 2] No such file or directory
+[exit 1] 2026-12-15T09:18:00+00:00
+
+$ cd /home/user/Token-Evaluator- && python3 skill/token-budget-runner/scripts/selftest.py | tail -1 | grep -q ' 0 failed' && grep -q '^## 17. Eval expansion' RESULTS.md && git fetch -q origin claude/eager-brahmagupta-eafxl0 && git diff --quiet HEAD FETCH_HEAD
+[exit 0] 2026-12-15T09:18:39+00:00
+
