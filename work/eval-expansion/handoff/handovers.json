@@ -37,5 +37,15 @@
     "opened_status": "UNKNOWN",
     "opened_checked_at": "2026-12-14T23:54:56",
     "opened_why": "status '' is not one this skill knows: treat as not yet open, check again once"
+  },
+  {
+    "n": 4,
+    "name": "Token-Evaluator- \u00b7 resume 4 \u00b7 Expand the evaluation suites: fair se\u2026 \u00b7 opus/high",
+    "path": "/home/user/Token-Evaluator-/work/eval-expansion/handoff/handovers/2026-12-15-expand-the-evaluation-suites-fair-separa-4.md",
+    "format": "document",
+    "model": "opus",
+    "effort": "high",
+    "time": "2026-12-15T09:02:54",
+    "session_id": null
   }
 ]
