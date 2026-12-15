@@ -1,2 +1,20 @@
 tier4 check4: families trace, count, slide, order, logic, induce, join, spec, unlock, game, count2, logic2, spec2, levels 1-8, reps 1,2,3
 C13 skipped (needs --slow)
+C1 ok    312 reference replies  1331 s
+C2 ok    1095 wrong answers  68 s
+C3 ok    13 cases  21 s
+    prompt sizes, rep 1 (tokens ESTIMATED at 2.78 chars per token):
+      trace      401    434    499    558    692    888   1264   1850
+      count      310    312    314    316    317    320    318    319
+      slide      390    390    390    390    390    390    390    390
+      order     1238   1800   2618   3854   5612   8274  12254  18361
+      logic     1334   1505   1591   1658   1864   1885   2073   2219
+      induce    1555   1177   1385   1625   1104   1394   1580   1131
+      join      3079   4800   7934  13510  23789  39102  65628 110245
+      spec      2958   3335   3912   4977   6301   9564  14147  21053
+      unlock     446    516    592    705    710    801    832    889
+      game       586    635    635    638    594    599    599    604
+      count2     537    539    541    561    564    565    568    570
+      logic2    1811   2092   2180   2405   2695   2809   3074   3492
+      spec2    11104  13867  17247  22502  29157  38100  50215  66733
+C6 ok    4 s
