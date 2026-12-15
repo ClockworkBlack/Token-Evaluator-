@@ -1,0 +1,5 @@
+Working from the Grundy values of each heap (the XOR of the six heap values is 9, not 0), the move that makes the total XOR zero is to split H2 (27 stones) into 3 + 24. The Grundy values are g(3) = 1 and g(24) = 0, so the new XOR is 1 ⊕ 0 = 1, and the remaining heaps' XOR becomes 0.
+
+These values were computed by hand without running code, so an arithmetic slip is possible.
+
+ANSWER: H2 -> 3 + 24

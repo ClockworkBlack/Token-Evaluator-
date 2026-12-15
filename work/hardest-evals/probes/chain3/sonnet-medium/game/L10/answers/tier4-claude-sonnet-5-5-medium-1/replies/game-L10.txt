@@ -1,0 +1,18 @@
+Taking 3 stones from H4 leaves 40 stones, which makes the position a loss for the opponent. I worked this out by computing Grundy values by hand for heap sizes up to 50, so it is not machine-checked.
+
+Grundy values of the heaps:
+
+| Heap | Stones | Grundy value |
+|---|---|---|
+| H1 | 26 | 1 |
+| H2 | 46 | 0 |
+| H3 | 50 | 0 |
+| H4 | 43 | 8 |
+| H5 | 40 | 7 |
+| H6 | 35 | 1 |
+
+The XOR of these is 1^0^0^8^7^1 = 15, so the position is winning for me.
+
+To bring the XOR to 0, H4 needs to go from value 8 to value 7. A heap of 40 stones has value 7, and 43 − 3 = 40 is a legal take. After that move the values are 1, 0, 0, 7, 7, 1, which XOR to 0.
+
+ANSWER: H4 -> 40

@@ -1,0 +1,7 @@
+The winning move is to take 2 stones from H6, leaving it with 46. I computed Grundy values by hand for heaps up to 50, so the result depends on that arithmetic being right.
+
+Grundy values for the relevant heaps: H1 = 33 → 2, H2 = 50 → 2, H3 = 46 → 0, H4 = 30 → 3, H5 = 40 → 3, H6 = 48 → 8.
+
+The XOR of the current heaps is 2 ⊕ 2 ⊕ 0 ⊕ 3 ⊕ 3 ⊕ 8 = 8, which is nonzero, so the position is winning. Moving H6 from 48 to 46 changes its value from 8 to 0, making the total XOR 2 ⊕ 2 ⊕ 0 ⊕ 3 ⊕ 3 ⊕ 0 = 0, a losing position for the opponent.
+
+ANSWER: H6 -> 46

@@ -1,0 +1,32 @@
+**H5 → 36** (take 3 stones from the 39-heap) is a winning move. After it, the position's nim-sum is 0, so the opponent is left in a losing position.
+
+The game splits into independent heaps, so I computed the Grundy value g(n) of each heap size by hand. g(n) is the mex (smallest non-negative integer not present) of:
+- g(n−3), g(n−5), g(n−7);
+- g(a) ⊕ g(b) for every split a + b = n with a ≠ b.
+
+The values, computed up to 50:
+
+| n | g | n | g | n | g | n | g | n | g |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | 0 | 11 | 0 | 22 | 2 | 33 | 6 | 44 | 5 |
+| 1 | 0 | 12 | 4 | 23 | 3 | 34 | 5 | 45 | 8 |
+| 2 | 0 | 13 | 7 | 24 | 10 | 35 | 0 | 46 | 6 |
+| 3 | 1 | 14 | 2 | 25 | 0 | 36 | 1 | 47 | 0 |
+| 4 | 2 | 15 | 0 | 26 | 1 | 37 | 3 | 48 | 2 |
+| 5 | 3 | 16 | 1 | 27 | 6 | 38 | 2 | 49 | 1 |
+| 6 | 4 | 17 | 8 | 28 | 2 | 39 | 4 | 50 | 9 |
+| 7 | 1 | 18 | 2 | 29 | 8 | 40 | 5 | | |
+| 8 | 5 | 19 | 6 | 30 | 1 | 41 | 0 | | |
+| 9 | 3 | 20 | 4 | 31 | 0 | 42 | 2 | | |
+| 10 | 2 | 21 | 0 | 32 | 2 | 43 | 3 | | |
+
+**Current position:** g(29)=8, g(50)=9, g(32)=2, g(37)=3, g(39)=4, g(30)=1.
+
+The nim-sum is 8 ⊕ 9 ⊕ 2 ⊕ 3 ⊕ 4 ⊕ 1 = 5. Because this is not 0, the player to move can win.
+
+**Finding the move:** a winning move changes one heap so the nim-sum becomes 0.
+- For H5 (39, g=4), we need a resulting value of 4 ⊕ 5 = 1.
+- Taking 3 stones gives 36, and g(36)=1, so the new nim-sum is 0.
+- The required values for the other heaps (13, 12, 7, 6, 4) are not among their options.
+
+ANSWER: H5 -> 36

@@ -1,0 +1,20 @@
+Take 9 stones from H4, leaving 41. This is the only winning move.
+
+I computed Grundy values for heaps up to 50, where g(n) is the mex over taking 5, 8 or 9 stones and over splits into two different sizes, with each split valued by the XOR of its parts. The values I need are:
+
+| Heap | Size | Grundy value |
+|---|---|---|
+| H1 | 31 | 2 |
+| H2 | 38 | 4 |
+| H3 | 47 | 2 |
+| H4 | 50 | 8 |
+| H5 | 29 | 3 |
+| H6 | 30 | 5 |
+
+The XOR of all six is 2 ^ 4 ^ 2 ^ 8 ^ 3 ^ 5 = 10, which is nonzero, so the first player wins.
+
+To reach XOR 0, one heap must change to Grundy value g ^ 10. Only H4 can do this, because only 50 can reach a value of 8 or more, and its target is 8 ^ 10 = 2. The only move from 50 that lands on value 2 is taking 9, since g(41) = 2. The other options from 50 give 45 (4), 42 (3), or splits with values 0, 1, 3, 4, 5, 6 or 7.
+
+After the move the heaps are 31, 38, 47, 41, 29, 30, with values 2, 4, 2, 2, 3, 5, and 2 ^ 4 ^ 2 ^ 2 ^ 3 ^ 5 = 0.
+
+ANSWER: H4 -> 41

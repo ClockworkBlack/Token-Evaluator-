@@ -1,0 +1,18 @@
+**Grundy values (computed by hand, no code run):**
+
+| Heap | Stones | Grundy value |
+|---|---|---|
+| H1 | 26 | 1 |
+| H2 | 46 | 0 |
+| H3 | 50 | 0 |
+| H4 | 43 | 8 |
+| H5 | 40 | 7 |
+| H6 | 35 | 1 |
+
+**Method.** Each heap has a Grundy value: the smallest non-negative integer not reachable in one move. I worked these out for every heap size from 0 to 50. A take of 3, 7 or 8 leads to the Grundy value of the smaller heap. A split into a + b with a ≠ b leads to g(a) XOR g(b). Heaps of 0, 1 and 2 stones have value 0.
+
+**Current position.** The XOR of all six values is 1 ⊕ 0 ⊕ 0 ⊕ 8 ⊕ 7 ⊕ 1 = 15. That is not 0, so the player to move can win.
+
+**Winning move.** We need a move that brings the total XOR to 0. Only H4 (value 8) has the highest set bit of 15, so H4 must change to a heap worth 8 ⊕ 15 = 7. Taking 3 stones from H4 leaves 40 stones, and g(40) = 7. The new total is 1 ⊕ 0 ⊕ 0 ⊕ 7 ⊕ 7 ⊕ 1 = 0, so the opponent is left in a losing position.
+
+ANSWER: H4 -> 40

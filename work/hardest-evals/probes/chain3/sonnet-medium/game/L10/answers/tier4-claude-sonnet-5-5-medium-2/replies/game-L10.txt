@@ -1,0 +1,18 @@
+Splitting H6 (48) into 9 + 39 leaves the position balanced, so the opponent is in a lost position.
+
+I computed Grundy values for every heap size up to 50 by hand, so there's some risk of an arithmetic slip, though the final check below is consistent.
+
+The Grundy values of the current heaps are:
+
+| Heap | Stones | Grundy value |
+|---|---|---|
+| H1 | 33 | 2 |
+| H2 | 50 | 7 |
+| H3 | 46 | 0 |
+| H4 | 30 | 3 |
+| H5 | 40 | 3 |
+| H6 | 48 | 8 |
+
+Their XOR is 13, which is not zero, so I have a winning move. To reach XOR 0, one heap must change to the value it currently has XOR 13. Only H6 can do that: it needs to become value 5, and splitting 48 into 9 + 39 does it, since g(9) = 4 and g(39) = 1 give 4 XOR 1 = 5. Afterwards the XOR is 2 ^ 7 ^ 0 ^ 3 ^ 3 ^ 5 ^ 4 ^ 1 = 0.
+
+ANSWER: H6 -> 9 + 39

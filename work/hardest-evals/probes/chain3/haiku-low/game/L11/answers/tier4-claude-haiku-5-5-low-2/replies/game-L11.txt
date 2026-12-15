@@ -1,0 +1,5 @@
+The winning move is to split H3 (27 stones) into 3 + 24.
+
+I worked out the Grundy value of each heap size by hand, since I had no tools to check the computation. The heap values are g(47)=0, g(41)=2, g(27)=8, g(36)=1, g(38)=7, g(50)=5, so the total is 0^2^8^1^7^5 = 9, which is nonzero, so the position is winning. Splitting 27 into 3 + 24 gives heaps with values g(3)=1 and g(24)=0, and the new total is 0^2^1^0^1^7^5 = 0. Other moves (e.g. from 47 or 41) cannot reach the needed value, so this is the move that restores a zero total. The result depends on my hand-computed Grundy table, which could contain an arithmetic slip.
+
+ANSWER: H3 -> 3 + 24

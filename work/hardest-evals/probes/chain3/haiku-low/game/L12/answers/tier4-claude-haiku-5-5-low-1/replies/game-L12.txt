@@ -1,0 +1,5 @@
+**Move:** split H6 (40 stones) into 8 + 32.
+
+I computed Grundy values by hand for heap sizes 0 to 50. The Grundy values of the current heaps are H1=50 → 2, H2=48 → 3, H3=38 → 6, H4=26 → 7, H5=45 → 4, H6=40 → 8. Their XOR is 12, which is nonzero, so the position is a first-player win. Splitting H6 gives g(8) XOR g(32) = 1 XOR 5 = 4, which makes the total XOR 0 (12 XOR 8 XOR 4 = 0). The hand calculation is long, so an error in the table is possible.
+
+ANSWER: H6 -> 8 + 32

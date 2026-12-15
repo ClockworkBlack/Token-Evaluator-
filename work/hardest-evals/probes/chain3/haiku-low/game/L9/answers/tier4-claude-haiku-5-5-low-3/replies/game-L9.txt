@@ -1,0 +1,18 @@
+**Winning move: take 3 from H5, leaving 36 stones.**
+
+I computed Grundy values for heap sizes 0 to 50 by hand. The values for the current heaps are:
+
+- g(29) = 8
+- g(50) = 9
+- g(32) = 2
+- g(37) = 3
+- g(39) = 4
+- g(30) = 1
+
+Their XOR is 8 ⊕ 9 ⊕ 2 ⊕ 3 ⊕ 4 ⊕ 1 = 5, which is nonzero, so the position is a first-player win.
+
+To win, I need a move to a total XOR of 0. Taking 3 from H5 changes its value from 4 to g(36) = 1, and the new XOR is 8 ⊕ 9 ⊕ 2 ⊕ 3 ⊕ 1 ⊕ 1 = 0. No other heap has a move to the value it needs (13, 12, 7, or 6), so this is the move I found.
+
+These values were computed by hand and not checked by running code, so an arithmetic slip is possible.
+
+ANSWER: H5 -> 36

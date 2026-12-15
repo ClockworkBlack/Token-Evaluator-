@@ -1,0 +1,4 @@
+tier4-claude-haiku-5-5-low-2 0/1  game-L12 FAIL
+TASKS {"game-L12": 0.0}
+SCORE 0/1
+game-L12: a legal move, but it loses: the opponent can force a win after it

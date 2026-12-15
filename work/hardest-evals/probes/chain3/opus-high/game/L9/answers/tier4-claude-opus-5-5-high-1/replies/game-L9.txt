@@ -1,0 +1,25 @@
+Take 9 stones from H6, leaving 21. This leaves a position with nim-sum 0, which is a loss for the player to move.
+
+**Method.** This is an impartial game, so each heap has a Grundy value g(n). The whole position is lost for the player to move exactly when the XOR of the heap values is 0. For each n, g(n) is the smallest non-negative integer not found among the values of positions reachable in one move:
+- taking 5, 8 or 9 stones gives g(n−5), g(n−8) or g(n−9);
+- splitting into a + b with a ≠ b gives g(a) XOR g(b).
+
+**Grundy values for n = 0 to 50** (worked out by hand from this rule):
+
+| n | 0–9 | 10–19 | 20–29 | 30–39 | 40–49 | 50 |
+|---|---|---|---|---|---|---|
+| g | 0 0 0 1 0 2 1 3 2 1 | 3 2 4 3 0 4 1 5 2 1 | 5 0 1 3 0 4 3 5 2 3 | 5 2 4 5 0 4 3 7 4 3 | 5 2 3 5 2 4 5 2 4 5 | 7 |
+
+**Current position:**
+- g(31) = 2
+- g(38) = 4
+- g(47) = 2
+- g(50) = 7
+- g(29) = 3
+- g(30) = 5
+
+XOR: 2 ⊕ 4 ⊕ 2 ⊕ 7 ⊕ 3 ⊕ 5 = 5. This is not 0, so the position is a win for us.
+
+**Winning move.** We need a heap with value g where g ⊕ 5 < g, and a move that turns it into a position of value g ⊕ 5. H6 = 30 has g = 5, so we move it to value 0. Taking 9 stones leaves 21, and g(21) = 0. The new total XOR is 0. Splitting H6 into 7 + 23 would also work, since g(7) ⊕ g(23) = 3 ⊕ 3 = 0.
+
+ANSWER: H6 -> 21

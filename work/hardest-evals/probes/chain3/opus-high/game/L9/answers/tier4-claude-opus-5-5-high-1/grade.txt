@@ -1,0 +1,4 @@
+tier4-claude-opus-5-5-high-1 0/1  game-L9 FAIL
+TASKS {"game-L9": 0.0}
+SCORE 0/1
+game-L9: a legal move, but it loses: the opponent can force a win after it

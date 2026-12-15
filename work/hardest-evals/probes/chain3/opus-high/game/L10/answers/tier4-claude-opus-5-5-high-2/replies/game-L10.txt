@@ -1,0 +1,27 @@
+**ANSWER: H6 -> 46** (take 2 stones from H6). It rests on a hand-calculated table of Grundy values. A few were spot-checked, but no code was run.
+
+**Method.** Each heap acts as an independent game, so it has a Grundy value g(n). This is the smallest non-negative integer that is not the value of any position reachable in one move. A split's value is the XOR of its two parts. The whole position is lost for the player to move exactly when the XOR of all heap values is 0.
+
+**Grundy values for n = 0…50:**
+
+| n | 0–9 | 10–19 | 20–29 | 30–39 | 40–49 | 50 |
+|---|---|---|---|---|---|---|
+| g | 0 0 1 2 0 1 2 3 1 4 | 3 1 0 3 2 0 5 2 0 4 | 2 0 1 2 3 4 5 3 1 5 | 3 1 0 2 6 0 2 6 0 1 | 3 7 1 3 7 4 0 2 8 0 | 2 |
+
+**Current position:**
+- H1 = 33 has g = 2
+- H2 = 50 has g = 2
+- H3 = 46 has g = 0
+- H4 = 30 has g = 3
+- H5 = 40 has g = 3
+- H6 = 48 has g = 8
+
+XOR = 2 ⊕ 2 ⊕ 0 ⊕ 3 ⊕ 3 ⊕ 8 = 8, which is not 0, so the player to move can win.
+
+**Winning move.** Heap H6 needs to go from g = 8 to g = 0. Taking 2 stones leaves 46, and g(46) = 0. The total XOR then becomes 0, so the opponent faces a losing position.
+
+**Check that g(46) = 0.** None of the moves from 46 reaches a value of 0:
+- Takes: 44 has g = 7, 41 has g = 7, 39 has g = 1.
+- Splits: every split gives a non-zero XOR, for example 12+34 → 6, 4+42 → 1, 21+25 → 4.
+
+ANSWER: H6 -> 46

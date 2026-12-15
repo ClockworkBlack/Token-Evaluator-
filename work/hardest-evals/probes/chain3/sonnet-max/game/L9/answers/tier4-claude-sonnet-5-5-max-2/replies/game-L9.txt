@@ -1,0 +1,24 @@
+Splitting H6 into 7 + 39 is the winning move. I worked it out by hand with Sprague-Grundy values, since I can't run code here.
+
+Grundy values of the heaps (a heap's value is the mex of the values reachable by taking 1, 4 or 9, or by splitting into two different sizes, where a split's value is the XOR of the parts):
+
+| Heap | Size | Grundy value |
+|---|---|---|
+| H1 | 30 | 4 |
+| H2 | 41 | 2 |
+| H3 | 50 | 4 |
+| H4 | 31 | 2 |
+| H5 | 39 | 7 |
+| H6 | 46 | 10 |
+
+The XOR of all six is 4⊕2⊕4⊕2⊕7⊕10 = 13. That is nonzero, so the position is winning for me.
+
+I need a move that brings the total XOR to 0, so some heap must change to a value of (its value ⊕ 13):
+- **H1 (30), H3 (50):** would need value 9, which neither can reach.
+- **H2 (41), H4 (31):** would need value 15, which neither can reach.
+- **H5 (39):** would need value 10, but 39 only reaches values 0 to 6.
+- **H6 (46):** needs value 7. The split 7 + 39 gives g(7)⊕g(39) = 0⊕7 = 7, and this is the only move that does it.
+
+After the move the heaps are 30, 41, 50, 31, 39, 7, 39 with values 4, 2, 4, 2, 7, 0, 7. These XOR to 0, so the opponent is left in a losing position.
+
+ANSWER: H6 -> 7 + 39

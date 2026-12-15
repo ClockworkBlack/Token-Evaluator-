@@ -1,0 +1,5 @@
+Working through the Sprague-Grundy values (take 3/7/8, or split into unequal parts), the heap Grundy values are g(26)=1, g(46)=0, g(50)=0, g(43)=8, g(40)=7, g(35)=1. Their XOR is 15, which is nonzero, so the position is a first-player win.
+
+Taking 3 from H4 (43 stones) leaves 40 stones with g(40)=7. The new XOR is 1⊕0⊕0⊕7⊕7⊕1 = 0, so the opponent is in a losing position. I did this by hand, so the table has some risk of arithmetic error.
+
+ANSWER: H4 -> 40

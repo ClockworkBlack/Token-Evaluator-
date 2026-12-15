@@ -1,0 +1,5 @@
+The winning move is to take 5 stones from H4, leaving it with 25.
+
+I computed Grundy values by hand for every heap size up to 50, without running code, so the result is only as reliable as that arithmetic. The heap Grundy values are G(50)=0, G(26)=0, G(25)=1, G(30)=5, G(27)=6, G(44)=6, and their XOR is 4, so the position is a first-player win. Taking 5 from H4 changes G(30)=5 to G(25)=1, which makes the XOR 0 (0 ⊕ 0 ⊕ 1 ⊕ 1 ⊕ 6 ⊕ 6 = 0), so the opponent is left in a losing position.
+
+ANSWER: H4 -> 25

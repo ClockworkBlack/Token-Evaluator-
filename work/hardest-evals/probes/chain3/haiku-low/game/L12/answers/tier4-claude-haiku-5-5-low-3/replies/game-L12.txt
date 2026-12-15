@@ -1,0 +1,5 @@
+I computed Grundy values for every heap size up to 50 by hand, with no tools. Those values give a nim-sum of 12 for the current position, which is nonzero, so a winning move exists.
+
+Splitting H1 = 39 into 6 + 33 leaves Grundy values 1, 5, 3, 4, 2, 6, 7 for the six heaps. Their XOR is 0, so the position is a loss for the opponent. Because the values were computed by hand, the exact numbers are the part most likely to contain an error.
+
+ANSWER: H1 -> 6 + 33

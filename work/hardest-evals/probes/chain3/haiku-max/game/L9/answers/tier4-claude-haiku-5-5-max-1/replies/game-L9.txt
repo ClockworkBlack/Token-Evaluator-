@@ -1,0 +1,18 @@
+**Winning move: take 9 from H4 (50 → 41).**
+
+Each heap has a Grundy value, the mex of the values reachable in one move. Takes lead to n−5, n−8, n−9, and splits lead to g(a) XOR g(b) for a < b with a+b = n. I computed these by hand (no code was run), checking each value twice:
+
+- g(29)=3, g(30)=5, g(31)=2, g(38)=4, g(47)=2, g(50)=8, g(41)=2
+
+The current XOR is 2 ⊕ 4 ⊕ 2 ⊕ 8 ⊕ 3 ⊕ 5 = 10 ≠ 0, so the position is a win for the player to move. The move must turn one heap's value into (its value) ⊕ 10.
+
+- H1 (value 2) would need a reachable value of 8. None exists.
+- H2 (value 4) would need 14. Every option has value at most 7.
+- H3 (value 2) would need 8. None exists.
+- H5 (value 3) would need 9. None exists.
+- H6 (value 5) would need 15. None exists.
+- H4 (value 8) needs 2. Taking 9 gives 41, which has value 2. Its other options (45 → 4, 42 → 3, and all splits) do not give 2.
+
+After H4 → 41 the values are 2, 4, 2, 2, 3, 5, with XOR 0. Every opponent move can then be answered to restore XOR 0.
+
+ANSWER: H4 -> 41
