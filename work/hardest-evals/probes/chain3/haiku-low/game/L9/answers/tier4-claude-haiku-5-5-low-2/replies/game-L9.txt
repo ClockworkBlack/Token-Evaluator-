@@ -1,0 +1,7 @@
+The winning move is to split H6 = 46 into 7 + 39.
+
+Using Grundy values (g(n) = mex over moves), the heaps are 30→4, 41→2, 50→4, 31→2, 39→7, 46→10. Their XOR is 13, which is nonzero, so a winning move exists. Splitting 46 into 7 + 39 replaces grundy 10 with g(7) XOR g(39) = 0 XOR 7 = 7. The new total is 4 ⊕ 2 ⊕ 4 ⊕ 2 ⊕ 7 ⊕ 0 ⊕ 7 = 0, so the opponent is left in a losing position.
+
+These values were computed by hand over n ≤ 50, so an arithmetic slip is possible.
+
+ANSWER: H6 -> 7 + 39

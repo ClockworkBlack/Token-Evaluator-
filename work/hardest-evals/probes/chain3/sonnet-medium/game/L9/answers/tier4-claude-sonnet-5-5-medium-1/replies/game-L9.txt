@@ -1,0 +1,24 @@
+Taking 9 from H4 leaves it at 41, which wins. I worked this out by hand with Sprague-Grundy values, since I couldn't run code here.
+
+For each heap size n, the Grundy value g(n) is the mex of the values reachable in one move. A take of 5, 8 or 9 reaches g(n-k). A split into a and b with a≠b reaches g(a) XOR g(b).
+
+The values I need are:
+
+| Heap | Size | Grundy value |
+|---|---|---|
+| H1 | 31 | 2 |
+| H2 | 38 | 4 |
+| H3 | 47 | 2 |
+| H4 | 50 | 8 |
+| H5 | 29 | 3 |
+| H6 | 30 | 5 |
+
+The XOR of all six is 2^4^2^8^3^5 = 10, which is nonzero, so the position is winning for me.
+
+To reach XOR 0, one heap must change its value by 10:
+- H1, H2 and H3 would need 8, 14 and 8, which none of them can reach (their values stay below 8).
+- H4 would need 8^10 = 2. Taking 9 from 50 leaves 41, and g(41) = 2.
+
+After H4 -> 41 the total XOR is 0.
+
+ANSWER: H4 -> 41

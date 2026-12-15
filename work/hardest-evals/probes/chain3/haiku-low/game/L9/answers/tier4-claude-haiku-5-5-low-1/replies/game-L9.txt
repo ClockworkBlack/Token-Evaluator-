@@ -1,0 +1,7 @@
+I worked out Grundy values for heaps up to 50 by hand, without running code, so arithmetic errors are possible.
+
+The Grundy values for the current heaps are g(31)=2, g(38)=4, g(47)=7, g(50)=7, g(29)=1, and g(30)=5. Their XOR is 2, so the position is a first-player win.
+
+To make the XOR zero, H1 (Grundy value 2) must move to a position with Grundy value 0. Splitting 31 into 9 + 22 works, since g(9)=1 and g(22)=1 give 1 XOR 1 = 0. The new position then has total XOR 0, so the opponent is in a losing position.
+
+ANSWER: H1 -> 9 + 22

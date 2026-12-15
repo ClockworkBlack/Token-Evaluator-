@@ -2,3 +2,12 @@
 $ /usr/local/bin/python3 /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/evaluate.py run --suite tier4 --models claude-haiku-5-5 --efforts low --reps 2 --parallel 2 --families game --levels 9-9 --ladder-stop 0 --inner-parallel 1 --protocol fair --timeout 1200 --max-usd-per-run 0.27 --cost-ceiling-usd 0.1800 --out /home/user/Token-Evaluator-/work/hardest-evals/probes/chain3/haiku-low/game/L9
 Plan: 2 run(s) = 1 model(s) x their supported effort(s) x 2 rep(s), suite tier4
 At most 2 model call(s) = 1 family (game) x 1 level(s) x 2 run(s); --ladder-stop 0: every task is called.
+    claude-haiku-5-5       low     rep 2  game-L9    PASS
+  claude-haiku-5-5       low     rep 2: 1/1 passed, 1 call(s), 0 skipped by the stop rule, 38s wall, $0.006
+    claude-haiku-5-5       low     rep 1  game-L9    FAIL 0/1 sub-answers right (legal-losing)
+  claude-haiku-5-5       low     rep 1: 0/1 passed, 1 call(s), 0 skipped by the stop rule, 39s wall, $0.007
+Records: /home/user/Token-Evaluator-/work/hardest-evals/probes/chain3/haiku-low/game/L9/runs.jsonl
+
+$ /usr/local/bin/python3 /home/user/Token-Evaluator-/skill/token-budget-runner/scripts/evaluate.py run --suite tier4 --models claude-haiku-5-5 --efforts low --reps 3 --parallel 1 --families game --levels 9-9 --ladder-stop 0 --inner-parallel 1 --protocol fair --timeout 1200 --max-usd-per-run 0.27 --cost-ceiling-usd 0.1800 --out /home/user/Token-Evaluator-/work/hardest-evals/probes/chain3/haiku-low/game/L9
+Plan: 3 run(s) = 1 model(s) x their supported effort(s) x 3 rep(s), suite tier4
+At most 3 model call(s) = 1 family (game) x 1 level(s) x 3 run(s); --ladder-stop 0: every task is called.
