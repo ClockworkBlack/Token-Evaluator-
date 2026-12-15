@@ -1,0 +1,71 @@
+I could not get verified values for all three counts, so I'm not giving an ANSWER line. A hand computation of these counts is long, and I could not check any result I produced.
+
+**What I established:**
+
+- **Structure.** Any C/D run must have the form D^a C^b, optionally followed by one D. "CD" can only occur at the end of a run, and DDCD also forbids D^2 C D. Across separators, the constraints are: AA with a single C between and a run starting with DC after; ABA with empty gaps and a C-ending run before; BBB with empty gaps, a D-ending run before, and a D-starting run after.
+- **Quotas.** Four A's and four B's leave exactly 10 C/D letters, split into gaps by the 8 separators.
+- **Rotation identities.** Each valid cyclic word has 8 separators, so counting (word, chosen separator) pairs gives RING = (9/4)·Λ, where Λ counts cyclically valid labeled block sequences of 8 blocks. Burnside gives NECKLACE = (RING + S9)/18, where S9 counts cyclically valid length-9 words with two A's and two B's. The only rotations with fixed points are the identity and rotation by 9, since 4 A's must split evenly over the repetitions.
+
+**Code to get the exact values** (I have not run this; no execution tools are available here):
+
+```python
+from itertools import product
+from collections import defaultdict
+import numpy as np
+
+FORB = ["ACADC", "DBBBD", "CABA", "CDD", "DDCD", "CDC"]
+LET = "ABCD"
+
+def ok(s):
+    return not any(f in s for f in FORB)
+
+def count_line(n=18, na=4, nb=4):
+    dp = defaultdict(int)
+    dp[("", 0, 0)] = 1
+    for _ in range(n):
+        nd = defaultdict(int)
+        for (suf, a, b), v in dp.items():
+            for c in LET:
+                a2, b2 = a + (c == "A"), b + (c == "B")
+                if a2 > na or b2 > nb:
+                    continue
+                s = suf + c
+                if ok(s):
+                    nd[(s[-4:], a2, b2)] += v
+        dp = nd
+    return sum(v for (_, a, b), v in dp.items() if a == na and b == nb)
+
+def count_cyclic(n, na, nb):
+    wins = ["".join(p) for p in product(LET, repeat=4)]
+    idx = {w: i for i, w in enumerate(wins)}
+    W = len(wins)
+    trans = []
+    for w in wins:
+        for c in LET:
+            s = w + c
+            if ok(s):
+                trans.append((idx[w], idx[s[1:]], c))
+    dp = np.zeros((W, W, na + 1, nb + 1), dtype=np.int64)
+    for i in range(W):
+        dp[i, i, 0, 0] = 1
+    for _ in range(n):
+        nd = np.zeros_like(dp)
+        for i, j, c in trans:
+            if c == "A":
+                nd[:, j, 1:, :] += dp[:, i, :-1, :]
+            elif c == "B":
+                nd[:, j, :, 1:] += dp[:, i, :, :-1]
+            else:
+                nd[:, j, :, :] += dp[:, i, :, :]
+        dp = nd
+    return int(sum(dp[s, s, na, nb] for s in range(W)))
+
+LINE = count_line()
+RING = count_cyclic(18, 4, 4)
+S9 = count_cyclic(9, 2, 2)
+assert (RING + S9) % 18 == 0
+NECKLACE = (RING + S9) // 18
+print(LINE, RING, NECKLACE)
+```
+
+The cyclic count uses 4-letter windows as states and checks each 5-letter window, which is valid because every forbidden block has length at most 5 and 18 ≥ 4. The final assertion checks Burnside integrality, which is a useful sanity check on the output.

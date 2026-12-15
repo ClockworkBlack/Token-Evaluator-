@@ -1,0 +1,16 @@
+I could not finish exact counts for LINE, RING, or NECKLACE by hand, so I won't give a number for any of them.
+
+**What I established**
+
+- **Reduction for LINE:** Remove the 4 B's and view the word as 12 letters over {A, C, D} (4 A's, 8 C/D's) with B's inserted into slots. A slot after an A takes no B. A slot after a C takes at most one B, and none if the next letter is A. Slots after a D or at the start take any number. The forbidden factors CCAD and CADC in that 12-letter word each force one B into a specific slot. This gives a transfer computation over 8 C/D blocks, tracking A-count and B-count, that I did not complete.
+- **Fix₄ = 24:** Words of length 4 with one A, one B, and two C/D letters that are cyclically valid. A and B are either opposite (16 words) or B directly before A, which forces the letter after A to be D (8 words).
+- **Burnside for NECKLACE:** NECKLACE = (RING + Fix₈ + 2·Fix₄) / 16, where Fix₈ is the number of cyclically valid length-8 words with two A's and two B's. Fix₈ and RING still need computing.
+
+**What remains**
+
+- LINE and RING need the full transfer computation (the cyclic case also needs wrap-around handling).
+- Fix₈ needs a separate enumeration.
+
+A Poisson-style heuristic suggests LINE is on the order of 10⁷, but that is only an order-of-magnitude guess and not a count.
+
+ANSWER: unknown | unknown | unknown

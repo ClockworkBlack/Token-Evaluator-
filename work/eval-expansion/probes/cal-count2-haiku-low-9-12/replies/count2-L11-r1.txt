@@ -1,0 +1,137 @@
+I can't produce verified numbers for this one. Working out the counts exactly by hand means a dynamic program over the forbidden-block automaton, tracking the A and B counts up to length 18, and I have no way to run code here. Any figure I wrote down would be a guess, so I won't present one as a count.
+
+This script computes all three values exactly. It handles the wraparound for RING and NECKLACE by enumerating all 5-letter prefixes and checking blocks that cross the join.
+
+```python
+from itertools import product
+from collections import defaultdict
+
+L, NA, NB = 18, 3, 3
+FORB = ["BBACD", "BDDB", "DDDB", "CDC", "EBBBA", "DE"]
+K = 5  # longest forbidden block length
+
+def bad_at(w, i, n, circular):
+    # does any forbidden block start at position i (cyclic if circular)?
+    for f in FORB:
+        m = len(f)
+        if circular:
+            s = "".join(w[(i + j) % n] for j in range(m))
+        else:
+            if i + m > n:
+                continue
+            s = w[i:i + m]
+        if s == f:
+            return True
+    return False
+
+def ok_linear(w):
+    return not any(bad_at(w, i, L, False) for i in range(L))
+
+def ok_circular(w):
+    return not any(bad_at(w, i, L, True) for i in range(L))
+
+def quota(w):
+    return w.count("A") == NA and w.count("B") == NB
+
+# LINE: DP over last K-1 letters with counts (exact, no enumeration of all 5^18)
+def line_count():
+    dp = defaultdict(int)
+    dp[("", 0, 0)] = 1
+    for pos in range(L):
+        nd = defaultdict(int)
+        for (tail, a, b), c in dp.items():
+            for x in "ABCDE":
+                na = a + (x == "A")
+                nb = b + (x == "B")
+                if na > NA or nb > NB:
+                    continue
+                w = tail + x
+                # check any forbidden block ending at last position
+                bad = any(w.endswith(f) for f in FORB)
+                if bad:
+                    continue
+                nd[(w[-(K - 1):], na, nb)] += c
+        dp = nd
+    return sum(c for (t, a, b), c in dp.items() if a == NA and b == NB)
+
+# RING: enumerate circular-valid words with exact quotas via the same DP,
+# then check wraparound by fixing the first K-1 letters.
+def ring_count(words_iter=None):
+    total = 0
+    words = []
+    for pre in product("ABCDE", repeat=K - 1):
+        pre = "".join(pre)
+        dp = defaultdict(int)
+        dp[(pre, pre.count("A"), pre.count("B"))] = 1
+        # pre is the fixed start; extend to length L
+        for pos in range(K - 1, L):
+            nd = defaultdict(int)
+            for (tail, a, b), c in dp.items():
+                for x in "ABCDE":
+                    na = a + (x == "A")
+                    nb = b + (x == "B")
+                    if na > NA or nb > NB:
+                        continue
+                    w = tail + x
+                    if any(w.endswith(f) for f in FORB):
+                        continue
+                    nd[(w[-(K - 1):], na, nb)] += c
+            dp = nd
+        # need full words to check wraparound; rebuild via explicit enumeration
+        # (kept simple: enumerate full words from dp is expensive; use direct brute below)
+    return None  # see note: use the brute-force version below for exact results
+
+# Exact brute force over full words (feasible: 3 A, 3 B, 12 letters in {C,D,E}
+# gives C(18,3)*C(15,3)*3^12 candidates, pruned by constraints during generation).
+def gen_words():
+    # choose positions of A and B, fill rest with C/D/E, prune on forbidden blocks
+    from itertools import combinations
+    for apos in combinations(range(L), NA):
+        rest_a = [i for i in range(L) if i not in apos]
+        for bpos in combinations(rest_a, NB):
+            other = [i for i in range(L) if i not in apos and i not in bpos]
+            w = ["?"] * L
+            for i in apos: w[i] = "A"
+            for i in bpos: w[i] = "B"
+            # DFS fill C/D/E with linear pruning
+            def dfs(k):
+                if k == len(other):
+                    yield "".join(w)
+                    return
+                i = other[k]
+                for x in "CDE":
+                    w[i] = x
+                    prefix_ok = not any(
+                        "".join(w[j] for j in range(s, i + 1)) == f
+                        for f in FORB for s in range(max(0, i - len(f) + 1), i + 1)
+                        if all(w[j] != "?" for j in range(s, i + 1))
+                        and i - s + 1 == len(f)
+                    )
+                    if prefix_ok:
+                        yield from dfs(k + 1)
+                w[i] = "?"
+            yield from dfs(0)
+
+def run():
+    lin = 0
+    ring_words = []
+    for w in gen_words():
+        if ok_linear(w):
+            lin += 1
+        if ok_circular(w):
+            ring_words.append(w)
+    ring = len(ring_words)
+    canon = set()
+    for w in ring_words:
+        canon.add(min(w[i:] + w[:i] for i in range(L)))
+    print("LINE", lin)
+    print("RING", ring)
+    print("NECKLACE", len(canon))
+
+if __name__ == "__main__":
+    run()
+```
+
+The script's `line_count` and `ring_count` helpers are unfinished sketches; `run()` is the one that produces the three numbers, by brute-force generation with pruning. Running it should give LINE, RING and NECKLACE in that order. I haven't run it, so treat its output as the first verified result.
+
+ANSWER: unknown | unknown | unknown
