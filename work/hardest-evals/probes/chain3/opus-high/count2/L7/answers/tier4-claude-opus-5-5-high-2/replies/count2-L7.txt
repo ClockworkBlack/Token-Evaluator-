@@ -1,0 +1,31 @@
+**LINE = 122318444029, RING = 99414280380, NECKLACE = 4970722699.** I worked these out by hand, since no tools were available.
+
+**1. Simplifying the rules.** With only 2 B's, BABBB can never occur. The 4 letters A and B split the 16 letters from {C, D, E} into gaps. CE, CCCD, DDD and EEDEE use only C, D and E, so each one must fit inside a single gap. Only two rules reach across a gap:
+- **ECA:** a gap that ends in EC cannot be followed by A.
+- **EBDBC:** a gap ending in E, then B, then a gap that is exactly "D", then B, then a gap starting with C.
+
+**2. Counting gaps.** I counted valid C/D/E strings with a 9-state automaton. The states track the end of the string: C, CC, CCC+, D, DD, E, EE, EED, EEDE.
+- F(n), all valid strings of length n: 1, 3, 8, 20, 49, 118, 283, 677, 1619, …, 1727525 (for n = 16).
+- E(n): strings ending in E.
+- G(n) = F(n) − E(n−1): strings allowed before an A, i.e. not ending in EC.
+- Cs(n): strings starting with C. CsG(n): strings starting with C and not ending in EC.
+
+Write H = G·F for the product of these generating functions.
+
+**3. LINE.** There are 6 orders for A, A, B, B, which give 5 gaps. Ignoring EBDBC, each order gives [x¹⁶] G²F³ = 20414707533. EBDBC is only possible when the two B's are next to each other in the order (BBAA, ABBA, AABB). The cases removed are:
+- 57175449 each for BBAA and ABBA, which is [x¹⁵] E·CsG·G·F;
+- 55450271 for AABB, which is [x¹⁵] G²·E·Cs.
+
+LINE = 6·20414707533 − 2·57175449 − 55450271 = 122318444029.
+
+**4. RING.** Let U be the number of ring-valid words whose first letter is A or B. Each ring word has 4 such letters and 20 rotations, so 4·RING = 20·U.
+- Each of the 6 orders has 4 gaps: [x¹⁶] G²F² = 3319006134.
+- The 4 orders where the B's are next to each other around the circle each lose [x¹⁵] E·CsG·G = 7795182 words to EBDBC.
+- U = 6·3319006134 − 4·7795182 = 19882856076.
+- RING = 5U = 99414280380.
+
+**5. NECKLACE.** I used Burnside's lemma (average the number of words each rotation leaves unchanged). With exactly 2 A's, only rotation by 0 or by 10 can fix a word. A word fixed by rotation 10 repeats a valid length-10 ring word with 1 A and 1 B. There are 5·2·[x⁸]GF = 5·34720 = 173600 of these.
+
+NECKLACE = (99414280380 + 173600) / 20 = 4970722699.
+
+ANSWER: 122318444029 | 99414280380 | 4970722699
