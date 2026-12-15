@@ -1,0 +1,10 @@
+I could not find a verified input. Working by hand, I narrowed the search but did not finish it, so the answer below is an unverified guess.
+
+**What I established:**
+- The first gate needs `a*b+1 mod 37 >= 3` and `t1 <= s1 - 3`. This rules out any input with `a = 0` or `b = 0`, and leaves about 50 unordered `{a, b}` pairs.
+- I checked `(a, b) = (2, 8)` and `(2, 9)` in full. Both fail for every `c` and `d`. For `(2, 8)`, the branch and loop steps force `s` to 21 before the `% 13` check, which fails. For `(2, 9)`, both branch cases fail the loop or `% 13` check, and the one case that passes `% 13` gives no valid `d` at the final `|s - t| = 6` check.
+- The remaining candidates are the other stage-one pairs, and I did not finish checking them.
+
+**Unverified guess:** `(a, b) = (1, 8)` passes the first gate, but I did not check the rest of the function for it, and `c` and `d` are arbitrary here.
+
+ANSWER: [1, 8, 1, 0]

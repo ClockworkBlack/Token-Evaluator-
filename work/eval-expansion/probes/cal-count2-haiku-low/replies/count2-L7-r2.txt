@@ -1,0 +1,14 @@
+I worked this out by hand without running code, so the numbers rest on the decomposition below rather than a machine check.
+
+**LINE.** Write each word as X0 A X1 A X2, where the X's are non-A strings over {B,C,D} of total length 10. The constraints become:
+- X0 and X2 avoid DCB, and X0 and X1 do not end in B (BA).
+- X1 ≠ "D" (ADA).
+- If X1 is empty, X2 does not start with DB (AADB).
+
+Using a transfer count for words avoiding DCB (total counts 1, 3, 9, 26, 75, 216, 622, 1791, 5157, 14849, 42756 for lengths 0 to 10), I summed the two cases (X1 empty, X1 nonempty) and got 322639 + 1223093 = 1545732.
+
+**RING.** Fix one A as a reference point. The cyclic word reads A X A Y, with |X|+|Y| = 10, and the same constraints apply cyclically. Counting (word, reference A) pairs gives RING = 6V, where V = 26116 + 26116 + 175824 = 228056, so RING = 1368336.
+
+**NECKLACE.** By Burnside over the 12 rotations, only the identity and the rotation by 6 fix any word (two A's force period 12 or 6). Periodic valid words number 6 × 150 = 900. So NECKLACE = (1368336 + 900) / 12 = 114103.
+
+ANSWER: 1545732 | 1368336 | 114103

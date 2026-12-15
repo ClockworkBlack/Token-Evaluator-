@@ -1,0 +1,9 @@
+Working by hand (no code could be run), I used a run-based decomposition:
+
+- **LINE:** The word is S₀ A^{a₁} S₁ … A^{a_k} S_k, where each non-A segment has the form C^i B^j with i ≤ 2. The constraints are: an interior segment cannot be the single letter "B" (ABA), and an A-run of length exactly 2 cannot have a segment ending in C before it and a segment starting with C after it (CAAC). Summing over compositions of 4 gives 81 (k=1) + 2378 (k=2) + 11121 (k=3) + 12285 (k=4) = 25865.
+- **RING:** Cyclic structures use the same segment classes with transfer matrices over {B-only, C…B, C-only}. Counting with a marked A-run gives #words = (14/k)·N_k, where N_k is the trace-based count for k A-runs. This gives N₁=3, N₂=199, N₃=1500, N₄=2172, so RING = 42 + 1393 + 7000 + 7602 = 16037.
+- **NECKLACE:** By Burnside, only rotations by 0 and 7 fix any valid word (since 4 A's forces period 14 or 7). The period-7 fixed words are cyclic-valid length-7 words with 2 A's, which number 105. So NECKLACE = (16037 + 105)/14 = 1153, an integer.
+
+The hand computations were cross-checked where possible (e.g., the (2,2) linear case by inclusion–exclusion, and the k=3 constrained counts by two methods), but the linear total has no independent integrality check.
+
+ANSWER: 25865 | 16037 | 1153

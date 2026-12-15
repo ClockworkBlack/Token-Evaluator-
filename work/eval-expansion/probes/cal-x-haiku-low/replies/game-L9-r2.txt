@@ -1,0 +1,7 @@
+The winning move is to split H2 (41 stones) into 2 + 39. I worked out Grundy values by hand up to 50, so this relies on a long manual calculation rather than a program.
+
+Grundy values for the relevant heaps: g(30)=4, g(31)=2, g(39)=1, g(41)=2, g(46)=6, g(50)=0. The XOR of the current heaps is 4⊕2⊕0⊕2⊕1⊕6 = 3, which is nonzero, so the position is a first-player win.
+
+To reach XOR 0, heap H2 (value 2) must become a position with value 1. Splitting 41 into 2 + 39 gives g(2)⊕g(39) = 0⊕1 = 1. The new total is 4⊕1⊕0⊕2⊕1⊕6 = 0, so this is a P-position for the opponent.
+
+ANSWER: H2 -> 2 + 39

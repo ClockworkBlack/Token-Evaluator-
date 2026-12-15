@@ -1,0 +1,527 @@
+The function below applies all 205 rules in order, with the two repeats and the groups handled as specified. I haven't run it, since I have no execution tools here.
+
+```python
+import re
+
+
+def transform(rec):
+    # Original values (used by "the original ..." conditions)
+    oq = rec["qty"]
+    op = rec["price"]
+    os0 = rec["score"]
+    oc = rec["code"]
+    ov = rec["vip"]
+
+    # Working values
+    q = rec["qty"]
+    p = rec["price"]
+    s = rec["score"]
+    n = rec["name"]
+    c = rec["code"]
+    t = list(rec["tags"])
+    v = rec["vip"]
+    r = rec["region"]
+    cnt = 0
+
+    def loop(tags, cond, fn=None, keep=False):
+        out = []
+        for x in tags:
+            if cond(x):
+                if keep:
+                    if x not in out:
+                        out.append(x)
+                else:
+                    out.append(fn(x))
+            else:
+                out.append(x)
+        return out
+
+    def addtag(tags, x):
+        return tags if x in tags else tags + [x]
+
+    def rmtag(tags, x):
+        return [y for y in tags if y != x]
+
+    def dedupe(tags):
+        out = []
+        for x in tags:
+            if x not in out:
+                out.append(x)
+        return out
+
+    def lpad(x, ch, w):
+        return ch * (w - len(x)) + x
+
+    def clamp(x, a, b):
+        if x < a:
+            return a
+        if x > b:
+            return b
+        return x
+
+    def dig(x):
+        return str(abs(x) % 10)
+
+    # Rule 1-3
+    if s < 14:
+        cnt += 1
+    if cnt >= 1:
+        p -= 13
+    v = not v
+
+    # Rule 4
+    t = loop(t, lambda x: x.startswith("ne"), str.upper)
+
+    # Rule 5-7
+    if len(t) > 2:
+        t = rmtag(t, "sale")
+    n = lpad(n, "x", 13)
+    if q > 19:
+        p += 24
+
+    # Rule 8-10
+    if s < 20:
+        q -= 5
+    if q < 35:
+        p = q * 2 + p // 4 - 19
+    if s <= -43:
+        p = cnt
+
+    # Rule 11-13
+    if r in ("north", "central"):
+        q -= 11
+    if r in ("south", "west"):
+        s = clamp(s, -42, 50)
+    n = n.replace("d", "z")
+
+    # Rule 14-16
+    if ("bulk" in t) and oq < 50:
+        cnt += 1
+    if cnt >= 2:
+        v = not v
+    if q > 21:
+        n = n.upper()
+
+    # Rule 17-19
+    if v:
+        c = c.replace(" ", "")
+    t = loop(t, lambda x: x.startswith("g"), str.upper)
+    if "B" in n:
+        q, s = s, q
+
+    # Rule 20-23
+    p = p * 3 + p // 4 - 4
+    if p % 3 == 0:
+        n = n.strip(" ")
+    if r == "south":
+        q, s = s, q
+    t = rmtag(t, "bulk")
+
+    # Rule 24-27
+    if len(n) < 17:
+        c = n[:3] + dig(q)
+    if p % 2 == 1:
+        c = c.replace(" ", "")
+    if "xx" in n:
+        q *= 3
+    if len(t) == 0:
+        s += 1
+
+    # Rule 28-31
+    t = loop(t, lambda x: x.startswith("b"), keep=True)
+    t = loop(t, lambda x: x.startswith("b"), str.upper)
+    if len(t) < 3 or c.startswith("X"):
+        n = re.sub(r" {2,}", " ", n)
+    t = loop(t, lambda x: x.startswith("re"), lambda x: "green")
+
+    # Rule 32-36
+    if n.startswith("XXX"):
+        q = s * 4 + s // 5 - 9
+    if len(n) <= 14:
+        s = clamp(s, -22, 23)
+    if cnt >= 1:
+        t = addtag(t, "old")
+    if len(t) <= 4:
+        q = s * 3 + q // 3 - 11
+    p -= 16
+
+    # Rule 37-43
+    if r in ("north", "central"):
+        p += len(t)
+    n = n + "-z"
+    n = n.upper()
+    if len(n) == 19:
+        p += len(t)
+    if op == 236 or "xx" in c:
+        n = "x" + n
+    if s % 5 == 0:
+        n = n.replace(" ", "")
+    s = s % 6
+
+    # Repeat 44-52, at most 5 rounds, while price < 580
+    rounds = 0
+    while p < 580 and rounds < 5:
+        # Rule 44
+        if "old" in t:
+            v = not v
+        # Rule 45
+        p += 118
+        # Rule 46
+        t = loop(t, lambda x: x in ("NEW", "green", "sale"), str.upper)
+        # Group 47-52
+        if q > 98:
+            c = c + "z9z"
+        elif cnt >= 1 and len(t) == 1:
+            c, n = n, c
+        elif "old" not in t:
+            c = "9cR" + c
+        elif not v:
+            t = addtag(t, "old")
+        elif (not v) or q < -81:
+            p += 9
+        elif s == 1:
+            q += 19
+        rounds += 1
+
+    # Rule 53-57
+    if s <= 1:
+        q += s
+    if q <= -10:
+        t = addtag(t, "green")
+    t = loop(t, lambda x: x.startswith("s"), lambda x: x + "Q-9")
+    if "SU" in n:
+        cnt += 1
+    if cnt >= 1:
+        n = "z" + n
+
+    # Rule 58-63
+    if p >= 651:
+        s = s * 4 + p // 5 - 5
+    s = clamp(s, 5, 168)
+    if "old" in t:
+        n, c = c, n
+    if p >= 659:
+        cnt += 3
+    if cnt >= 2:
+        n = n + "1-"
+    if q % 4 == 0:
+        p = p // 5
+
+    # Rule 64-68
+    if len(t) <= 5:
+        c = c.replace("D", "")
+    t = loop(t, lambda x: x.startswith("GI"), lambda x: "sale")
+    if not v:
+        q += 20
+    p += q
+    if c.startswith("zS") and q % 6 == 0:
+        s += 16
+
+    # Rule 69-72
+    t = loop(t, lambda x: "n" in x, lambda x: x + "x")
+    if len(t) == 5 and cnt >= 2:
+        c = n[:3] + dig(q)
+    n = n[::-1]
+    t = loop(t, lambda x: x == "old", str.upper)
+
+    # Group 73-78
+    if len(c) > 15:
+        v = not v
+    elif q % 2 == 1:
+        q = q // 4
+    elif len(n) > 16:
+        q += len(t)
+    elif "PE" in c and r in ("north", "south", "west"):
+        t = rmtag(t, "red")
+    elif "greenx" in t:
+        t = rmtag(t, "gift")
+    elif r == "north" or 48 <= oq <= 53:
+        c = c.lower()
+
+    # Rule 79-85
+    if "GREEN" in t:
+        t = rmtag(t, "sale")
+    if cnt >= 4 and p % 5 == 0:
+        p = cnt
+    if v:
+        p = p % 14
+    if not v:
+        n = n.replace("A", "1Q")
+    if len(c) <= 15:
+        n = "-QK" + n
+    if (4 <= p <= 637) or n.startswith("-1"):
+        t = addtag(t, "blue")
+    t = addtag(t, "bulk")
+
+    # Group 86-91
+    if r in ("east", "central"):
+        n = n[::-1]
+    elif s == 168 and q % 2 == 1:
+        v = True
+    elif r in ("north", "south"):
+        n = lpad(n, "-", 22)
+    elif p % 3 == 0:
+        s, p = p, s
+    elif len(t) == 4 or "8xx" in n:
+        c, n = n, c
+    elif p >= 5:
+        s += len(n)
+
+    # Rule 92-98
+    if len(t) <= 3:
+        cnt += 2
+    if cnt >= 1:
+        n = n + "1"
+    s *= 3
+    n = n.replace("EK", "-")
+    if q == 16 and os0 % 2 == 1:
+        q -= 3
+    if len(t) <= 3:
+        n = n[::-1]
+    if oc.startswith("-"):
+        t = dedupe(t)
+
+    # Group 99-104
+    if len(t) == 5 or p == 292:
+        c = c[:19]
+    elif s % 2 == 0:
+        p -= 3
+    elif len(c) <= 14:
+        c = "R-" + c
+    elif r == "west":
+        c = c.strip(" ")
+    elif v:
+        p = 11
+    elif q % 4 != 0:
+        q += 10
+
+    # Rule 105-107
+    if not ov:
+        p -= 1
+    if v:
+        c = lpad(c, "x", 20)
+    t = addtag(t, "flash")
+
+    # Repeat 108-116, at most 5 rounds, while qty > 22
+    rounds = 0
+    while q > 22 and rounds < 5:
+        t = loop(t, lambda x: x.endswith("9"), lambda x: x + "9")
+        # Group 109-114
+        if len(c) == 15 or p >= 1026:
+            c = c + "0R"
+        elif q % 6 == 0 or len(n) == 8:
+            p += len(c)
+        elif len(n) > 21:
+            v = not v
+        elif p <= 9:
+            q += 3
+        elif "IN" in c:
+            n = "KR" + n
+        elif len(n) < 7:
+            n, c = c, n
+        q -= 14
+        if len(t) > 6:
+            s -= 24
+        rounds += 1
+
+    # Rule 117-128
+    if "blue" in t:
+        n = "R" + n
+    t = loop(t, lambda x: x.startswith("N"), lambda x: x + "Rbc")
+    if "RI" in c:
+        p -= 20
+    if cnt >= 4:
+        s = cnt
+    if q % 2 == 1 and os0 >= 14:
+        s += len(c)
+    p += 21
+    if not v:
+        cnt += 1
+    if cnt >= 4:
+        n = n + "yb"
+    if p <= 521:
+        q = q * 2 + p // 2 - 20
+    if cnt >= 6:
+        p = 13
+    if v:
+        p += len(t)
+    if s >= 33:
+        p += len(t)
+
+    # Repeat 129-137, at most 4 rounds, while not (counter >= 5)
+    rounds = 0
+    while cnt < 5 and rounds < 4:
+        # Group 129-134
+        if len(t) > 7 or p <= 17:
+            n = n.lower()
+        elif r == "south" or n.startswith("R1Z"):
+            n = "ax" + n
+        elif p % 4 == 0:
+            v = not v
+        elif "-Z" in c:
+            s *= 2
+        elif len(c) < 9:
+            c = c + "R-b"
+        elif "XX" in n:
+            c = c + "Rzx"
+        cnt += 1
+        if len(n) >= 23:
+            p -= 15
+        if q > 26:
+            c, n = n, c
+        rounds += 1
+
+    # Rule 138-143
+    if cnt >= 6:
+        q -= 19
+    t = loop(t, lambda x: len(x) >= 5, str.upper)
+    t = loop(t, lambda x: x in ("BLUE", "GREEN", "SALEQ-9999"), keep=True)
+    if not v:
+        p = s * 4 + p // 2 - 7
+    if "BLUE" in t:
+        t = t[:3]
+    s -= 22
+
+    # Repeat 144-152, at most 6 rounds, while qty > 16
+    rounds = 0
+    while q > 16 and rounds < 6:
+        q -= 8
+        p += q
+        n = n.lower()
+        # Group 147-152
+        if c.startswith("xz") or cnt >= 6:
+            n = "az" + n
+        elif c.startswith("xx"):
+            t = addtag(t, "bulk")
+        elif s > 8:
+            t = addtag(t, "sale")
+        elif r in ("south", "west"):
+            t = addtag(t, "green")
+        elif r == "east":
+            n = n + "Q"
+        elif os0 % 2 == 1 and "bulk" in t:
+            s -= 15
+        rounds += 1
+
+    # Rule 153-156
+    if cnt >= 6:
+        p -= 16
+    t = loop(t, lambda x: "g" in x, lambda x: x + "Rb")
+    if ov or (not v) or ("bulk" in t):
+        q += s
+    if len(c) < 15 and "bulk" in t:
+        q -= 15
+
+    # Group 157-162
+    if len(t) == 3 and oq >= 30:
+        q += s
+    elif not (q > -8):
+        q += s
+    elif -16 <= s <= 3:
+        c, n = n, c
+    elif s < -17:
+        s *= 3
+    elif cnt >= 6 or len(n) == 25:
+        r = "central"
+    elif v and len(c) <= 22:
+        p -= 8
+
+    # Rule 163-172
+    if q <= -56:
+        s = clamp(s, -17, -7)
+    t = loop(t, lambda x: x == "SALEQ-999999", lambda x: x + "KQz")
+    if cnt >= 6:
+        s = cnt
+    t = loop(t, lambda x: len(x) >= 5, str.upper)
+    if p >= 13:
+        v = not v
+    if len(t) != 4:
+        t = addtag(t, "bulk")
+    if n.startswith("RXX"):
+        t = sorted(t)
+    if cnt >= 6 and "FLASH" in t:
+        q = cnt
+    if p > 6:
+        n = n[::-1]
+    if q > 8:
+        v = True
+
+    # Rule 173-183
+    if "bulk" not in t:
+        c = n[:4] + dig(q)
+    if p % 2 == 1 and len(n) < 16:
+        c = n[:3] + dig(q)
+    if r in ("north", "south", "central"):
+        t = t[::-1]
+    if len(t) < 4 and not v:
+        t = t[::-1]
+    t = loop(t, lambda x: x in ("GREENX", "SALEQ-9", "blue"), str.upper)
+    if s < 7:
+        q += 1
+    n = n.replace("-", "")
+    c = c.replace("XX", "9")
+    if "6" in c:
+        n = n.replace("9", "")
+    if q >= -25:
+        s *= 2
+    if os0 >= -42 and len(c) >= 14:
+        n = "xKy" + n
+
+    # Rule 184-197
+    t = loop(t, lambda x: x == "FLASH", lambda x: x + "1")
+    if v:
+        n = n + "y"
+    if len(t) <= 7:
+        s += p
+    if v:
+        n = n[::-1]
+    if not v:
+        v = True
+    if c.startswith("xx"):
+        cnt += 2
+    if cnt >= 6:
+        v = not v
+    if p % 3 == 0 and p % 5 == 0:
+        s = s * 2 + s // 2 - 18
+    q = q % 12
+    if not v:
+        c = c[::-1]
+    c = lpad(c, "-", 32)
+    n = n.upper()
+    if len(t) != 4 or "K" in oc:
+        n = lpad(n, "x", 12)
+    if cnt >= 6:
+        s -= 19
+
+    # Repeat 198-200, at most 5 rounds, while qty < 9
+    rounds = 0
+    while q < 9 and rounds < 5:
+        if q % 2 == 1:
+            s *= 2
+        q += 1
+        if not (p <= 36):
+            p, s = s, p
+        rounds += 1
+
+    # Rule 201-205
+    if p >= 26:
+        cnt += 3
+    if cnt >= 8:
+        n = "9Q" + n
+    t = loop(t, lambda x: x == "SALEQ-999999KQZ", lambda x: x + "zca")
+    if cnt >= 7:
+        q += 18
+    if cnt >= 7:
+        v = not v
+
+    return {
+        "qty": int(q),
+        "price": int(p),
+        "score": int(s),
+        "name": n,
+        "code": c,
+        "tags": list(t),
+        "vip": bool(v),
+        "region": r,
+    }
+```

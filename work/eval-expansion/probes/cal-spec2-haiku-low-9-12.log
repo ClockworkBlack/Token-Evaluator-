@@ -5,3 +5,8 @@
   spec2-L9   rep 2  PASS     39s  $0.0069  out 10862  
   spec2-L10  rep 2  FAIL     39s  $0.0073  out 11237  66 of 300 hidden tests give a wrong result (first: test 5)
   spec2-L11  rep 2  PASS     54s  $0.0100  out 16257  
+  spec2-L12  rep 2  PASS     80s  $0.0138  out 23124  
+
+claude-haiku-5-5 low: passes per level (reps 1-2)
+  spec2   L9 2/2 L10 1/2 L11 2/2 L12 2/2   horizon L0
+calls 8, errors 0, list price $0.076 (MEASURED), records in /home/user/Token-Evaluator-/work/eval-expansion/probes/cal-spec2-haiku-low-9-12

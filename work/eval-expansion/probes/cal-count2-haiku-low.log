@@ -9,3 +9,5 @@
   count2-L8  rep 1  FAIL     87s  $0.0126  out 24404  the answer must be three whole numbers separated by |
   count2-L3  rep 2  PASS     63s  $0.0081  out 15514  
   count2-L4  rep 2  PASS     47s  $0.0056  out 10363  
+  count2-L7  rep 2  PASS     69s  $0.0088  out 16794  
+  count2-L6  rep 1  PASS    206s  $0.0253  out 49905  
