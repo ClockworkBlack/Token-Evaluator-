@@ -1,0 +1,33 @@
+**Method.** Split each word into maximal runs of C/D letters separated by alternating A/B gaps. The forbidden blocks become local conditions on a run and its neighbouring gaps, giving a 2×2 transfer matrix. With `a`, `b` marking A, B and `z` marking each C/D letter, its determinant simplifies to
+
+Δ = 1 − 2z − za − (2z − z³)b − ab(1 + z − z² − z⁴) + z²ab² + z³a²b²
+
+and the generating functions are
+
+- LINE: (1+a)(1+b)(1 − z³ab) / Δ
+- RING (length n): n · [coefficient] of −log Δ
+
+I checked these formulas against direct hand counts for several small cases (for example 106 linear words with one A, one B, three C/D; 299 with four C/D; 58 with A, B, B and two C/D; 9 ring words of length 3), and all matched.
+
+**Extraction.** Writing [aⁱbʲ] 1/Δ = g(i,j)·(1−2z)^−(i+j+1), the g(i,j) are integer polynomials given by a five-term recurrence. Each was cross-checked by computing the log-coefficient two ways (a-derivative and b-derivative), which agreed in every case. The ones needed at the end:
+
+- g44 = 1 − 4z + 34z² − 95z³ + 187z⁴ − 173z⁵ − 33z⁶ + 275z⁷ − 355z⁸
+- g34 + g43 = 12z − 39z² + 122z³ − 171z⁴ + 95z⁵ + 103z⁶ − 288z⁷ + 246z⁸
+- g33 = 1 − 3z + 18z² − 33z³ + 35z⁴ + 3z⁵ − 56z⁶ + 64z⁷ − 34z⁸
+
+**LINE.** [z⁸](g44·y⁹ + (g34+g43)·y⁸ + g33·y⁷) − [z⁵](g33·y⁷ + (g23+g32)·y⁶ + g22·y⁵), with y = 1/(1−2z):
+
+3,873,383 + 3,279,174 + 800,606 − (13,597 + 11,918 + 3,446) = **7,924,202**
+
+**RING.** 4·[z⁸] ρ·y⁸ with ρ = 1 − 4z + 26z² − 72z³ + 127z⁴ − 124z⁵ + 34z⁶ + 48z⁷ − 85z⁸:
+
+4 × 1,477,931 = **5,911,724**
+
+**NECKLACE.** By Burnside, only rotations by 0, 8 and ±4 fix any word (the A-quota forces the period to be a multiple of 4):
+
+- Period dividing 8 (2 A, 2 B, 4 C/D per block): 4 × 351 = 1,404 words
+- Period 4 (1 A, 1 B, 2 C/D per block): 28 words (counted directly: 32 avoiding AC, minus the 4 rotations of CBAD)
+
+(5,911,724 + 1,404 + 2·28) / 16 = 5,913,184 / 16 = **369,574**
+
+ANSWER: 7924202 | 5911724 | 369574
