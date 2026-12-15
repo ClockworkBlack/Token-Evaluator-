@@ -1,0 +1,22 @@
+**Answers:** LINE = 227883066, RING = 172533825, NECKLACE = 9585576. I worked these out by hand (no code was run), cross-checking the key polynomial coefficients two ways.
+
+**1. Structure of the C/D letters.** DC is forbidden, so every maximal run of C/D letters has the form CᵏDᵐ. DDD and CDD then force m ≤ 2, and m ≤ 1 whenever k ≥ 1. So the 8 A/B letters (4 A, 4 B) have 9 gaps between and around them in a line, or 8 gaps on a ring. Each gap holds either nothing or one allowed C/D block, and the block lengths add up to 10.
+- The generating function for one gap is G = 1 + 2x + 3x² + 2x³ + 2x⁴ + …
+- The other three forbidden blocks become local conditions:
+  - **BBABB:** the five letters B,B,A,B,B are consecutive among the A/B letters and the 4 gaps inside them are empty.
+  - **ACBA:** A,B,A are consecutive among the A/B letters, the gap after the first A is exactly "C", and the next gap is empty.
+  - **DACD:** an A has a gap before it that ends in D (generating function E = x + 2x² + x³ + …) and a gap after it that is exactly "CD".
+
+**2. Inclusion–exclusion over marked occurrences.**
+- Marked ACBA occurrences that share an A form chains A(BA)ʲ.
+- Marked DACD letters form runs of consecutive A's. A run of m such A's has weight E·x²ᵐ and fixes m+1 gaps.
+- BBABB uses all 4 B's, so it can never occur together with ACBA.
+- I counted the (A/B word, marked set) pairs by their parameters: number of ACBA marks, number of DACD letters, number of DACD runs, and whether BBABB is marked. Each class contributes ± its count × [x^(remaining length)] Eʳ G^(free gaps).
+
+**3. LINE.** This uses 9 gaps. The largest term is 70·[x¹⁰]G⁹ = 70·3807684. After all the correction terms the total is **227883066**.
+
+**4. RING.** This uses 8 cyclic gaps, and I counted cyclic tile arrangements with a rotation-averaging argument. The number of cyclic configurations is N = 76681700. Each word corresponds to 8 such configurations (one per A/B letter) and each configuration to 18 rotation offsets, so RING = 18N/8 = **172533825**.
+
+**5. NECKLACE.** I used Burnside's lemma over the 18 rotations. Because the letter counts are 4 and 4, only the identity and the half-turn can fix a word. For the half-turn, the same method applied to length-9 rings (2 A, 2 B) gives 6543 words. So NECKLACE = (172533825 + 6543)/18 = **9585576**, and the division comes out exact.
+
+ANSWER: 227883066 | 172533825 | 9585576

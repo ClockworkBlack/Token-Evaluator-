@@ -1,0 +1,31 @@
+**Method.** With only two B's, BABBB can never occur. Every other block except ECA and EBDBC lies inside a maximal run of C/D/E letters, so I split each word into its four special letters (2 A's, 2 B's) and the C/D/E segments between them.
+
+For C/D/E segments of length n avoiding CE, CCCD, EEDEE, DDD, I computed by a suffix-automaton recurrence (worked by hand, no code was run):
+
+- T(n): all valid segments — 1, 3, 8, 20, 49, 118, 283, 677, 1619, 3871, 9255, 22126, 52895, 126450, 302288, 722641, 1727525 (n = 0..16).
+- Ee(n): those ending in E — 0, 1, 2, 5, 12, 28, 67, 160, 383, 916, 2190, 5235, 12514, 29915, 71514, 170960 (n = 0..15).
+- G(n) = T(n) − Ee(n−1): those not ending in EC, i.e. allowed directly before an A.
+- Sc(n): those starting with C; ScG(n): starting with C and not ending in EC.
+
+T was cross-checked with an independent automaton for the reversed blocks, and the convolutions below were cross-checked by a second grouping and mod-9 checks.
+
+**LINE.** Five segments with total length 16, and 6 orders of AABB. A segment before an A must be in G, the others in T. EBDBC forces the two B's to be separated by the single segment "D", with an E-ending segment before and a C-starting segment after; it can occur at most once, so it is subtracted directly.
+
+- [x^16] G²T³ = 20,414,707,533
+- [x^15] G²·Ee·Sc = 55,450,271 (order AABB)
+- [x^15] G·T·Ee·ScG = 57,175,449 (orders ABBA and BBAA)
+
+LINE = 6·20,414,707,533 − 55,450,271 − 2·57,175,449 = 122,318,444,029
+
+**RING.** Fix position 1 to be a special letter; by rotation invariance RING = (20/4) × that count. There are four segments, and four of the six orders have the B's cyclically adjacent.
+
+- [x^16] G²T² = 3,319,006,134
+- [x^15] ScG·G·Ee = 7,795,182
+
+RING = 5·(6·3,319,006,134 − 4·7,795,182) = 5·19,882,856,076 = 99,414,280,380
+
+**NECKLACE.** By Burnside, only the identity and the rotation by 10 fix any word (other rotations would need the count of A's divisible by 4 or more). Words fixed by rotation by 10 are uu with u a valid ring word of length 10 having one A and one B: 10·[x^8] G·T = 10·17,360 = 173,600.
+
+NECKLACE = (99,414,280,380 + 173,600) / 20 = 4,970,722,699
+
+ANSWER: 122318444029 | 99414280380 | 4970722699

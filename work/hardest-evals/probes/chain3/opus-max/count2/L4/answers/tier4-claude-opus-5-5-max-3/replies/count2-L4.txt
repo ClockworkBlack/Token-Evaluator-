@@ -1,0 +1,43 @@
+**LINE = 1262520, RING = 933480, NECKLACE = 58372.** The method is to treat A and B as separators and the C/D stretches between them as gaps, then count gap fillings with generating functions.
+
+**Setup.** Each word has exactly 4 special letters (2 A, 2 B) and 12 letters from {C, D}. The specials split the C/D letters into gaps. A gap is a C/D string with no CC.
+
+Let Q = 1 − x − x², where the power of x counts letters. The generating functions for gap types are:
+- any gap, possibly empty: (1+x)/Q
+- empty, or not starting (or not ending) with C: 1/Q
+- empty, or starting (or ending) with C: (1−x²)/Q
+- non-empty, starting with C and ending with C: x(1−x)/Q
+- non-empty, starting with C and ending with D: x²/Q
+
+**How each forbidden block becomes a gap condition:**
+- **CC** can only occur inside a gap, which the gap generating functions already exclude.
+- **AD:** the gap after an A must be empty or start with C.
+- **CAC:** the gap before an A may not end with C while the gap after it starts with C.
+- **CBAA and CBBA:** these need specials in the order B,A,A or B,B,A with empty gaps between them, and a gap ending in C just before the first B.
+
+**LINE.** Sum over the 6 orders of the specials, taking the coefficient of x¹². I verified each case directly for small lengths (5 and 6).
+
+| Order | Count | Notes |
+|---|---|---|
+| AABB | 218134 | |
+| ABAB | 209254 | |
+| ABBA | 209254 − 2250 = 207004 | CBBA excluded |
+| BAAB | 218134 − 7410 = 210724 | CBAA excluded |
+| BABA | 209254 | |
+| BBAA | 218134 − 2574 − 7410 = 208150 | CBBA and CBAA excluded |
+
+Total LINE = 1262520.
+
+**RING.** Around the circle the specials appear either as AABB or as ABAB, and there are 4 gaps.
+- **AABB pattern:** count gap fillings with base 40259, minus 888 (CBAA cases), minus 240 (CBBA cases), giving N₁ = 39131. This was confirmed by a second, independent case split. This pattern has no rotational symmetry, so it gives 16·N₁ words.
+- **ABAB pattern:** each A forms an independent (gap before, gap after) pair, giving N₂ = 38423. This pattern repeats after half a turn, so it gives 8·N₂ words.
+
+RING = 16·39131 + 8·38423 = 626096 + 307384 = 933480.
+
+**NECKLACE (Burnside's lemma).** Only rotation by 0 or by 8 can fix a word, because each letter count must be divisible by the period's repeat count.
+- A word fixed by rotation by 8 has the form uu, where u has length 8, contains one A and one B, and is valid when read around a circle.
+- There are 59 valid gap fillings for such a u, giving 8·59 = 472 words.
+- NECKLACE = (933480 + 472)/16 = 58372.
+- Cross-check: 39131 + (38423 + 59)/2 = 39131 + 19241 = 58372.
+
+ANSWER: 1262520 | 933480 | 58372

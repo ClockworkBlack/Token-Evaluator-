@@ -1,0 +1,33 @@
+**Method.** I used the Goulden–Jackson cluster method with weights A → a·x, B → b·x, C, D, E → x, and extracted the coefficient of a⁴b²x²⁰. Everything was worked by hand (no code was run); the arithmetic was double-checked and verified mod 9, and the framework was checked against small cases counted directly.
+
+**Cluster denominator.** With T = 1 − 3x + x³, U = x − x³, V = x⁵ − x⁶, the denominator is D = D₀ + b·D₁ + b²·D₂ (truncated at a⁴, b²):
+
+- D₀ = T − aU + a²V
+- D₁ = (−x + x⁵) + a(x⁵ − x⁷) + a²(x⁵ − x⁷ − x⁹ + x¹¹) + a³(−x⁷ − x⁹ + x¹⁰) + a⁴(x¹⁰ + x¹³ − x¹⁴)
+- D₂ = (x² − x⁶) + a²(x⁸ − x⁶) + a³(x⁸ + x¹¹ + x¹³ − x¹⁵) + a⁴(−x¹¹ − x¹⁵ − x¹⁷ + x¹⁹)
+
+**LINE** = [a⁴x²⁰] (D₁²/D₀³ − D₂/D₀²). Grouping by powers of 1/T (coefficients of T⁻ᵏ computed by recurrence, and the top table confirmed by a closed-form sum):
+
+| Power | Contribution |
+|---|---|
+| T⁻⁷ | 1,749,008,423,580 |
+| T⁻⁶ | −190,016,700,220 |
+| T⁻⁵ | −5,927,087,286 |
+| T⁻⁴ | 784,379,853 |
+| T⁻³ | −21,102,558 |
+| T⁻² | 159,072 |
+
+LINE = 1,553,828,072,441.
+
+**RING** = 20·[a⁴x²⁰] (½·D₁²/D₀² − D₂/D₀). This rooted-cyclic formula is exact here because a cluster that closes up around the circle can only be the alternation CBCCA/AEACC (length a multiple of 8) or all B's, neither of which fits length 20 or 10.
+
+- [a⁴x²⁰] D₁²/D₀² = 161,791,679,668
+- [a⁴x²⁰] D₂/D₀ = 8,064,557,794
+
+RING = 10·161,791,679,668 − 20·8,064,557,794 = 1,456,625,640,800.
+
+**NECKLACE.** By Burnside, only rotation by 0 and by 10 fix any word (the quotas 4 and 2 force the period to be 20 or 10). The period-10 count is the cyclic count for length 10 with two A's and one B: 10·[a²x¹⁰](−D₁/D₀) = 598,680, which I also confirmed by a direct count.
+
+NECKLACE = (1,456,625,640,800 + 598,680) / 20 = 72,831,311,974.
+
+ANSWER: 1553828072441 | 1456625640800 | 72831311974

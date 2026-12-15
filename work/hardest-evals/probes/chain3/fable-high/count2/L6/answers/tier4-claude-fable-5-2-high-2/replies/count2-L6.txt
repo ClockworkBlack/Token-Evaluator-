@@ -1,0 +1,43 @@
+**Method.** I used the Goulden–Jackson cluster method, tracking A with `x`, B with `y` and length with `z`; nothing was run, the arithmetic is by hand.
+
+**Clusters.** The only overlaps between forbidden blocks are ADC→DCCB, AEBD→DCCB, AEBD→EBDE, DCCB→BECBE, EBDE→EAAC, EBDE→EBDE, BECBE→EAAC, BECBE→EBDE, BECBE→BECBE. Keeping only clusters with at most two A's and two B's, and adding the single letters A and B, the weights grouped by letter content are:
+
+| content | weight |
+|---|---|
+| x | a = z − z³ |
+| y | b = z − 2z⁴ |
+| x² | c = −z⁴ |
+| y² | d = −z⁵ + z⁷ + z⁸ |
+| xy | e = −z⁴ + 2z⁵ |
+| xy² | f = z⁷ − z⁸ − z⁹ |
+| x²y | g = z⁷ |
+| x²y² | h = z⁸ − z¹⁰ − z¹¹ |
+
+Collecting the x²y² part by number of blocks:
+
+- Q1 = h = z⁸ − z¹⁰ − z¹¹
+- Q2 = 2af + 2bg + 2cd + e² = 5z⁸ − 4z⁹ − 4z¹¹
+- Q3 = 3a²d + 3b²c + 6abe = −9z⁶ + 9z⁷ + 6z⁸ + 21z⁹ − 21z¹⁰ − 21z¹¹ + 6z¹² + 3z¹³ + 3z¹⁴
+- Q4 = 6a²b² = 6z⁴ − 12z⁶ − 24z⁷ + 6z⁸ + 48z⁹ + 24z¹⁰ − 24z¹¹ − 48z¹² + 24z¹⁴
+
+With u = 1/(1 − 3z), so that [zᵐ]uʲ = 3ᵐ·C(m+j−1, j−1):
+
+**1. LINE** = [z¹⁸](Q1·u² + Q2·u³ + Q3·u⁴ + Q4·u⁵)
+= 572,994 + 14,840,982 − 1,431,482,139 + 71,488,883,934 = **70,072,815,771**
+
+(The leading term 6z⁴u⁵ gives 87,815,310,840 = C(18,2)·C(16,2)·3¹⁴, the unrestricted count, as it should.)
+
+**2. RING** = 18·[z¹⁸](Q1·u + Q2·u²/2 + Q3·u³/3 + Q4·u⁴/4)
+= 18·(50,301 + 1,195,195.5 − 90,829,269 + 3,847,820,436) = **67,648,259,943**
+
+This cyclic formula is valid because no cluster can wrap the whole circle: a covered gap between consecutive A/B letters has at most 3 filler letters (at most 5 at a single non-overlapping seam, which would need a linear cluster of length 18, and the longest is 11), while the four gaps must total 14.
+
+**3. NECKLACE** by Burnside. A rotation fixes a word only if the word has period 18 or 9 (the quotas of 2 force this). Period-9 words are vv with v a ring-valid word of length 9 with one A and one B:
+
+9·[z⁹](e·u + ab·u²) = 9·(−81 + 15,282) = 136,809
+
+(I confirmed 15,201 separately by direct inclusion–exclusion with A fixed.)
+
+NECKLACE = (67,648,259,943 + 136,809) / 18 = **3,758,244,264**
+
+ANSWER: 70072815771 | 67648259943 | 3758244264

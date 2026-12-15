@@ -1,0 +1,32 @@
+**Method.** Each word has 6 special letters (3 A, 3 B) separated by gaps over {C, D, E} of total length 12. DE and CDC live entirely inside gaps; the other four blocks constrain gaps by their neighbours.
+
+**Gap generating functions** (x marks length):
+- Gaps avoiding DE and CDC: G = (1+x²)/(1−3x+2x²−2x³+x⁴), coefficients 1, 3, 8, 20, 49, 120, 294, 720, 1763, 4317, 10571, 25885, 63384.
+- Not ending in DDD (needed before a B): (1−x³)G.
+- Between two B's the gap must also not be DD: (1−x³)G − x².
+- Starting with CD: H = x² + x³(1−x)G; starting with CD and not ending DDD: x² − x⁴ − x⁵ + x³(1−x)(1−x³)G.
+- Ending with E: x(1−x)G.
+
+BBACD and EBBBA can each occur at most once (only 3 B's), so I used inclusion–exclusion on those two: base count − (contains BBACD) − (contains EBBBA) + (contains EBBBACD).
+
+**LINE** = [x¹²] of
+
+20(1−x³)³G⁷ − 20x²(1−x³)²G⁶ + (−12x³+16x⁴+24x⁶−28x⁷−12x⁹+12x¹⁰)G⁵ + (−3x−9x²+6x⁴+21x⁵−3x⁷−15x⁸+3x⁹)G⁴ + (3x³−3x⁷)G³
+
+= 58,708,674,780 − 1,339,365,900 − 43,240,024 − 93,153,237 + 1,053,456 = **57,233,969,075**
+
+**RING.** Marking one of the 6 special letters and cutting there gives RING = (18/6)·M = 3M, where M counts cyclic gap sequences starting at a special letter. M = [x¹²] of
+
+20(1−x³)³G⁶ − 24x²(1−x³)²G⁵ + (−18x³+24x⁴+36x⁶−42x⁷−18x⁹+18x¹⁰)G⁴ + (−6x−12x²+12x⁴+30x⁵−6x⁷−24x⁸+6x⁹)G³ + (6x³−6x⁷)G²
+
+= 17,552,191,800 − 482,366,472 − 16,735,788 − 28,995,354 + 320,388 = 17,024,414,574
+
+RING = 3M = **51,073,243,722**
+
+**NECKLACE.** By Burnside, only rotations by 0, 6 and 12 can fix a word (the period must keep 3 A's and 3 B's). Words fixed by rotation 6 are u³ with u of length 6 containing one A and one B, cyclically valid: 3 · 2 · [x⁴](1−x³)G² = 3 · 2 · (282 − 6) = 1656.
+
+NECKLACE = (51,073,243,722 + 2·1656)/18 = **2,837,402,613**
+
+**Checks.** Both formulas reproduce direct counts for short words (gap total 0, 1, 2 for LINE and RING), every power of G was cross-checked at x¹² by an independent convolution, and the Burnside sum divides exactly by 18.
+
+ANSWER: 57233969075 | 51073243722 | 2837402613
