@@ -1,0 +1,13 @@
+The winning move is to split H3 (27 stones) into 3 + 24. I worked this out by hand, computing Grundy values for single heaps (mex over the take moves and the splits into different sizes) and checking them in a second pass.
+
+Grundy values for the heaps in play: g(47)=0, g(41)=2, g(27)=8, g(36)=1, g(38)=7, g(50)=5.
+
+The XOR of all six is 0 ⊕ 2 ⊕ 8 ⊕ 1 ⊕ 7 ⊕ 5 = 9, which is nonzero, so the position is winning for me.
+
+To win I need to change one heap so that its Grundy value becomes g ⊕ 9. Only H3 can do this:
+- Heap 27 needs to reach value 8 ⊕ 9 = 1, and splitting it into 3 + 24 gives g(3) ⊕ g(24) = 1 ⊕ 0 = 1.
+- No move on any other heap reaches its required value (9 for H1, 11 for H2, 8 for H4, 14 for H5, 12 for H6).
+
+After the move the Grundy values are 0, 2, 1, 0, 1, 7, 5, which XOR to 0, so the opponent is in a losing position.
+
+ANSWER: H3 -> 3 + 24

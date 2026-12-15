@@ -1,0 +1,21 @@
+**Method:** each heap is an independent game, so I computed the Grundy value g(n) of a single heap for n = 0…50 by hand (options: n−2, n−5, n−7, and every split a + b with a ≠ b, valued g(a) XOR g(b)), checking each value twice.
+
+| n | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| g | 0 | 0 | 1 | 2 | 0 | 1 | 2 | 3 | 1 | 4 | 3 | 1 | 0 | 3 | 2 | 0 | 5 |
+
+| n | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| g | 2 | 0 | 4 | 2 | 0 | 1 | 2 | 3 | 4 | 5 | 3 | 1 | 5 | 3 | 1 | 0 | 2 |
+
+| n | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| g | 6 | 0 | 2 | 6 | 0 | 1 | 3 | 7 | 1 | 3 | 7 | 4 | 0 | 2 | 8 | 0 | 2 |
+
+**Current position:** g(33) = 2, g(50) = 2, g(46) = 0, g(30) = 3, g(40) = 3, g(48) = 8. The XOR is 2 ⊕ 2 ⊕ 0 ⊕ 3 ⊕ 3 ⊕ 8 = 8, which is non-zero, so the player to move wins.
+
+**Winning move:** the XOR must become 0, so H6 (value 8) must go to a position of value 0. Taking 2 stones leaves 46, and g(46) = 0. The new XOR is 2 ⊕ 2 ⊕ 0 ⊕ 3 ⊕ 3 ⊕ 0 = 0, a lost position for the opponent.
+
+No other heap has an option that changes its value by 8, and no other move in H6 reaches value 0, so this is the only winning move.
+
+ANSWER: H6 -> 46

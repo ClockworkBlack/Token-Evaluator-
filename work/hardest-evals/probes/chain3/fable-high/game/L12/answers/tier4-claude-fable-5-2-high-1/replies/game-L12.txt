@@ -1,0 +1,25 @@
+Each heap is an independent game, so I computed the Grundy value g(n) of a single heap by hand for n = 0…50 (options: n−3, n−4, n−6, and every split a + b with a ≠ b, valued g(a) XOR g(b)).
+
+Values for n = 0…50:
+
+| n | g | n | g | n | g | n | g | n | g |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | 0 | 11 | 2 | 22 | 3 | 33 | 4 | 44 | 7 |
+| 1 | 0 | 12 | 5 | 23 | 1 | 34 | 7 | 45 | 4 |
+| 2 | 0 | 13 | 4 | 24 | 2 | 35 | 2 | 46 | 6 |
+| 3 | 1 | 14 | 0 | 25 | 4 | 36 | 0 | 47 | 1 |
+| 4 | 2 | 15 | 1 | 26 | 7 | 37 | 3 | 48 | 3 |
+| 5 | 3 | 16 | 2 | 27 | 5 | 38 | 6 | 49 | 0 |
+| 6 | 4 | 17 | 3 | 28 | 6 | 39 | 5 | 50 | 2 |
+| 7 | 5 | 18 | 4 | 29 | 0 | 40 | 8 | | |
+| 8 | 1 | 19 | 5 | 30 | 3 | 41 | 0 | | |
+| 9 | 0 | 20 | 6 | 31 | 1 | 42 | 1 | | |
+| 10 | 3 | 21 | 0 | 32 | 5 | 43 | 2 | | |
+
+The current position has g(50), g(48), g(38), g(26), g(45), g(40) = 2, 3, 6, 7, 4, 8, whose XOR is 12, so the player to move wins.
+
+A winning move must change one heap's value so the total becomes 0. Only H6 (value 8) has the high bit, so it must go from 8 to 8 XOR 12 = 4. Splitting 40 into 8 + 32 gives g(8) XOR g(32) = 1 XOR 5 = 4.
+
+Check after the move: 2 XOR 3 XOR 6 XOR 7 XOR 4 XOR 1 XOR 5 = 0, so the opponent is left in a losing position.
+
+ANSWER: H6 -> 8 + 32

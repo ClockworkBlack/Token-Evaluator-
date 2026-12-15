@@ -1,0 +1,16 @@
+Split H2 (27 stones) into 3 + 24.
+
+I computed Grundy values for single heaps by hand, working up from 0 and taking the mex of all take and split options at each size. The values I need are:
+
+| heap | 3 | 24 | 27 | 32 | 42 | 43 | 48 | 50 |
+|---|---|---|---|---|---|---|---|---|
+| Grundy | 1 | 0 | 8 | 5 | 5 | 3 | 7 | 5 |
+
+The current heaps 48, 27, 32, 43, 42, 50 have Grundy values 7, 8, 5, 3, 5, 5, which XOR to 9. That is nonzero, so a winning move exists. The move must change one heap so its value becomes (its current value) XOR 9.
+
+- **H2 (27):** needs a value of 8 XOR 9 = 1. The split 3 + 24 gives 1 XOR 0 = 1, and it is the only move from 27 that does.
+- **H1, H3, H4, H5, H6:** these need target values 14, 12, 10, 12 and 12. None of those values is reachable from the corresponding heap.
+
+After 27 → 3 + 24 the heaps are 48, 3, 24, 32, 43, 42, 50, with values 7, 1, 0, 5, 3, 5, 5. These XOR to 0, so the opponent is in a losing position.
+
+ANSWER: H2 -> 3 + 24

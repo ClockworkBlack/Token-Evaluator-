@@ -1,0 +1,24 @@
+**Method:** each heap is an independent game, so I computed the Grundy value g(n) of a single heap for n = 0…50 by hand (options: n−3, n−7, n−8, and every split a + b with a ≠ b, valued g(a) XOR g(b)), then looked for a move that makes the XOR of all heaps zero.
+
+**Grundy values (n: g):**
+
+| n | 0–9 | 10–19 | 20–29 | 30–39 | 40–49 | 50 |
+|---|---|---|---|---|---|---|
+| g | 0 0 0 1 2 3 0 1 4 2 | 3 0 1 4 2 3 0 1 4 2 | 3 1 4 5 2 6 1 4 2 3 | 1 4 5 3 6 1 0 5 3 6 | 7 0 3 8 6 7 0 3 2 6 | 0 |
+
+**Current position:**
+
+- H1 = 26 → 1
+- H2 = 46 → 0
+- H3 = 50 → 0
+- H4 = 43 → 8
+- H5 = 40 → 7
+- H6 = 35 → 1
+
+XOR = 1 ^ 0 ^ 0 ^ 8 ^ 7 ^ 1 = 15, which is non-zero, so the player to move wins.
+
+**Winning move:** a heap with value x must move to value x ^ 15. Only H4 can do this: it needs a position of value 8 ^ 15 = 7, and taking 3 stones leaves 40, with g(40) = 7.
+
+After the move the heaps are 26, 46, 50, 40, 40, 35. The two 40s cancel, and g(26) ^ g(35) ^ g(46) ^ g(50) = 1 ^ 1 ^ 0 ^ 0 = 0, so the opponent faces a losing position.
+
+ANSWER: H4 -> 40
