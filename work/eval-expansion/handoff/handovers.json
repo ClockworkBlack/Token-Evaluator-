@@ -46,6 +46,10 @@
     "model": "opus",
     "effort": "high",
     "time": "2026-12-15T09:02:54",
-    "session_id": null
+    "session_id": "session_01SzSEKvNWaKbbLn95H4V9Mu",
+    "from_session_id": "session_01SzSEKumVuj3uqdbmWKPiHq",
+    "opened_status": "OPEN",
+    "opened_checked_at": "2026-12-15T09:03:40",
+    "opened_why": "status running"
   }
 ]
