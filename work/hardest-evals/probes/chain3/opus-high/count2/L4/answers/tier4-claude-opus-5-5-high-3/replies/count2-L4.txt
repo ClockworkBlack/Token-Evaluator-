@@ -1,0 +1,40 @@
+**LINE = 1262520, RING = 933480, NECKLACE = 58372.** I worked these out by hand (no code run) with generating functions, and checked them as described at the end.
+
+**Structure.** Each word has 4 special letters (two A, two B) in one of 6 orders. Between and around them are 5 gaps of C/D letters with total length 12. A gap must not contain CC.
+
+Let Q = 1/(1−x−x²), where x counts letters. Then:
+- All gaps (including empty): G = (1+x)Q
+- Gaps starting with C, or gaps ending with C: xQ
+- Empty gaps or gaps ending in D: Q
+- Gaps starting and ending with C: x + x³Q
+- Gaps starting with C and ending in D: x²Q
+
+The forbidden blocks become local rules on the gaps:
+- **AD:** the gap after an A is empty or starts with C.
+- **CAC:** if the gap after an A is non-empty, the gap before that A must not end in C.
+- **CBBA / CBAA:** the gap before the first B ends in C, and the gaps between the next special letters are empty.
+
+I counted each of the 6 orders of the special letters case by case. That gives a polynomial in x and Q, and I took the coefficient of x¹² using [xⁿ]Q^m. These follow the recurrence c_m(n) = c_m(n−1) + c_m(n−2) + c_{m−1}(n).
+
+**LINE.** The total generating function is:
+
+6(1+x)³Q³ − (2x²+2x³+2x⁴)Q³ + (12x+27x²+18x³+3x⁴)Q⁴ + (3x²+6x³+6x⁴+3x⁵)Q⁵ − (2x+5x²+x³)Q² − 2xQ
+
+The coefficient of x¹² is 256638 + 752850 + 260076 − 6756 − 288 = **1262520**.
+
+**RING.** On a circle every gap lies between two special letters. A ring word has 4 special positions and 16 rotations, so the number of ring words is 4 times the number of valid cyclic sequences that start at a special letter.
+
+- For the cyclic order AABB, there are 39131 sequences.
+- For the cyclic order ABAB, there are 38423 sequences.
+- The sequences number 4·39131 + 2·38423 = 233370.
+- So RING = 4 · 233370 = **933480**.
+
+**NECKLACE.** I used Burnside's lemma over the 16 rotations. The word has exactly 2 A's, so only the identity and the half-turn (rotation by 8) can fix a word.
+
+- A word fixed by the half-turn is a length-8 block repeated twice. The block holds 1 A, 1 B and 6 C/D letters and must be valid as a ring.
+- There are 4·2·59 = 472 such words.
+- NECKLACE = (933480 + 472) / 16 = **58372**.
+
+**Checks.** The necklace division comes out exact. The orbits split consistently into 58313 orbits of size 16 and 59 orbits of size 8. The c_m tables match the known convolved-Fibonacci sequences.
+
+ANSWER: 1262520 | 933480 | 58372

@@ -1,0 +1,46 @@
+**Results:** LINE = 24,453,693, RING = 17,837,296, NECKLACE = 1,114,943.
+
+**1. Reduce to units.** Write the word as g₀ L₁ g₁ L₂ … L₈ g₈. Each Lₖ is one of the 8 C/D letters, and each gap gₖ is an {A,B}-string.
+
+- Since AB is forbidden, every gap has the form BⁱAʲ. The gap after a D, and the leading gap g₀, can be any such string. Their weight is F = 1/((1−x)(1−y)), where x marks an A and y marks a B.
+- After a C, the blocks CBB and CBA force the gap to be Aʲ or exactly "B". Its weight is G = 1/(1−x) + y.
+- Call a C/D letter together with its following gap a unit. The total unit weight is U = F + G.
+- CCAD becomes the unit triple T1 = (C+"" , C+"A", any D-unit).
+- CADC becomes the unit triple T2 = (C+"A", D+"", any C-unit).
+
+**2. Inclusion–exclusion on these triples (Goulden–Jackson clusters).** Clusters are chains T1→T2 (overlap 2), T2→T1 and T2→T2 (overlap 1). Grouping the signed cluster weights by length ℓ gives:
+
+| ℓ | Wℓ |
+|---|---|
+| 3 | −xU |
+| 4 | xG |
+| 5 | x²U |
+| 6 | −x²(U+G) |
+| 7 | x²G − x³U |
+| 8 | x³(2U+G) |
+
+At most 2 clusters fit in 8 units.
+
+- **LINE** = [x⁴y⁴] F·Φ_L, where Φ_L sums each cluster arrangement weighted by its number of linear placements C(f+m, m). Here m is the number of clusters and f the number of free units.
+- **RING:** a cyclically valid word starting with a C/D letter is exactly a cyclic sequence of 8 units. Call the number of these S. Since exactly half the letters are C/D, RING = 2S. S is computed with the cyclic weights t·P′/(1−P). Clusters that wrap fully around the cycle contain no B, so they do not affect the coefficient with 4 B's.
+
+**3. Evaluate the coefficients.** I expanded U = X(1+Y) + y with X = 1/(1−x) and Y = 1/(1−y). The large terms I recomputed a second way, via Gᵏ·F⁸⁻ᵏ:
+
+- [x⁴y⁴]U⁸ = 10,083,936
+- [x⁴y⁴]FU⁸ = 27,179,872
+
+The cluster corrections give:
+
+- LINE = 27,179,872 − 2,770,262 + 44,083 = **24,453,693**
+- S = 10,083,936 − 1,187,880 + 22,592 = 8,918,648, so RING = **17,837,296**
+
+I checked the method against hand counts on small cases (lengths 4, 5 and 6), and the results matched.
+
+**4. Necklaces (Burnside).** Only periods 16, 8 and 4 can meet the quotas.
+
+- Length 8 with 2 A's and 2 B's: R₈ = 2·(920 − 48) = 1,744.
+- Length 4 with 1 A and 1 B, counted directly: R₄ = 24.
+
+NECKLACE = (17,837,296 + 1,744 + 2·24)/16 = **1,114,943**.
+
+ANSWER: 24453693 | 17837296 | 1114943

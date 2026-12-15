@@ -1,0 +1,42 @@
+**Answer:** LINE = 61354814, RING = 52048000, NECKLACE = 3469898. These were worked by hand; the key quantities were cross-checked by two independent routes, as described below.
+
+**1. Split the word at the A's.**
+A word with exactly 3 A's has the form S0 A S1 A S2 A S3, where each Si uses only B, C, D. The rules then reduce to these:
+- Inside each segment, CDDC, BDD and BCDC must not occur. These blocks contain no A, so they cannot cross an A.
+- A segment followed by an A must not end in D, because DA is forbidden.
+- CADB means a segment ending in C cannot be followed (after the A) by a segment starting with DB.
+
+**2. Count segments by length n.**
+A small automaton for {B,C,D}-words gives the counts by how each word ends (B, C or D) and whether it starts with DB. Two recurrences confirm them:
+- EC(n) = Tot(n−1) − EC(n−3) − Tot(n−4)
+- ED(n) = Tot(n−1) − Tot(n−3)
+
+The totals are Tot = 1, 3, 9, 26, 73, 204, 568, 1581, 4399, 12239, 34050, 94729, 263540.
+
+**3. Transfer matrix.**
+Give each segment an "out" type: ends in C, or not. Each matrix entry is a polynomial in segment length:
+
+T = [[a, b], [c, d]]
+
+- a: words that end in C and do not start with DB.
+- b: words that do not end in C or D and do not start with DB (includes the empty word).
+- c: all words ending in C.
+- d: all words not ending in C or D (includes the empty word).
+
+Let g = a + d (the trace) and det = ad − bc. Then det = 0, 0, 0, 0, 0, 2, 5, 15, 41, 115, 320, 891, 2479.
+
+**LINE.** The count is the coefficient of x¹² in (0,1)·T³·(e,f)ᵀ. Here f counts all words, and e counts words that do not start with DB (used after a segment ending in C). By Cayley–Hamilton, with h = ce + df:
+
+LINE = [x¹²] ((g² − det)·h − g·det·f) = 61520396 − 82767 − 82815 = **61354814**
+
+Computing c·g·p + (bc + d²)·h directly, with p = ae + bf, gives the same value.
+
+**RING.** Take the cyclic word to start at an A, so it reads A S1 A S2 A S3. The number of such words is the coefficient of x¹² in tr(T³):
+
+tr T³ = g³ − 3g·det = 10457510 − 47910 = 10409600
+
+Computing a³ + d³ + 3bc(a + d) gives the same 10409600. Each ring word has 3 A's and there are 15 rotations, so RING = 15 · 10409600 / 3 = **52048000**.
+
+**NECKLACE (Burnside).** With 3 A's in 15 letters, only rotations by 0, 5 and 10 can fix a word. A word fixed by rotation by 5 is a valid 5-letter ring word with one A, repeated three times. There are 5·47 = 235 such words. So NECKLACE = (52048000 + 2·235)/15 = **3469898**, which is an exact division.
+
+ANSWER: 61354814 | 52048000 | 3469898

@@ -1,0 +1,47 @@
+**Method.** Split each word into its 8 A/B letters (the "skeleton", 4 A and 4 B) and the maximal C/D runs between them (10 letters in total). I worked this out by hand with generating functions; nothing was run by machine.
+
+**Runs.** A C/D run avoids CDD, CDC, DDCD exactly when it is D^i C^j, or D^i C^j D with j ≥ 1 (and i ≤ 1 if j = 1). With x marking length, the run series is
+
+R(x) = (1 + x² − x⁴ + x⁵)/(1−x)² = 1 + 2x + 4x² + 6x³ + 7x⁴ + 9x⁵ + …
+
+The refined series needed for the other three blocks are:
+
+- ends in C: x/(1−x)²
+- ends in D: x(1 − x³ + x⁴)/(1−x)²
+- starts with D: x(1 + x² − x³ + x⁴)/(1−x)²
+- starts with DC: x²(1+x)/(1−x); of these, ending in C: x²/(1−x); ending in D: x³/(1−x)
+- starts with D and ends in C: x²/(1−x)²
+
+**Cross blocks.** ACADC, CABA and DBBBD each translate into conditions on skeleton letters and adjacent gaps:
+
+- ACADC: two adjacent skeleton A's, the gap between them is exactly "C", the next gap starts with DC.
+- CABA: skeleton ABA with both inner gaps empty, the gap before ends in C.
+- DBBBD: skeleton BBB with both inner gaps empty, the gap before ends in D, the gap after starts with D.
+
+I applied inclusion–exclusion over sets of marked occurrences. The quotas limit these to at most three marks; the only triples possible are ACADC+ACADC+DBBBD and ACADC+CABA+DBBBD.
+
+**LINE** (9 gaps, coefficient of x^10):
+
+- no marks: 70 · [x^10] R⁹ = 70 · 21,274,695 = 1,489,228,650
+- single marks: −28,342,755 − 63,065,520 − 11,255,370 = −102,663,645
+- pairs: +1,520,323
+- triples: −4,737
+
+LINE = 1,388,080,591
+
+**RING** (8 cyclic gaps). Let N₁ be the number of valid ring words whose first letter is A or B; by rotation symmetry RING = (18/8)·N₁.
+
+- no marks: 70 · [x^10] R⁸ = 70 · 8,438,524 = 590,696,680
+- single marks: −14,691,360 − 28,279,600 − 5,528,080 = −48,499,040
+- pairs: +920,392
+- triples: −3,984
+
+N₁ = 543,114,048, so RING = 9 · 135,778,512 = 1,222,006,608
+
+**NECKLACE.** By Burnside, only the identity and the rotation by 9 fix any word (other periods would need the A-count 4 divisible by 3 or more). Words fixed by rotation by 9 are uu, with u a valid ring word of length 9 having 2 A and 2 B:
+
+- N₁ for length 9 = 6·1292 − 4·22 − 4·44 = 7,488, giving 9·7,488/4 = 16,848 such words.
+
+NECKLACE = (1,222,006,608 + 16,848)/18 = 67,890,192
+
+ANSWER: 1388080591 | 1222006608 | 67890192

@@ -1,0 +1,28 @@
+**Method.** Split each word into its 8 A/B letters and the runs of C/D between them (10 letters of C/D in total).
+
+- DC, DDD and CDD only restrict a C/D run: a run must be C^i, C^iD (i ≥ 1), D or DD. The number of runs of length 0, 1, 2, 3, 4, … is 1, 2, 3, 2, 2, …, so the run series is G(x) = (1 + x + x² − x³)/(1 − x).
+- BBABB means five consecutive letters B,B,A,B,B with empty runs between them.
+- ACBA means A, run exactly "C", B, empty run, A.
+- DACD means an A whose preceding run ends in D (series D(x) = x + 2x² + x³ + x⁴ + …) and whose following run is exactly "CD".
+
+The last three patterns never overlap each other, so inclusion–exclusion over their occurrences factorises into "units" separated by runs:
+
+- U = a + b − x·a²b + x²·a³b² − x³·a⁴b³ − a·b⁴ (free A, free B, chains of ACBA, the BBABB block);
+- Γ = G + D·(m + m² + m³ + m⁴) with m = −a·x² (a run, optionally followed by a chain of DACD-marked A's).
+
+Then
+
+- LINE = [a⁴b⁴x¹⁰] Σₙ Γⁿ⁺¹Uⁿ
+- RING = 18 · Σₙ (1/n) [a⁴b⁴x¹⁰] (UΓ)ⁿ
+- NECKLACE = (RING + R₉)/18 by Burnside, where R₉ is the ring count for length 9 with 2 A's, 2 B's and 5 C/D letters; only rotations by 0 and 9 can fix a word, since the period must keep 4 A's and 4 B's.
+
+**Results.**
+
+- LINE: the unmarked part gives 253,673,890, and the DACD corrections sum to −25,790,824, giving **227,883,066**.
+- RING: the unmarked part gives 195,775,029, and the DACD corrections sum to −23,241,204, giving **172,533,825**.
+- R₉ = 9·(4/2·… ) evaluates to 6,543; an independent direct count of the length-9 case (3216 − 84 − 228 + 4 = 2908 words starting with a letter, times 9/4) agrees.
+- NECKLACE = (172,533,825 + 6,543)/18 = **9,585,576**.
+
+The power-series coefficients were cross-checked by computing them two ways (e.g. G⁶ = (G³)², G⁸ = (G⁴)², G⁹ = G⁴·G⁵), and the ring totals pass the required divisibility checks (RING divisible by 9, the necklace sum divisible by 18).
+
+ANSWER: 227883066 | 172533825 | 9585576

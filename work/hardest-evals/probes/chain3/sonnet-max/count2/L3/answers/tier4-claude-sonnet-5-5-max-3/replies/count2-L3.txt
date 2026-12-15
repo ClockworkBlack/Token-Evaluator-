@@ -1,0 +1,26 @@
+I split each word at its three A's into four runs of non-A letters over {B,C,D}, then counted with generating functions.
+
+**Constraints on the runs**
+- Every run avoids DCDD, since that block contains no A.
+- A run that follows an A cannot start with CBC, DD or DCC. These come from ACBC, ADD and ADCC.
+- BCAA means a run ending in BC cannot be followed by an empty run, which would put two A's together.
+
+**Generating functions** (x marks run length):
+- Free runs: S0 = (1+x³)/(1−3x+x³−2x⁴).
+- Runs after an A: S = (1−x²−x³−2x⁶)/(1−3x+x³−2x⁴).
+- Runs after an A that end in BC: E = x²S − x³.
+
+**LINE.** The first run is free and the other three follow an A. Subtracting the BCAA violations gives [x¹²] S0·S·(S² − 2x²S + x³) = **156,814,752**. I computed this two ways, with the convolutions in different orders, and the results agree.
+
+**RING.** The three runs between consecutive A's form a cycle. Let N be the number of valid cyclic triples of runs.
+- N = [x¹²] S(S² − 3x²S + 3x³) = 28,647,194.
+- Each triple corresponds to (|t₃|+1) words, so the word count is 15/3 · N = 5N = 143,235,970.
+
+**NECKLACE.** Burnside over the 15 rotations: with 3 A's, only rotation by 5 or 10 can fix a word.
+- Such a word is a 5-letter block repeated 3 times, with one A per block.
+- The number of fixed words is 5·65, since there are 65 valid 4-letter runs.
+- Necklaces = (N + 2·65)/3 = 28,647,324/3 = 9,549,108.
+
+I also checked the model against brute-force inclusion–exclusion on short words (3 A's, 2 to 4 other letters); LINE and RING matched exactly.
+
+ANSWER: 156814752 | 143235970 | 9549108

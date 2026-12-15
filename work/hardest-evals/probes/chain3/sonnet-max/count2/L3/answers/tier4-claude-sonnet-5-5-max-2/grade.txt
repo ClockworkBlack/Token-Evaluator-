@@ -1,0 +1,4 @@
+tier4-claude-sonnet-5-5-max-2 0/1  count2-L3 FAIL
+TASKS {"count2-L3": 0.0}
+SCORE 0/1
+count2-L3: no ANSWER line

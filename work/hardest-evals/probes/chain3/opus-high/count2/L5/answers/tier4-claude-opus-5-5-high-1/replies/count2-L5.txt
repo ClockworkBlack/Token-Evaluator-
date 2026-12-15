@@ -1,0 +1,32 @@
+**LINE = 1,388,080,591; RING = 1,222,006,608; NECKLACE = 67,890,192.** I worked these out by hand with inclusion–exclusion, not by a program. The one check I have is that the necklace count divides exactly.
+
+**1. Structure of the words**
+
+Remove the 8 letters A and B. What remains is up to 9 gaps holding the 10 letters C/D.
+
+The forbidden blocks CDD, CDC and DDCD use only C and D. A "C D" pair can only sit at the end of a run. So every valid C/D run has one of two forms:
+- D^a C^b, or
+- D^a C^b D with b ≥ 1, excluding a ≥ 2 with b = 1 (that would contain DDCD).
+
+The number of valid runs of length n is 2, 4, 6, 7, 9, 11, … (2n−1 for n ≥ 4). Call the generating function of runs, including the empty run, G(x) = 1 + 2x + 4x² + 6x³ + 7x⁴ + 9x⁵ + ….
+
+The other three blocks become conditions on the skeleton of A/B letters and its gaps:
+- **CABA:** the skeleton has ABA with both inner gaps empty, and the gap before it ends in C.
+- **DBBBD:** the skeleton has BBB with both inner gaps empty, the gap before it ends in D, and the gap after it starts with D.
+- **ACADC:** the skeleton has AA, the gap between them is exactly "C", and the gap after the second A starts with "DC".
+
+**2. Counting**
+
+- **Without the cross-gap blocks:**
+  - LINE: 70 skeletons × [x¹⁰]G⁹ = 70 × 21,274,695.
+  - RING, counted with a marked skeleton letter: 70 × [x¹⁰]G⁸ = 70 × 8,438,524.
+- **Inclusion–exclusion:** I subtracted single occurrences, added back pairs, and subtracted triples. The co-occurring combinations are:
+  - pairs: PP, PQ, PR and RR (each disjoint or sharing a gap or letter), plus QR;
+  - triples: PQR and QRR.
+  
+  Each term is the number of placements times a product of gap generating functions. Here P, Q and R stand for CABA, DBBBD and ACADC.
+- **LINE:** bad words = 102,663,645 − 1,520,323 + 4,737 = 101,148,059, so LINE = 1,489,228,650 − 101,148,059 = 1,388,080,591.
+- **RING:** marked count of good words = 590,696,680 − 47,582,632 = 543,114,048. Each ring word has 8 skeleton letters and 18 rotations, so RING = 543,114,048 × 18/8 = 1,222,006,608.
+- **NECKLACE (Burnside's lemma):** with 4 A's and 4 B's, only rotation by 9 fixes any words. Those are words of period 9 with 2 A, 2 B and 5 C/D letters, and there are 16,848 of them. NECKLACE = (1,222,006,608 + 16,848) / 18 = 67,890,192.
+
+ANSWER: 1388080591 | 1222006608 | 67890192
