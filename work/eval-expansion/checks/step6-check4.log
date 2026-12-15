@@ -18,3 +18,17 @@ C3 ok    13 cases  21 s
       logic2    1811   2092   2180   2405   2695   2809   3074   3492
       spec2    11104  13867  17247  22502  29157  38100  50215  66733
 C6 ok    4 s
+C0 ok    manifest OK (360 items, epoch 2026-12a)  2872 s
+C4 ok    manifest checked under python3.11, python3.12, python3.13  3239 s
+C7 FAIL  1 problem(s)  64 s
+    selftest_eval.py: exit 1, selftest_eval: 235 passed, 3 failed
+C9 ok    chain4 selftest: 100 passed, 0 failed  20 s
+    unlock X: seed: (prompt chars, answer chars, work) at L9 L10 L11 L12; knobs (4, 14, 5)
+      r1: (1568, 15, 12480) (1537, 14, 14640) (1496, 15, 17280) (1685, 13, 14640)
+      r2: (1649, 12, 9600) (1611, 13, 14880) (1597, 15, 16800) (1676, 14, 15360)
+      r3: (1615, 12, 10080) (1513, 16, 10320) (1492, 13, 12960) (1709, 15, 12720)
+    game X: seed: (prompt chars, answer chars, work) at L9 L10 L11 L12; knobs (6, 50, 3, True)
+      r1: (1764, 8, 731) (1764, 8, 735) (1764, 12, 735) (1764, 12, 740)
+      r2: (1639, 12, 739) (1758, 8, 739) (1764, 12, 735) (1764, 13, 735)
+      r3: (1764, 8, 738) (1764, 12, 736) (1764, 13, 735) (1764, 12, 732)
+C10 ok    24 X instances  2 s
