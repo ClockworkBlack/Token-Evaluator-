@@ -1,0 +1,9 @@
+Splitting H5 (27) into 10 + 17 wins. I computed Grundy values by hand for heaps up to 50, then checked each one a second time.
+
+Grundy values of the current heaps: 50 → 5, 26 → 6, 25 → 7, 30 → 4, 27 → 8, 44 → 2. Their XOR is 5⊕6⊕7⊕4⊕8⊕2 = 10, which is nonzero, so the position is winning for me.
+
+I need a move that changes one heap's value by XOR 10. Only H5 allows it: 27 has value 8, so I need an option of value 8⊕10 = 2. Splitting 27 into 10 + 17 gives g(10)⊕g(17) = 3⊕1 = 2.
+
+After the move the heap values are 5, 6, 7, 4, 3, 1, 2, and their XOR is 0.
+
+ANSWER: H5 -> 10 + 17

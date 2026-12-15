@@ -1,0 +1,12 @@
+Each heap is an independent impartial game, so I used Sprague–Grundy values. For a heap of n, G(n) is the mex of G(n−5), G(n−6), G(n−7) (where valid) together with G(a)⊕G(b) over splits a+b=n with a≠b. I worked these out by hand and rechecked them.
+
+Relevant values: G(3)=1, G(24)=0, G(27)=8, G(32)=5, G(42)=5, G(43)=3, G(48)=7, G(50)=5.
+
+The current XOR is 7⊕8⊕5⊕3⊕5⊕5 = 9 ≠ 0, so the position is a first-player win. I need a move that makes the XOR 0.
+
+- **H2 = 27:** the other heaps XOR to 9⊕8 = 1. The split 27 → 3 + 24 gives G(3)⊕G(24) = 1⊕0 = 1, which works. The resulting heaps 48, 3, 24, 32, 43, 42, 50 have values 7, 1, 0, 5, 3, 5, 5, and their XOR is 0.
+- **Other heaps:** none can reach the required value. Heap 48 would need an option worth 14, heaps 32, 42, and 50 would need 12, and heap 43 would need 10. None of their options has those values.
+
+So 27 → 3 + 24 is the only winning move under these values.
+
+ANSWER: H2 -> 3 + 24

@@ -1,0 +1,18 @@
+Move: split H6 (40) into 8 + 32.
+
+I computed Grundy values by hand for heap sizes up to 50, using mex over the takes of 3, 4 and 6 and all splits into two different sizes. I checked the table in a second pass.
+
+| Heap | H1 | H2 | H3 | H4 | H5 | H6 |
+|---|---|---|---|---|---|---|
+| Size | 50 | 48 | 38 | 26 | 45 | 40 |
+| Grundy value | 2 | 3 | 6 | 7 | 4 | 8 |
+
+The XOR of these is 2 ^ 3 ^ 6 ^ 7 ^ 4 ^ 8 = 12, which is nonzero, so the first player wins.
+
+To reach XOR 0, one heap must change to its Grundy value XOR 12:
+- Heaps 50, 48, 38, 26 and 45 would need values 14, 15, 10, 11 and 8. None of them can reach those values in one move.
+- Heap 40 needs value 8 ^ 12 = 4. The split 8 + 32 gives g(8) ^ g(32) = 1 ^ 5 = 4, and it is the only move from 40 that does.
+
+After the split the Grundy values are 2, 3, 6, 7, 4, 1, 5, whose XOR is 0, so the opponent is in a losing position.
+
+ANSWER: H6 -> 8 + 32

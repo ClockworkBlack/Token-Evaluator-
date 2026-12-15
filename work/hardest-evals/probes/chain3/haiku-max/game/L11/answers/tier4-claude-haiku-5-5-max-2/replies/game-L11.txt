@@ -1,0 +1,14 @@
+**Method (by hand, no code run):** I computed Sprague–Grundy values g(n) for heaps up to 50. A heap of 1 or 2 has value 0. Its options are g(n−5), g(n−6), g(n−7), and g(a) XOR g(b) for each split a + b = n with a ≠ b.
+
+**Current position:** H1=47 (g=0), H2=41 (g=2), H3=27 (g=8), H4=36 (g=1), H5=38 (g=7), H6=50 (g=5). The total XOR is 9, which is nonzero, so the player to move wins.
+
+**Winning move:** I need a move that changes one heap's value so the total becomes 0. Only one works:
+- H3 (value 8) must become a heap of value 8 ⊕ 9 = 1.
+- Among H3's options, only the split 3 + 24 gives value 1, since g(3) = 1 and g(24) = 0.
+- No move on any other heap reaches the required value.
+
+**Check:** After the split, the heap values are 47→0, 41→2, 3→1, 24→0, 36→1, 38→7, 50→5. Their XOR is 0, so the opponent is in a losing position.
+
+These values were computed by hand and rechecked once, but an arithmetic slip is possible.
+
+ANSWER: H3 -> 3 + 24

@@ -1,0 +1,31 @@
+**Answer: take 3 stones from H4, leaving 40.**
+
+**Method.** The heaps are independent games, so I used Sprague–Grundy values. For a single heap n, the value g(n) is the mex (smallest non-negative integer not present) of:
+- g(n−3), g(n−7) and g(n−8), for the takes;
+- g(a) XOR g(b), for every split a + b = n with a < b.
+
+Heaps of 1 and 2 have no moves, so g(0) = g(1) = g(2) = 0.
+
+**Values.** I computed every value up to 50 by hand and checked each one twice. The early values look periodic with period 5, but that breaks at n = 21.
+
+| n | 0–9 | 10–19 | 20–29 | 30–39 | 40–50 |
+|---|---|---|---|---|---|
+| g | 0 0 0 1 2 3 0 1 4 2 | 3 0 1 4 2 3 0 1 4 2 | 3 1 4 5 2 6 1 4 2 3 | 1 4 5 3 6 1 0 5 3 6 | 7 0 3 8 6 7 0 3 2 6 0 |
+
+**The current position:**
+- g(26) = 1
+- g(46) = 0
+- g(50) = 0
+- g(43) = 8
+- g(40) = 7
+- g(35) = 1
+
+The XOR of these is 1 ⊕ 0 ⊕ 0 ⊕ 8 ⊕ 7 ⊕ 1 = 15. That is not zero, so the player to move can win.
+
+**Finding the move.** We need a heap whose value g can be changed to g ⊕ 15.
+- H4 = 43 has g = 8, so the target is 8 ⊕ 15 = 7. Taking 3 gives a heap of 40, and g(40) = 7.
+- No other heap can reach its target. For example, 40 would need an option worth 8, and its options are only {0,…,6}.
+
+**After the move,** the heaps are 26, 46, 50, 40, 40, 35. Their values are 1, 0, 0, 7, 7, 1, and these XOR to 0. The two heaps of 40 cancel, so this also holds whatever the exact value of g(40) is. That position is lost for the opponent.
+
+ANSWER: H4 -> 40
