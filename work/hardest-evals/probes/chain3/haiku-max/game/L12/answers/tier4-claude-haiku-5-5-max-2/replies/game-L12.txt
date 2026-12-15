@@ -1,0 +1,15 @@
+The winning move is to split H5 (27 stones) into 10 + 17.
+
+I computed Grundy values by hand for heaps 0 to 50 and checked them twice. The relevant values are:
+
+- g(50) = 5, g(26) = 6, g(25) = 7, g(30) = 4, g(27) = 8, g(44) = 2
+- The total XOR is 5 ⊕ 6 ⊕ 7 ⊕ 4 ⊕ 8 ⊕ 2 = 10, which is nonzero, so the first player wins.
+
+A winning move must bring the total to 0. For each heap, I checked whether it has an option with the Grundy value it needs (its current value ⊕ 10):
+
+- H1 (50) needs 15, H2 (26) needs 12, H3 (25) needs 13, H4 (30) needs 14, and H6 (44) needs 8. None of these is an option of its heap.
+- H5 (27) needs 2. Splitting 27 into 10 + 17 gives g(10) ⊕ g(17) = 3 ⊕ 1 = 2, which is the only option of 27 with that value.
+
+After the move the Grundy values are 5, 6, 7, 4, 2, 3, 1 (heaps 50, 26, 25, 30, 44, 10, 17), and they XOR to 0.
+
+ANSWER: H5 -> 10 + 17

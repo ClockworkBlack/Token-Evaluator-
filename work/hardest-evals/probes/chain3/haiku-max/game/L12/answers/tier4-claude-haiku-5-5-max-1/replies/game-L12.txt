@@ -1,0 +1,10 @@
+Heap H6 (40 stones) should be split into 8 + 32.
+
+Each heap's Grundy value is the mex of the values reachable by a take (3, 4 or 6 stones) or an unequal split (XOR of the two parts). Computed by hand for every size up to 50:
+
+- g(50) = 2, g(48) = 3, g(38) = 6, g(26) = 7, g(45) = 4, g(40) = 8
+- Nim-sum: 2 ⊕ 3 ⊕ 6 ⊕ 7 ⊕ 4 ⊕ 8 = 12, which is nonzero, so a winning move exists.
+
+To reach nim-sum 0, H6 must be replaced by a position with Grundy value 8 ⊕ 12 = 4. From 40, the split 8 + 32 gives g(8) ⊕ g(32) = 1 ⊕ 5 = 4, and no other move from H6 does. The new nim-sum is 2 ⊕ 3 ⊕ 6 ⊕ 7 ⊕ 4 ⊕ 1 ⊕ 5 = 0, so the opponent is in a losing position. I did not find a target value reachable from the other heaps.
+
+ANSWER: H6 -> 8 + 32

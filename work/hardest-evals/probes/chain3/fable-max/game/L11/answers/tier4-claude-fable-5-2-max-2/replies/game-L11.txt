@@ -1,0 +1,24 @@
+Each heap is an independent game, so I computed the Grundy value g(n) of a single heap for n = 0…50 by hand (mex over the three takes and all unequal splits), and checked the table twice.
+
+**Grundy values of the six heaps**
+
+| Heap | Size | g |
+|------|------|---|
+| H1 | 47 | 0 |
+| H2 | 41 | 2 |
+| H3 | 27 | 8 |
+| H4 | 36 | 1 |
+| H5 | 38 | 7 |
+| H6 | 50 | 5 |
+
+The nim-sum is 0 ⊕ 2 ⊕ 8 ⊕ 1 ⊕ 7 ⊕ 5 = 9, which is non-zero, so the position is a win for the player to move.
+
+**Finding the move**
+
+A winning move must change one heap's value from g to g ⊕ 9. For H3 that means going from 8 to 1. Splitting 27 into 3 + 24 does this, since g(3) = 1 and g(24) = 0, giving 1 ⊕ 0 = 1.
+
+After the move the nim-sum is 0 ⊕ 2 ⊕ (1 ⊕ 0) ⊕ 1 ⊕ 7 ⊕ 5 = 0, so the opponent faces a losing position.
+
+No other heap has an option with the required value (H1 would need 9, H2 11, H4 8, H5 14, H6 12), and 3 + 24 is the only option of 27 with value 1, so this is the only winning move.
+
+ANSWER: H3 -> 3 + 24
