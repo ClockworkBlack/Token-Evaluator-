@@ -1,0 +1,41 @@
+The three counts are **LINE = 1,545,732**, **RING = 1,368,336** and **NECKLACE = 114,103**. I worked them out by hand, so they have not been machine-checked.
+
+**Setup.** With exactly two A's, the word splits into blocks of letters from {B, C, D} separated by the A's.
+
+- Inside a block, the only forbidden pattern is DCB.
+- BA forbidden means a non-empty block that is directly followed by an A cannot end in B.
+- ADA forbidden means the block between the two A's cannot be just "D".
+- AADB forbidden means that when the two A's are adjacent, the block after them cannot start with DB.
+
+**Block counts.** Use a small automaton that tracks the last letters seen (nothing relevant, "ends in D", "ends in DC"). It gives:
+
+- T(n), the number of {B,C,D} strings of length n avoiding DCB, for n = 0..10: 1, 3, 9, 26, 75, 216, 622, 1791, 5157, 14849, 42756.
+- g(n), the number of those that do not end in B: 1, 2, 6, 18, 52, 150, 432, 1244, 3582, 10314, 29698.
+
+**LINE.** Write the word as S0 A S1 A S2, with total block length 10.
+
+- S0 must not end in B (count g).
+- S1 must not end in B and must not equal "D". So it has 1 option at length 1 and g(k) options at length k ≥ 2.
+- S2 is unrestricted, except that when S1 is empty it must not start with DB.
+- Let C(n) = Σ g(i)·T(n−i).
+
+| Case | Value |
+|---|---|
+| S1 empty | C(10) − C(8) = 358000 − 35361 = 322,639 |
+| S1 non-empty: 1·C(9) + Σ_{k=2..10} g(k)·C(10−k) | 1,223,093 |
+| **LINE** | **1,545,732** |
+
+**RING.** Going around the circle, the two A's split it into two blocks whose lengths add to 10.
+
+- Each block must not end in B and must not be "D".
+- If one block is empty (the A's are adjacent), the other block has length 10 and must also not start with DB. That leaves 29698 − 3582 = 26116 choices.
+- The number of valid ordered block pairs is N = 2·26116 + Σ_{k=1..9} u(k)·u(10−k) = 228,056, where u(1) = 1 and u(k) = g(k) for k ≥ 2.
+- Each pair can be placed at 12 starting positions, and each word is counted twice (once from each A). So RING = 12·N / 2 = **1,368,336**.
+
+**NECKLACE.** Count with Burnside's lemma: the number of necklaces is the average, over all 12 rotations, of the number of words each rotation leaves unchanged.
+
+- A word with two A's can only be unchanged by rotation by 6.
+- Those words have the form XX, where X has one A followed by a valid block of length 5. There are 6 · 150 = 900 such words.
+- NECKLACE = (1,368,336 + 900) / 12 = **114,103**.
+
+ANSWER: 1545732 | 1368336 | 114103

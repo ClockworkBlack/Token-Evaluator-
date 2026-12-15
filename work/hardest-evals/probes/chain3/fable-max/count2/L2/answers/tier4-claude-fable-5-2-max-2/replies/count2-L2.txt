@@ -1,0 +1,35 @@
+**Setup.** With exactly two A's, the other 10 letters come from {B, C, D} and split into runs between the A's. DCB can only occur inside a run, and the other three blocks become conditions on the runs:
+
+- BA: a non-empty run that is followed by an A must not end in B.
+- ADA: the run between the two A's is not exactly "D".
+- AADB: if the A's are adjacent, the run after them must not start with DB.
+
+**Building blocks** (words over {B, C, D} avoiding DCB):
+
+- f(n) = all such words, with f(n) = 3f(n−1) − f(n−3): 1, 3, 9, 26, 75, 216, 622, 1791, 5157, 14849, 42756 for n = 0..10.
+- g(n) = those not ending in B = 2f(n−1), with g(0) = 1: 1, 2, 6, 18, 52, 150, 432, 1244, 3582, 10314, 29698.
+- h(n) = those not starting with DB = f(n) − f(n−2): h(10) = 37599, h(9) = 13058, and so on.
+- k(10) = those of length 10 neither ending in B nor starting with DB = g(10) − g(8) = 26116.
+
+**1. LINE.** Write the word as X0 A X1 A X2 with lengths a + b + c = 10.
+
+- b = 0: Σ g(a)·h(c) over a + c = 10 gives 322639.
+- b ≥ 1: X1 has 1 choice if b = 1 (only "C"), otherwise g(b) choices; X0 has g(a) and X2 has f(c). Summing gives 1223093.
+
+LINE = 322639 + 1223093 = **1545732**.
+
+I checked this a second way with the generating function F = 1/(1 − 3x + x³): LINE = [x¹⁰] of (1 − x − x²)F + (4x − 2x² − 2x³)F² + 4x²F³, which also gives 1545732. The same formula gives 31 for length 4, matching a hand enumeration.
+
+**2. RING.** The two A's cut the circle into two runs of lengths b and 10 − b, and each run is now followed by an A. There are 11 − b position pairs with gap b.
+
+- Adjacent A's (b = 0 or 10, 12 placements): k(10) each, giving 12 × 26116 = 313392.
+- One run of length 1 (b = 1 or 9, 12 placements): the short run is "C", the other has g(9), giving 12 × 10314 = 123768.
+- b = 2..8: (11 − b)·g(b)·g(10 − b), giving 12 × (6·3582 + 18·1244 + 52·432) + 6 × 150² = 931176.
+
+RING = 313392 + 123768 + 931176 = **1368336**.
+
+**3. NECKLACE.** By Burnside, a non-trivial rotation fixes a word only if the word is a square uu with one A in u (rotation by 6). Then both runs are the same length-5 word not ending in B: 6 × g(5) = 900 fixed words.
+
+NECKLACE = (1368336 + 900) / 12 = **114103**.
+
+ANSWER: 1545732 | 1368336 | 114103

@@ -1,0 +1,34 @@
+**Method.** Split each word into maximal runs of A and maximal A‑free segments.
+
+- An A‑free segment must avoid BC and BBBB, so it is C^i B^j with j ≤ 3. Counting segments by length gives: any segment T = 2, 3, 4, 4, 4, … (lengths 1, 2, 3, …); ending in B: E = 1, 2, 3, 3, …; starting with C: S = 1, 2, 3, 4, 4, …; starting with C and ending in B: 0, 1, 2, 3, 3, …
+- CAA means an A‑run of length ≥ 2 cannot be preceded by C; AAAB means an A‑run of length ≥ 3 cannot be followed by B.
+
+The four A's form runs given by a composition of 4, and the ten other letters are distributed over the segments.
+
+**LINE.** For each composition, the segments between runs are non-empty and the two outer segments may be empty. The number of ways to fill 10 non‑A letters:
+
+| A‑runs | count |
+|---|---|
+| (4) | 85 |
+| (1,3) | 886 |
+| (3,1) | 908 |
+| (2,2) | 780 |
+| (1,1,2) | 6396 |
+| (1,2,1) | 6396 |
+| (2,1,1) | 6830 |
+| (1,1,1,1) | 34415 |
+
+Sum: **56696**. I confirmed this with a separate position‑by‑position automaton count (states = relevant suffix, tracking the number of A's), which also gives 56696.
+
+**RING.** Let N_k be the number of valid circular block sequences with k A‑runs, written starting at the beginning of an A‑run. Each such sequence yields 14/k words on average (double counting words against a chosen run), so RING = Σ (14/k)·N_k.
+
+- k = 1: the single segment of length 10 must start with C and end with B, so N₁ = 3 → 42
+- k = 2: N₂ = 2·78 + 63 = 219 → 7·219 = 1533
+- k = 3: N₃ = 3·907 = 2721 → 14·907 = 12698
+- k = 4: N₄ = 6832 → 3.5·6832 = 23912
+
+Sum: **38185**. Cross‑check: ring words with w1 = A number 8724 + 2·970 + 3·78 + 4·3 = 10910 (by length of the run starting at position 1, verified with a second automaton count), and 14·10910/4 = 38185.
+
+**NECKLACE.** By Burnside, only the identity and the rotation by 7 fix any word (periods 1 and 2 are impossible with exactly 4 A's). Words fixed by rotation 7 are vv with v a valid ring word of length 7 with 2 A's: 7·3 + (7/2)·40 = 161. So the count is (38185 + 161)/14 = **2739**.
+
+ANSWER: 56696 | 38185 | 2739

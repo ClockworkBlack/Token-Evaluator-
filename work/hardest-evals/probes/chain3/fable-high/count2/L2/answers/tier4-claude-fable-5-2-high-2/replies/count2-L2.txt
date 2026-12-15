@@ -1,0 +1,26 @@
+**Setup.** With exactly two A's, a word is built from A-free segments over {B, C, D}. For such segments avoiding DCB:
+
+- f(n) = number of segments of length n: f(n) = 3f(n−1) − f(n−3), giving 1, 3, 9, 26, 75, 216, 622, 1791, 5157, 14849, 42756 for n = 0..10.
+- g(n) = number not ending in B (needed before an A, because of BA): g(0) = 1, g(n) = 2f(n−1), giving 1, 2, 6, 18, 52, 150, 432, 1244, 3582, 10314, 29698.
+- h(n) = number not starting with DB (needed after AA, because of AADB): h(n) = f(n) − f(n−2), giving 1, 3, 8, 23, 66, 190, 547, 1575, 4535, 13058, 37599.
+- The segment between the two A's also cannot be exactly "D" (because of ADA), so use g'(1) = 1 and g'(y) = g(y) otherwise.
+
+**1. LINE.** Write the word as X A Y A Z with |X| + |Y| + |Z| = 10.
+
+- Y empty: Σ g(x)·h(10−x) = 322639.
+- Y non-empty: Σ g'(y)·C(10−y), where C(m) = Σ g(x)·f(m−x) = 1, 5, 21, 80, 287, 990, 3322, 10923, 35361, 113075 for m = 0..9. This sum is 1223093.
+
+LINE = 322639 + 1223093 = **1545732**.
+
+**2. RING.** Read the circle from a chosen A as A Y A Z with |Y| + |Z| = 10. Each word arises from 12 start positions and 2 choices of A, so RING = 6N, where N counts valid ordered pairs (Y, Z).
+
+- Both non-empty: Σ g'(y)·g'(10−y) for y = 1..9 = 175824.
+- One empty: the other has length 10, does not end in B and does not start with DB: g(10) − g(8) = 26116, times 2 = 52232.
+
+N = 228056, so RING = 6 × 228056 = **1368336**.
+
+**3. NECKLACE.** By Burnside, only the identity and the rotation by 6 can fix a word with exactly two A's. Words fixed by rotation by 6 have Y = Z of length 5: g(5) = 150 choices, times 6 positions = 900.
+
+NECKLACE = (1368336 + 900) / 12 = **114103**.
+
+ANSWER: 1545732 | 1368336 | 114103

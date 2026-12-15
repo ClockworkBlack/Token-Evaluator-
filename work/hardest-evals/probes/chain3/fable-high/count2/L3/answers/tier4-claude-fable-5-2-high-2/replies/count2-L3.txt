@@ -1,0 +1,23 @@
+**Method.** I built the pattern-matching automaton for the five forbidden blocks (states = the block prefixes ε, C, CA, CAD, CD, CDD, B, BD, BC, BCD, D) and ran a transfer count over 15 steps, tracking the number of A's (0 to 3). Everything was worked by hand, with no code run. The counts were checked against direct enumeration for short lengths (e.g. 277 words of length 5 with one A, 168 with two A's, 301 of length 6 with three A's), and each step's totals were verified with an independent recurrence.
+
+**LINE.** Summing all states at length 15 with exactly three A's gives 61354814.
+
+**RING.** Let T be the number of ring-valid words with w1 = A. Each ring word has three A's and rotation is a bijection, so RING = 15T/3 = 5T.
+
+With w1 = A, only blocks containing A can cross the join, so the extra conditions are:
+- w15 ≠ D (block DA), and
+- not (w15 = C and w2w3 = DB) (block CADB).
+
+Counts:
+- Line-valid words with w1 = A, three A's, not ending in D: 10775679.
+- Of those, words starting ADB and ending in C: 366079.
+- T = 10775679 − 366079 = 10409600, so RING = 5 × 10409600 = 52048000.
+
+**NECKLACE.** By Burnside over the 15 rotations, only the identity and rotations by 5 and 10 fix any word (a fixed word is u³ with |u| = 5 and one A; periods 1 and 3 cannot give exactly three A's).
+
+- Ring-valid u of length 5 with one A: with A first, the other four letters form a valid A-free word not ending in D (50 of them), minus the 3 of the form DB?C, giving 47; times 5 positions = 235.
+- NECKLACE = (52048000 + 2 × 235) / 15 = 52048470 / 15 = 3469898.
+
+The division is exact, which is consistent with T ≡ 47 (mod 3).
+
+ANSWER: 61354814 | 52048000 | 3469898

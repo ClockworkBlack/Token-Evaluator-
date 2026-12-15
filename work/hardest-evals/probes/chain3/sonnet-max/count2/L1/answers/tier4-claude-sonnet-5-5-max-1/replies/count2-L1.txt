@@ -1,0 +1,28 @@
+**LINE = 25865, RING = 16037, NECKLACE = 1153.**
+
+**Structure.** With exactly 4 A's, a word is A-runs separated by strings over {B, C}. BC and CCC force each separating string to have the form C^i B^j with i ≤ 2.
+
+- ABA forbids an interior separator equal to "B".
+- CAAC forbids an A-run of exactly 2 whose left neighbour ends in C and whose right neighbour starts with C.
+
+**LINE.** I summed over the 8 compositions of 4 into A-runs, using generating functions in the number of non-A letters (10 in total).
+
+| A-runs k | count |
+|---|---|
+| 1 | 81 |
+| 2 | 2378 |
+| 3 | 11121 |
+| 4 | 12285 |
+
+The total is 25865. A separate position-by-position DP over an 8-state automaton, tracking the A-count, gave 25865 as well.
+
+**RING.** Cyclic words with k A-runs number (14/k)·N_k, where N_k counts valid cyclic block sequences. The values are N_1 = 3, N_2 = 199, N_3 = 1500, N_4 = 2172, giving 42 + 1393 + 7000 + 7602 = 16037. An independent trace of the transfer matrix (via its characteristic polynomial 1 − (1+y)t + (y²−2y)t³ − y³t⁴ − y²t⁵ − y³t⁷) also gives 16037.
+
+**NECKLACE.** By Burnside over the 14 rotations:
+- Only the identity and the half-turn can fix a word.
+- Period 1 or 2 would force the A-count to be 0, 7 or 14, so no word has them.
+- Period 7 (w = uu) needs u of length 7 with 2 A's; there are 105 such u.
+
+That gives (16037 + 105)/14 = 1153. Counting at the block level gives the same value: 549 + 500 + 101 + 3 = 1153.
+
+ANSWER: 25865 | 16037 | 1153

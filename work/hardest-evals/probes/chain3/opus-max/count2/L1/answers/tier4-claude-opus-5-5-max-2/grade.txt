@@ -1,0 +1,3 @@
+tier4-claude-opus-5-5-max-2 1/1  count2-L1 ok
+TASKS {"count2-L1": 1.0}
+SCORE 1/1

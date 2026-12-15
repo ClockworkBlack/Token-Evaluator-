@@ -1,0 +1,29 @@
+**LINE = 46305560, RING = 37639700, NECKLACE = 2509342**
+
+**1. Split the word at the A's.** A appears in only one forbidden block, CA. So no other block can cross an A. That block also means the letter before an A cannot be C. A word with 3 A's is therefore made of segments over {B, C, D}. Each segment has to avoid DCDC, CCD, CDDB and BCD as an ordinary line. Any segment that is followed by an A must not end in C.
+
+**2. Count single segments.** I ran a pattern-matching automaton over {B, C, D} to count segments of each length n:
+- g(n) is the number of valid segments of length n.
+- f(n) is the number of those that do not end in C.
+
+| n | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| f | 1 | 2 | 6 | 16 | 43 | 115 | 307 | 824 | 2211 | 5931 | 15912 | 42693 | 114546 |
+| g | 1 | 3 | 9 | 25 | 67 | 179 | 480 | 1288 | 3456 | 9272 | 24877 | 66746 | 179081 |
+
+As checks, g(3) = 27 − 2 = 25, and g(4) = 81 − 14 = 67 by direct inclusion–exclusion.
+
+**3. LINE.** The word is seg₀ A seg₁ A seg₂ A seg₃, and the segment lengths add up to 12. The first three segments are counted by f and the last by g. Convolving f with itself three times and then with g gives **46,305,560**.
+
+**4. RING.** Around the circle, all three segments are followed by an A, so each is counted by f. Let S be the sum of f(a)·f(b)·f(c) over all a + b + c = 12; this gives S = 7,527,940.
+- A valid ring together with one chosen A matches exactly one segment triple plus one of 15 rotation offsets.
+- So 3·RING = 15·S, which gives RING = 5·S = **37,639,700**.
+
+**5. NECKLACE (Burnside's lemma).** A rotation can fix a word with exactly 3 A's only if the word has period 15 or period 5.
+- The identity fixes all 37,639,700 ring words.
+- Rotation by 5 or by 10 fixes the period-5 words. Each such word is a valid 5-ring with one A, and there are 5·f(4) = 215 of them.
+- All other rotations fix no words, because the number of A's would have to be a multiple of 5.
+
+So NECKLACE = (37,639,700 + 2·215) / 15 = **2,509,342**.
+
+ANSWER: 46305560 | 37639700 | 2509342

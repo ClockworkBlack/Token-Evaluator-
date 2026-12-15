@@ -1,0 +1,54 @@
+**Approach.** Split each word into maximal runs of A separated by non-A segments, then count with generating functions.
+
+**1. Shape of a non-A segment.** BC is forbidden, so every non-A segment has the form C^c B^b. BBBB is forbidden, so b ≤ 3.
+
+**2. Rules linking A-runs to their neighbours.**
+- CAA is forbidden. So an A-run directly after a segment ending in C (a pure-C segment) must have length 1.
+- AAAB is forbidden. So an A-run of length ≥ 3 cannot be followed by a segment starting with B (a pure-B segment).
+
+**3. Generating functions for one segment, by length n.**
+
+| Segment type | Count for length n |
+|---|---|
+| F = C only | 1 for every n ≥ 1 |
+| M = C's then B's (c ≥ 1, b ≥ 1) | 0, 1, 2, 3, 3, … |
+| Bo = B only | 1 for n = 1–3, then 0 |
+| T = F+M+Bo (any segment) | 2, 3, 4, 4, … |
+
+- A segment after an A-run of length ≥ 3 cannot be Bo.
+- A segment before an A-run of length ≥ 2 cannot be F.
+- The prefix and suffix may also be empty.
+
+The 4 A's split into ordered run lengths: (4); (1,3), (3,1), (2,2); (1,1,2), (1,2,1), (2,1,1); (1,1,1,1). The non-A letters total 10.
+
+**LINE.** Convolving the segment series for each split gives:
+
+| Number of A-runs | Count |
+|---|---|
+| 1 | 85 |
+| 2 | 886 + 908 + 780 = 2574 |
+| 3 | 6396 + 6396 + 6830 = 19622 |
+| 4 | 34415 |
+
+Total: **56696**.
+
+**RING.** On a circle, all k segments are non-empty and the same rules apply around the loop. Fix the start at the beginning of an A-run and let N_k be the number of such arrangements with k A-runs. Each one accounts for 14/k distinct words, so RING = Σ 14·N_k/k.
+
+| k | N_k | Contribution |
+|---|---|---|
+| 1 | 3 | 42 |
+| 2 | 78 + 78 + 63 = 219 | 1533 |
+| 3 | 3 · 907 = 2721 | 12698 |
+| 4 | 6832 | 23912 |
+
+Total: **38185**.
+
+**NECKLACE.** Use Burnside's lemma (count words fixed by each rotation, then average). A rotation can fix a word only if the word's period divides 14 and the 4 A's split evenly across repeats. That leaves period 14 (the identity) and period 7 (rotation by 7).
+
+- For period 7, count valid rings of length 7 with exactly 2 A's.
+  - One A-run: 7 · 3 = 21.
+  - Two A-runs: 7 · 40/2 = 140.
+  - Together: 161.
+- NECKLACE = (38185 + 161)/14 = **2739**. This division comes out exact, which is a consistency check on the RING count.
+
+ANSWER: 56696 | 38185 | 2739

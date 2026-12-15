@@ -1,0 +1,37 @@
+**LINE = 1545732, RING = 1368336, NECKLACE = 114103**
+
+**Approach.** With exactly two A's, write the word as S0 A S1 A S2. Each Si uses only B, C and D, and the three lengths add up to 10.
+
+**What each forbidden block means here**
+- **DCB** contains no A, so it can only occur inside one segment.
+- **BA**: a segment that is directly before an A must not end in B. This applies to S0 and S1 (and to both arcs in the ring case).
+- **ADA**: this occurs exactly when the segment between the two A's is "D".
+- **AADB**: this occurs exactly when the two A's are adjacent and the next segment starts with "DB".
+
+**Counting functions**
+- F(n) is the number of DCB-free strings of length n. DCB cannot overlap itself, so F(n) = 3F(n−1) − F(n−3). The values for n = 0..10 are 1, 3, 9, 26, 75, 216, 622, 1791, 5157, 14849, 42756.
+- E(n) counts DCB-free strings of length n that do not end in B. E(0) = 1 and E(n) = 2F(n−1) for n ≥ 1, since the string ends in C or D after any DCB-free prefix.
+- E′(n) = E(n) − [n = 1]. This removes the single string "D" (the ADA case).
+- G(c) counts DCB-free strings of length c not starting with "DB". G(0) = 1, G(1) = 3, and G(c) = F(c) − F(c−2) for c ≥ 2.
+
+**LINE**
+- Let T(m) = G(m) + Σ_{b≥1} E′(b)·F(m−b).
+- This works out to T(m) = F(m) − F(m−1) − F(m−2) + 2·(F∗F)(m−1).
+- The values for m = 0..10 are 1, 4, 17, 68, 252, 889, 3031, 10085, 32948, 106127, 337994.
+- LINE = Σ E(a)·T(10−a) = **1545732**.
+- I checked this two ways: by expanding the generating function separately, and by listing all words of length 3 and 4 by hand.
+
+**RING**
+- On the circle there are two arcs P and Q with |P| + |Q| = 10.
+- For p, q ≥ 1, the number of valid arc pairs is V(p,q) = E′(p)·E′(q). Summed over p = 1..9 this gives 175824.
+- If one arc is empty, the other arc must also not start with "DB". So V(0,10) = E(10) − E(8) = 29698 − 3582 = 26116, and V(10,0) is the same.
+- The total over all arc pairs is ΣV = 228056.
+- Each word has 2 A's and 12 rotations, so RING = (12/2)·ΣV = **1368336**.
+- I confirmed this with the direct placement sum Σ(11−p)·V(p, 10−p), and with a hand check at length 4.
+
+**NECKLACE**
+- Use Burnside's lemma. With exactly two A's, only the identity rotation and the rotation by 6 can fix a word.
+- The rotation by 6 fixes 6·E(5) = 900 valid words.
+- NECKLACE = (1368336 + 900)/12 = **114103**. This equals (228056 + 150)/2, counting unordered arc pairs.
+
+ANSWER: 1545732 | 1368336 | 114103

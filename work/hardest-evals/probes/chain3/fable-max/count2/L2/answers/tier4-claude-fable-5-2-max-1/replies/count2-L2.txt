@@ -1,0 +1,25 @@
+**Method.** The letter A appears in only one forbidden block (CDCA, as its last letter), so I split each word at its two A's into A-free segments over {B, C, D}.
+
+- f(n) = number of length-n words over {B, C, D} avoiding CC, DBB, BDDC.
+- g(n) = those that also do not end in CDC (required for any segment followed by an A).
+
+Counting by last letter gives f(n) = 2f(n−1) + 2f(n−2) − f(n−3) − 2f(n−4) + f(n−6), and the number ending in CDC equals the number of length-(n−2) words ending in C.
+
+| n | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| f(n) | 1 | 3 | 8 | 21 | 53 | 134 | 338 | 852 | 2148 | 5415 | 13651 |
+| g(n) | 1 | 3 | 8 | 20 | 51 | 128 | 324 | 816 | 2057 | 5186 | 13073 |
+
+**LINE.** A word is S0 A S1 A S2 with lengths summing to 10, where S0 and S1 are counted by g and S2 by f:
+
+LINE = Σ g(a)·g(b)·f(c) over a+b+c = 10 = **1223037** (computed in two different convolution orders, same result).
+
+**RING.** The two A's cut the circle into two segments of lengths a and 10−a, both followed by an A, so both counted by g. There are 11−a placements for each a:
+
+RING = Σ (11−a)·g(a)·g(10−a) = 6·Σ g(a)·g(10−a) = 6·172246 = **1033476**.
+
+**NECKLACE.** By Burnside, only the identity and the rotation by 6 fix any word, since a period d needs 12/d to divide 2. Words fixed by rotation by 6 are uu, with u a ring-valid length-6 word with one A: 6·g(5) = 768.
+
+NECKLACE = (1033476 + 768) / 12 = **86187**.
+
+ANSWER: 1223037 | 1033476 | 86187

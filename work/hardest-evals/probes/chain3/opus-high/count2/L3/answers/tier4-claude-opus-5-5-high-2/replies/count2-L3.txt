@@ -1,0 +1,29 @@
+**LINE** = 61354814, **RING** = 52048000, **NECKLACE** = 3469898. This was worked out by hand, not run in code. Small cases (lengths 4 and 5) were checked against direct enumeration and matched.
+
+**Splitting the word at the A's**
+
+Every forbidden block that contains A is DA or CADB. The other blocks (CDDC, BDD, BCDC) use only B, C and D, so they can never cross an A.
+
+So write the word as S0 A S1 A S2 A S3, where each Si is a string over {B, C, D}. The rules become:
+- Each Si avoids CDDC, BDD and BCDC.
+- Any Si followed by an A must not end in D (because DA is forbidden).
+- If Si ends in C, the next segment must not start with DB (because CADB is forbidden).
+
+**Segment counts**
+
+A small automaton over {B, C, D} counts the valid segments of each length by how they end (in C, or in neither C nor D) and by whether they start with DB.
+
+This gives a 2×2 transfer matrix K(z), indexed by whether the previous segment ended in C. Its entries are generating functions in the segment length. Let t = tr K and d = det K.
+
+- The trace starts 1, 2, 6, 17, 47, 133, …
+- The determinant starts 0, 0, 0, 0, 0, 2, 5, 15, 41, 115, 320, 891, 2479.
+
+**Assembling the three answers** (12 non-A letters in total)
+
+- **LINE:** the count is the z¹² coefficient of e_O·K³·v, where v handles the last segment S3. By Cayley–Hamilton, K³ = (t² − d)K − td·I. This gives LINE = 61437629 − 82815 = 61354814.
+- **RING:** let T be the number of valid cyclic triples (S1, S2, S3). Then T = [z¹²] tr K³ = [z¹²](t³ − 3dt) = 10457510 − 47910 = 10409600. Choosing one of the 3 A's and its position gives 3·RING = 15·T, so RING = 5T = 52048000.
+- **NECKLACE:** use Burnside's lemma. A rotation can only fix a word if its period is 5 or 15, since the 3 A's must split evenly.
+  - Period 5 means a 5-letter ring with exactly one A. There are 5 × 47 = 235 of these.
+  - The count is (52048000 + 2·235)/15 = 3469898.
+
+ANSWER: 61354814 | 52048000 | 3469898

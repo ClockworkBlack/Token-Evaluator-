@@ -1,0 +1,14 @@
+The three counts are LINE = 72564, RING = 53620, NECKLACE = 3841. I worked these by hand without running code, so they rest on the derivations below.
+
+**Reduction.** Write the word as x₁…x₁₀ (the B/C letters) with A-runs a₀, a₁, …, a₁₀ between them, summing to 4. The forbidden blocks become three local rules on the gaps:
+- BB needs gap ≥ 2 between the two Bs (this also excludes BAB).
+- If gap i is 0 and gap i+1 is ≥ 1, then x_{i+1} = C (this is CBA).
+- A C followed by a gap ≥ 3 is forbidden (CAAA).
+
+**LINE.** A transfer-matrix DP over the states (B with gap 0 / 1 / ≥2, C with gap 0 / 1–2), tracking A-count as a polynomial truncated at degree 4, gives the totals by A-count in a₁…a₁₀: 144, 1075, 5013, 17312, 49020 for degrees 0–4. Summing these (a₀ takes the remainder) gives 72564. As a check, the degree-1 total 1075 matches a direct count.
+
+**RING.** Let N be the number of valid labelled configurations on a 10-cycle with gaps summing to 4. Each word corresponds to one such configuration plus a split of the wrap-around gap, so RING = (14/10)·N. Enumerating gap patterns (4; 3+1; 2+2; 2+1+1; 1+1+1+1) gives N = 0 + 550 + 3380 + 22900 + 11470 = 38300, so RING = 53620.
+
+**NECKLACE.** By Burnside, N_cl = (1/14)·Σ_{g|14} φ(14/g)·V(g), where V(g) counts valid words of period g. Only g = 14 and g = 7 contribute, because 4 A's must be divisible by 14/g. V(7) = (7/5)·110 = 154, using 110 valid configurations on a 5-cycle. So N_cl = (53620 + 154)/14 = 3841.
+
+ANSWER: 72564 | 53620 | 3841

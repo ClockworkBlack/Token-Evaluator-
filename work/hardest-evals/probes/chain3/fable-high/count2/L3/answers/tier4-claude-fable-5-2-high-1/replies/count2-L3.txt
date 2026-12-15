@@ -1,0 +1,27 @@
+**Approach.** The letter A can never follow C (block CA), and no other forbidden block contains A, so the three A's cut the word into independent A-free blocks over {B, C, D}.
+
+Let f(n) be the number of A-free words of length n avoiding DCDC, CCD, CDDB, BCD, and g(n) the number of those not ending in C (required when an A follows). A suffix automaton (states B, C, D, CC/BC, CD, CDD, DC, DCD) gives:
+
+| n | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| f(n) | 1 | 3 | 9 | 25 | 67 | 179 | 480 | 1288 | 3456 | 9272 | 24877 | 66746 | 179081 |
+| g(n) | 1 | 2 | 6 | 16 | 43 | 115 | 307 | 824 | 2211 | 5931 | 15912 | 42693 | 114546 |
+
+(Checked directly for small n: f(3) = 27 − 2 = 25 and f(4) = 81 − 14 = 67.)
+
+Three-fold convolution g\*g\*g, for total lengths 0 to 12:
+1, 6, 30, 128, 501, 1845, 6501, 22164, 73632, 239581, 766335, 2416467, 7527940.
+
+**LINE.** A word is u0 A u1 A u2 A u3, with u0, u1, u2 not ending in C and u3 unrestricted:
+LINE = Σₖ (g\*g\*g)(k) · f(12−k) = 46305560.
+
+**RING.** Words ending in A are u1 A u2 A u3 A with all three blocks not ending in C, giving N = (g\*g\*g)(12) = 7527940. Each ring word has exactly 3 of its 15 rotations ending in A, so RING = 15N/3 = 5N = 37639700.
+
+**NECKLACE.** By Burnside over the 15 rotations:
+- Identity fixes all 37639700 ring words.
+- Rotations by 5 and 10 fix words of the form v³, where v has length 5 with one A: 5 · g(4) = 215 each.
+- All other rotations would need the A-count to be a multiple of 5 or 15, so they fix none.
+
+NECKLACE = (37639700 + 2 · 215) / 15 = 2509342.
+
+ANSWER: 46305560 | 37639700 | 2509342

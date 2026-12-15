@@ -1,0 +1,4 @@
+tier4-claude-haiku-5-5-low-1 0/1  count2-L1 FAIL
+TASKS {"count2-L1": 0.0}
+SCORE 0/1
+count2-L1: 0 of 3 numbers right

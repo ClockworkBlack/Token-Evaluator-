@@ -1,0 +1,49 @@
+**LINE = 56696, RING = 38185, NECKLACE = 2739**
+
+**Structure of a valid word.** Split the word into maximal runs of A and maximal segments of non-A letters (B and C).
+
+- Because BC is forbidden, every non-A segment has the form C^i B^j.
+- Because BBBB is forbidden, j ≤ 3.
+- The rules that involve A only act where a segment meets an A-run:
+  - **AAAB:** an A-run of length 3 or more must be followed by a segment that starts with C.
+  - **CAA:** an A-run of length 2 or more must be preceded by a segment that ends with B. At the very start of a line, nothing may precede it.
+
+**Segment counts.** These count the segments of length n ≥ 1 of each kind:
+
+| Kind | Count | Generating function |
+|---|---|---|
+| any segment (f) | min(n+1, 4) | F = x(2+x+x²)/(1−x) |
+| must start with C (s) | min(n, 4) | S = x(1+x+x²+x³)/(1−x) |
+| must end with B (e) | min(n, 3) | E = x(1+x+x²)/(1−x) |
+
+For a line, the two end segments may also be empty, which adds 1 to each series.
+
+**LINE.** There are 10 non-A letters. Go through the compositions of 4 into A-run lengths and multiply the segment series:
+
+- k = 1, (4): 85
+- k = 2: (1,3) gives 886, (3,1) gives 908, (2,2) gives 780, total 2574
+- k = 3: (1,1,2) and (1,2,1) give 6396 each, (2,1,1) gives 6830, total 19622
+- k = 4, (1,1,1,1): 34415
+
+The total is 85 + 2574 + 19622 + 34415 = **56696**. Each term was computed twice, by direct convolution and by closed-form coefficient extraction, and both agreed.
+
+**RING.** On the circle every segment is non-empty and the constraints wrap around. Let L_k be the number of linear sequences (a₁, S₁, …, a_k, S_k) that start at the beginning of an A-run. Each ring word with k A-runs is counted k times this way, once per run start, and there are 14 positions for that start. So the number of ring words with k A-runs is 14·L_k/k.
+
+| k | L_k | Ring words |
+|---|---|---|
+| 1 | 3 | 42 |
+| 2 | 78 + 78 + 63 = 219 | 1533 |
+| 3 | 3 · 907 = 2721 | 12698 |
+| 4 | 6832 | 23912 |
+
+The total is **38185**.
+
+**NECKLACE.** Use Burnside's lemma over the rotations of 14 positions. A word fixed by a nontrivial rotation must repeat a block, and the 4 A's must split evenly over the copies. So only period 7 is possible: u repeated twice, with u of length 7 containing 2 A's and valid around a 7-cycle.
+
+- u with one A-run AA: 7 · 3 = 21
+- u with two single A's: 7 · 40 / 2 = 140
+- Words of period 7: 161
+
+The number of necklaces is (38185 + 161)/14 = **2739**. As a check, counting necklaces separately for each k gives 3 + 111 + 907 + 1718 = 2739.
+
+ANSWER: 56696 | 38185 | 2739

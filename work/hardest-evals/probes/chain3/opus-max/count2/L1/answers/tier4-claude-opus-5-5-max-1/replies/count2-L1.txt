@@ -1,0 +1,31 @@
+**LINE = 25865, RING = 16037, NECKLACE = 1153.** I worked these out by hand with segment generating functions and checked the line and ring counts a second way.
+
+**Structure.** Write the word as S0 A S1 A S2 A S3 A S4. Each Si is a string of B and C, and the Si have total length 10.
+- Forbidding BC forces each Si to be C^a B^b. Forbidding CCC forces a ≤ 2.
+- Forbidding ABA means an inner segment (S1 to S3) cannot be exactly "B".
+- Forbidding CAAC means an empty inner segment Si cannot have Si−1 ending in C and Si+1 starting with C.
+
+**Generating functions** (z counts length):
+- End segment: (1+z+z²)/(1−z)
+- Inner segment: (1+2z²)/(1−z)
+- Segment ending in C ("C" or "CC"): z+z²
+- Segment starting with C: z(1+z)/(1−z)
+
+**LINE.** Ignoring the CAAC rule, the count is [z¹⁰] F_end²·F_int³ = 28080. Inclusion–exclusion over CAAC violations:
+- Violation at S1: 717.
+- Violation at S2: 789.
+- Violation at S3: 717.
+- Violations at both S1 and S3: 8.
+
+So LINE = 28080 − 717 − 789 − 717 + 8 = **25865**. A second count with a 3-state segment automaton (each step tracks whether the last segment ends in C, or is empty right after one that does) gave the same 25865.
+
+**RING.** Around the circle there are 4 segments, all inner.
+- Ignoring CAAC: [z¹⁰] F_int⁴ = 4902.
+- Each of the 4 possible violations: 80.
+- Two violations at once would need total length at most 4, so there are none.
+
+That gives 4902 − 320 = 4582 ring words that start with A. The trace of the 4th power of the same automaton also gives 4582. Pairing each word with one of its 4 A's gives 4·RING = 14·4582, so RING = **16037**.
+
+**NECKLACE.** I used Burnside's lemma over the 14 rotations. Besides the identity, only rotation by 7 can fix a word, because the number of A's (4) must be divisible by the number of repeats. The words fixed by rotation by 7 are uu, where u is a valid ring word of length 7 with 2 A's. There are 30 such u starting with A, so 7·30/2 = 105 of them. NECKLACE = (16037 + 105)/14 = **1153**.
+
+ANSWER: 25865 | 16037 | 1153

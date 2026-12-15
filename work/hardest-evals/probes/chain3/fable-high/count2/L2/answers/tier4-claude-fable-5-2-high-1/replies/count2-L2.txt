@@ -1,0 +1,38 @@
+**Approach.** Only one forbidden block contains A (CDCA, with A at its end), so a word with exactly two A's is determined by its A-free segments over {B, C, D}:
+
+- every segment must avoid BDDC, DBB, CC;
+- a segment that is followed by an A must also not end in CDC.
+
+**Counting segments.** Let f(n) be the number of length-n words over {B, C, D} avoiding BDDC, DBB, CC, and c(n) the number of those ending in C. I tracked these with a suffix automaton on states B, DB, BD, BDD, D, C:
+
+- B' = B + C
+- DB' = BD + BDD + D
+- BD' = B + DB
+- BDD' = BD
+- D' = C + BDD + D
+- C' = B + DB + BD + D
+
+| n | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| f(n) | 1 | 3 | 8 | 21 | 53 | 134 | 338 | 852 | 2148 | 5415 | 13651 |
+| c(n) | 0 | 1 | 2 | 6 | 14 | 36 | 91 | 229 | 578 | 1457 | 3673 |
+
+A valid word ending in CDC is a valid word ending in C with DC appended (always allowed), so the number of segments not ending in CDC is g(n) = f(n) − c(n−2):
+
+g(0..10) = 1, 3, 8, 20, 51, 128, 324, 816, 2057, 5186, 13073.
+
+**LINE.** The word is S0 A S1 A S2 with lengths summing to 10; S0 and S1 are counted by g, S2 by f.
+
+With G2(m) = Σ g(a)g(m−a): 1, 6, 25, 88, 286, 882, 2632, 7664, 21915, 61786, 172246 for m = 0..10.
+
+LINE = Σ G2(m)·f(10−m) = 13651 + 32490 + 53700 + 74976 + 96668 + 118188 + 139496 + 160944 + 175320 + 185358 + 172246 = **1223037**.
+
+**RING.** Both segments are followed by an A. Summing over the 12−d placements of A's at distance d and using the symmetry d ↔ 12−d:
+
+RING = 6 · Σ g(k)g(10−k) = 6 · 172246 = **1033476**.
+
+**NECKLACE.** By Burnside, only the identity and the rotation by 6 fix any word with exactly two A's. A word fixed by rotation by 6 is uu with one A in u and the same length-5 segment twice: 6 · g(5) = 768 words.
+
+NECKLACE = (1033476 + 768) / 12 = **86187**.
+
+ANSWER: 1223037 | 1033476 | 86187

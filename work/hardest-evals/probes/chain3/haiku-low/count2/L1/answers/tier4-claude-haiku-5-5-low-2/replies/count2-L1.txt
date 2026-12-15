@@ -1,0 +1,7 @@
+The three counts are LINE = 56696, RING = 38185, NECKLACE = 2739. I computed these by hand, since no tools were available.
+
+- **LINE:** I ran a transfer-matrix DP over 8 automaton states, tracking the A-count up to 4. I checked it against an independent count that splits words into A-runs and the B/C gaps between them, and the two agree.
+- **RING:** The same run-and-gap decomposition, applied cyclically, gives 42 + 1533 + 12698 + 23912 = 38185.
+- **NECKLACE:** By Burnside over the 14 rotations, only the identity and the rotation by 7 have fixed words. The rotation-by-7 fixed count is 161, so NECKLACE = (38185 + 161)/14 = 2739, which is an integer.
+
+ANSWER: 56696 | 38185 | 2739

@@ -1,0 +1,11 @@
+I worked this out by hand with no tools, so treat the numbers as careful hand results rather than machine-verified ones.
+
+**Method**
+
+- **LINE:** Split each word into maximal A-runs and the non-A segments between them. Each non-A segment has the form C^i B^j with i ≤ 2, since BC and CCC are forbidden. A segment is one of three types: CC, CB, or BB. Single-A runs forbid BB→BB and CB→BB across them, and length-2 runs forbid CC→CC and CC→CB. I summed these with generating functions in the non-A length (10 letters) over all compositions of 4 A's into runs: (4) gives 81, the k=2 compositions give 660 + 660 + 758, the k=3 compositions give 2635 + 2614 + 2761, and (1,1,1,1) gives 7799.
+- **RING:** Transfer-matrix trace over the cyclic run/segment structure, with the number of words for k runs equal to 14·C_k/k. C_1 = 3, C_2 = 169, C_3 = 978, C_4 = 1240, giving 42 + 1183 + 4564 + 4340 = 10129.
+- **NECKLACE:** Burnside over the rotation group of order 14. Only the identity and the rotation by 7 have fixed words, and the latter count is 77 (words of period 7 with 2 A's per block). So (10129 + 77)/14 = 729.
+
+I checked the segment model and the generating-function formulas against direct enumeration at small non-A totals (2 and 3) for each composition, and the results matched. The degree-10 arithmetic was rechecked term by term, but a slip in the large sums is still possible.
+
+ANSWER: 17968 | 10129 | 729

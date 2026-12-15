@@ -1,0 +1,50 @@
+**Approach.** Split each word at its A-runs. Each maximal stretch of B/C letters must avoid BC and BBBB, so it has the form C^i B^j with j ≤ 3. The other two blocks only constrain what sits next to an A-run:
+
+- CAA: an A-run of length ≥ 2 cannot follow a stretch ending in C (a pure-C stretch, type P).
+- AAAB: an A-run of length ≥ 3 cannot precede a stretch starting with B (a pure-B stretch, type Q).
+
+So each B/C stretch's allowed types depend only on the two A-runs beside it, and the count is a coefficient of x^10 (10 non-A letters) in a product of generating functions, summed over the compositions of 4 into A-runs.
+
+With s = 1/(1−x) and T = 1+x+x²+x³, the generating functions by length are:
+
+- F = T·s (any stretch, possibly empty)
+- A1 = F − 1 (any non-empty stretch)
+- U = (1+x²+x³)·s (empty or not type P)
+- V = (1+x²+x³+x⁴)·s (empty or not type Q)
+- QM = (x+x²+x³)·s (non-empty, not P)
+- PM = x·T·s (non-empty, not Q)
+- M = x·(x+x²+x³)·s (mixed C^i B^j with i, j ≥ 1)
+
+**1. LINE** (end stretches may be empty):
+
+| A-run composition | Product | [x^10] |
+|---|---|---|
+| (4) | U·V | 85 |
+| (1,3) | F·QM·V | 886 |
+| (3,1) | U·PM·F | 908 |
+| (2,2) | U·QM·F | 780 |
+| (1,1,2) and (1,2,1) | 2·F²·A1·QM | 12792 |
+| (2,1,1) | U·A1²·F | 6830 |
+| (1,1,1,1) | F²·A1³ | 34415 |
+
+LINE = 56696.
+
+**2. RING** (all stretches non-empty, constraints cyclic). Let S_k be the words that begin at the start of an A-run and have k A-runs; then the number of ring words with k runs is 14·|S_k|/k.
+
+| k | Products | \|S_k\| | Ring words |
+|---|---|---|---|
+| 1 | M | 3 | 42 |
+| 2 | 2·QM·PM + QM² = 78+78+63 | 219 | 1533 |
+| 3 | 3·A1²·QM = 3·907 | 2721 | 12698 |
+| 4 | A1⁴ | 6832 | 23912 |
+
+RING = 38185.
+
+**3. NECKLACE** (Burnside). Only the identity and the rotation by 7 can fix a word, since the A-count 4 is not divisible by 7 or 14. Words fixed by the rotation by 7 are uu, with u a valid ring word of length 7 with 2 A's:
+
+- one A-run: 7·[x^5]QM = 7·3 = 21
+- two A-runs: 7·[x^5]A1²/2 = 7·40/2 = 140
+
+That gives 161 fixed words, so NECKLACE = (38185 + 161)/14 = 2739.
+
+ANSWER: 56696 | 38185 | 2739

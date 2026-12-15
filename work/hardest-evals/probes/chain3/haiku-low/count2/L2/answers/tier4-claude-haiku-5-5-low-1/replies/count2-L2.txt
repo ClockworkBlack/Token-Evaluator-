@@ -1,0 +1,16 @@
+I worked this out by hand without running code, so the numbers rest on a transfer-matrix count and a few consistency checks.
+
+**Approach.** Since the only forbidden block containing A is CDCA, the two A's split the word into non-A segments over {B,C,D}. Within a segment the constraints are CC, DBB and BDDC. A segment directly before an A must also not end in CDC.
+
+- Let f(n) be the number of valid non-A strings of length n. A transfer matrix over the states (last letters relevant to the patterns) gives f(0..10) = 1, 3, 8, 21, 53, 134, 338, 852, 2148, 5415, 13651. Checked by hand at n = 4 (53).
+- Let h(n) be the number of valid strings of length n ending in CDC, which equals C(n−2), where C(k) is the number of valid length-k strings ending in C. Let g(n) = f(n) − h(n), so g(0..10) = 1, 3, 8, 20, 51, 128, 324, 816, 2057, 5186, 13073. Checked at n = 3 and n = 5.
+
+**LINE.** The word is s0 A s1 A s2 with |s0|+|s1|+|s2| = 10. Segments s0 and s1 use g, and s2 uses f. With P(m) = Σ g(a)g(m−a), LINE = Σ P(m)·f(10−m) = 1223037.
+
+**RING.** Let M be the number of valid cyclic words with w1 = A. Rotation gives 12M = 2N, so RING = N = 6M. Here M = P(10) = 172246, since the two arcs between the A's must each avoid ending in CDC. So RING = 1033476.
+
+**NECKLACE.** By Burnside over the 12 rotations, only the identity and the rotation by 6 fix any words, because two A's force a period that is a multiple of 6. For period 6, the word is determined by the position of the first A (6 choices) and a valid length-5 arc not ending in CDC (g(5) = 128 choices). So Fix(rot 6) = 768. Then NECKLACE = (1033476 + 768)/12 = 86187, which is an integer, as a consistency check.
+
+Interpretation: I read the forbidden blocks as contiguous substrings, with CDCA only forbidden when it is followed by the A, and the RING wrap-around as applying to all blocks.
+
+ANSWER: 1223037 | 1033476 | 86187

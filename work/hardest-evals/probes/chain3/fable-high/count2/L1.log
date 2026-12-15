@@ -4,3 +4,6 @@ Plan: 2 run(s) = 1 model(s) x their supported effort(s) x 2 rep(s), suite tier4
 At most 2 model call(s) = 1 family (count2) x 1 level(s) x 2 run(s); --ladder-stop 0: every task is called.
     claude-fable-5-2       high    rep 1  count2-L1  PASS
   claude-fable-5-2       high    rep 1: 1/1 passed, 1 call(s), 0 skipped by the stop rule, 90s wall, $0.424
+    claude-fable-5-2       high    rep 2  count2-L1  PASS
+  claude-fable-5-2       high    rep 2: 1/1 passed, 1 call(s), 0 skipped by the stop rule, 2.1 min wall, $0.607
+Records: /home/user/Token-Evaluator-/work/hardest-evals/probes/chain3/fable-high/count2/L1/runs.jsonl

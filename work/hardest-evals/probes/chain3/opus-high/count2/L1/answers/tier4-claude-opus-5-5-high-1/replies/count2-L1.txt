@@ -1,0 +1,43 @@
+**Answers:** LINE = 25865, RING = 16037, NECKLACE = 1153.
+
+**Approach.** Split each word into maximal runs of one letter. The forbidden blocks then become conditions on the runs:
+- **BC:** a B-run can only be followed by an A-run.
+- **CCC:** every C-run has length 1 or 2.
+- **ABA:** a B-run sitting directly between two A-runs has length at least 2.
+- **CAAC:** an A-run of length exactly 2 cannot have a C on both sides.
+
+A non-A stretch between two A-runs (a separator) must have the form C^c B^m. That gives three types:
+- **X:** pure C (c = 1 or 2). It starts and ends with C. Generating function z + z².
+- **Y:** C-run then B-run (c = 1 or 2, m ≥ 1). It starts with C but does not end with C. Generating function (z² + z³)/(1−z).
+- **Z:** pure B with m ≥ 2. Generating function z²/(1−z).
+
+Here z marks the number of non-A letters. Together, S = X + Y + Z = (z + 2z²)/(1−z).
+
+The A-runs are a composition of 4. There are 10 non-A letters in total, so we need coefficients of z¹⁰.
+
+**LINE.** A prefix before the first A, or a suffix after the last A, has generating function (1+z+z²)/(1−z). I counted each composition of 4 and subtracted the CAAC cases for runs of length 2:
+
+| A-run composition | Count |
+|---|---|
+| (4) | 81 |
+| (1,3) and (3,1) | 2 × 846 = 1692 |
+| (2,2) | 846 − 160 = 686 |
+| the three arrangements of (1,1,2) | 3 × 4392 − (633 + 633 + 789) = 11121 |
+| (1,1,1,1) | 12285 |
+| **Total** | **25865** |
+
+**RING.** Around the circle, the word is k A-runs alternating with k separators. Let N_k be the number of valid cyclic sequences of k (A-run, separator) pairs, starting with an A-run. Rotating the sequence of pairs keeps it valid, so the number of words is the sum of 14·N_k / k.
+
+| k | N_k | Words |
+|---|---|---|
+| 1 | 3 | 42 |
+| 2 | 69 + 69 + (69 − 8) = 199 | 1393 |
+| 3 | 3 × (576 − 76) = 1500 | 7000 |
+| 4 | 2172 | 7602 |
+| **Total** | | **16037** |
+
+**NECKLACE.** I used Burnside's lemma (average the number of words fixed by each rotation). A rotation can fix a word only if the number of A's (4) is a multiple of the number of repeated blocks. So only the identity and the half-turn (rotation by 7) fix any words. Words fixed by the half-turn are uu, where u is a valid length-7 ring word with 2 A's; there are 21 + 84 = 105 of these.
+
+Necklaces = (16037 + 105) / 14 = 1153. The division coming out exact is a consistency check on the RING count.
+
+ANSWER: 25865 | 16037 | 1153

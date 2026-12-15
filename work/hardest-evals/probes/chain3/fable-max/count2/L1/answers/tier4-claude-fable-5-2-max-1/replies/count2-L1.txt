@@ -1,0 +1,28 @@
+**Method.** With exactly 4 A's, the word is a sequence of maximal non‑A runs ("segments") separated by the A's.
+
+- Avoiding BC and CCC forces every segment to be C^i B^j with i ≤ 2. That gives 1 segment of length 0, 2 of length 1 and 3 of each length ≥ 2.
+- ABA forbids a segment equal to "B" when it lies between two A's.
+- CAAC forbids an empty segment between two A's whose previous segment ends in C (so it is C or CC) and whose next segment starts with C.
+
+**LINE.** There are 5 segments of total length 10; the 3 inner ones cannot be "B".
+
+- Ignoring CAAC: 28080 tuples.
+- CAAC at the 1st, 2nd or 3rd inner gap: 717, 789 and 717 tuples.
+- CAAC at both the 1st and 3rd gaps: 8 tuples (the only pair that can co‑occur).
+
+LINE = 28080 − 717 − 789 − 717 + 8 = **25865**. A separate segment‑by‑segment transfer DP gives the same number.
+
+**RING.** First count the valid words starting with A: 4 cyclic segments, none equal to "B", total length 10.
+
+- Ignoring CAAC: 4902 tuples.
+- CAAC at any one of the 4 gaps: 80 tuples each, and no two can co‑occur at total length 10.
+
+So 4902 − 320 = 4582 words start with A. Counting pairs (word, position of an A) two ways gives 4·RING = 14·4582, so RING = **16037**. A case split by number of empty segments (2172 + 2000 + 398 + 12 = 4582) confirms the 4582.
+
+**NECKLACE.** By Burnside, only the identity and the rotation by 7 fix any word, since periods 1 and 2 cannot give exactly 4 A's.
+
+- Rotation by 7 fixes words uu, where u has length 7, 2 A's and is cyclically valid. There are 30 such u starting with A, so 7·30/2 = 105 words in all.
+
+NECKLACE = (16037 + 105) / 14 = **1153**.
+
+ANSWER: 25865 | 16037 | 1153

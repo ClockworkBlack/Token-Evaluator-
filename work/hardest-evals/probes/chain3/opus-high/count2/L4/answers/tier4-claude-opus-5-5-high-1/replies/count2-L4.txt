@@ -1,0 +1,27 @@
+**LINE = 24,453,693, RING = 17,837,296, NECKLACE = 1,114,943.** These were worked out by hand with generating functions; no program was run. The base count and several intermediate coefficients were cross-checked by two independent formulas, and the polynomial recurrences were spot-checked numerically.
+
+**1. Structure of a valid word.** The word is made of 8 letters from {C, D} with an A/B segment in each gap around them.
+- Because AB is forbidden, every A/B segment has the form Bⁱ Aʲ.
+- Because CBB and CBA are forbidden, a segment directly after a C is either some number of A's (possibly none) or a single "B".
+- Let x mark an A and y mark a B. A gap after D (or at the very start) contributes F = 1/((1−x)(1−y)). A gap after C contributes R = 1/(1−x) + y. A C/D letter together with its following gap contributes W = F + R.
+
+**2. The two 4-letter blocks.** CCAD and CADC can only occur around a gap that is exactly "A". I removed them by inclusion–exclusion, treating each forced occurrence as a fixed tile:
+- CCAD, which fixes [C,∅][C,A][D,·], has weight −xF.
+- CADC, which fixes [C,A][D,∅] and forces the next letter to be C, has weight −x.
+- Both at once (CCADC) has weight +x.
+
+The tiling sums satisfy the recurrence Tₙ = W·Tₙ₋₁ − x·Tₙ₋₂ + x·Tₙ₋₃ − xF·Tₙ₋₄.
+
+**3. LINE.** The count is [x⁴y⁴] F·T₈. The count without the two 4-letter blocks is 27,179,872. After the corrections it is **24,453,693**.
+
+**4. RING.** On a circle the tiling sum becomes the power sum p₈ of the roots of λ⁴ − Wλ³ + xλ² − xλ + xF.
+- [x⁴y⁴] p₈ = 8,918,648. This is the number of ring-valid words whose first letter is C or D.
+- Every word has 8 C/D letters out of 16 positions, so the full count is twice that: RING = **17,837,296**.
+
+**5. NECKLACE.** I used Burnside's lemma (average the number of words fixed by each rotation).
+- A rotation by 8 fixes a word only if it is a valid length-8 ring with 2 A and 2 B. There are 1,744 of these (2 × 872).
+- Rotations by 4 and by 12 each fix 24 words: valid length-4 rings with 1 A and 1 B. This was also counted directly.
+- No other non-zero rotation can fix a word, because the quota of 4 A's does not split into smaller repeating units.
+- NECKLACE = (17,837,296 + 1,744 + 2·24) / 16 = **1,114,943**.
+
+ANSWER: 24453693 | 17837296 | 1114943
