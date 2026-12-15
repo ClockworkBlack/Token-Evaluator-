@@ -1,0 +1,31 @@
+**Approach.** Split each word at its 4 A's. The 10 remaining letters fall into gaps of B/C letters.
+
+- BC and CCC forbidden ⇒ every gap has the form CⁱBʲ with i ≤ 2.
+- ABA forbidden ⇒ a gap bounded by A on both sides cannot be exactly "B".
+- CAAC forbidden ⇒ an empty gap may not have a C-ending gap before it and a C-starting gap after it.
+
+Generating functions by gap length (x marks a non-A letter):
+
+- End gap (line only): T = (1+x+x²)/(1−x)
+- Gap between two A's: I = T − x = (1+2x²)/(1−x)
+- Gap ending in C: P = x + x²
+- Gap starting with C: Q = (x+x²)/(1−x)
+
+**LINE** (5 gaps: two end gaps, three interior). Inclusion–exclusion on which interior gap is the empty middle of a CAAC; two adjacent interior gaps cannot both be such middles, and the first and third together give P²Q:
+
+[x¹⁰] ( T²I³ − 2·PQIT − PQT² + P²Q ) = 28080 − 2·717 − 789 + 8 = **25865**
+
+**RING** (4 cyclic gaps, all interior). Ordered gap 4-tuples of total length 10:
+
+S = [x¹⁰] ( I⁴ − 4·PQI ) = 4902 − 4·80 = 4582
+
+(the double-CAAC case would force two gaps of length ≤ 2 each to hold all 10 letters, so it contributes nothing). Each word has 4 A's and 14 rotational placements, so RING = 14·S/4 = **16037**.
+
+**NECKLACE** (Burnside over the 14 rotations). Only the identity and the half-turn can fix a word with exactly 4 A's.
+
+- Identity: 16037.
+- Half-turn: words uu with |u| = 7 and two A's, i.e. gap pairs (g₁,g₂) of total length 5. CAAC cannot occur since the non-empty gap would need to be all C's of length 5. Count = 7·[x⁵]I²/2 = 7·30/2 = 105.
+
+NECKLACE = (16037 + 105)/14 = **1153**
+
+ANSWER: 25865 | 16037 | 1153

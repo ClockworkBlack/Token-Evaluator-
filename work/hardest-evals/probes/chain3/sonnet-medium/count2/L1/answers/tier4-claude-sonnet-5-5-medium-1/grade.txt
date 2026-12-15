@@ -1,0 +1,4 @@
+tier4-claude-sonnet-5-5-medium-1 0/1  count2-L1 FAIL
+TASKS {"count2-L1": 0.0}
+SCORE 0/1
+count2-L1: 2 of 3 numbers right

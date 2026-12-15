@@ -1,0 +1,19 @@
+Results: LINE = 25865, RING = 16037, NECKLACE = 8071. I worked these out by hand, with no code run to cross-check them.
+
+**Setup.** With exactly 4 A's, the non-A letters form segments between the A's. BC and CCC are forbidden, so every non-A segment has the form C^j B^k with j ≤ 2. The segment generating function is T = (1+2z²)/(1−z) when a lone "B" is excluded (that would give ABA).
+
+The other forbidden block, CAAC, becomes a rule on three consecutive segments: (ends in C) – empty – (starts with C). I removed those cases by inclusion–exclusion.
+
+**LINE.** There are 5 segments (two end segments, three internal) with total length 10.
+- Unrestricted count: 28080.
+- CAAC violations at the three internal positions: −1434 (positions 1 and 3) and −789 (position 2).
+- Violations at positions 1 and 3 together: +8.
+- LINE = 28080 − 1434 − 789 + 8 = **25865**.
+
+**RING.** There are 4 cyclic segments of total length 10.
+- N = 4902 − 320 + 0 = 4582 ordered segment sequences.
+- Marking one A in each word gives 14·N pairs, and each word has 4 A's, so the word count is 14·N/4 = 7·4582/2 = **16037**.
+
+**NECKLACE.** By Burnside, only the identity and rotation by 7 can fix a word with 4 A's. Rotation by 7 fixes words of the form uu, where u has length 7 and 2 A's. There are 105 of these, from 30 segment pairs: 7·30/2 = 105. So (16037 + 105)/2 = **8071**.
+
+ANSWER: 25865 | 16037 | 8071
