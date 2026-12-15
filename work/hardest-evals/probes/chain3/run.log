@@ -14,3 +14,4 @@ segment count2 (count2 L1-L12): haiku-low, haiku-max, sonnet-medium, sonnet-max,
   fable-max     count2    done: horizon L3
   sonnet-max    count2    done: horizon L3
   opus-max      count2    done: horizon L4
+  fable-high    count2    done: horizon L7

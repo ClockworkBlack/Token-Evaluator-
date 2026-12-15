@@ -1,0 +1,4 @@
+tier4-claude-fable-5-2-high-2 0/1  count2-L8 FAIL
+TASKS {"count2-L8": 0.0}
+SCORE 0/1
+count2-L8: no ANSWER line
