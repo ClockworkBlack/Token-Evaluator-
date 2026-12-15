@@ -1,0 +1,539 @@
+{
+ "items": {
+  "count2-L10-r1": {
+   "checks": {
+    "selfcheck": true,
+    "solver": true
+   },
+   "ok": true,
+   "seconds": 1.36,
+   "why": ""
+  },
+  "count2-L10-r2": {
+   "checks": {
+    "selfcheck": true,
+    "solver": true
+   },
+   "ok": true,
+   "seconds": 0.83,
+   "why": ""
+  },
+  "count2-L10-r3": {
+   "checks": {
+    "selfcheck": true,
+    "solver": true
+   },
+   "ok": true,
+   "seconds": 4.11,
+   "why": ""
+  },
+  "count2-L11-r1": {
+   "checks": {
+    "selfcheck": true,
+    "solver": true
+   },
+   "ok": true,
+   "seconds": 7.4,
+   "why": ""
+  },
+  "count2-L11-r2": {
+   "checks": {
+    "selfcheck": true,
+    "solver": true
+   },
+   "ok": true,
+   "seconds": 5.96,
+   "why": ""
+  },
+  "count2-L11-r3": {
+   "checks": {
+    "selfcheck": true,
+    "solver": true
+   },
+   "ok": true,
+   "seconds": 5.98,
+   "why": ""
+  },
+  "count2-L12-r1": {
+   "checks": {
+    "selfcheck": true,
+    "solver": true
+   },
+   "ok": true,
+   "seconds": 39.29,
+   "why": ""
+  },
+  "count2-L12-r2": {
+   "checks": {
+    "selfcheck": true,
+    "solver": true
+   },
+   "ok": true,
+   "seconds": 31.69,
+   "why": ""
+  },
+  "count2-L12-r3": {
+   "checks": {
+    "selfcheck": true,
+    "solver": true
+   },
+   "ok": true,
+   "seconds": 39.02,
+   "why": ""
+  },
+  "count2-L9-r1": {
+   "checks": {
+    "selfcheck": true,
+    "solver": true
+   },
+   "ok": true,
+   "seconds": 7.15,
+   "why": ""
+  },
+  "count2-L9-r2": {
+   "checks": {
+    "selfcheck": true,
+    "solver": true
+   },
+   "ok": true,
+   "seconds": 8.37,
+   "why": ""
+  },
+  "count2-L9-r3": {
+   "checks": {
+    "selfcheck": true,
+    "solver": true
+   },
+   "ok": true,
+   "seconds": 14.5,
+   "why": ""
+  },
+  "game-L10-r1": {
+   "checks": {
+    "aperiodic (X1)": true,
+    "decoys >= 2 (distinct moves)": true,
+    "exactly one winning move": true,
+    "no-move sentence matches rules": true,
+    "selfcheck": true,
+    "solver": true
+   },
+   "ok": true,
+   "seconds": 40.63,
+   "why": ""
+  },
+  "game-L10-r2": {
+   "checks": {
+    "aperiodic (X1)": true,
+    "decoys >= 2 (distinct moves)": true,
+    "exactly one winning move": true,
+    "no-move sentence matches rules": true,
+    "selfcheck": true,
+    "solver": true
+   },
+   "ok": true,
+   "seconds": 40.72,
+   "why": ""
+  },
+  "game-L10-r3": {
+   "checks": {
+    "aperiodic (X1)": true,
+    "decoys >= 2 (distinct moves)": true,
+    "exactly one winning move": true,
+    "no-move sentence matches rules": true,
+    "selfcheck": true,
+    "solver": true
+   },
+   "ok": true,
+   "seconds": 40.6,
+   "why": ""
+  },
+  "game-L11-r1": {
+   "checks": {
+    "aperiodic (X1)": true,
+    "decoys >= 3 (distinct moves)": true,
+    "exactly one winning move": true,
+    "no-move sentence matches rules": true,
+    "selfcheck": true,
+    "solver": true,
+    "take set lacks 1": true,
+    "winning move is a split": true
+   },
+   "ok": true,
+   "seconds": 40.45,
+   "why": ""
+  },
+  "game-L11-r2": {
+   "checks": {
+    "aperiodic (X1)": true,
+    "decoys >= 3 (distinct moves)": true,
+    "exactly one winning move": true,
+    "no-move sentence matches rules": true,
+    "selfcheck": true,
+    "solver": true,
+    "take set lacks 1": true,
+    "winning move is a split": true
+   },
+   "ok": true,
+   "seconds": 40.5,
+   "why": ""
+  },
+  "game-L11-r3": {
+   "checks": {
+    "aperiodic (X1)": true,
+    "decoys >= 3 (distinct moves)": true,
+    "exactly one winning move": true,
+    "no-move sentence matches rules": true,
+    "selfcheck": true,
+    "solver": true,
+    "take set lacks 1": true,
+    "winning move is a split": true
+   },
+   "ok": true,
+   "seconds": 40.52,
+   "why": ""
+  },
+  "game-L12-r1": {
+   "checks": {
+    "aperiodic (X1)": true,
+    "decoys >= 4 (distinct moves)": true,
+    "every heap value >= 2": true,
+    "exactly one winning move": true,
+    "heap values pairwise different": true,
+    "no-move sentence matches rules": true,
+    "selfcheck": true,
+    "solver": true
+   },
+   "ok": true,
+   "seconds": 41.65,
+   "why": ""
+  },
+  "game-L12-r2": {
+   "checks": {
+    "aperiodic (X1)": true,
+    "decoys >= 4 (distinct moves)": true,
+    "every heap value >= 2": true,
+    "exactly one winning move": true,
+    "heap values pairwise different": true,
+    "no-move sentence matches rules": true,
+    "selfcheck": true,
+    "solver": true
+   },
+   "ok": true,
+   "seconds": 41.77,
+   "why": ""
+  },
+  "game-L12-r3": {
+   "checks": {
+    "aperiodic (X1)": true,
+    "decoys >= 4 (distinct moves)": true,
+    "every heap value >= 2": true,
+    "exactly one winning move": true,
+    "heap values pairwise different": true,
+    "no-move sentence matches rules": true,
+    "selfcheck": true,
+    "solver": true
+   },
+   "ok": true,
+   "seconds": 41.74,
+   "why": ""
+  },
+  "game-L9-r1": {
+   "checks": {
+    "aperiodic (X1)": true,
+    "exactly one winning move": true,
+    "no-move sentence matches rules": true,
+    "selfcheck": true,
+    "solver": true
+   },
+   "ok": true,
+   "seconds": 40.41,
+   "why": ""
+  },
+  "game-L9-r2": {
+   "checks": {
+    "aperiodic (X1)": true,
+    "exactly one winning move": true,
+    "no-move sentence matches rules": true,
+    "selfcheck": true,
+    "solver": true
+   },
+   "ok": true,
+   "seconds": 40.77,
+   "why": ""
+  },
+  "game-L9-r3": {
+   "checks": {
+    "aperiodic (X1)": true,
+    "exactly one winning move": true,
+    "no-move sentence matches rules": true,
+    "selfcheck": true,
+    "solver": true
+   },
+   "ok": true,
+   "seconds": 40.42,
+   "why": ""
+  },
+  "logic2-L10-r1": {
+   "checks": {
+    "count_solutions": true,
+    "search_class": true,
+    "selfcheck": true,
+    "solver": true
+   },
+   "ok": true,
+   "seconds": 398.44,
+   "why": ""
+  },
+  "logic2-L10-r2": {
+   "checks": {
+    "count_solutions": true,
+    "search_class": true,
+    "selfcheck": true,
+    "solver": true
+   },
+   "ok": true,
+   "seconds": 161.34,
+   "why": ""
+  },
+  "logic2-L10-r3": {
+   "checks": {
+    "count_solutions": true,
+    "search_class": true,
+    "selfcheck": true,
+    "solver": true
+   },
+   "ok": true,
+   "seconds": 34.77,
+   "why": ""
+  },
+  "logic2-L11-r1": {
+   "checks": {
+    "count_solutions": true,
+    "search_class": true,
+    "selfcheck": true,
+    "solver": true
+   },
+   "ok": true,
+   "seconds": 136.37,
+   "why": ""
+  },
+  "logic2-L11-r2": {
+   "checks": {
+    "count_solutions": true,
+    "search_class": true,
+    "selfcheck": true,
+    "solver": true
+   },
+   "ok": true,
+   "seconds": 210.18,
+   "why": ""
+  },
+  "logic2-L11-r3": {
+   "checks": {
+    "count_solutions": true,
+    "search_class": true,
+    "selfcheck": true,
+    "solver": true
+   },
+   "ok": true,
+   "seconds": 556.13,
+   "why": ""
+  },
+  "logic2-L12-r1": {
+   "checks": {
+    "count_solutions": true,
+    "search_class": true,
+    "selfcheck": true,
+    "solver": true
+   },
+   "ok": true,
+   "seconds": 112.92,
+   "why": ""
+  },
+  "logic2-L12-r2": {
+   "checks": {
+    "count_solutions": true,
+    "search_class": true,
+    "selfcheck": true,
+    "solver": true
+   },
+   "ok": true,
+   "seconds": 641.76,
+   "why": ""
+  },
+  "logic2-L12-r3": {
+   "checks": {
+    "count_solutions": true,
+    "search_class": true,
+    "selfcheck": true,
+    "solver": true
+   },
+   "ok": true,
+   "seconds": 342.05,
+   "why": ""
+  },
+  "logic2-L9-r1": {
+   "checks": {
+    "count_solutions": true,
+    "search_class": true,
+    "selfcheck": true,
+    "solver": true
+   },
+   "ok": true,
+   "seconds": 358.01,
+   "why": ""
+  },
+  "logic2-L9-r2": {
+   "checks": {
+    "count_solutions": true,
+    "search_class": true,
+    "selfcheck": true,
+    "solver": true
+   },
+   "ok": true,
+   "seconds": 134.93,
+   "why": ""
+  },
+  "logic2-L9-r3": {
+   "checks": {
+    "count_solutions": true,
+    "search_class": true,
+    "selfcheck": true,
+    "solver": true
+   },
+   "ok": true,
+   "seconds": 729.98,
+   "why": ""
+  },
+  "unlock-L10-r1": {
+   "checks": {
+    "exactly one passing input": true,
+    "near-unlocks >= 3": true,
+    "selfcheck": true,
+    "solver": true
+   },
+   "ok": true,
+   "seconds": 0.67,
+   "why": ""
+  },
+  "unlock-L10-r2": {
+   "checks": {
+    "exactly one passing input": true,
+    "near-unlocks >= 3": true,
+    "selfcheck": true,
+    "solver": true
+   },
+   "ok": true,
+   "seconds": 0.85,
+   "why": ""
+  },
+  "unlock-L10-r3": {
+   "checks": {
+    "exactly one passing input": true,
+    "near-unlocks >= 3": true,
+    "selfcheck": true,
+    "solver": true
+   },
+   "ok": true,
+   "seconds": 0.47,
+   "why": ""
+  },
+  "unlock-L11-r1": {
+   "checks": {
+    "exactly one passing input": true,
+    "near-unlocks >= 6": true,
+    "selfcheck": true,
+    "solver": true
+   },
+   "ok": true,
+   "seconds": 0.74,
+   "why": ""
+  },
+  "unlock-L11-r2": {
+   "checks": {
+    "exactly one passing input": true,
+    "near-unlocks >= 6": true,
+    "selfcheck": true,
+    "solver": true
+   },
+   "ok": true,
+   "seconds": 0.92,
+   "why": ""
+  },
+  "unlock-L11-r3": {
+   "checks": {
+    "exactly one passing input": true,
+    "near-unlocks >= 6": true,
+    "selfcheck": true,
+    "solver": true
+   },
+   "ok": true,
+   "seconds": 0.59,
+   "why": ""
+  },
+  "unlock-L12-r1": {
+   "checks": {
+    "exactly one passing input": true,
+    "near-unlocks >= 10": true,
+    "selfcheck": true,
+    "solver": true
+   },
+   "ok": true,
+   "seconds": 0.69,
+   "why": ""
+  },
+  "unlock-L12-r2": {
+   "checks": {
+    "exactly one passing input": true,
+    "near-unlocks >= 10": true,
+    "selfcheck": true,
+    "solver": true
+   },
+   "ok": true,
+   "seconds": 0.96,
+   "why": ""
+  },
+  "unlock-L12-r3": {
+   "checks": {
+    "exactly one passing input": true,
+    "near-unlocks >= 10": true,
+    "selfcheck": true,
+    "solver": true
+   },
+   "ok": true,
+   "seconds": 0.81,
+   "why": ""
+  },
+  "unlock-L9-r1": {
+   "checks": {
+    "exactly one passing input": true,
+    "selfcheck": true,
+    "solver": true
+   },
+   "ok": true,
+   "seconds": 0.63,
+   "why": ""
+  },
+  "unlock-L9-r2": {
+   "checks": {
+    "exactly one passing input": true,
+    "selfcheck": true,
+    "solver": true
+   },
+   "ok": true,
+   "seconds": 1.14,
+   "why": ""
+  },
+  "unlock-L9-r3": {
+   "checks": {
+    "exactly one passing input": true,
+    "selfcheck": true,
+    "solver": true
+   },
+   "ok": true,
+   "seconds": 0.46,
+   "why": ""
+  }
+ },
+ "schema": "preverify/1"
+}

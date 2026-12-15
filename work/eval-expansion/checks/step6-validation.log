@@ -1,1 +1,34 @@
 == manifest --write
+    prog, tests, expect, wrongs, att, nclaims = _build_instance(level, seed)
+                                                ~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "/home/user/Token-Evaluator-/tests/tier4-ladder/fam_spec2.py", line 1202, in _build_instance
+    raise RuntimeError("spec2 L%s s%s: no attempt succeeded (%s)" % (level, seed, last))
+RuntimeError: spec2 L19 s2: no attempt succeeded (unit 617 (p) not placeable)
+== xcheck spec2 family 17-20 seeds 1-3
+L17 s3 right 800/800 OK 0.7s
+L18 s1 right 800/800 OK 0.9s
+L18 s2 right 800/800 OK 0.8s
+L18 s3 right 800/800 OK 0.9s
+L19 s1 right 800/800 OK 1.1s
+Traceback (most recent call last):
+  File "/home/user/Token-Evaluator-/work/eval-expansion/tools/xcheck.py", line 10, in <module>
+    g=fam.generate(L,sd); t=time.time()
+  File "/home/user/Token-Evaluator-/tests/tier4-ladder/fam_spec2.py", line 1258, in generate
+    prog, tests, expect, wrongs, att, nclaims = _build_instance(level, seed)
+                                                ~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "/home/user/Token-Evaluator-/tests/tier4-ladder/fam_spec2.py", line 1202, in _build_instance
+    raise RuntimeError("spec2 L%s s%s: no attempt succeeded (%s)" % (level, seed, last))
+RuntimeError: spec2 L19 s2: no attempt succeeded (unit 617 (p) not placeable)
+== xcheck count2 family 17 seeds 1-3
+L17 s1 right 3/3 OK 26.8s
+L17 s2 right 3/3 OK 22.0s
+L17 s3 right 3/3 OK 26.9s
+mismatches 0
+== chain4 preverify
+  preverify unlock-L12-r2    ok
+  preverify unlock-L12-r3    ok
+  preverify logic2-L12-r3    ok
+  preverify logic2-L11-r3    ok
+  preverify logic2-L12-r2    ok
+preverify: 48 of 48 verified; written to /home/user/Token-Evaluator-/work/hardest-evals/probes/chain3/verified.json
+== check4
