@@ -1,0 +1,23 @@
+**Method.** The only forbidden block containing A is CA, so the A's cut the word into independent segments over {B, C, D}. Each segment must avoid CCD, BCD, CDDB, DCDC, and any segment followed by an A must not end in C.
+
+**Segment counts.** A 10-state suffix automaton for the four A-free blocks gives, for lengths n = 0..12:
+
+- f(n), all valid segments: 1, 3, 9, 25, 67, 179, 480, 1288, 3456, 9272, 24877, 66746, 179081
+- g(n), valid segments not ending in C: 1, 2, 6, 16, 43, 115, 307, 824, 2211, 5931, 15912, 42693, 114546
+
+Checks: f(5) and f(6) were confirmed by a separate inclusion–exclusion count, and both sequences satisfy the recurrence a(n) = 3a(n−1) − a(n−2) + a(n−3) − a(n−4) − 2a(n−5) + a(n−6) derived independently from the automaton.
+
+**LINE.** A word is S0 A S1 A S2 A S3 with segment lengths summing to 12, where S0, S1, S2 are counted by g and S3 by f.
+
+- Threefold convolution of g, G3(m) for m = 0..12: 1, 6, 30, 128, 501, 1845, 6501, 22164, 73632, 239581, 766335, 2416467, 7527940
+- LINE = Σ G3(m)·f(12−m) = 46305560 (the same total came out when the convolution was done in a different order).
+
+**RING.** On the circle there are three segments, all followed by an A, so all counted by g. Fixing an A at position 15 gives G3(12) = 7527940 words; counting (word, chosen A) pairs gives 3·RING = 15·G3(12).
+
+- RING = 5 · 7527940 = 37639700
+
+**NECKLACE.** By Burnside over the 15 rotations, only rotations by 0, 5 and 10 fix any word (three A's force the period to be 5 or 15). A period-5 word is a 5-letter block with one A repeated three times: 5 positions for the A times g(4) = 43 segments = 215 words.
+
+- NECKLACE = (37639700 + 2·215) / 15 = 2509342
+
+ANSWER: 46305560 | 37639700 | 2509342

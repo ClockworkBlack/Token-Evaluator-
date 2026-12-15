@@ -1,0 +1,32 @@
+**LINE = 46305560, RING = 37639700, NECKLACE = 2509342.**
+
+**Approach.** The only forbidden block that contains A is CA. So the A's cut a word into segments over {B, C, D}. Each segment must avoid DCDC, CCD, CDDB and BCD, and any segment followed by an A must not end in C. No other block can cross an A.
+
+**Segment counts.** I built the pattern-matching automaton on {B, C, D}. The states that track progress toward a pattern are B, C, CC (same as BC), CD, CDD, D, DC and DCD. Let f(n) be the number of valid segments of length n, and g(n) the number that do not end in C. They come out as:
+
+| n | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| f | 1 | 3 | 9 | 25 | 67 | 179 | 480 | 1288 | 3456 | 9272 | 24877 | 66746 | 179081 |
+| g | 1 | 2 | 6 | 16 | 43 | 115 | 307 | 824 | 2211 | 5931 | 15912 | 42693 | 114546 |
+
+Checks on these values:
+- I confirmed f(4), f(5), f(6) and g(5) by inclusion–exclusion.
+- For n ≥ 9, f(n) = 3f(n−1) − f(n−2) + f(n−3) − f(n−4) − 2f(n−5) + f(n−6), from the characteristic polynomial; the table satisfies it.
+- The identity (1−z⁴)G(z) = (1−z)F(z) + z⁵, from the automaton, also holds for the table.
+
+Here F(z) and G(z) are the generating functions of f and g.
+
+**LINE.** A line word is S0 A S1 A S2 A S3, with S0, S1, S2 not ending in C and S3 free. The four segment lengths add to 12.
+- LINE = [z¹²] G³F.
+- I computed this two ways: Σ t(i)·f(12−i), with t = coefficients of G³, and G·(G·(G·F)). Both give **46305560**.
+
+**RING.** Fix one of the 3 A's (15 possible positions). The three arcs that follow must each be valid and not end in C.
+- RING = (15/3) · [z¹²] G³ = 5 · 7527940 = **37639700**.
+- I cross-checked t(12) = 7527940 with the identity (1−z⁴)G³ = (1−z)G²F + z⁵G².
+
+**NECKLACE.** I used Burnside's lemma over the 15 rotations.
+- A rotation that fixes a word forces its A-count to be a multiple of 15/d, where d is the period. With 3 A's, only the identity and the rotations by 5 and 10 can fix a word.
+- A word fixed by rotation by 5 is u³, where u has length 5, contains one A, and is cyclically valid. There are 5·g(4) = 215 such words.
+- NECKLACE = (37639700 + 2·215)/15 = **2509342**.
+
+ANSWER: 46305560 | 37639700 | 2509342

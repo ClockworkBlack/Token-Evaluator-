@@ -4,3 +4,6 @@ Plan: 2 run(s) = 1 model(s) x their supported effort(s) x 2 rep(s), suite tier4
 At most 2 model call(s) = 1 family (count2) x 1 level(s) x 2 run(s); --ladder-stop 0: every task is called.
     claude-haiku-5-5       low     rep 1  count2-L3  FAIL 0/3 sub-answers right (number)
   claude-haiku-5-5       low     rep 1: 0/1 passed, 1 call(s), 0 skipped by the stop rule, 1.6 min wall, $0.013
+    claude-haiku-5-5       low     rep 2  count2-L3  FAIL 0/3 sub-answers right (number)
+  claude-haiku-5-5       low     rep 2: 0/1 passed, 1 call(s), 0 skipped by the stop rule, 4.7 min wall, $0.039
+Records: /home/user/Token-Evaluator-/work/hardest-evals/probes/chain3/haiku-low/count2/L3/runs.jsonl

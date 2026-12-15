@@ -1,0 +1,9 @@
+The counts come from a hand derivation with no code run, so treat them as careful but unverified. Each word is split at its three A's into segments over {B, C, D}, and the forbidden blocks are checked against those segments.
+
+- **LINE = 62530834.** I checked the segment model against direct counts for total length 1 (9) and total length 2 (57). The final value rests on long hand arithmetic.
+- **RING = 53447380.** Cyclically, the three A's cut the circle into three segments. Counting (word, marked A) pairs gives RING = 5·T, where T = 10689476 is the number of valid cyclic segment triples. The same method gives 50 for length 5 with three A's, which matches direct enumeration.
+- **NECKLACE = 3563190.** By Burnside's lemma, only the identity and the rotations by 5 and 10 fix any valid words. The period-5 fixed count is 235, so NECKLACE = (53447380 + 2·235)/15 = 3563190, an exact integer.
+
+Consistency check: RING ≤ LINE, as expected since cyclic validity adds constraints.
+
+ANSWER: 62530834 | 53447380 | 3563190

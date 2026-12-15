@@ -1,0 +1,42 @@
+**Method.** Split each word into its 8 letters from {C, D} (4 A's and 4 B's leave 8 others) and the runs of A/B letters that follow each of them.
+
+- Since AB is forbidden, every A/B run has the form B^j A^i.
+- A run after D (or at the start of a line word) is unrestricted: weight G = 1/((1−x)(1−y)), with x marking A and y marking B.
+- Since CBB and CBA are forbidden, a run after C is empty, a single B, or A^i: weight 1/(1−x) + y.
+- So one "unit" (a C/D letter plus its run) has total weight W = G + 1/(1−x) + y.
+- CCAD and CADC become forbidden unit triples: (C·empty, C·A, D·any) and (C·A, D·empty, C·any).
+
+A 5-state transfer matrix M over units handles these triples, and its determinant is
+
+det(I − tM) = 1 − tW + xt² − xt³ + xGt⁴.
+
+With h_n = [tⁿ] 1/det:
+
+- Line words with 8 units: f₈ = h₈ + x·h₆ − x·h₅, and LINE = [x⁴y⁴] G·f₈ (the extra G is the run before the first C/D letter).
+- Cyclic unit sequences: c_n = tr(Mⁿ) = [tⁿ] of −t·det′/det, and RING = (16/8)·[x⁴y⁴] c₈ = 2·[x⁴y⁴] c₈.
+
+Expanding:
+
+- f₈ = W⁸ − 6xW⁶ + 5xW⁵ + 10x²W⁴ − 12x²W³ − 5xGW⁴ − 4x³W² + 3x²W² + 9x²GW² + 3x³W − 4x²GW − x³G + x²G²
+- c₈ = W⁸ − 8xW⁶ + 8xW⁵ + 20x²W⁴ − 32x²W³ − 8xGW⁴ − 16x³W² + 12x²W² + 24x²GW² + 24x³W − 16x²GW + 2x⁴ − 8x³ − 8x³G + 4x²G²
+
+**LINE.** Extracting [x⁴y⁴] of G·f₈ term by term:
+
+27,179,872 − 2,989,920 + 490,760 + 78,400 − 16,068 − 297,000 − 396 + 561 + 7,893 + 39 − 528 − 10 + 90 = **24,453,693**
+
+(The leading term 27,179,872, the count ignoring CCAD and CADC, was confirmed by a separate direct count.)
+
+**RING.** Extracting [x⁴y⁴] of c₈:
+
+10,083,936 − 1,276,416 + 212,160 + 39,680 − 8,160 − 136,832 − 256 + 276 + 4,488 + 24 − 304 − 8 + 60 = 8,918,648
+
+RING = 2 × 8,918,648 = **17,837,296**
+
+**NECKLACE.** By Burnside, only rotations by 0, 8, and 4 or 12 can fix a word (the A-quota must divide evenly among the periods):
+
+- Period dividing 8 (2 A's, 2 B's per period): 2·[x²y²] c₄ = 2·872 = 1,744, with c₄ = W⁴ − 4xW² + 4xW + 2x² − 4xG; the 872 was confirmed by direct inclusion–exclusion.
+- Period dividing 4 (1 A, 1 B per period): 2·[xy](W² − 2x) = 24, confirmed by direct enumeration.
+
+NECKLACE = (17,837,296 + 1,744 + 2·24)/16 = 17,839,088/16 = **1,114,943**
+
+ANSWER: 24453693 | 17837296 | 1114943
