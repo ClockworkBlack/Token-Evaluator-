@@ -1,0 +1,30 @@
+**Method:** compute the Grundy value g(n) of a single heap for n up to 50 (options: n−3, n−7, n−8, and every split into two unequal parts, whose value is the XOR of the parts), then find a move that makes the XOR of all heaps zero.
+
+**Grundy values (n: g):**
+
+| n | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| g | 0 | 0 | 0 | 1 | 2 | 3 | 0 | 1 | 4 | 2 | 3 | 0 | 1 | 4 | 2 | 3 | 0 |
+
+| n | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| g | 1 | 4 | 2 | 3 | 1 | 4 | 5 | 2 | 6 | 1 | 4 | 2 | 3 | 1 | 4 | 5 | 3 |
+
+| n | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| g | 6 | 1 | 0 | 5 | 3 | 6 | 7 | 0 | 3 | 8 | 6 | 7 | 0 | 3 | 2 | 6 | 0 |
+
+**Current position:**
+
+- H1 = 26 → 1
+- H2 = 46 → 0
+- H3 = 50 → 0
+- H4 = 43 → 8
+- H5 = 40 → 7
+- H6 = 35 → 1
+
+XOR = 1 ⊕ 0 ⊕ 0 ⊕ 8 ⊕ 7 ⊕ 1 = 15, which is non-zero, so the player to move wins.
+
+**Winning move:** a heap must change from g to g ⊕ 15. H4 qualifies: it needs to go from 8 to 7, and taking 3 stones leaves 40, which has g(40) = 7. The new XOR is 1 ⊕ 0 ⊕ 0 ⊕ 7 ⊕ 7 ⊕ 1 = 0, a losing position for the opponent.
+
+ANSWER: H4 -> 40

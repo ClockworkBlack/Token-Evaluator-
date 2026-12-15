@@ -1,0 +1,21 @@
+**H2 → 3 + 24** wins.
+
+**Approach.** Each heap is a separate game, so each heap size n has a Grundy value g(n). From any heap, g(n) is the smallest non-negative integer not among the values of its options:
+- a take leads to g(n−5), g(n−6) or g(n−7);
+- a split a + b (with a ≠ b) leads to g(a) XOR g(b).
+
+The position as a whole is lost for the player to move exactly when the XOR of all heap values is 0.
+
+**Grundy values for n = 0…50** (computed by hand):
+
+| n | 0–9 | 10–19 | 20–29 | 30–39 | 40–50 |
+|---|---|---|---|---|---|
+| g | 0 0 0 1 0 2 1 3 2 4 | 3 5 0 6 1 0 6 1 2 4 | 3 5 4 3 0 7 6 8 2 5 | 4 2 5 3 0 7 1 0 7 1 | 4 2 5 3 2 8 3 0 7 1 5 |
+
+**Current position:**
+- g(48) = 7, g(27) = 8, g(32) = 5, g(43) = 3, g(42) = 5, g(50) = 5
+- XOR = 7 ⊕ 8 ⊕ 5 ⊕ 3 ⊕ 5 ⊕ 5 = 9, which is not 0, so the player to move can win.
+
+**Finding the move.** A winning move must turn some heap of value g into a position of value g ⊕ 9, and that is only possible when g ⊕ 9 < g. Only H2 qualifies, since 8 ⊕ 9 = 1. So H2 = 27 must become a position of value 1. Splitting it into 3 + 24 gives g(3) ⊕ g(24) = 1 ⊕ 0 = 1. The total XOR is then 0, and from there you can always answer the opponent's move so that it returns to 0.
+
+ANSWER: H2 -> 3 + 24

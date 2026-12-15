@@ -1,0 +1,3 @@
+tier4-claude-fable-5-2-high-1 1/1  game-L10 ok
+TASKS {"game-L10": 1.0}
+SCORE 1/1

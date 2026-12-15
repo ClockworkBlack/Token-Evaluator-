@@ -1,0 +1,18 @@
+Heap H3 (27 stones) is the winning heap, found by computing Sprague-Grundy values by hand for every heap size up to 50.
+
+Grundy values for the current heaps:
+
+| Heap | Stones | Grundy value |
+|---|---|---|
+| H1 | 47 | 0 |
+| H2 | 41 | 2 |
+| H3 | 27 | 8 |
+| H4 | 36 | 1 |
+| H5 | 38 | 7 |
+| H6 | 50 | 5 |
+
+The XOR of all six is 2 ^ 8 ^ 1 ^ 7 ^ 5 = 9, which is nonzero, so the position is winning. I need a move that makes the total XOR zero.
+
+Splitting 27 into 3 + 24 gives Grundy values 1 and 0, so that heap's value goes from 8 to 1 ^ 0 = 1. The new total is 9 ^ 8 ^ 1 = 0, which leaves the opponent in a losing position.
+
+ANSWER: H3 -> 3 + 24

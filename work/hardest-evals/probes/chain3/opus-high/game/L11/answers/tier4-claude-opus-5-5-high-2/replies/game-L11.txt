@@ -1,0 +1,40 @@
+**ANSWER: H3 -> 3 + 24**
+
+The heaps are independent, so I used Sprague–Grundy theory. I worked out each Grundy value by hand from the recursion below. A small slip would carry forward, so the values are as reliable as that hand calculation.
+
+**Recursion.** For a heap of size n, g(n) = mex of:
+- g(n−5), g(n−6), g(n−7), where n is large enough for the take;
+- g(a) XOR g(n−a) for every split 1 ≤ a < n−a.
+
+Heaps of 1 or 2 stones have no moves, so g(0) = g(1) = g(2) = 0.
+
+**Values for heaps 0–50:**
+
+| n | 0–9 | 10–19 | 20–29 | 30–39 | 40–49 |
+|---|---|---|---|---|---|
+| +0 | 0 | 3 | 3 | 4 | 4 |
+| +1 | 0 | 5 | 5 | 2 | 2 |
+| +2 | 0 | 0 | 4 | 5 | 5 |
+| +3 | 1 | 6 | 3 | 3 | 3 |
+| +4 | 0 | 1 | 0 | 0 | 2 |
+| +5 | 2 | 0 | 7 | 7 | 8 |
+| +6 | 1 | 6 | 6 | 1 | 3 |
+| +7 | 3 | 1 | 8 | 0 | 0 |
+| +8 | 2 | 2 | 2 | 7 | 7 |
+| +9 | 4 | 4 | 5 | 1 | 1 |
+
+g(50) = 5.
+
+**Current position:**
+- H1 = 47 → 0
+- H2 = 41 → 2
+- H3 = 27 → 8
+- H4 = 36 → 1
+- H5 = 38 → 7
+- H6 = 50 → 5
+
+The XOR of these is 0 ⊕ 2 ⊕ 8 ⊕ 1 ⊕ 7 ⊕ 5 = 9. That is not zero, so the player to move can win.
+
+**Winning move.** Only H3 has a value that drops when XORed with 9: 8 ⊕ 9 = 1. So H3 must be changed into a position worth 1. Splitting 27 into 3 + 24 does this: g(3) ⊕ g(24) = 1 ⊕ 0 = 1. The total XOR then becomes 0, which is a lost position for the opponent.
+
+ANSWER: H3 -> 3 + 24

@@ -1,0 +1,24 @@
+Heap H5 (27 stones) can be split into 10 + 17, which leaves the position with Grundy value 0.
+
+I computed Grundy values by hand for heap sizes up to 50, then XORed the six heaps.
+
+| Heap | Stones | Grundy value |
+|---|---|---|
+| H1 | 50 | 5 |
+| H2 | 26 | 6 |
+| H3 | 25 | 7 |
+| H4 | 30 | 4 |
+| H5 | 27 | 8 |
+| H6 | 44 | 2 |
+
+The XOR of all six is 5^6^7^4^8^2 = 10, which is nonzero, so the position is winning for me.
+
+I need a move that changes one heap's value g to g^10. Only H5 has such a move:
+
+- H5 has value 8, so the target is 8^10 = 2.
+- Splitting 27 into 10 + 17 gives g(10) ^ g(17) = 3 ^ 1 = 2.
+- The XOR of all heaps is then 0.
+
+For every other heap, the required target value (15, 12, 13, 14 and 8) is not reachable by any move from that heap.
+
+ANSWER: H5 -> 10 + 17

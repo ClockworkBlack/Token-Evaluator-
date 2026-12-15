@@ -1,0 +1,18 @@
+Splitting H2 (27 stones) into 3 + 24 wins. I found it by working out each heap's Grundy value by hand, so it hasn't been run through a program.
+
+The Grundy values (nim-values) of the six heaps are:
+
+| Heap | Stones | Grundy value |
+|---|---|---|
+| H1 | 48 | 7 |
+| H2 | 27 | 8 |
+| H3 | 32 | 5 |
+| H4 | 43 | 3 |
+| H5 | 42 | 5 |
+| H6 | 50 | 5 |
+
+Their XOR is 9, which is nonzero, so the position is winning for the player to move. A winning move must change one heap's Grundy value to its current value XOR 9.
+
+For H2 that target is 8 XOR 9 = 1. Splitting 27 into 3 + 24 gives g(3) XOR g(24) = 1 XOR 0 = 1. The total XOR then becomes 0, which leaves the opponent in a losing position.
+
+ANSWER: H2 -> 3 + 24

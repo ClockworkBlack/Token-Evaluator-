@@ -1,0 +1,22 @@
+Moving H6 (40 stones) to 8 + 32 leaves a position with Grundy value 0. I worked this out by hand, not by running code.
+
+I computed the Grundy value g(n) of each single heap, where a heap's value is the smallest non-negative number not reachable in one move. A take of 3, 4 or 6 moves to g(n−k). A split into two different sizes a and b moves to g(a) XOR g(b).
+
+The values needed are:
+
+| Heap | Size | g |
+|---|---|---|
+| H1 | 50 | 2 |
+| H2 | 48 | 3 |
+| H3 | 38 | 6 |
+| H4 | 26 | 7 |
+| H5 | 45 | 4 |
+| H6 | 40 | 8 |
+
+The XOR of these is 2⊕3⊕6⊕7⊕4⊕8 = 12, which is non-zero, so the current position is a first-player win.
+
+To win, I need to change one heap so that the total XOR becomes 0. For H6 that means moving from g = 8 to g = 8⊕12 = 4. Splitting 40 into 8 + 32 does this, because g(8) = 1, g(32) = 5, and 1⊕5 = 4.
+
+After the move the XOR is 2⊕3⊕6⊕7⊕4⊕4 = 0.
+
+ANSWER: H6 -> 8 + 32

@@ -1,0 +1,16 @@
+Take 3 stones from H4 (43), leaving 40.
+
+I computed Grundy values g(n) by hand for n up to 50. Each is the mex of g(n-3), g(n-7), g(n-8), and g(a) xor g(n-a) for every split into different sizes a < n-a.
+
+The values this move depends on are g(26)=1, g(35)=1, g(40)=7, g(43)=8, g(46)=0 and g(50)=0.
+
+The six heaps give 1 xor 0 xor 0 xor 8 xor 7 xor 1 = 15, which is nonzero, so the position is winning for me. To reach 0, one heap must change to a position with Grundy value g(h) xor 15.
+
+- **H1 (26), H6 (35):** would need value 14, which neither can reach.
+- **H2 (46), H3 (50):** would need value 15, which neither can reach.
+- **H5 (40):** would need value 8, but its options only reach 0 to 6.
+- **H4 (43):** needs value 7. Taking 3 gives 40, and g(40)=7. No other move from 43 reaches 7, so this is the only winning move.
+
+After H4 -> 40 the heaps are 26, 46, 50, 40, 40, 35, with Grundy values 1, 0, 0, 7, 7, 1. Their xor is 0, so the opponent is in a losing position.
+
+ANSWER: H4 -> 40

@@ -1,0 +1,37 @@
+**Winning move: split H6 (46) into 7 + 39.** It is the only move that leaves a Grundy total of 0.
+
+**Method.** Each heap is an independent game, so I computed its Grundy value. For heap n, the Grundy value G(n) is the smallest non-negative integer that is not among the values of the moves from n. Those move values are:
+- G(n−1), G(n−4) and G(n−9) for the takes;
+- G(a) XOR G(n−a) for every split with a < n−a.
+
+**Grundy values for 0–50:**
+
+| n | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0–9 | 0 | 1 | 0 | 2 | 1 | 3 | 4 | 0 | 2 | 1 |
+| 10–19 | 3 | 4 | 0 | 2 | 1 | 3 | 4 | 1 | 2 | 4 |
+| 20–29 | 1 | 2 | 4 | 6 | 5 | 1 | 2 | 4 | 6 | 3 |
+| 30–39 | 4 | 2 | 0 | 7 | 3 | 4 | 2 | 5 | 1 | 7 |
+| 40–49 | 0 | 2 | 8 | 10 | 6 | 4 | 10 | 7 | 0 | 6 |
+| 50 | 4 | | | | | | | | | |
+
+**Current position:**
+G(30) ⊕ G(41) ⊕ G(50) ⊕ G(31) ⊕ G(39) ⊕ G(46) = 4 ⊕ 2 ⊕ 4 ⊕ 2 ⊕ 7 ⊕ 10 = 13.
+
+This is not 0, so the player to move can win. We need a heap h that has a move to a value of G(h) ⊕ 13:
+- **H1 (30, G=4):** needs 9. No move from 30 has that value.
+- **H2 (41) and H4 (31), both G=2:** need 15. No move gives that.
+- **H3 (50, G=4):** needs 9. No move gives that.
+- **H5 (39, G=7):** needs 10. No move gives that.
+- **H6 (46, G=10):** needs 7. Splitting into 7 + 39 gives G(7) ⊕ G(39) = 0 ⊕ 7 = 7. This is the only such move.
+
+**After the move:** the heaps are 30, 41, 50, 31, 39, 7, 39.
+The total is 4 ⊕ 2 ⊕ 4 ⊕ 2 ⊕ 7 ⊕ 0 ⊕ 7 = 0.
+- The two 39-heaps cancel each other.
+- 30 and 50 both have value 4, so they cancel.
+- 41 and 31 both have value 2, so they cancel.
+- A heap of 7 is a losing position on its own (value 0).
+
+Whatever the opponent does next, we can always move back to a total of 0.
+
+ANSWER: H6 -> 7 + 39

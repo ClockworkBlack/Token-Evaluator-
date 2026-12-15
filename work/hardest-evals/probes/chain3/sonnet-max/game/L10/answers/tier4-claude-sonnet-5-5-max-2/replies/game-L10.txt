@@ -1,0 +1,22 @@
+Take 2 stones from H6, leaving it with 46. I computed Grundy values by hand for heap sizes up to 50 (g(n) is the mex over takes of 2, 5 or 7 and splits into unequal parts, using the XOR of the parts' values).
+
+The values that matter here:
+
+| Heap | Size | Grundy value |
+|---|---|---|
+| H1 | 33 | 2 |
+| H2 | 50 | 2 |
+| H3 | 46 | 0 |
+| H4 | 30 | 3 |
+| H5 | 40 | 3 |
+| H6 | 48 | 8 |
+
+The XOR of all six is 8, which is non-zero, so I am to move and can win.
+
+To reach XOR 0 I must change some heap with value x into one with value x ^ 8:
+- **H6 (48):** needs value 0. Taking 2 leaves 46, which has value 0. No split of 48 gives XOR 0, so this is its only move to 0.
+- **H1, H2, H4, H5, H3:** these would need a value of 10, 10, 11, 11 and 8. None of them can reach such a value.
+
+After H6 -> 46 the heaps are 33, 50, 46, 30, 40, 46, with values 2, 2, 0, 3, 3, 0. Their XOR is 0, so the opponent is in a losing position.
+
+ANSWER: H6 -> 46
